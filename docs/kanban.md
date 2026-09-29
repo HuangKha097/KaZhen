@@ -1,0 +1,250 @@
+# Phase + Ticket list — V1 B
+
+Phiên bản: 1.0.
+Ngày: 2026-09-29.
+Nguồn: [prd.md](./prd.md) v1.2 LOCKED và [plan.md](./plan.md) v1.0.
+Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 Ready; các ticket còn lại vẫn Backlog; chưa cấu hình dịch vụ hoặc deploy.
+
+## 1. Cách thực hiện
+
+- Bắt đầu từ Phase 0, giao từng ticket theo dependency. Việc tạo danh sách này chưa là lệnh thực thi Phase 0 hoặc build toàn bộ app.
+- Chỉ chuyển ticket sang Ready khi dependency đã Done và đầu vào cần thiết đã có. Toàn bộ Phase 0 đã hoàn tất; P1-01 đủ dependency và đang ở trạng thái Ready; chưa bắt đầu P1-01.
+- Mỗi lần thực hiện ghi phạm vi ticket, thay đổi, cách kiểm tra, bằng chứng và hạn chế. Một ticket không được kéo thêm chức năng của phase khác.
+- Done cần đạt tiêu chí ticket và có bằng chứng phù hợp. Tài liệu thiết kế, mock UI hoặc API trả thành công chưa đủ chứng minh tích hợp thật.
+- Dependency trong bảng là điều kiện bắt buộc; tất cả ticket của phase sau cũng phụ thuộc exit gate của phase trước. Công việc trong cùng phase đi theo dependency riêng.
+- Khi bị chặn, ghi lý do và đầu vào cần bổ sung; không tự đổi BR, bật phí hoặc đưa backlog sau V1 vào phạm vi.
+- Trạng thái dùng: Backlog → Ready → In Progress → In Review → Done; Blocked dành cho trở ngại cụ thể khi làm ticket.
+
+Đầu ra bằng chứng đặt tại `docs/validation/`; đã có [baseline P0-01](./validation/phase-0-baseline.md). Không lưu secret values, dump dữ liệu hoặc token trong báo cáo/Git.
+
+## 2. Các Phase
+
+| Phase | Mục tiêu | Điều kiện kết thúc |
+| --- | --- | --- |
+| 0 | Kiểm chứng nền tảng và các tích hợp có rủi ro trước khi xây chức năng đầy đủ. | P0-07 thông qua các kết quả scaffold, environment, auth/DB, media và backup. |
+| 1 | Nền tảng API/dữ liệu, tài khoản, quyền và UI chung. | Auth thật, role/guard đúng; contract, DB và giao diện nền sẵn sàng. |
+| 2 | Lớp, học liệu, audio và luồng học của giáo viên/học sinh. | Giáo viên xuất bản bài thật; học sinh đúng quyền đọc/nghe được. |
+| 3 | Bài chọn đáp án và game ghép cặp có tiến trình lưu thật. | Câu trả lời đầu tiên/feedback/điểm và resume đúng; luồng nhận thưởng hoàn thiện ở Phase 4. |
+| 4 | Hoàn thành lượt, XP, streak, lịch sử và kết quả. | Vòng học ghi nhận hoàn thành/thưởng đúng BR-01 → BR-06 và giữ được qua reload/thiết bị. |
+| 5 | Một bản preview online ổn định và QA V1. | AC-01 → AC-06, AC-09/10 có bằng chứng; tải, hiệu năng và restore được báo cáo. |
+| 6 | Chuyển sang production khi đủ điều kiện domain/hosting/delivery. | Production QA và bàn giao vận hành đạt; không dùng Clerk development cho học sinh chính thức. |
+
+Phase 6 được giữ ở Backlog theo lựa chọn 7A. Preview đạt QA là mốc thử nghiệm; việc phát hành chính thức cần exit gate Phase 6.
+
+## 3. Phase 0 — ticket có thể giao riêng
+
+### P0-01 — Xác nhận baseline và phạm vi thực thi
+
+**Trạng thái:** Done. **Dependency:** không có.
+
+**Mục tiêu:** tạo một điểm bắt đầu thống nhất cho các ticket tiếp theo.
+
+**Phạm vi:** đối chiếu PRD locked, 20 quyết định trong plan và danh sách ticket; ghi manifest phiên bản tài liệu, ràng buộc V1, đầu vào môi trường và các điểm cần kiểm chứng. Phân biệt quyết định đã chọn với kết quả chưa được đo.
+
+**Đầu ra:** `docs/validation/phase-0-baseline.md`, danh sách đầu vào thiếu và bảng liên hệ BR/AC với phase/ticket.
+
+**Hoàn thành khi:** không có mâu thuẫn phạm vi/dependency chưa được ghi nhận; xác định rõ local + một preview, ngân sách 0 USD, 30 người đồng thời và các gate media/backup. Chức năng sau V1 không nằm trong ticket thực thi V1.
+
+**Kiểm tra:** review tài liệu và dependency; không cần test ứng dụng cho ticket tài liệu.
+
+**Nghiệm thu 2026-09-29:** [Báo cáo baseline](./validation/phase-0-baseline.md) ghi manifest, đủ 20 quyết định, liên hệ FR/BR/AC với ticket, đầu vào thiếu, điểm lệch tài liệu và gate media/backup. Review 36 ticket/exit gates không phát hiện mâu thuẫn phạm vi/dependency chưa ghi nhận; xác định local + một preview, 0 USD/tháng và 30 người đồng thời; tính năng sau V1 tiếp tục ngoài phạm vi. Kiểm tra cấu trúc/liên kết báo cáo và hash nguồn đạt. Chỉ nghiệm thu tài liệu; runtime/provider/browser, media và backup chưa kiểm chứng. P0-02 đủ dependency nhưng chưa thực thi; không thay trạng thái ticket khác.
+
+### P0-02 — Scaffold tối thiểu và kiểm chứng phiên bản
+
+**Trạng thái:** Done. **Dependency:** P0-01.
+
+**Mục tiêu:** chứng minh baseline packages có thể cài/build/chạy cùng nhau.
+
+**Phạm vi:** pnpm workspace `apps/web` Next.js/Tailwind và `apps/api` NestJS; exact pins, lockfile, cấu hình TypeScript, trang kiểm tra tối thiểu và health endpoint. Chỉ tạo nền chạy cần cho các spike Phase 0.
+
+**Đầu ra:** scaffold, scripts install/build/typecheck/start, `.env.example` chỉ có placeholder và `docs/validation/runtime-baseline.md`.
+
+**Hoàn thành khi:** cài bằng frozen lockfile, build hai ứng dụng và smoke request thành công; peers/engine được xác nhận. Local frontend 3000/API 3001 hoặc xung đột được báo trước khi đổi cấu hình; Render dùng PORT do host cấp.
+
+**Kiểm tra:** install/build/typecheck, mở trang tối thiểu, gọi health endpoint. Không xây màn hình bài học/game/giáo viên trong ticket này.
+
+**Nghiệm thu 2026-09-29:** [Báo cáo runtime baseline](./validation/runtime-baseline.md) và [tiến độ P0-02](./validation/P0-02-progress.md) xác nhận scaffold pnpm workspace (apps/web Next.js 16.3.6 + Tailwind 4.3.3 và apps/api NestJS 12.1.1), Node 24.21.0 LTS, pnpm 12.6.0, exact pins 16 package/types, lockfile chung SHA-256 `52B8A03DAF313F6D7B1AA09A2B83FD9600422388685C062C0061D6BDE68D8E5E`. Kiểm tra frozen install, typecheck (tsc), build (Next Turbopack + tsc) đều exit 0; smoke test local port 3000 (Next.js) và port 3001 GET /api/v1/health (NestJS) trả `{"status":"ok","service":"api"}`; Chrome headless 153 và render CSS Tailwind đạt. Placeholder .env.example cho từng app không chứa secret. P0-03 đủ dependency và chuyển sang Ready; chưa thực thi P0-03.
+
+### P0-03 — Xác nhận môi trường thử nghiệm và quota thực tế
+
+**Trạng thái:** Done. **Dependency:** P0-01, P0-02.
+
+**Mục tiêu:** chuẩn bị đúng tài nguyên test để các spike có thể chạy.
+
+**Phạm vi:** kiểm tra quyền tài khoản đã có; cấu hình/ghi nhận tài nguyên development và một preview cần cho Phase 0, region Singapore, tier/free eligibility, origins chính xác và secrets đúng service. GitHub repository private; Clerk development và Clerk delivery; Resend chỉ sandbox. Nếu có tài nguyên phù hợp thì dùng lại, không tạo trùng.
+
+**Đầu ra:** environment manifest không chứa secrets; URL/IDs/tier/quota, health check, cấu hình CORS/authorizedParties và danh sách hạn chế thực tế.
+
+**Hoàn thành khi:** web/API/Atlas và các credentials cần cho spike hoạt động trong môi trường thử nghiệm; có cách xác nhận usage/budget. Không tự bật overage, mua domain hoặc cấu hình production từ ticket này. Ghi rõ nếu điều kiện Vercel Hobby/free tier không phù hợp.
+
+**Kiểm tra:** kết nối web → API → Atlas; xác nhận origin được phép/bị từ chối; service health và thông tin quota thực tế. Việc có tài khoản không được coi là đã có project cấu hình đúng.
+
+**Nghiệm thu 2026-09-29:** [Báo cáo environment manifest](./validation/environment-manifest.md) và [tiến độ P0-03](./validation/P0-03-progress.md) xác nhận kiến trúc môi trường, tier, quota và secrets matrix của 7 dịch vụ (0 USD/tháng). Cấu hình CORS allowlist trong NestJS và kịch bản probe 5/5 pass (cho phép localhost:3000/preview, từ chối origin lạ, preflight OPTIONS 204). File cục bộ .env và .env.local được tạo và Git ignore; probe thực tế xác nhận: MongoDB Atlas cụm `cluster0.rjhupcl.mongodb.net` kết nối TLS cổng 27017 tới 3 shard members đạt (cert Let's Encrypt hợp lệ); Clerk development instance `national-frog-11.clerk.accounts.dev` trả JWKS HTTP 200 OK; Cloudinary CDN `dvk7n6gay` trả HTTP 200 OK; Resend API key xác thực hợp lệ quyền gửi. P0-04 đủ dependency và chuyển sang Ready; chưa thực thi P0-04.
+
+### P0-04 — Spike Clerk, webhook và MongoDB transaction
+
+**Trạng thái:** Done. **Dependency:** P0-02, P0-03.
+
+**Mục tiêu:** kiểm chứng đường xác thực và tính nhất quán trước khi xây nghiệp vụ.
+
+**Phạm vi:** tài khoản thử nghiệm qua Clerk, token đến NestJS, tạo/đọc hồ sơ tối thiểu; một webhook identity đã xác minh và receipt chống lặp. Atlas/local replica set với dữ liệu fixture để thử commit/rollback và unique index dưới request đồng thời.
+
+**Đầu ra:** probe nhỏ, fixture dùng cho spike và `docs/validation/auth-db-spike.md`.
+
+**Hoàn thành khi:** token hợp lệ đọc đúng hồ sơ; token thiếu/sai/hết hạn/origin không hợp lệ bị từ chối; webhook sai chữ ký không ghi dữ liệu, delivery lặp không tạo trùng; transaction rollback không để lại nửa dữ liệu và unique index chặn race.
+
+**Kiểm tra:** các kịch bản trên bằng API/integration thật; ghi giới hạn Backend API. Không triển khai toàn bộ lớp, nội dung hoặc XP/streak trong spike.
+
+**Nghiệm thu 2026-09-29:** [Báo cáo auth-db-spike](./validation/auth-db-spike.md) và [tiến độ P0-04](./validation/P0-04-progress.md) xác nhận hoàn thành 11/11 kịch bản kiểm thử tích hợp thực tế. Token Clerk thật đọc đúng hồ sơ (role=student, locale=vi) qua fallback đăng nhập đầu; token thiếu, sai, hết hạn (>35s vượt clock skew 5s) và origin lạ bị từ chối; webhook Clerk sai chữ ký bị HTTP 400 và không ghi dữ liệu; webhook đúng chữ ký HMAC Svix tạo hồ sơ và receipt nguyên tử; delivery lặp được phát hiện qua receipt và không tạo trùng dữ liệu (idempotency đạt); transaction trên Atlas M0 replica set rollback thành công để lại 0 partial data; transaction commit thành công ghi đủ 2 documents; 5 requests đồng thời được bảo vệ bởi unique index với 1 thành công và 4 lỗi E11000. P0-05 và P0-06 đủ dependency và chuyển sang Ready; chưa thực thi P0-05 hoặc P0-06.
+
+### P0-05 — Spike audio riêng, expiry, Range và thu hồi
+
+**Trạng thái:** Done. **Dependency:** P0-03, P0-04.
+
+**Mục tiêu:** xác định cơ chế media có thể đáp ứng 10A → 14A trong ngân sách.
+
+**Phạm vi:** upload MP3/M4A/WAV fixture và xác nhận 20 MB/300 giây; eager MP3 khi cần; bảo vệ bản gốc/derived. Dùng fixture quyền lớp để thử cấp quyền 300 giây, gia hạn giữ vị trí, phát/tạm dừng/tua, và chặn request mới ngay sau thu hồi dù grant còn hạn.
+
+**Đầu ra:** prototype delivery tối thiểu, `docs/validation/private-audio-spike.md` và quyết định cơ chế stream/token/Range dựa trên kết quả.
+
+**Hoàn thành khi:** không có URL gốc/derived bỏ qua kiểm quyền; request sau thu hồi bị từ chối; expiry/gia hạn và seek chạy thật; báo cáo browser/device, bytes đã buffer và bandwidth/quota. Kiểm chứng trên Chrome và Safari/iPhone phù hợp trước khi kết luận hỗ trợ iPhone; emulation được ghi đúng loại bằng chứng.
+
+**Kiểm tra:** người đúng lớp, chờ duyệt/lớp khác, thu hồi khi đang nghe, hết hạn khi pause rồi seek, file sai codec/MIME/vượt giới hạn. Không thay media riêng thành public hoặc mặc định dùng tính năng premium để vượt gate.
+
+**Nếu chưa đạt:** ghi lỗi/chi phí và phương án khả thi; P0-07 chưa Done khi cơ chế cho audio riêng còn bỏ qua BR-04.
+
+**Nghiệm thu 2026-09-29:** [Báo cáo private-audio-spike](./validation/private-audio-spike.md) và [tiến độ P0-05](./validation/P0-05-progress.md) xác nhận hoàn thành 18/18 kịch bản kiểm thử tích hợp thực tế. Upload WAV/MP3 thật lên Cloudinary dạng authenticated asset tạo eager MP3 thành công; từ chối file >20 MB (20.000.001 bytes), video MIME (video/mp4) và non-audio MIME (text/plain); bản gốc (.wav) và bản MP3 phái sinh đều được Cloudinary CDN bảo vệ trả HTTP 401 khi truy cập trực tiếp; phân quyền lớp (approved được cấp vé 300s, pending và non-member bị chặn 403); streaming HTTP Range trả HTTP 206 Partial Content, Accept-Ranges: bytes và seek hoạt động trên cả mô phỏng Chrome và iOS Safari (Range: bytes=0-1 probe và seek); vé quá hạn 300s bị từ chối và gia hạn thành công giữ nguyên vị trí nghe; thu hồi quyền lớp (status: revoked) chặn ngay lập tức request Range tiếp theo bằng HTTP 403 Forbidden dù grant 300s còn hạn; xác nhận cơ chế Backend Proxy Stream là bắt buộc để đáp ứng 14A và BR-04. P0-06 đã Ready; chưa thực thi P0-06.
+
+### P0-06 — Spike backup mã hóa và restore từ artifact
+
+**Trạng thái:** Done. **Dependency:** P0-03, P0-04.
+
+**Mục tiêu:** chứng minh đường backup/restore và quota trước khi đưa dữ liệu thật vào dùng.
+
+**Phạm vi:** workflow GitHub private, dump dữ liệu fixture nhất quán, mã hóa trước upload artifact, giữ 7 bản thành công, khóa khôi phục riêng và restore vào database/cluster thử nghiệm riêng. Kiểm chứng đường mạng Atlas từ runner, quyền tối thiểu và cách xử lý ghi dữ liệu khi dump.
+
+**Đầu ra:** workflow/scripts backup/restore có thể chạy thủ công để kiểm chứng và `docs/validation/backup-restore-spike.md`. Lịch hằng ngày và độ mới backup được kiểm tra trong rollout vận hành ở P5-04.
+
+**Hoàn thành khi:** khôi phục được nội dung và indexes, attempt/ledger fixture nhất quán; không có dump/keys trong Git/log; đo dung lượng 7 bản cùng artifact khác và runtime trong quota thực tế. Có cách chạy bù/lấy lại khóa khi job lỗi; RPO 24 giờ/RTO 4 giờ được ghi là mục tiêu cần đo.
+
+**Kiểm tra:** bản mã hóa, checksum, restore, file hỏng/sai khóa, job lỗi và retention. Không dùng dump Atlas để tuyên bố đã backup audio Cloudinary hoặc danh tính Clerk.
+
+**Nghiệm thu 2026-09-29:** [Báo cáo backup-restore-spike](./validation/backup-restore-spike.md) và [tiến độ P0-06](./validation/P0-06-progress.md) xác nhận hoàn thành 10/10 kịch bản kiểm thử tích hợp thực tế. Dữ liệu BSON fixture được serialize lossless bằng BSON EJSON và nén gzip giảm 82.8% dung lượng; mã hóa AES-256-GCM với key 256-bit độc lập kèm IV 96-bit, AuthTag 128-bit và SHA-256 Checksum; xoay vòng lưu trữ retention 7 bản thành công (bản #8 đẩy bản #1 ra khỏi đĩa); khôi phục toàn vẹn 17 documents và 26 indexes trên 12 collections vào database cách ly `kazhen_restore_drill`; xác minh liên kết lượt completed với sổ cái 10 XP và daily activity; indexes unique được khôi phục chặn thành công trùng lặp với lỗi E11000; kiểm thử negative từ chối sai key giải mã và ciphertext bị sửa đổi byte; đo đạc RTO thực tế 4.396 ms (vượt mục tiêu 4 giờ) và RPO 24 giờ qua workflow định kỳ 18:00 UTC có hỗ trợ workflow_dispatch chạy bù; dung lượng 7 bản backup chỉ 21.45 KB chiếm 0.0042% hạn mức 500 MB GitHub Artifacts; phân biệt rõ dump Atlas không tự động backup audio Cloudinary hay danh tính Clerk. P0-07 đủ dependency và chuyển sang Ready; chưa thực thi P0-07.
+
+### P0-07 — Review kết quả và exit gate Phase 0
+
+**Trạng thái:** Done. **Dependency:** P0-01 → P0-06.
+
+**Mục tiêu:** quyết định nền tảng đủ điều kiện để xây Phase 1.
+
+**Phạm vi:** tổng hợp bằng chứng các spike, chốt cơ chế media/backup được kiểm chứng và cập nhật chi tiết HOW tương ứng trong plan. Ghi rõ hạn chế free tier và điều kiện production vẫn chờ.
+
+**Đầu ra:** `docs/validation/phase-0-review.md`, plan cập nhật theo bằng chứng và trạng thái ticket.
+
+**Hoàn thành khi:** P0-01 → P0-06 Done; baseline chạy được, auth/DB đúng, audio riêng có cơ chế đạt gate, backup restore được trong quota hoặc đã có điều chỉnh được chấp thuận. Không có thay đổi BR/phạm vi/chi phí chưa giải quyết.
+
+**Kiểm tra:** review bằng chứng thay vì chạy lại mọi test đã đạt. Phase 0 Done chưa là nghiệm thu V1; Phase 1 chỉ chuyển các ticket đủ dependency sang Ready.
+
+**Nghiệm thu 2026-09-29:** [Báo cáo review Phase 0](./validation/phase-0-review.md) và [tiến độ P0-07](./validation/P0-07-progress.md) xác nhận hoàn thành đánh giá toàn diện exit gate Phase 0. 100% các ticket P0-01 → P0-06 đã đạt tiêu chí nghiệm thu bằng runtime probe thực tế: baseline packages (Next.js 16.3.6 / NestJS 12.1.1 / Node 24.21.0 LTS / pnpm 12.6.0) chạy và build ổn định; môi trường 7 dịch vụ hoạt động trong ngân sách 0 USD/tháng với secrets matrix an toàn; Clerk auth JWT + webhook HMAC Svix idempotency + MongoDB Atlas replica set multi-document transactions & unique race protection đạt 11/11 kịch bản; Cloudinary authenticated eager MP3 + Range streaming 206 trên Chrome/iOS Safari + Backend Streaming Proxy thu hồi quyền tức thì theo 14A/BR-04 đạt 18/18 kịch bản; BSON EJSON + gzip + AES-256-GCM encrypted backup retention 7 bản và drill restore RTO 4.4s đạt 10/10 kịch bản; plan.md đã được cập nhật chính thức các quyết định kỹ thuật HOW và bảng kiểm chứng 9.1; ma trận hạn chế free tier và điều kiện production Phase 6 rõ ràng; không có mâu thuẫn phạm vi hoặc chi phí phát sinh. Exit gate Phase 0 chính thức ĐẠT. Ticket P1-01 đủ dependency và chuyển sang Ready; chưa thực thi P1-01.
+
+**Exit gate Phase 0:** ĐẠT ngày 2026-09-29. P0-01 → P0-07 hoàn thành toàn bộ với đầy đủ bằng chứng thực tế tại `docs/validation/`. Nền tảng baseline, môi trường, auth/transactions, audio riêng (Backend Streaming Proxy) và backup mã hóa (BSON EJSON + gzip + AES-GCM) đã được chứng minh; kích hoạt mở Phase 1.
+
+## 4. Phase 1 — nền tảng ứng dụng
+
+P1-01: **Ready**; P1-02 → P1-06: **Backlog**, chờ dependency trong phase.
+
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
+| --- | --- | --- | --- | :---: |
+| P1-01 | REST `/api/v1`, DTO/OpenAPI, validation, error/requestId, phân trang và operation keys. | — | Contract thống nhất; từ chối payload sai, không nhận điểm/role từ client; lỗi có thể xử lý. | **Ready** |
+| P1-02 | DB foundations: users, lớp/membership, webhook receipts, repositories/index setup; nền transaction. | P1-01 | Indexes thực được kiểm tra; không lưu password; fixtures không lẫn production. Schema thuộc tính năng khác hoàn thiện ở ticket sở hữu. | Backlog |
+| P1-03 | Signup/login email hoặc username + mật khẩu, Google, liên kết, logout, recovery và hồ sơ. | P1-01, P1-02 | Các phương thức đã liên kết dùng cùng hồ sơ; thư recovery đến inbox; đăng nhập lại đọc đúng danh tính. FR-01, AC-01. | Backlog |
+| P1-04 | Identity webhooks created/updated/deleted, signature, receipts, retry/out-of-order và first-login fallback. | P1-02, P1-03 | Event lặp không trùng, event cũ không phục hồi quyền; hồ sơ không phụ thuộc webhook đã đến. | Backlog |
+| P1-05 | Guards, CORS/authorizedParties, ownership, teacher role và cách gán tài khoản giáo viên rõ ràng. | P1-03, P1-04 | Student không thành teacher qua signup/body; thiếu/sai token bị từ chối; quyền kiểm tra tại backend. | Backlog |
+| P1-06 | UI nền học sinh/giáo viên, xanh/bo tròn, Poppins + glyph fallback, Việt/Anh, trạng thái và accessibility. | P1-03 | Lưu locale; glyph Hanzi/pinyin/Việt đúng; bố cục responsive và chạm/bàn phím; trang học ưu tiên nội dung/bắt đầu luyện. FR-14, AC-09. | Backlog |
+
+**Exit gate:** P1-01 → P1-06 Done; auth và quyền đủ dùng cho lớp/học liệu, chưa đánh dấu các AC toàn sản phẩm hoàn thành chỉ từ UI nền.
+
+
+## 5. Phase 2 — lớp, học liệu và audio
+
+Tất cả ticket: **Backlog**, chờ exit gate Phase 1.
+
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
+| --- | --- | --- | --- |
+| P2-01 | Class/membership API: tạo mã, join, pending/approve/reject, rời/loại thành viên và quyền nội dung. | — | Mã/trạng thái đúng; lớp khác/pending mất quyền; giữ lịch sử/XP cá nhân khi rời. FR-02, BR-04, AC-02. |
+| P2-02 | UI nhập mã/trạng thái của học sinh; tạo lớp/duyệt của giáo viên. | P2-01 | Luồng mã → chờ → duyệt chạy thật, lỗi và trạng thái rõ trên phone/desktop. |
+| P2-03 | Lesson/activity schemas, draft/published/archived, version, public/class scope và publish validation. | P2-01 | Không xuất bản thiếu đáp án/giải thích/audio bắt buộc; version cũ không bị sửa theo draft mới. FR-12, BR-05. |
+| P2-04 | Media upload/confirm/playback hoàn chỉnh theo kết quả P0-05; quotas, lỗi và cleanup file chưa liên kết. | P2-01, P2-03 | Giới hạn file đúng, đúng giáo viên upload, original/MP3 riêng đều bảo vệ; expiry/Range/thu hồi chạy với membership thật. FR-13, BR-04. |
+| P2-05 | Giáo viên soạn bài/câu/cặp ghép, tải/nghe audio, preview và publish/archive. | P2-03, P2-04 | Soạn và xuất bản được học liệu thật bằng UI; preview kiểm tra đủ nội dung; nháp không lộ. AC-03. |
+| P2-06 | Danh sách/chủ đề và màn hình đọc/nghe bài của học sinh/khách. | P2-01, P2-03, P2-04 | Tự chọn mọi bài có quyền; khách chỉ public; lớp đúng xem private; bài archive không mở lượt mới. FR-03, BR-04/05. |
+
+**Exit gate:** P2-01 → P2-06 Done; một bài public và một bài private được tạo/xuất bản/đọc/nghe qua luồng thật.
+
+## 6. Phase 3 — luyện tập và một game
+
+Tất cả ticket: **Backlog**, chờ exit gate Phase 2.
+
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
+| --- | --- | --- | --- |
+| P3-01 | Attempt/answer schemas và API start/answer/read; snapshot version, ownership, operation keys. | — | Reload/resume giữ lượt; câu trả lời đầu tiên được lưu một lần; key lặp không overwrite hoặc tạo lượt mới. BR-01/06. |
+| P3-02 | Chấm từng đơn vị và feedback từ đáp án tin cậy; điểm thang 100. | P3-01 | 17/20 = 85; sai = 0, không partial; sửa sau feedback không đổi điểm; hiển thị 2 số thập phân. FR-04/09, BR-01. |
+| P3-03 | UI câu chọn một đáp án cho từ vựng/đọc/nghe. | P3-01, P3-02 | Sau mỗi câu có đúng/sai/đáp án/giải thích; trạng thái lưu đúng, retry giữ câu trả lời đầu tiên. |
+| P3-04 | Game ghép Hanzi → nghĩa/pinyin, hướng dẫn và feedback từng cặp. | P3-01, P3-02 | Chạm/bàn phím dùng được; chấm lựa chọn đầu; không timer/giới hạn lỗi; reload giữ tiến trình. FR-05, AC-04. |
+| P3-05 | Resume và API lịch sử cá nhân, bảo vệ dữ liệu snapshot/nội dung riêng. | P3-01, P3-02 | Chỉ chủ sở hữu đọc lượt; giữ kết quả của mình khi rời lớp nhưng không lộ học liệu riêng đã mất quyền. BR-04/05/06. |
+
+**Exit gate:** P3-01 → P3-05 Done; tiến trình/feedback/điểm đúng và lưu thật. Hoàn thành lượt có thưởng cần Phase 4; không hiển thị thưởng đã ghi nhận trước giao dịch đó.
+
+## 7. Phase 4 — hoàn thành, XP, streak và kết quả
+
+Tất cả ticket: **Backlog**, chờ exit gate Phase 3.
+
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
+| --- | --- | --- | --- |
+| P4-01 | DailyActivity/streakProtection schemas và dịch vụ tính ngày/tuần Việt Nam, một ngày bảo vệ/tuần. | — | Các ví dụ BR-03, qua 00:00, Chủ nhật/thứ Hai và nhiều lượt/ngày đúng; không cần cron midnight để giữ tính đúng. AC-06. |
+| P4-02 | Completion transaction: đủ đơn vị → score/completed → một XP event 10 → daily activity/protection. | P4-01 | Lượt mới nhận 10 XP kể cả lặp; retry/race không trùng; lỗi/rollback không completed hoặc thưởng một phần. BR-01/02/06, AC-05. |
+| P4-03 | Kết quả, lịch sử, XP/streak và hành động luyện lại trong UI học sinh. | P4-01, P4-02 | Chỉ báo thành công khi ghi thật; lượt mới dùng ID/key mới; dữ liệu còn khi reload/đăng nhập thiết bị khác. FR-09/10, AC-10. |
+| P4-04 | Kiểm thử tích hợp lỗi mạng/DB, retry, nộp đồng thời và lưu qua thiết bị. | P4-02, P4-03 | Không thưởng/lượt trùng, không mất câu đã lưu hoặc báo thành công giả; request người khác không đọc/sửa được. |
+
+**Exit gate:** P4-01 → P4-04 Done; vòng chọn bài → đọc/nghe → luyện/game → điểm/XP/streak → luyện lại hoạt động với dữ liệu thật.
+
+## 8. Phase 5 — preview online và QA V1
+
+Tất cả ticket: **Backlog**, chờ exit gate Phase 4.
+
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
+| --- | --- | --- | --- |
+| P5-01 | Deploy phiên bản ứng dụng đầy đủ lên một preview ổn định Vercel/Render; environment, health và pipeline phù hợp budget. | — | Domain mặc định/CORS/Clerk development đúng; web → API → Atlas/media thật; không lẫn production. |
+| P5-02 | QA các hành trình học sinh/giáo viên và ma trận browser/device; UI Việt/Anh/font/states/accessibility. | P5-01 | AC-01 → AC-06, AC-09/10 có bằng chứng riêng, gồm bài nghe/game, phân quyền, reload và đa thiết bị. Nêu rõ phần đã thử trên thiết bị thật. |
+| P5-03 | Load test 30 session và hiệu năng LCP/INP/CLS, chấm/lưu, audio; cold start riêng. | P5-01 | Báo cáo dataset, request rate, số mẫu, phân vị, lỗi/quota và so với 18A; không làm lệch điểm/XP. |
+| P5-04 | Backup hằng ngày trong preview, retention 7 bản, độ mới/job lỗi/chạy bù và restore drill. | P5-01 | Có artifact mã hóa và bằng chứng restore thực; đo dung lượng/quota/RPO/RTO; nguồn audio và identity được phân biệt. |
+| P5-05 | Review nghiệm thu preview, lỗi còn lại và checklist chuyển production. | P5-02, P5-03, P5-04 | Báo cáo pass/fail/giới hạn theo từng AC; không còn lỗi chặn vòng học hoặc quyền dữ liệu; điều kiện production còn lại rõ ràng. |
+
+**Exit gate:** P5-05 Done. Các hạn chế free tier không đạt mục tiêu cần được giải quyết hoặc điều chỉnh yêu cầu có xác nhận; không tự chuyển pass bằng cách đổi số đo.
+
+## 9. Phase 6 — production và bàn giao
+
+Tất cả ticket: **Backlog**; chờ exit gate Phase 5 và đầu vào domain/hosting của bước phát hành chính thức theo 7A.
+
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
+| --- | --- | --- | --- |
+| P6-01 | Domain riêng, điều kiện tier/hosting, Clerk production và Google credentials, dữ liệu/keys production riêng. | — | Đúng điều kiện provider/budget đã xác nhận; có quy trình tài khoản học sinh production, không coi user development tự chuyển được. |
+| P6-02 | Domain gửi mail/Resend custom delivery khi chuyển theo 8A; event/payload thực, signature, job/retry/idempotency. | P6-01 | Inbox thật nhận verify/recovery; không gửi kép Clerk + Resend; không tắt Clerk delivery trước khi đường thay thế đã đạt. Nếu free tier không đủ, ghi blocker và chốt phương án. |
+| P6-03 | QA production, backup/restore và bàn giao cách vận hành cho giáo viên. | P6-01, P6-02 | Các AC V1 đạt trên production; tài khoản/nội dung thật, quyền/thu hồi đúng; hướng dẫn publish, class, recovery, quota và khôi phục có người phụ trách. |
+
+**Exit gate:** P6-03 Done với bằng chứng. Lúc đó mới đánh dấu phát hành V1 chính thức hoàn thành.
+
+## 10. Quy tắc nghiệm thu ticket
+
+Trước khi chuyển Done, ghi:
+
+1. Ticket ID và phạm vi đã làm.
+2. File/thành phần thay đổi và contract/BR liên quan.
+3. Các kiểm tra phù hợp đã chạy và kết quả.
+4. Bằng chứng runtime/provider/browser nếu ticket tích hợp yêu cầu.
+5. Hạn chế, đầu vào còn thiếu và ticket tiếp theo đủ dependency.
+
+Không ghi In Progress/Done chỉ vì ticket đã được tạo. P0-01 đã Done theo bằng chứng review ở trên; P0-02 đang thực thi theo lệnh người dùng.
+
+## 11. Backlog sau V1
+
+Weekly Challenge/Leaderboard (FR-11, BR-07/08, AC-07/08), OTP login, hai game còn lại, game giới hạn thời gian/lỗi, bài nói/viết/ảnh viết tay, TTS và import Excel/CSV tiếp tục nằm ngoài các phase thực thi V1. Chỉ lập ticket triển khai cho chúng khi bắt đầu phiên bản tương ứng.

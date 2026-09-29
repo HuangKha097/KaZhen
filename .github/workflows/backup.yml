@@ -1,0 +1,57 @@
+name: Scheduled Encrypted Database Backup
+
+on:
+  schedule:
+    # Run daily at 18:00 UTC (01:00 AM Asia/Ho_Chi_Minh)
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Reason for manual backup trigger or rerun'
+        required: false
+        default: 'Manual trigger or recovery rerun'
+
+concurrency:
+  group: backup-routine
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Backup and Encrypt MongoDB Atlas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+          run_install: false
+
+      - name: Install dependencies with frozen lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Encrypted Backup Routine
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          SOURCE_DB_NAME: kazhen_dev
+          BACKUP_DIR: backups
+        run: |
+          node .tools/backup.mjs
+
+      - name: Upload Encrypted Backup Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kazhen-encrypted-backup
+          path: backups/*.json
+          retention-days: 7
+          if-no-files-found: error

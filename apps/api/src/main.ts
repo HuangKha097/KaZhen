@@ -1,0 +1,77 @@
+import "reflect-metadata";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { NestFactory } from "@nestjs/core";
+
+// Automatically load local .env if present
+if (existsSync(".env")) {
+  process.loadEnvFile(".env");
+} else if (existsSync(resolve(process.cwd(), "apps/api/.env"))) {
+  process.loadEnvFile(resolve(process.cwd(), "apps/api/.env"));
+}
+
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { AppModule } from "./app.module.js";
+
+async function bootstrap() {
+  const port = Number(process.env.PORT ?? 3001);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("PORT must be an integer between 1 and 65535");
+  }
+
+  const rawOrigins =
+    process.env.ALLOWED_ORIGINS ??
+    process.env.FRONTEND_ORIGIN ??
+    "http://localhost:3000";
+  const allowedOrigins = rawOrigins
+    .split(",")
+    .map((o) => o.trim())
+    .filter((o) => o.length > 0);
+
+  // Enable rawBody for webhook signature verification and configure 30MB limit for audio uploads
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+  });
+
+  app.useBodyParser("json", { limit: "30mb" });
+  app.useBodyParser("urlencoded", { limit: "30mb", extended: true });
+
+  app.setGlobalPrefix("api/v1");
+  app.enableShutdownHooks();
+
+  app.enableCors({
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void
+    ) => {
+      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server, health check probes)
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-Requested-With",
+      "Accept",
+      "svix-id",
+      "svix-timestamp",
+      "svix-signature",
+      "webhook-id",
+      "webhook-timestamp",
+      "webhook-signature",
+    ],
+    credentials: true,
+  });
+
+  await app.listen(port, "0.0.0.0");
+  console.log(`Backend API successfully listening on http://0.0.0.0:${port}`);
+}
+
+bootstrap().catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
+});
