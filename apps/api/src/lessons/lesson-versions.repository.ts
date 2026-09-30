@@ -72,4 +72,13 @@ export class LessonVersionsRepository {
       .session(session ?? null)
       .exec();
   }
+
+  async getAllReferencedAudioIds(): Promise<string[]> {
+    const ids = await this.model
+      .distinct("content.audioAssetId", {
+        "content.audioAssetId": { $ne: null, $exists: true },
+      })
+      .exec();
+    return (ids as string[]).filter(Boolean);
+  }
 }

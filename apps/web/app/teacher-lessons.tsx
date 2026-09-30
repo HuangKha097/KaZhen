@@ -1,0 +1,1761 @@
+"use client";
+
+import { useAuth } from "@clerk/nextjs";
+import { useCallback, useEffect, useState } from "react";
+import { useUi } from "./ui-provider";
+import { AudioPlayer } from "./audio-player";
+import {
+  addActivity,
+  archiveLesson,
+  createDraftVersion,
+  createLesson,
+  deleteActivity,
+  evaluatePublishChecklist,
+  fetchLessonDetail,
+  fetchTeacherLessons,
+  formatLessonError,
+  publishLesson,
+  updateActivity,
+  updateLesson,
+  type Activity,
+  type ActivityUnit,
+  type Lesson,
+  type LessonDetail,
+  type PrePublishChecklist,
+} from "./lessons-api";
+import { fetchTeacherClasses, type TeacherClass } from "./classes-api";
+
+function StatusBadge({ status }: { status: "draft" | "published" | "archived" }) {
+  const { t } = useUi();
+  switch (status) {
+    case "published":
+      return (
+        <span className="badge bg-mint text-forest font-semibold">
+          <span aria-hidden="true">✓ </span>
+          {t("Đã xuất bản", "Published")}
+        </span>
+      );
+    case "draft":
+      return (
+        <span className="badge bg-[#fef3c7] text-[#92400e] font-semibold">
+          <span aria-hidden="true">✎ </span>
+          {t("Bản nháp", "Draft")}
+        </span>
+      );
+    case "archived":
+      return (
+        <span className="badge bg-[#f3f4f6] text-[#4b5563] font-semibold">
+          <span aria-hidden="true">📦 </span>
+          {t("Đã lưu trữ", "Archived")}
+        </span>
+      );
+  }
+}
+
+export function TeacherLessonsSection() {
+  const { getToken, userId } = useAuth();
+  const { t, locale } = useUi();
+
+  // Navigation: "list" | "edit"
+  const [view, setView] = useState<"list" | "edit">("list");
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+
+  // Lesson list state
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [listLoading, setListLoading] = useState(false);
+  const [listError, setListError] = useState("");
+  const [filter, setFilter] = useState<"all" | "draft" | "published" | "archived">("all");
+
+  // Teacher classes
+  const [classes, setClasses] = useState<TeacherClass[]>([]);
+
+  // Current lesson detail in editor
+  const [lessonDetail, setLessonDetail] = useState<LessonDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+
+  // Create modal state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newScope, setNewScope] = useState<"public" | "class">("public");
+  const [newClassId, setNewClassId] = useState<string>("");
+  const [creatingLesson, setCreatingLesson] = useState(false);
+  const [createError, setCreateError] = useState("");
+
+  // Edit Lesson Metadata Form State
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editScope, setEditScope] = useState<"public" | "class">("public");
+  const [editClassId, setEditClassId] = useState("");
+  const [readingText, setReadingText] = useState("");
+  const [readingPinyin, setReadingPinyin] = useState("");
+  const [readingTranslation, setReadingTranslation] = useState("");
+  const [readingAudioId, setReadingAudioId] = useState("");
+  const [savingMeta, setSavingMeta] = useState(false);
+  const [metaFeedback, setMetaFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
+
+  // Add Activity State
+  const [showAddActivity, setShowAddActivity] = useState(false);
+  const [actType, setActType] = useState<"quiz" | "matching">("quiz");
+  const [actTitle, setActTitle] = useState("");
+  const [actInstructions, setActInstructions] = useState("");
+  const [addingActivity, setAddingActivity] = useState(false);
+  const [actError, setActError] = useState("");
+
+  // Quiz unit creation form
+  const [qPrompt, setQPrompt] = useState("");
+  const [qPinyin, setQPinyin] = useState("");
+  const [qTranslation, setQTranslation] = useState("");
+  const [qAudioId, setQAudioId] = useState("");
+  const [qRequiresAudio, setQRequiresAudio] = useState(false);
+  const [qOptions, setQOptions] = useState<string[]>(["", "", "", ""]);
+  const [qCorrectAnswer, setQCorrectAnswer] = useState("");
+  const [qExplanation, setQExplanation] = useState("");
+
+  // Matching pair creation form
+  const [matchPairs, setMatchPairs] = useState<{ prompt: string; pinyin: string; translation: string }[]>([
+    { prompt: "", pinyin: "", translation: "" },
+    { prompt: "", pinyin: "", translation: "" },
+  ]);
+
+  // Preview & Publish Checklist Modal
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishFeedback, setPublishFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
+
+  // Load Lessons and Classes
+  const loadLessons = useCallback(async () => {
+    if (!userId) return;
+    setListLoading(true);
+    setListError("");
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const [lessonList, classList] = await Promise.all([
+        fetchTeacherLessons(token),
+        fetchTeacherClasses(token),
+      ]);
+      setLessons(lessonList);
+      setClasses(classList);
+    } catch (err: any) {
+      setListError(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+    } finally {
+      setListLoading(false);
+    }
+  }, [userId, getToken, locale]);
+
+  useEffect(() => {
+    loadLessons();
+  }, [loadLessons]);
+
+  // Load Single Lesson Detail
+  const openLessonEditor = useCallback(
+    async (lessonId: string) => {
+      setSelectedLessonId(lessonId);
+      setView("edit");
+      setDetailLoading(true);
+      setDetailError("");
+      setMetaFeedback(null);
+      setPublishFeedback(null);
+      setShowAddActivity(false);
+
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const detail = await fetchLessonDetail(token, lessonId);
+        setLessonDetail(detail);
+
+        // Populate metadata fields
+        setEditTitle(detail.title || "");
+        setEditDescription(detail.description || "");
+        setEditScope(detail.scope || "public");
+        setEditClassId(detail.classId || "");
+
+        const content = detail.version?.content;
+        setReadingText(content?.text || "");
+        setReadingPinyin(content?.pinyin || "");
+        setReadingTranslation(content?.translation || "");
+        setReadingAudioId(content?.audioAssetId || "");
+      } catch (err: any) {
+        setDetailError(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+      } finally {
+        setDetailLoading(false);
+      }
+    },
+    [getToken, locale]
+  );
+
+  // Create Lesson Handler
+  const handleCreateLesson = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+
+    if (newScope === "class" && !newClassId) {
+      setCreateError(t("Vui lòng chọn lớp học áp dụng.", "Please select an assigned class."));
+      return;
+    }
+
+    setCreatingLesson(true);
+    setCreateError("");
+
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(t("Phiên làm việc hết hạn.", "Session expired."));
+
+      const created = await createLesson(token, {
+        title: newTitle.trim(),
+        description: newDescription.trim() || undefined,
+        scope: newScope,
+        classId: newScope === "class" ? newClassId : undefined,
+      });
+
+      setShowCreateModal(false);
+      setNewTitle("");
+      setNewDescription("");
+      setNewScope("public");
+      setNewClassId("");
+
+      await loadLessons();
+      await openLessonEditor(created.id);
+    } catch (err: any) {
+      setCreateError(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+    } finally {
+      setCreatingLesson(false);
+    }
+  };
+
+  // Save Lesson Metadata
+  const handleSaveMetadata = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedLessonId || !lessonDetail) return;
+
+    setSavingMeta(true);
+    setMetaFeedback(null);
+
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(t("Phiên làm việc hết hạn.", "Session expired."));
+
+      const updated = await updateLesson(token, selectedLessonId, {
+        title: editTitle.trim(),
+        description: editDescription.trim(),
+        scope: editScope,
+        classId: editScope === "class" ? editClassId : undefined,
+        content: {
+          text: readingText.trim(),
+          pinyin: readingPinyin.trim(),
+          translation: readingTranslation.trim(),
+          audioAssetId: readingAudioId.trim() || undefined,
+        },
+      });
+
+      setLessonDetail((prev) => (prev ? { ...prev, ...updated } : updated));
+      setMetaFeedback({
+        type: "success",
+        msg: t("Đã lưu thông tin bài học thành công!", "Lesson information saved successfully!"),
+      });
+      await loadLessons();
+    } catch (err: any) {
+      setMetaFeedback({
+        type: "error",
+        msg: formatLessonError(err?.code || "ERROR", err?.message || "", locale),
+      });
+    } finally {
+      setSavingMeta(false);
+    }
+  };
+
+  // Create Draft Version (for published lessons)
+  const handleCreateNewVersion = async () => {
+    if (!selectedLessonId) return;
+    try {
+      const token = await getToken();
+      if (!token) return;
+      await createDraftVersion(token, selectedLessonId);
+      await openLessonEditor(selectedLessonId);
+      await loadLessons();
+    } catch (err: any) {
+      setDetailError(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+    }
+  };
+
+  // Add Activity Handler
+  const handleAddActivity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedLessonId || !actTitle.trim()) return;
+
+    setAddingActivity(true);
+    setActError("");
+
+    let units: ActivityUnit[] = [];
+
+    if (actType === "quiz") {
+      const cleanOptions = qOptions.map((o) => o.trim()).filter(Boolean);
+      if (cleanOptions.length < 2) {
+        setActError(t("Câu trắc nghiệm cần ít nhất 2 lựa chọn đáp án.", "Quiz requires at least 2 options."));
+        setAddingActivity(false);
+        return;
+      }
+      if (!qCorrectAnswer.trim() || !cleanOptions.includes(qCorrectAnswer.trim())) {
+        setActError(t("Vui lòng chọn đáp án đúng nằm trong các lựa chọn.", "Please select a valid correct answer."));
+        setAddingActivity(false);
+        return;
+      }
+
+      units = [
+        {
+          id: `u_${Date.now()}`,
+          prompt: qPrompt.trim(),
+          pinyin: qPinyin.trim() || undefined,
+          translation: qTranslation.trim() || undefined,
+          audioAssetId: qAudioId.trim() || undefined,
+          requiresAudio: qRequiresAudio,
+          options: cleanOptions,
+          correctAnswer: qCorrectAnswer.trim(),
+          explanation: qExplanation.trim() || undefined,
+        },
+      ];
+    } else {
+      // Matching
+      const validPairs = matchPairs.filter((p) => p.prompt.trim() && p.translation.trim());
+      if (validPairs.length < 2) {
+        setActError(
+          t(
+            "Hoạt động ghép cặp cần ít nhất 2 cặp từ/nghĩa hoàn chỉnh.",
+            "Matching activity requires at least 2 complete pairs."
+          )
+        );
+        setAddingActivity(false);
+        return;
+      }
+
+      units = validPairs.map((p, idx) => ({
+        id: `m_${Date.now()}_${idx}`,
+        prompt: p.prompt.trim(),
+        pinyin: p.pinyin.trim() || undefined,
+        translation: p.translation.trim(),
+        correctAnswer: p.translation.trim(),
+      }));
+    }
+
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(t("Phiên làm việc hết hạn.", "Session expired."));
+
+      await addActivity(token, selectedLessonId, {
+        type: actType,
+        title: actTitle.trim(),
+        instructions: actInstructions.trim() || undefined,
+        order: (lessonDetail?.activities?.length || 0) + 1,
+        units,
+      });
+
+      // Reset activity forms
+      setShowAddActivity(false);
+      setActTitle("");
+      setActInstructions("");
+      setQPrompt("");
+      setQPinyin("");
+      setQTranslation("");
+      setQAudioId("");
+      setQRequiresAudio(false);
+      setQOptions(["", "", "", ""]);
+      setQCorrectAnswer("");
+      setQExplanation("");
+      setMatchPairs([
+        { prompt: "", pinyin: "", translation: "" },
+        { prompt: "", pinyin: "", translation: "" },
+      ]);
+
+      await openLessonEditor(selectedLessonId);
+    } catch (err: any) {
+      setActError(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+    } finally {
+      setAddingActivity(false);
+    }
+  };
+
+  // Delete Activity
+  const handleDeleteActivity = async (activityId: string) => {
+    if (!selectedLessonId) return;
+    if (!window.confirm(t("Bạn có chắc chắn muốn xóa hoạt động này?", "Are you sure you want to delete this activity?"))) {
+      return;
+    }
+    try {
+      const token = await getToken();
+      if (!token) return;
+      await deleteActivity(token, selectedLessonId, activityId);
+      await openLessonEditor(selectedLessonId);
+    } catch (err: any) {
+      alert(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+    }
+  };
+
+  // Publish Lesson
+  const handlePublish = async () => {
+    if (!selectedLessonId || !lessonDetail) return;
+    setPublishing(true);
+    setPublishFeedback(null);
+
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(t("Phiên làm việc hết hạn.", "Session expired."));
+
+      await publishLesson(token, selectedLessonId);
+      setPublishFeedback({
+        type: "success",
+        msg: t("Xuất bản bài học thành công! Học sinh đã có thể truy cập.", "Lesson published successfully!"),
+      });
+      await openLessonEditor(selectedLessonId);
+      await loadLessons();
+    } catch (err: any) {
+      setPublishFeedback({
+        type: "error",
+        msg: formatLessonError(err?.code || "ERROR", err?.message || "", locale),
+      });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  // Archive Lesson
+  const handleArchive = async (lessonId: string) => {
+    if (
+      !window.confirm(
+        t(
+          "Lưu trữ bài học này? Học sinh sẽ không thể mở lượt luyện tập mới.",
+          "Archive this lesson? Students will not be able to start new practice attempts."
+        )
+      )
+    ) {
+      return;
+    }
+    try {
+      const token = await getToken();
+      if (!token) return;
+      await archiveLesson(token, lessonId);
+      await loadLessons();
+      if (selectedLessonId === lessonId) {
+        await openLessonEditor(lessonId);
+      }
+    } catch (err: any) {
+      alert(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+    }
+  };
+
+  // Filtered lessons
+  const filteredLessons = lessons.filter((l) => (filter === "all" ? true : l.status === filter));
+
+  // Current publish checklist
+  const checklist: PrePublishChecklist = lessonDetail
+    ? evaluatePublishChecklist(
+        { scope: lessonDetail.scope, classId: lessonDetail.classId },
+        lessonDetail.activities || []
+      )
+    : {
+        hasActivities: false,
+        quizUnitsComplete: false,
+        quizExplanationsProvided: false,
+        audioQuestionsAttached: false,
+        matchingPairsComplete: false,
+        classScopeValid: false,
+        canPublish: false,
+        errorMessages: [],
+      };
+
+  // -------------------------------------------------------------
+  // Render: List View
+  // -------------------------------------------------------------
+  if (view === "list") {
+    return (
+      <div className="space-y-8">
+        {/* Header Bar */}
+        <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="lessons-manager-title">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <span className="badge bg-mint text-forest">{t("Quản lý học liệu", "Lesson Authoring")}</span>
+              <h2 id="lessons-manager-title" className="mt-2 text-xl font-bold">
+                {t("Danh sách bài học của bạn", "Your Lessons")}
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                {t(
+                  "Soạn bài, câu hỏi trắc nghiệm, bài ghép cặp từ vựng, kiểm tra trước khi xuất bản.",
+                  "Create lessons, quizzes, matching games, and verify before publishing."
+                )}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowCreateModal(true);
+                setCreateError("");
+              }}
+              className="primary inline-flex min-h-[44px] items-center gap-2 self-start sm:self-auto"
+            >
+              <span aria-hidden="true" className="text-base font-bold">+</span>
+              {t("Tạo bài học mới", "Create New Lesson")}
+            </button>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={t("Lọc trạng thái bài học", "Filter by status")}>
+            {(
+              [
+                ["all", "Tất cả", "All"],
+                ["draft", "Bản nháp", "Draft"],
+                ["published", "Đã xuất bản", "Published"],
+                ["archived", "Đã lưu trữ", "Archived"],
+              ] as const
+            ).map(([key, vi, en]) => (
+              <button
+                key={key}
+                type="button"
+                className={filter === key ? "primary" : "secondary"}
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+              >
+                {t(vi, en)}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Lessons List Grid */}
+        {listLoading ? (
+          <div className="rounded-2xl bg-white p-12 text-center shadow-card">
+            <span className="inline-block size-6 animate-spin rounded-full border-3 border-forest border-t-transparent" />
+            <p className="mt-3 text-sm text-ink-muted">{t("Đang tải danh sách bài học…", "Loading lessons…")}</p>
+          </div>
+        ) : listError ? (
+          <div role="alert" className="rounded-2xl bg-red-50 p-6 text-sm text-red-800 shadow-card">
+            <span className="font-semibold">✕ {t("Lỗi: ", "Error: ")}</span>
+            {listError}
+          </div>
+        ) : filteredLessons.length === 0 ? (
+          <div className="rounded-2xl bg-white p-12 text-center shadow-card">
+            <span aria-hidden="true" className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-mint/50 text-xl text-forest">
+              📖
+            </span>
+            <h3 className="font-semibold text-ink">
+              {filter === "all"
+                ? t("Chưa có bài học nào", "No lessons created yet")
+                : t(`Không có bài học ở trạng thái "${filter}"`, `No lessons in "${filter}" status`)}
+            </h3>
+            <p className="mt-1 text-sm text-ink-muted">
+              {t("Bắt đầu bằng việc tạo một bài học mới ở góc trên.", "Start by creating a new lesson above.")}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredLessons.map((item) => {
+              const assignedClass = classes.find((c) => c.id === item.classId);
+              return (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between rounded-2xl border border-lavender bg-white p-5 shadow-card transition-shadow hover:shadow-md"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <StatusBadge status={item.status} />
+                      <span className="rounded bg-lavender px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                        v{item.currentVersion}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3 text-base font-bold leading-snug">{item.title}</h3>
+                    {item.description && (
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-muted">{item.description}</p>
+                    )}
+
+                    <div className="mt-4 flex flex-wrap gap-2 text-xs">
+                      <span className="badge bg-lavender text-ink">
+                        {item.scope === "public"
+                          ? t("🌐 Công khai", "🌐 Public")
+                          : `🔒 Lớp: ${assignedClass ? assignedClass.name : item.classId}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-lavender pt-4">
+                    <button
+                      type="button"
+                      onClick={() => openLessonEditor(item.id)}
+                      className="primary inline-flex min-h-[40px] flex-1 items-center justify-center text-xs font-semibold"
+                    >
+                      {item.status === "draft" ? t("Chỉnh sửa", "Edit") : t("Xem & Quản lý", "View & Manage")}
+                    </button>
+
+                    {item.status === "published" && (
+                      <button
+                        type="button"
+                        onClick={() => handleArchive(item.id)}
+                        className="secondary inline-flex min-h-[40px] items-center justify-center text-xs"
+                        title={t("Lưu trữ bài học", "Archive lesson")}
+                      >
+                        📦
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Create Lesson Modal */}
+        {showCreateModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-lesson-modal-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+              <div className="flex items-center justify-between border-b border-lavender pb-3">
+                <h3 id="create-lesson-modal-title" className="text-lg font-bold">
+                  {t("Tạo bài học mới (Bản nháp 1)", "Create New Lesson (Draft v1)")}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(false)}
+                  className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
+                  aria-label={t("Đóng", "Close")}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateLesson} className="mt-4 space-y-4">
+                <div>
+                  <label htmlFor="create-lesson-title" className="block text-sm font-semibold">
+                    {t("Tiêu đề bài học", "Lesson Title")} <span className="text-red-700">*</span>
+                  </label>
+                  <input
+                    id="create-lesson-title"
+                    type="text"
+                    required
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    placeholder={t("Ví dụ: Bài 1 - Chào hỏi và Giới thiệu", "e.g., Lesson 1 - Greetings")}
+                    className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="create-lesson-desc" className="block text-sm font-semibold">
+                    {t("Mô tả ngắn", "Short Description")}
+                  </label>
+                  <textarea
+                    id="create-lesson-desc"
+                    rows={2}
+                    value={newDescription}
+                    onChange={(e) => setNewDescription(e.target.value)}
+                    placeholder={t("Mục tiêu bài học, ngữ cảnh…", "Lesson goals, context…")}
+                    className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="create-lesson-scope" className="block text-sm font-semibold">
+                      {t("Phạm vi hiển thị", "Visibility scope")}
+                    </label>
+                    <select
+                      id="create-lesson-scope"
+                      value={newScope}
+                      onChange={(e) => setNewScope(e.target.value as "public" | "class")}
+                      className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                    >
+                      <option value="public">{t("Công khai (Mọi người)", "Public (Anyone)")}</option>
+                      <option value="class">{t("Lớp học riêng", "Private class")}</option>
+                    </select>
+                  </div>
+
+                  {newScope === "class" && (
+                    <div>
+                      <label htmlFor="create-lesson-class" className="block text-sm font-semibold">
+                        {t("Chọn lớp học", "Select class")} <span className="text-red-700">*</span>
+                      </label>
+                      <select
+                        id="create-lesson-class"
+                        value={newClassId}
+                        onChange={(e) => setNewClassId(e.target.value)}
+                        className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                      >
+                        <option value="">{t("-- Chọn lớp học --", "-- Select class --")}</option>
+                        {classes.map((cls) => (
+                          <option key={cls.id} value={cls.id}>
+                            {cls.name} ({cls.code})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {createError && (
+                  <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                    ✕ {createError}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateModal(false)}
+                    className="secondary min-h-[44px]"
+                  >
+                    {t("Hủy", "Cancel")}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creatingLesson || !newTitle.trim()}
+                    className="primary min-h-[44px]"
+                  >
+                    {creatingLesson ? t("Đang tạo…", "Creating…") : t("Tạo & Soạn bài", "Create & Edit")}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // -------------------------------------------------------------
+  // Render: Editor View
+  // -------------------------------------------------------------
+  const isDraft = lessonDetail?.status === "draft";
+  const isPublished = lessonDetail?.status === "published";
+  const isArchived = lessonDetail?.status === "archived";
+
+  return (
+    <div className="space-y-8">
+      {/* Top Navigation Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
+        <button
+          type="button"
+          onClick={() => {
+            setView("list");
+            loadLessons();
+          }}
+          className="secondary inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold"
+        >
+          <span aria-hidden="true">←</span>
+          {t("Quay lại danh sách", "Back to lessons")}
+        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {lessonDetail && <StatusBadge status={lessonDetail.status} />}
+          <span className="badge bg-lavender font-mono text-xs">
+            v{lessonDetail?.currentVersion || 1}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setShowPreviewModal(true)}
+            className="secondary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold"
+          >
+            <span aria-hidden="true">👁</span>
+            {t("Xem trước & Kiểm tra xuất bản", "Preview & Checklist")}
+          </button>
+
+          {isDraft && (
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={publishing || !checklist.canPublish}
+              className={`primary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold ${
+                !checklist.canPublish ? "opacity-60 cursor-not-allowed" : ""
+              }`}
+            >
+              {publishing ? (
+                t("Đang xuất bản…", "Publishing…")
+              ) : (
+                <>
+                  <span aria-hidden="true">🚀</span>
+                  {t("Xuất bản bài học", "Publish Lesson")}
+                </>
+              )}
+            </button>
+          )}
+
+          {isPublished && (
+            <button
+              type="button"
+              onClick={handleCreateNewVersion}
+              className="primary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold"
+            >
+              <span aria-hidden="true">✎</span>
+              {t("Tạo bản nháp mới (v+1)", "New Draft Version (v+1)")}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {detailLoading ? (
+        <div className="rounded-2xl bg-white p-12 text-center shadow-card">
+          <span className="inline-block size-6 animate-spin rounded-full border-3 border-forest border-t-transparent" />
+          <p className="mt-3 text-sm text-ink-muted">{t("Đang tải dữ liệu bài học…", "Loading lesson data…")}</p>
+        </div>
+      ) : detailError ? (
+        <div role="alert" className="rounded-2xl bg-red-50 p-6 text-sm text-red-800 shadow-card">
+          ✕ {detailError}
+        </div>
+      ) : lessonDetail ? (
+        <>
+          {/* Published/Archived Notice */}
+          {!isDraft && (
+            <div className="rounded-2xl bg-lavender/60 p-4 text-sm text-ink shadow-xs">
+              <span className="font-semibold">
+                {isPublished
+                  ? t("ℹ Phiên bản này đã xuất bản (Bất biến).", "ℹ This version is published (Immutable).")
+                  : t("ℹ Bài học này đã lưu trữ.", "ℹ This lesson is archived.")}
+              </span>{" "}
+              {isPublished &&
+                t(
+                  "Để chỉnh sửa bài hoặc câu hỏi, bấm \"Tạo bản nháp mới (v+1)\". Phiên bản cũ vẫn được bảo lưu cho học sinh.",
+                  "To edit content, click \"New Draft Version (v+1)\". The published version remains untouched for learners."
+                )}
+            </div>
+          )}
+
+          {/* Feedback */}
+          {publishFeedback && (
+            <div
+              role={publishFeedback.type === "success" ? "status" : "alert"}
+              className={`rounded-2xl p-4 text-sm font-medium ${
+                publishFeedback.type === "success" ? "bg-mint/40 text-forest" : "bg-red-50 text-red-800"
+              }`}
+            >
+              {publishFeedback.type === "success" ? "✓ " : "✕ "}
+              {publishFeedback.msg}
+            </div>
+          )}
+
+          {/* Section 1: Lesson Metadata & Reading Content */}
+          <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="lesson-meta-title">
+            <h2 id="lesson-meta-title" className="text-lg font-bold">
+              {t("Thông tin cơ bản & Bài đọc giới thiệu", "Basic Info & Introduction Text")}
+            </h2>
+
+            <form onSubmit={handleSaveMetadata} className="mt-5 space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-lesson-title" className="block text-sm font-semibold">
+                    {t("Tiêu đề bài học", "Lesson title")} <span className="text-red-700">*</span>
+                  </label>
+                  <input
+                    id="edit-lesson-title"
+                    type="text"
+                    required
+                    disabled={!isDraft || savingMeta}
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="edit-lesson-scope" className="block text-sm font-semibold">
+                    {t("Phạm vi hiển thị", "Visibility scope")}
+                  </label>
+                  <select
+                    id="edit-lesson-scope"
+                    disabled={!isDraft || savingMeta}
+                    value={editScope}
+                    onChange={(e) => setEditScope(e.target.value as "public" | "class")}
+                    className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                  >
+                    <option value="public">{t("Công khai (Mọi người)", "Public (Anyone)")}</option>
+                    <option value="class">{t("Lớp học riêng", "Private class")}</option>
+                  </select>
+                </div>
+              </div>
+
+              {editScope === "class" && (
+                <div>
+                  <label htmlFor="edit-lesson-class" className="block text-sm font-semibold">
+                    {t("Lớp học áp dụng", "Assigned class")} <span className="text-red-700">*</span>
+                  </label>
+                  <select
+                    id="edit-lesson-class"
+                    disabled={!isDraft || savingMeta}
+                    value={editClassId}
+                    onChange={(e) => setEditClassId(e.target.value)}
+                    className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                  >
+                    <option value="">{t("-- Chọn lớp học --", "-- Select class --")}</option>
+                    {classes.map((cls) => (
+                      <option key={cls.id} value={cls.id}>
+                        {cls.name} ({cls.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="edit-lesson-desc" className="block text-sm font-semibold">
+                  {t("Mô tả bài học", "Lesson description")}
+                </label>
+                <textarea
+                  id="edit-lesson-desc"
+                  rows={2}
+                  disabled={!isDraft || savingMeta}
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                />
+              </div>
+
+              {/* Reading Content */}
+              <div className="rounded-xl border border-lavender bg-canvas/40 p-4 space-y-4">
+                <h3 className="text-sm font-bold text-forest">
+                  {t("Nội dung bài đọc / Mẫu hội thoại (Tùy chọn)", "Reading text / Conversation (Optional)")}
+                </h3>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="reading-text" className="block text-xs font-semibold">
+                      {t("Chữ Hán (Hanzi)", "Chinese Text (Hanzi)")}
+                    </label>
+                    <textarea
+                      id="reading-text"
+                      rows={3}
+                      disabled={!isDraft || savingMeta}
+                      value={readingText}
+                      onChange={(e) => setReadingText(e.target.value)}
+                      placeholder="你好！我是王老师。"
+                      className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="reading-pinyin" className="block text-xs font-semibold">
+                      {t("Phiên âm (Pinyin)", "Pinyin")}
+                    </label>
+                    <textarea
+                      id="reading-pinyin"
+                      rows={3}
+                      disabled={!isDraft || savingMeta}
+                      value={readingPinyin}
+                      onChange={(e) => setReadingPinyin(e.target.value)}
+                      placeholder="Nǐ hǎo! Wǒ shì Wáng lǎoshī."
+                      className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="reading-trans" className="block text-xs font-semibold">
+                    {t("Bản dịch nghĩa (Translation)", "Translation")}
+                  </label>
+                  <input
+                    id="reading-trans"
+                    type="text"
+                    disabled={!isDraft || savingMeta}
+                    value={readingTranslation}
+                    onChange={(e) => setReadingTranslation(e.target.value)}
+                    placeholder="Xin chào! Tôi là thầy Vương."
+                    className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="reading-audio" className="block text-xs font-semibold">
+                    {t("Mã Asset Audio (Cloudinary Public ID)", "Audio Asset ID (Cloudinary)")}
+                  </label>
+                  <input
+                    id="reading-audio"
+                    type="text"
+                    disabled={!isDraft || savingMeta}
+                    value={readingAudioId}
+                    onChange={(e) => setReadingAudioId(e.target.value)}
+                    placeholder="kazhen_audio/asset_..."
+                    className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 font-mono text-xs"
+                  />
+                  {readingAudioId && (
+                    <div className="mt-3">
+                      <AudioPlayer assetId={readingAudioId} title={t("Audio bài đọc", "Reading audio")} />
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {metaFeedback && (
+                <div
+                  role={metaFeedback.type === "success" ? "status" : "alert"}
+                  className={`rounded-xl p-3 text-sm ${
+                    metaFeedback.type === "success" ? "bg-mint/40 text-forest font-semibold" : "bg-red-50 text-red-800"
+                  }`}
+                >
+                  {metaFeedback.msg}
+                </div>
+              )}
+
+              {isDraft && (
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingMeta}
+                    className="primary min-h-[44px]"
+                  >
+                    {savingMeta ? t("Đang lưu…", "Saving…") : t("Lưu thông tin bài học", "Save Lesson Info")}
+                  </button>
+                </div>
+              )}
+            </form>
+          </section>
+
+          {/* Section 2: Activities & Questions */}
+          <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="lesson-activities-title">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-lavender pb-4">
+              <div>
+                <h2 id="lesson-activities-title" className="text-lg font-bold">
+                  {t("Hoạt động & Câu hỏi luyện tập", "Activities & Questions")}
+                </h2>
+                <p className="mt-1 text-xs text-ink-muted">
+                  {t(
+                    "Bao gồm Trắc nghiệm (cần giải thích và audio nếu là câu nghe) và Ghép cặp (ít nhất 2 cặp).",
+                    "Includes Quizzes (with explanation & audio if required) and Matching (min 2 pairs)."
+                  )}
+                </p>
+              </div>
+
+              {isDraft && !showAddActivity && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddActivity(true);
+                    setActError("");
+                  }}
+                  className="primary inline-flex min-h-[44px] items-center gap-2"
+                >
+                  <span aria-hidden="true" className="font-bold">+</span>
+                  {t("Thêm hoạt động mới", "Add New Activity")}
+                </button>
+              )}
+            </div>
+
+            {/* Activities List */}
+            {lessonDetail.activities && lessonDetail.activities.length > 0 ? (
+              <div className="mt-6 space-y-6">
+                {lessonDetail.activities.map((act, actIdx) => (
+                  <div
+                    key={act.id}
+                    className="rounded-xl border border-lavender bg-canvas/30 p-5 shadow-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-lavender/60 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="badge bg-mint text-forest font-semibold">
+                          #{actIdx + 1}
+                        </span>
+                        <span className="badge bg-lavender uppercase text-xs font-semibold">
+                          {act.type === "quiz" ? t("Trắc nghiệm", "Quiz") : t("Ghép cặp", "Matching")}
+                        </span>
+                        <h3 className="font-bold">{act.title}</h3>
+                      </div>
+
+                      {isDraft && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteActivity(act.id)}
+                          className="rounded-lg p-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          title={t("Xóa hoạt động này", "Delete this activity")}
+                        >
+                          ✕ {t("Xóa", "Delete")}
+                        </button>
+                      )}
+                    </div>
+
+                    {act.instructions && (
+                      <p className="mt-2 text-xs text-ink-muted italic">{act.instructions}</p>
+                    )}
+
+                    {/* Question Units display */}
+                    <div className="mt-4 space-y-3">
+                      {act.units.map((unit, uIdx) => (
+                        <div
+                          key={unit.id}
+                          className="rounded-lg border border-lavender bg-white p-4 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-forest">
+                              {act.type === "quiz" ? t(`Câu ${uIdx + 1}: `, `Question ${uIdx + 1}: `) : t(`Cặp ${uIdx + 1}: `, `Pair ${uIdx + 1}: `)}
+                              <span className="text-ink">{unit.prompt}</span>
+                            </span>
+
+                            {unit.requiresAudio && (
+                              <span className="badge bg-mint/40 text-forest text-xs font-medium">
+                                🎧 {t("Câu hỏi nghe", "Listening question")}
+                              </span>
+                            )}
+                          </div>
+
+                          {unit.pinyin && (
+                            <p className="mt-1 font-mono text-xs text-ink-muted">
+                              Pinyin: {unit.pinyin}
+                            </p>
+                          )}
+                          {unit.translation && (
+                            <p className="mt-0.5 text-xs text-ink-muted">
+                              {t("Dịch:", "Meaning:")} {unit.translation}
+                            </p>
+                          )}
+
+                          {unit.audioAssetId && (
+                            <div className="mt-2">
+                              <AudioPlayer assetId={unit.audioAssetId} title={unit.prompt} />
+                            </div>
+                          )}
+
+                          {act.type === "quiz" && unit.options && (
+                            <div className="mt-3">
+                              <p className="text-xs font-semibold text-ink-muted mb-1.5">
+                                {t("Các lựa chọn:", "Options:")}
+                              </p>
+                              <div className="grid gap-2 sm:grid-cols-2">
+                                {unit.options.map((opt, optIdx) => (
+                                  <div
+                                    key={optIdx}
+                                    className={`rounded-lg px-3 py-2 text-xs font-medium ${
+                                      opt === unit.correctAnswer
+                                        ? "bg-mint/40 text-forest border border-forest/30"
+                                        : "bg-lavender/50 text-ink"
+                                    }`}
+                                  >
+                                    <span className="font-bold mr-1.5">
+                                      {String.fromCharCode(65 + optIdx)}.
+                                    </span>
+                                    {opt}
+                                    {opt === unit.correctAnswer && " (✓ Đáp án đúng)"}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {act.type === "quiz" && unit.explanation && (
+                            <div className="mt-3 rounded-lg bg-mint/20 p-2.5 text-xs text-forest">
+                              <span className="font-semibold">💡 {t("Giải thích (BR-05): ", "Explanation: ")}</span>
+                              {unit.explanation}
+                            </div>
+                          )}
+
+                          {act.type === "matching" && (
+                            <div className="mt-2 flex items-center gap-2 text-xs">
+                              <span className="badge bg-mint/40 text-forest">
+                                {unit.prompt}
+                              </span>
+                              <span>⇄</span>
+                              <span className="badge bg-lavender text-ink">
+                                {unit.correctAnswer}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-6 rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-ink-muted">
+                {t(
+                  "Chưa có hoạt động nào trong bài học này. Bấm \"Thêm hoạt động mới\" để bắt đầu.",
+                  "No activities in this lesson yet. Click \"Add New Activity\" to begin."
+                )}
+              </div>
+            )}
+
+            {/* Add Activity Form */}
+            {isDraft && showAddActivity && (
+              <div className="mt-8 rounded-2xl border-2 border-mint/60 bg-mint/10 p-6">
+                <div className="flex items-center justify-between border-b border-mint/40 pb-3">
+                  <h3 className="text-base font-bold text-forest">
+                    {t("Thêm hoạt động mới", "Add New Activity")}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddActivity(false)}
+                    className="rounded-lg p-1.5 text-gray-500 hover:bg-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleAddActivity} className="mt-4 space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="add-act-type" className="block text-xs font-semibold">
+                        {t("Loại hoạt động", "Activity Type")}
+                      </label>
+                      <select
+                        id="add-act-type"
+                        value={actType}
+                        onChange={(e) => setActType(e.target.value as "quiz" | "matching")}
+                        className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                      >
+                        <option value="quiz">{t("Trắc nghiệm (Quiz)", "Quiz")}</option>
+                        <option value="matching">{t("Ghép cặp (Matching)", "Matching")}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label htmlFor="add-act-title" className="block text-xs font-semibold">
+                        {t("Tiêu đề hoạt động", "Activity Title")} <span className="text-red-700">*</span>
+                      </label>
+                      <input
+                        id="add-act-title"
+                        type="text"
+                        required
+                        value={actTitle}
+                        onChange={(e) => setActTitle(e.target.value)}
+                        placeholder={
+                          actType === "quiz"
+                            ? t("Ví dụ: Trắc nghiệm từ vựng & nghe", "e.g., Vocabulary Quiz")
+                            : t("Ví dụ: Ghép chữ Hán và ý nghĩa", "e.g., Hanzi Meaning Match")
+                        }
+                        className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="add-act-instructions" className="block text-xs font-semibold">
+                      {t("Hướng dẫn học sinh", "Instructions")}
+                    </label>
+                    <input
+                      id="add-act-instructions"
+                      type="text"
+                      value={actInstructions}
+                      onChange={(e) => setActInstructions(e.target.value)}
+                      placeholder={
+                        actType === "quiz"
+                          ? t("Chọn đáp án đúng nhất cho câu hỏi dưới đây.", "Choose the best answer.")
+                          : t("Chạm hoặc nhấn phím để ghép từng cặp tương ứng.", "Match the pairs.")
+                      }
+                      className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                    />
+                  </div>
+
+                  {/* Quiz specific fields */}
+                  {actType === "quiz" ? (
+                    <div className="rounded-xl border border-lavender bg-white p-4 space-y-4">
+                      <h4 className="text-xs font-bold text-forest">
+                        {t("Câu hỏi trắc nghiệm (Quiz Unit)", "Quiz Question Unit")}
+                      </h4>
+
+                      <div>
+                        <label htmlFor="quiz-prompt" className="block text-xs font-semibold">
+                          {t("Đề bài / Câu hỏi", "Prompt / Question")} <span className="text-red-700">*</span>
+                        </label>
+                        <input
+                          id="quiz-prompt"
+                          type="text"
+                          required
+                          value={qPrompt}
+                          onChange={(e) => setQPrompt(e.target.value)}
+                          placeholder="你好 có nghĩa là gì?"
+                          className="mt-1 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                        />
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="quiz-pinyin" className="block text-xs font-semibold">
+                            {t("Pinyin (Tùy chọn)", "Pinyin (Optional)")}
+                          </label>
+                          <input
+                            id="quiz-pinyin"
+                            type="text"
+                            value={qPinyin}
+                            onChange={(e) => setQPinyin(e.target.value)}
+                            placeholder="Nǐ hǎo"
+                            className="mt-1 block w-full rounded-xl border border-gray-300 p-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="quiz-translation" className="block text-xs font-semibold">
+                            {t("Dịch nghĩa (Tùy chọn)", "Meaning (Optional)")}
+                          </label>
+                          <input
+                            id="quiz-translation"
+                            type="text"
+                            value={qTranslation}
+                            onChange={(e) => setQTranslation(e.target.value)}
+                            placeholder="Xin chào"
+                            className="mt-1 block w-full rounded-xl border border-gray-300 p-2 text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-lavender bg-lavender/30 p-3">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={qRequiresAudio}
+                            onChange={(e) => setQRequiresAudio(e.target.checked)}
+                            className="size-4 rounded accent-forest"
+                          />
+                          <span className="text-xs font-semibold">
+                            {t("Đây là câu hỏi nghe (Bắt buộc có file âm thanh theo FR-12)", "Listening question (Audio file required)")}
+                          </span>
+                        </label>
+
+                        <div className="mt-2">
+                          <label htmlFor="quiz-audio-id" className="block text-xs font-medium text-ink-muted">
+                            {t("Mã Asset Audio (Cloudinary Public ID)", "Audio Asset ID")}
+                            {qRequiresAudio && <span className="text-red-700"> *</span>}
+                          </label>
+                          <input
+                            id="quiz-audio-id"
+                            type="text"
+                            value={qAudioId}
+                            onChange={(e) => setQAudioId(e.target.value)}
+                            placeholder="kazhen_audio/asset_..."
+                            className="mt-1 block w-full rounded-lg border border-gray-300 bg-white p-2 font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Options */}
+                      <div>
+                        <label className="block text-xs font-semibold mb-1.5">
+                          {t("Các lựa chọn (Ít nhất 2 lựa chọn)", "Options (Min 2 options)")} <span className="text-red-700">*</span>
+                        </label>
+                        <div className="space-y-2">
+                          {qOptions.map((opt, optIdx) => (
+                            <div key={optIdx} className="flex items-center gap-2">
+                              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-lavender font-bold text-xs">
+                                {String.fromCharCode(65 + optIdx)}
+                              </span>
+                              <input
+                                type="text"
+                                value={opt}
+                                onChange={(e) => {
+                                  const updated = [...qOptions];
+                                  updated[optIdx] = e.target.value;
+                                  setQOptions(updated);
+                                }}
+                                placeholder={t(`Lựa chọn ${optIdx + 1}`, `Option ${optIdx + 1}`)}
+                                className="block w-full rounded-lg border border-gray-300 p-2 text-sm"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Correct answer */}
+                      <div>
+                        <label htmlFor="quiz-correct-ans" className="block text-xs font-semibold">
+                          {t("Đáp án đúng", "Correct Answer")} <span className="text-red-700">*</span>
+                        </label>
+                        <select
+                          id="quiz-correct-ans"
+                          value={qCorrectAnswer}
+                          onChange={(e) => setQCorrectAnswer(e.target.value)}
+                          className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                        >
+                          <option value="">{t("-- Chọn đáp án đúng trong các lựa chọn --", "-- Select correct option --")}</option>
+                          {qOptions
+                            .filter((o) => o.trim())
+                            .map((opt, idx) => (
+                              <option key={idx} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+
+                      {/* Explanation (Required by BR-05) */}
+                      <div>
+                        <label htmlFor="quiz-explanation" className="block text-xs font-semibold">
+                          {t("Lời giải thích chi tiết (Bắt buộc theo BR-05 / FR-12)", "Answer Explanation (Required by BR-05)")}{" "}
+                          <span className="text-red-700">*</span>
+                        </label>
+                        <textarea
+                          id="quiz-explanation"
+                          rows={2}
+                          required
+                          value={qExplanation}
+                          onChange={(e) => setQExplanation(e.target.value)}
+                          placeholder={t(
+                            "Giải thích vì sao đáp án này đúng, ngữ cảnh sử dụng…",
+                            "Explain why this answer is correct, usage context…"
+                          )}
+                          className="mt-1 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    /* Matching specific fields */
+                    <div className="rounded-xl border border-lavender bg-white p-4 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold text-forest">
+                          {t("Các cặp ghép (Ít nhất 2 cặp)", "Matching Pairs (Min 2 pairs)")} <span className="text-red-700">*</span>
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMatchPairs((prev) => [...prev, { prompt: "", pinyin: "", translation: "" }])
+                          }
+                          className="rounded-lg bg-mint/40 px-2.5 py-1 text-xs font-semibold text-forest hover:bg-mint/60"
+                        >
+                          + {t("Thêm cặp", "Add Pair")}
+                        </button>
+                      </div>
+
+                      <div className="space-y-3">
+                        {matchPairs.map((pair, pIdx) => (
+                          <div
+                            key={pIdx}
+                            className="flex flex-wrap items-center gap-2 rounded-lg border border-lavender bg-canvas/30 p-2.5"
+                          >
+                            <span className="badge bg-mint text-forest text-xs font-bold">
+                              #{pIdx + 1}
+                            </span>
+                            <input
+                              type="text"
+                              required
+                              value={pair.prompt}
+                              onChange={(e) => {
+                                const next = [...matchPairs];
+                                next[pIdx]!.prompt = e.target.value;
+                                setMatchPairs(next);
+                              }}
+                              placeholder={t("Chữ Hán (Ví dụ: 你好)", "Hanzi (e.g. 你好)")}
+                              className="flex-1 min-w-[120px] rounded-lg border border-gray-300 bg-white p-2 text-xs"
+                            />
+                            <input
+                              type="text"
+                              value={pair.pinyin}
+                              onChange={(e) => {
+                                const next = [...matchPairs];
+                                next[pIdx]!.pinyin = e.target.value;
+                                setMatchPairs(next);
+                              }}
+                              placeholder="Pinyin (Nǐ hǎo)"
+                              className="flex-1 min-w-[100px] rounded-lg border border-gray-300 bg-white p-2 text-xs"
+                            />
+                            <input
+                              type="text"
+                              required
+                              value={pair.translation}
+                              onChange={(e) => {
+                                const next = [...matchPairs];
+                                next[pIdx]!.translation = e.target.value;
+                                setMatchPairs(next);
+                              }}
+                              placeholder={t("Nghĩa (Ví dụ: Xin chào)", "Meaning (e.g. Hello)")}
+                              className="flex-1 min-w-[120px] rounded-lg border border-gray-300 bg-white p-2 text-xs font-medium"
+                            />
+                            {matchPairs.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => setMatchPairs(matchPairs.filter((_, i) => i !== pIdx))}
+                                className="text-red-700 hover:text-red-900 text-sm px-1.5"
+                              >
+                                ✕
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {actError && (
+                    <div role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
+                      ✕ {actError}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddActivity(false)}
+                      className="secondary min-h-[40px] text-xs"
+                    >
+                      {t("Hủy", "Cancel")}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={addingActivity}
+                      className="primary min-h-[40px] text-xs font-semibold"
+                    >
+                      {addingActivity ? t("Đang lưu…", "Saving…") : t("Lưu hoạt động", "Save Activity")}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </section>
+
+          {/* Preview & Pre-Publish Checklist Modal */}
+          {showPreviewModal && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="preview-modal-title"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+            >
+              <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-lavender p-5">
+                  <div>
+                    <span className="badge bg-mint text-forest">{t("Xem trước & Nghiệm thu", "Preview & Verification")}</span>
+                    <h3 id="preview-modal-title" className="mt-1 text-lg font-bold">
+                      {lessonDetail.title}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPreviewModal(false)}
+                    className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                    aria-label={t("Đóng", "Close")}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Body */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                  {/* Checklist Summary Box */}
+                  <div
+                    className={`rounded-2xl border p-5 ${
+                      checklist.canPublish
+                        ? "border-mint bg-mint/15 text-forest"
+                        : "border-[#fcd34d] bg-[#fefce8] text-[#78350f]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-bold text-sm">
+                        {checklist.canPublish
+                          ? t("✓ Đủ điều kiện xuất bản (BR-05 & FR-12 Đạt)", "✓ Ready to Publish (BR-05 & FR-12 Passed)")
+                          : t("⚠ Chưa đủ điều kiện xuất bản", "⚠ Not Ready for Publishing")}
+                      </h4>
+                      <span className="badge bg-white text-xs font-bold">
+                        {checklist.canPublish ? "PASS" : "BLOCKED"}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid gap-2 sm:grid-cols-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className={checklist.hasActivities ? "text-forest font-bold" : "text-red-700 font-bold"}>
+                          {checklist.hasActivities ? "✓" : "✕"}
+                        </span>
+                        <span>{t("Có ít nhất 1 hoạt động", "At least 1 activity present")}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className={checklist.quizUnitsComplete ? "text-forest font-bold" : "text-red-700 font-bold"}>
+                          {checklist.quizUnitsComplete ? "✓" : "✕"}
+                        </span>
+                        <span>{t("Trắc nghiệm: Đủ đề bài, >=2 lựa chọn & đáp án", "Quiz: Prompt, >=2 options & answer")}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className={checklist.quizExplanationsProvided ? "text-forest font-bold" : "text-red-700 font-bold"}>
+                          {checklist.quizExplanationsProvided ? "✓" : "✕"}
+                        </span>
+                        <span>{t("Trắc nghiệm: Có giải thích chi tiết (BR-05)", "Quiz: Explanation provided (BR-05)")}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className={checklist.audioQuestionsAttached ? "text-forest font-bold" : "text-red-700 font-bold"}>
+                          {checklist.audioQuestionsAttached ? "✓" : "✕"}
+                        </span>
+                        <span>{t("Câu hỏi nghe: Đã gắn file audio (FR-12)", "Listening questions have audio")}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className={checklist.matchingPairsComplete ? "text-forest font-bold" : "text-red-700 font-bold"}>
+                          {checklist.matchingPairsComplete ? "✓" : "✕"}
+                        </span>
+                        <span>{t("Ghép cặp: Có ít nhất 2 cặp ghép", "Matching: >= 2 pairs")}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className={checklist.classScopeValid ? "text-forest font-bold" : "text-red-700 font-bold"}>
+                          {checklist.classScopeValid ? "✓" : "✕"}
+                        </span>
+                        <span>{t("Phạm vi lớp: Đã chọn lớp học hợp lệ", "Class scope: Valid class assigned")}</span>
+                      </div>
+                    </div>
+
+                    {checklist.errorMessages.length > 0 && (
+                      <div className="mt-4 border-t border-amber-200 pt-3 text-xs space-y-1">
+                        <span className="font-bold">{t("Cần hoàn thiện trước khi xuất bản:", "Required fixes:")}</span>
+                        {checklist.errorMessages.map((err, errIdx) => (
+                          <p key={errIdx} className="text-red-700">
+                            • {locale === "vi" ? err.vi : err.en}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Student View Simulation */}
+                  <div className="rounded-2xl border border-lavender bg-canvas/40 p-6 space-y-6">
+                    <div className="flex items-center justify-between border-b border-lavender pb-3">
+                      <span className="text-xs font-bold uppercase text-ink-muted">
+                        {t("Giao diện học sinh (Mô phỏng)", "Student Interface Simulation")}
+                      </span>
+                      <span className="badge bg-mint text-forest text-xs">
+                        {lessonDetail.scope === "public" ? t("Công khai", "Public") : t("Lớp riêng", "Class-scoped")}
+                      </span>
+                    </div>
+
+                    {/* Reading Content */}
+                    {lessonDetail.version?.content?.text && (
+                      <div className="rounded-xl bg-white p-5 shadow-xs space-y-3">
+                        <h4 className="text-xs font-bold text-forest uppercase">
+                          {t("Bài đọc / Hội thoại", "Reading & Dialogue")}
+                        </h4>
+                        <p className="text-2xl font-bold leading-relaxed text-forest" lang="zh-Hans">
+                          {lessonDetail.version.content.text}
+                        </p>
+                        {lessonDetail.version.content.pinyin && (
+                          <p className="font-mono text-sm text-ink-muted">
+                            {lessonDetail.version.content.pinyin}
+                          </p>
+                        )}
+                        {lessonDetail.version.content.translation && (
+                          <p className="text-sm text-ink-muted">
+                            {lessonDetail.version.content.translation}
+                          </p>
+                        )}
+                        {lessonDetail.version.content.audioAssetId && (
+                          <div className="pt-2">
+                            <AudioPlayer
+                              assetId={lessonDetail.version.content.audioAssetId}
+                              title={t("Phát âm thanh bài đọc", "Play reading audio")}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Interactive Activities */}
+                    {lessonDetail.activities.map((act, actIdx) => (
+                      <div key={act.id} className="rounded-xl bg-white p-5 shadow-xs space-y-4">
+                        <div className="flex items-center gap-2">
+                          <span className="badge bg-mint text-forest font-bold">
+                            {t(`Hoạt động ${actIdx + 1}`, `Activity ${actIdx + 1}`)}
+                          </span>
+                          <span className="font-bold text-sm">{act.title}</span>
+                        </div>
+
+                        {act.instructions && (
+                          <p className="text-xs text-ink-muted">{act.instructions}</p>
+                        )}
+
+                        <div className="space-y-4 pt-2">
+                          {act.units.map((unit, uIdx) => (
+                            <div key={unit.id} className="rounded-xl border border-lavender p-4 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-sm font-semibold">
+                                  {act.type === "quiz" ? `${uIdx + 1}. ` : `Cặp ${uIdx + 1}: `}
+                                  {unit.prompt}
+                                </span>
+                                {unit.requiresAudio && (
+                                  <span className="badge bg-mint/40 text-forest text-xs">
+                                    🎧 Audio
+                                  </span>
+                                )}
+                              </div>
+
+                              {unit.audioAssetId && (
+                                <AudioPlayer assetId={unit.audioAssetId} title={unit.prompt} />
+                              )}
+
+                              {act.type === "quiz" && unit.options && (
+                                <div className="grid gap-2 sm:grid-cols-2 pt-1">
+                                  {unit.options.map((opt, oIdx) => (
+                                    <div
+                                      key={oIdx}
+                                      className={`rounded-xl border p-3 text-xs font-medium cursor-pointer transition-colors ${
+                                        opt === unit.correctAnswer
+                                          ? "border-mint bg-mint/20 text-forest font-bold"
+                                          : "border-gray-200 bg-canvas hover:bg-lavender/50"
+                                      }`}
+                                    >
+                                      <span className="mr-1.5 font-bold">{String.fromCharCode(65 + oIdx)}.</span>
+                                      {opt}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {act.type === "quiz" && unit.explanation && (
+                                <div className="rounded-lg bg-mint/10 p-2.5 text-xs text-forest">
+                                  <span className="font-semibold">💡 {t("Giải thích đáp án: ", "Explanation: ")}</span>
+                                  {unit.explanation}
+                                </div>
+                              )}
+
+                              {act.type === "matching" && (
+                                <div className="flex items-center gap-3 pt-1">
+                                  <span className="rounded-xl bg-mint/30 px-3 py-1.5 text-xs font-bold text-forest">
+                                    {unit.prompt}
+                                  </span>
+                                  <span>⇄</span>
+                                  <span className="rounded-xl bg-lavender px-3 py-1.5 text-xs font-semibold text-ink">
+                                    {unit.correctAnswer}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Footer Actions */}
+                <div className="flex items-center justify-between border-t border-lavender p-5">
+                  <button
+                    type="button"
+                    onClick={() => setShowPreviewModal(false)}
+                    className="secondary min-h-[44px]"
+                  >
+                    {t("Đóng", "Close")}
+                  </button>
+
+                  {isDraft && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await handlePublish();
+                        setShowPreviewModal(false);
+                      }}
+                      disabled={publishing || !checklist.canPublish}
+                      className={`primary min-h-[44px] inline-flex items-center gap-2 ${
+                        !checklist.canPublish ? "opacity-60 cursor-not-allowed" : ""
+                      }`}
+                    >
+                      {publishing ? (
+                        t("Đang xuất bản…", "Publishing…")
+                      ) : (
+                        <>
+                          <span aria-hidden="true">🚀</span>
+                          {t("Xuất bản bài học ngay", "Publish Lesson Now")}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      ) : null}
+    </div>
+  );
+}

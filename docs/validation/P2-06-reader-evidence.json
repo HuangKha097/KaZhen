@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-09-30T16:37:42.831Z",
+  "ticket": "P2-06",
+  "exitGatePhase2": "PASSED",
+  "database": "MongoDB Atlas",
+  "mediaStorage": "Cloudinary authenticated",
+  "streamingProtocol": "Backend Streaming Proxy HTTP 206 Range",
+  "results": {
+    "guestFlow": {
+      "publicLessonId": "6abd3adc1ae974af2ff9fc32",
+      "readingText": "你好！很高兴认识你。我是李老师。",
+      "pinyin": "Nǐ hǎo! Hěn gāoxìng rènshí nǐ. Wǒ shì Lǐ lǎoshī.",
+      "translation": "Xin chào! Rất vui được quen biết bạn. Tôi là thầy Lý.",
+      "activitiesCount": 2,
+      "audioAssetId": "kazhen_audio_phase2_exit/hszd3o4tsvo7aqntn7r5",
+      "grantTicket": "grant_guest_1790786269453",
+      "streamStatus": 206,
+      "bytesReceived": 101,
+      "privateLessonAccessBlocked": true,
+      "success": true
+    },
+    "enrolledStudentFlow": {
+      "classLessonId": "6abd3adc1ae974af2ff9fc3a",
+      "readingText": "我们都是同一个班级的学生。",
+      "pinyin": "Wǒmen dōu shì tóng yí gè bānjí de xuésheng.",
+      "translation": "Chúng tôi đều là học sinh của cùng một lớp.",
+      "activitiesCount": 2,
+      "audioAssetId": "kazhen_audio_phase2_exit/mm0pctpy4xuarzsjbv0n",
+      "grantTicket": "grant_student_1790786270296",
+      "streamStatus": 206,
+      "bytesReceived": 101,
+      "success": true
+    },
+    "outsiderFlow": {
+      "outsiderId": "user_student_outsider_kazhen",
+      "classLessonExcludedFromList": true,
+      "directAccessForbidden": true,
+      "success": true
+    },
+    "archivedCheck": {
+      "lessonId": "6abd3adc1ae974af2ff9fc32",
+      "status": "archived",
+      "excludedFromPublishedList": true,
+      "reviewReadingPreserved": true,
+      "newPracticeAttemptsPrevented": true,
+      "success": true
+    }
+  },
+  "recordedSteps": [
+    {
+      "step": "1_seed_users_and_class",
+      "classId": "6abd3ad81ae974af2ff9fc2e",
+      "classCode": "P24960",
+      "teacherClerkId": "user_3K245ZQK94nXif6Pg9NA8xfLiXr",
+      "studentEnrolledId": "user_3K2uPPONP3lTnwPGq6hDkGadUKr",
+      "studentOutsiderId": "user_student_outsider_kazhen",
+      "status": "ok"
+    },
+    {
+      "step": "2_upload_audio_assets",
+      "publicAssetId": "kazhen_audio_phase2_exit/hszd3o4tsvo7aqntn7r5",
+      "classAssetId": "kazhen_audio_phase2_exit/mm0pctpy4xuarzsjbv0n",
+      "status": "ok"
+    },
+    {
+      "step": "3_publish_public_lesson",
+      "publicLessonId": "6abd3adc1ae974af2ff9fc32",
+      "publishedVersion": 1,
+      "status": "ok"
+    },
+    {
+      "step": "4_publish_private_class_lesson",
+      "classLessonId": "6abd3adc1ae974af2ff9fc3a",
+      "classId": "6abd3ad81ae974af2ff9fc2e",
+      "publishedVersion": 1,
+      "status": "ok"
+    },
+    {
+      "step": "5_guest_read_and_stream_public_lesson",
+      "streamStatus": 206,
+      "bytesReceived": 101,
+      "status": "ok"
+    },
+    {
+      "step": "6_enrolled_student_read_and_stream_class_lesson",
+      "streamStatus": 206,
+      "bytesReceived": 101,
+      "status": "ok"
+    },
+    {
+      "step": "7_verify_outsider_access_denied",
+      "status": "ok"
+    },
+    {
+      "step": "8_archive_lesson_and_verify_immutability",
+      "status": "ok"
+    },
+    {
+      "step": "cleanup_test_database",
+      "status": "cleaned"
+    }
+  ],
+  "success": true,
+  "databaseCleaned": true
+}

@@ -34,7 +34,11 @@ export class MediaAsset {
 
   @Prop({ required: true })
   authenticatedMp3PublicId!: string;
+
+  @Prop({ index: true })
+  lessonVersionId?: string;
 }
 
 export const MediaAssetSchema = SchemaFactory.createForClass(MediaAsset);
 MediaAssetSchema.index({ classId: 1, scope: 1 });
+MediaAssetSchema.index({ ownerId: 1, status: 1 });

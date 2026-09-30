@@ -51,4 +51,13 @@ export class ActivitiesRepository {
       .session(session ?? null)
       .exec();
   }
+
+  async getAllReferencedAudioIds(): Promise<string[]> {
+    const ids = await this.model
+      .distinct("units.audioAssetId", {
+        "units.audioAssetId": { $ne: null, $exists: true },
+      })
+      .exec();
+    return (ids as string[]).filter(Boolean);
+  }
 }

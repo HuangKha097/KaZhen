@@ -6,7 +6,10 @@ import { SignOutButton } from "@clerk/nextjs";
 import { useState, type ReactNode } from "react";
 import { useUi } from "./ui-provider";
 import { StudentClassesSection } from "./student-classes";
+import { StudentLessonsSection } from "./student-lessons";
 import { TeacherClassesSection } from "./teacher-classes";
+import { TeacherLessonsSection } from "./teacher-lessons";
+import { TeacherAudioSection } from "./teacher-audio";
 
 const icons = {
   academy: ["4986d.svg", 13.75, 13.75], clock: ["055a1.svg", 12.5, 12.5],
@@ -84,8 +87,6 @@ function Unavailable({ title, description }: { title: string; description: strin
 
 export function LearningHome() {
   const { t, profile, state } = useUi();
-  const [filter, setFilter] = useState(0);
-  const filters = [["Tất cả bài học", "All lessons"], ["Từ vựng", "Vocabulary"], ["Nghe", "Listening"], ["Đọc hiểu", "Reading"]];
   return <Shell><ProfileState />
     <section className="relative isolate overflow-hidden rounded-2xl bg-white p-6 shadow-card sm:p-10">
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 -z-10 size-80 rounded-full bg-mint/40 blur-3xl" />
@@ -107,15 +108,30 @@ export function LearningHome() {
       </div>
     </section>
     <StudentClassesSection />
-    <section aria-label={t("Bộ lọc bài học", "Lesson filters")} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
-      <div className="flex flex-wrap gap-1" role="group" aria-label={t("Kỹ năng", "Skills")}>{filters.map(([vi, en], index) => <button className={filter === index ? "primary" : "secondary"} key={vi} aria-pressed={filter === index} onClick={() => setFilter(index)}>{t(vi!, en!)}</button>)}</div>
-      <span className="badge bg-mint/40 text-forest"><Icon name="unlocked" />{t("Tự do chọn bài", "Choose freely")}</span>
-    </section>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2.06fr)_minmax(0,1fr)]">
       <section id="lessons" className="scroll-mt-6" aria-labelledby="lessons-title">
-        <div className="mb-6 flex flex-wrap items-center gap-3"><h2 id="lessons-title" className="text-[22px] font-bold tracking-tight">{t("Lộ trình rèn luyện Hán Ngữ", "Your Chinese learning journey")}</h2><span className="badge bg-lavender">{t(filters[filter]![0]!, filters[filter]![1]!)}</span></div>
-        <Panel><Unavailable title={t("Nội dung bài học chưa khả dụng", "Lesson content is not available yet")} description={t("Danh sách bài học sẽ xuất hiện tại đây khi học liệu sẵn sàng. Hiện bạn chưa thể mở bài hoặc bắt đầu luyện tập.", "Lessons will appear here when learning content is ready. Opening lessons and starting practice are not available yet.")} /></Panel>
-        <Panel className="mt-6"><div className="flex items-start gap-4"><span className="grid size-14 shrink-0 place-items-center rounded-xl bg-mint text-xl font-semibold text-forest" lang="zh-Hans">学</span><div><h3 className="font-semibold">{t("Sẵn sàng cho buổi học tiếp theo", "Get ready for your next lesson")}</h3><p className="mt-2 text-sm leading-6 text-ink-muted">{t("Bạn có thể quản lý thông tin cá nhân và phương thức đăng nhập trong hồ sơ.", "Manage your personal details and sign-in methods in your profile.")}</p><Link className="secondary mt-4 inline-flex" href={profile ? "/profile" : "/sign-in"}>{profile ? t("Mở hồ sơ", "Open profile") : t("Đăng nhập để tiếp tục", "Sign in to continue")} <span aria-hidden="true">→</span></Link></div></div></Panel>
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <h2 id="lessons-title" className="text-[22px] font-bold tracking-tight">
+            {t("Lộ trình rèn luyện Hán Ngữ", "Your Chinese learning journey")}
+          </h2>
+        </div>
+        <StudentLessonsSection />
+        <Panel className="mt-6">
+          <div className="flex items-start gap-4">
+            <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-mint text-xl font-semibold text-forest" lang="zh-Hans">
+              学
+            </span>
+            <div>
+              <h3 className="font-semibold">{t("Sẵn sàng cho buổi học tiếp theo", "Get ready for your next lesson")}</h3>
+              <p className="mt-2 text-sm leading-6 text-ink-muted">
+                {t("Bạn có thể quản lý thông tin cá nhân và phương thức đăng nhập trong hồ sơ.", "Manage your personal details and sign-in methods in your profile.")}
+              </p>
+              <Link className="secondary mt-4 inline-flex" href={profile ? "/profile" : "/sign-in"}>
+                {profile ? t("Mở hồ sơ", "Open profile") : t("Đăng nhập để tiếp tục", "Sign in to continue")} <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </div>
+        </Panel>
       </section>
       <aside className="space-y-6" aria-label={t("Thông tin học tập", "Learning information")}>
         <Panel><div className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-full bg-mint"><Icon name="shield" /></span><h2 className="font-semibold">{t("Nhịp học của bạn", "Your learning rhythm")}</h2></div><p className="mt-4 text-sm leading-6 text-ink-muted">{t("Luyện tập đều đặn để củng cố kiến thức. Dữ liệu chuỗi học sẽ hiển thị khi tiến độ khả dụng.", "Regular practice builds understanding. Your study streak will appear when progress is available.")}</p></Panel>
@@ -132,10 +148,12 @@ export function TeacherHome() {
   return <Shell teacher><ProfileState />{state === "ready" && (profile?.role !== "teacher" ? <Panel><h1 className="text-2xl font-bold">{t("Không gian dành cho giáo viên", "Teacher workspace")}</h1><p className="my-4 text-sm">{t("Cần tài khoản được cấp quyền giáo viên để xem không gian này.", "A teacher account is required to view this workspace.")}</p><Link className="primary inline-flex" href={profile ? "/" : "/sign-in"}>{profile ? t("Quay lại bài học", "Back to lessons") : t("Đăng nhập", "Sign in")}</Link></Panel> : <>
       <Panel><span className="badge w-fit bg-mint/40 text-forest">{t("Không gian giáo viên", "Teacher portal")}</span><h1 className="mt-3 text-[22px] font-bold">{t("Soạn bài & Quản lý lớp", "Lessons & Class management")}</h1><p className="mt-2 text-sm text-ink-muted">{profile.displayName}</p></Panel>
       <div role="group" aria-label={t("Khu vực quản lý", "Management sections")} className="flex flex-wrap gap-2">{[["Học liệu", "Learning content"], ["Lớp học", "Classes"], ["Audio", "Audio"]].map(([vi, en], index) => <button key={vi} className={tab === index ? "primary" : "secondary"} aria-pressed={tab === index} onClick={() => setTab(index)}>{t(vi!, en!)}</button>)}</div>
-      {tab === 1 ? (
+      {tab === 0 ? (
+        <TeacherLessonsSection />
+      ) : tab === 1 ? (
         <TeacherClassesSection />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,2.06fr)_minmax(0,1fr)]"><Panel><Unavailable title={tab === 0 ? t("Học liệu chưa khả dụng", "Learning content is not available yet") : t("Quản lý audio chưa khả dụng", "Audio management is not available yet")} description={t("Khu vực này sẽ hiển thị nội dung khi chức năng tương ứng sẵn sàng.", "Content will appear here when this feature is ready.")} /></Panel><Panel className="self-start"><h2 className="font-semibold">{t("Hồ sơ giáo viên", "Teacher profile")}</h2><p className="my-4 text-sm leading-6 text-ink-muted">{t("Quản lý tên hiển thị và phương thức đăng nhập của bạn.", "Manage your display name and sign-in methods.")}</p><Link href="/profile" className="secondary inline-flex">{t("Mở hồ sơ", "Open profile")}</Link></Panel></div>
+        <TeacherAudioSection />
       )}
     </>)}</Shell>;
 }

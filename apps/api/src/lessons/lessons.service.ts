@@ -673,8 +673,9 @@ export class LessonsService {
     const isTeacherOwner = Boolean(userId && lesson.teacherId === userId);
 
     if (!isTeacherOwner) {
-      // Students/Guests can only view published lessons (BR-05)
-      if (lesson.status !== "published") {
+      // Students/Guests can only view published or archived lessons (BR-05)
+      // Draft lessons are never visible to students/guests (AC-03)
+      if (lesson.status !== "published" && lesson.status !== "archived") {
         throw new NotFoundException({
           code: "NOT_FOUND",
           message: "Lesson not found or not published.",
@@ -700,11 +701,14 @@ export class LessonsService {
     }
 
     // For teacher owner: return active draft or published version
-    // For student/guest: return published version
+    // For student/guest: return published version or last published/archived version
     const activeVersion = isTeacherOwner
       ? (await this.lessonVersionsRepository.findDraft(lessonId)) ||
         (await this.lessonVersionsRepository.findPublished(lessonId))
-      : await this.lessonVersionsRepository.findPublished(lessonId);
+      : (await this.lessonVersionsRepository.findPublished(lessonId)) ||
+        (lesson.publishedVersion
+          ? await this.lessonVersionsRepository.findByLessonAndVersion(lessonId, lesson.publishedVersion)
+          : null);
 
     const activities = activeVersion
       ? await this.activitiesRepository.findByLessonVersionId(activeVersion._id.toString())
@@ -780,7 +784,7 @@ export class LessonsService {
       enrolledClassIds = [classId];
     }
 
-    const lessons = await this.lessonsRepository.findPublishedAvailable(enrolledClassIds);
+    const lessons = await this.lessonsRepository.findPublishedAvailable(enrolledClassIds, classId);
     return lessons.map((l) => ({
       id: l._id.toString(),
       teacherId: l.teacherId,

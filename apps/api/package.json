@@ -18,6 +18,10 @@
     "test:classes-db": "node --test test/classes-db.test.mjs",
     "test:lessons": "node --test test/lessons-contract.test.mjs",
     "test:lessons-db": "node --test test/lessons-db.test.mjs",
+    "test:media": "node --test test/media-contract.test.mjs",
+    "test:media-db": "node --test test/media-db.test.mjs",
+    "test:teacher-authoring": "node --test test/teacher-authoring.test.mjs",
+    "test:student-lessons": "node --test test/student-lessons.test.mjs",
     "assign-role": "node scripts/assign-role.mjs",
     "openapi:generate": "node test/generate-openapi.mjs"
   },

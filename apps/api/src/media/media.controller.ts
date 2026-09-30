@@ -7,12 +7,21 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
 } from "@nestjs/common";
 import { MediaService } from "./media.service.js";
 import { ApiProduces, ApiResponse } from "@nestjs/swagger";
 import { ApiData } from "../contract/openapi.js";
-import { AssetParamsDto, GrantDto, MembershipStatusDto, RenewGrantDto, StreamQueryDto, UploadAudioDto } from "./media.dto.js";
+import {
+  AssetParamsDto,
+  GrantDto,
+  MembershipStatusDto,
+  RenewGrantDto,
+  StreamQueryDto,
+  UploadAudioDto,
+} from "./media.dto.js";
+import type { HttpRequest } from "../auth/auth.guard.js";
 
 export interface StreamResponse {
   status(code: number): StreamResponse;
@@ -30,12 +39,19 @@ export class MediaController {
   @Post("upload")
   @ApiData(201)
   async upload(
+    @Req() req: HttpRequest,
     @Body()
     body: UploadAudioDto
   ) {
+    const effectiveOwnerId = await this.mediaService.resolveTeacherId(req, body.ownerId);
+
+    if (body.scope === "class" && body.classId) {
+      await this.mediaService.verifyClassOwnership(effectiveOwnerId, body.classId);
+    }
+
     const buffer = Buffer.from(body.fileBase64, "base64");
     const asset = await this.mediaService.uploadAudio(buffer, body.mimetype, {
-      ownerId: body.ownerId,
+      ownerId: effectiveOwnerId,
       classId: body.classId,
       scope: body.scope,
     });
@@ -74,9 +90,14 @@ export class MediaController {
   @Get(":assetId/stream")
   @ApiProduces("audio/mpeg")
   @ApiResponse({ status: 200, schema: { type: "string", format: "binary" } })
-  @ApiResponse({ status: 206, schema: { type: "string", format: "binary" }, headers: {
-    "Content-Range": { schema: { type: "string" } }, "Accept-Ranges": { schema: { type: "string", enum: ["bytes"] } },
-  } })
+  @ApiResponse({
+    status: 206,
+    schema: { type: "string", format: "binary" },
+    headers: {
+      "Content-Range": { schema: { type: "string" } },
+      "Accept-Ranges": { schema: { type: "string", enum: ["bytes"] } },
+    },
+  })
   async stream(
     @Param() { assetId }: AssetParamsDto,
     @Query() { grantTicket }: StreamQueryDto,
@@ -113,7 +134,16 @@ export class MediaController {
 
   @Delete(":assetId")
   @ApiData()
-  async deleteAsset(@Param() { assetId }: AssetParamsDto) {
+  async deleteAsset(
+    @Req() req: HttpRequest,
+    @Param() { assetId }: AssetParamsDto
+  ) {
+    if (assetId === "unlinked") {
+      const queryHours = (req as any).query?.olderThanHours;
+      const hours = queryHours ? parseInt(queryHours, 10) : 24;
+      const result = await this.mediaService.cleanupUnlinkedAssets(hours);
+      return { status: "ok", ...result };
+    }
     await this.mediaService.deleteAsset(assetId);
     return { status: "ok", deleted: true };
   }

@@ -39,7 +39,18 @@ export class LessonsRepository {
       .exec();
   }
 
-  findPublishedAvailable(enrolledClassIds: string[] = [], session?: ClientSession) {
+  findPublishedAvailable(enrolledClassIds: string[] = [], filterClassId?: string, session?: ClientSession) {
+    if (filterClassId) {
+      return this.model
+        .find({
+          status: "published",
+          scope: "class",
+          classId: filterClassId,
+        })
+        .sort({ createdAt: -1 })
+        .session(session ?? null)
+        .exec();
+    }
     const scopeConditions: any[] = [{ scope: "public" }];
     if (enrolledClassIds.length > 0) {
       scopeConditions.push({ scope: "class", classId: { $in: enrolledClassIds } });

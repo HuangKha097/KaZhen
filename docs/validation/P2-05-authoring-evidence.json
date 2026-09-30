@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-09-30T16:15:10.013Z",
+  "ticket": "P2-05",
+  "database": "MongoDB Atlas",
+  "storage": "Cloudinary authenticated",
+  "authoringResults": {
+    "lessonId": "6abd3590d270bd2ca28e5ac9",
+    "lessonTitle": "Bài 1: Giao tiếp Hán Ngữ sơ cấp",
+    "audioAssetId": "kazhen_audio/asset_p205_1790784912137",
+    "quizActivityId": "6abd3590d270bd2ca28e5acb",
+    "quizUnitsCount": 2,
+    "matchingActivityId": "6abd3590d270bd2ca28e5ace",
+    "matchingPairsCount": 3,
+    "publishedAt": "2026-09-30T16:15:12.435Z",
+    "archived": true
+  },
+  "publishChecklist": {
+    "hasActivities": true,
+    "quizUnitsComplete": true,
+    "quizExplanationsProvided": true,
+    "audioQuestionsAttached": true,
+    "matchingPairsComplete": true,
+    "classScopeValid": true,
+    "canPublish": true
+  },
+  "versionImmutability": {
+    "v1Version": 1,
+    "v1StatusAfterPublish": "published",
+    "v2Version": 2,
+    "v2Status": "draft",
+    "activitiesClonedToV2": true,
+    "immutabilityPreserved": true
+  },
+  "draftPrivacyAC03": {
+    "secretDraftId": "6abd3590d270bd2ca28e5ada",
+    "hiddenFromStudentListing": true,
+    "studentReceivesOnlyPublishedV1": true,
+    "draftsNeverLeakedToStudentOrGuest": true
+  },
+  "success": true
+}

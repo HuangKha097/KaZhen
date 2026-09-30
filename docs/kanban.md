@@ -179,16 +179,18 @@ P1-01 → P1-06: **Done** (Exit gate Phase 1 ĐẠT, xem [nghiệm thu P1-06](./
 
 ## 5. Phase 2 — lớp, học liệu và audio
 
-P2-01, P2-02, P2-03: **Done**; P2-04: **Ready**; P2-05 → P2-06: **Backlog**, chờ dependency trong Phase 2.
+## 5. Phase 2 — lớp, học liệu và audio
+
+P2-01 → P2-06: **Done** (Exit gate Phase 2 ĐẠT, xem [nghiệm thu P2-06](./validation/P2-06-progress.md)).
 
 | Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
 | --- | --- | --- | --- | :---: |
 | P2-01 | Class/membership API: tạo mã, join, pending/approve/reject, rời/loại thành viên và quyền nội dung. | — | Mã/trạng thái đúng; lớp khác/pending mất quyền; giữ lịch sử/XP cá nhân khi rời. FR-02, BR-04, AC-02. | **Done** |
 | P2-02 | UI nhập mã/trạng thái của học sinh; tạo lớp/duyệt của giáo viên. | P2-01 | Luồng mã → chờ → duyệt chạy thật, lỗi và trạng thái rõ trên phone/desktop. | **Done** |
 | P2-03 | Lesson/activity schemas, draft/published/archived, version, public/class scope và publish validation. | P2-01 | Không xuất bản thiếu đáp án/giải thích/audio bắt buộc; version cũ không bị sửa theo draft mới. FR-12, BR-05. | **Done** |
-| P2-04 | Media upload/confirm/playback hoàn chỉnh theo kết quả P0-05; quotas, lỗi và cleanup file chưa liên kết. | P2-01, P2-03 | Giới hạn file đúng, đúng giáo viên upload, original/MP3 riêng đều bảo vệ; expiry/Range/thu hồi chạy với membership thật. FR-13, BR-04. | **Ready** |
-| P2-05 | Giáo viên soạn bài/câu/cặp ghép, tải/nghe audio, preview và publish/archive. | P2-03, P2-04 | Soạn và xuất bản được học liệu thật bằng UI; preview kiểm tra đủ nội dung; nháp không lộ. AC-03. | Backlog |
-| P2-06 | Danh sách/chủ đề và màn hình đọc/nghe bài của học sinh/khách. | P2-01, P2-03, P2-04 | Tự chọn mọi bài có quyền; khách chỉ public; lớp đúng xem private; bài archive không mở lượt mới. FR-03, BR-04/05. | Backlog |
+| P2-04 | Media upload/confirm/playback hoàn chỉnh theo kết quả P0-05; quotas, lỗi và cleanup file chưa liên kết. | P2-01, P2-03 | Giới hạn file đúng, đúng giáo viên upload, original/MP3 riêng đều bảo vệ; expiry/Range/thu hồi chạy với membership thật. FR-13, BR-04. | **Done** |
+| P2-05 | Giáo viên soạn bài/câu/cặp ghép, tải/nghe audio, preview và publish/archive. | P2-03, P2-04 | Soạn và xuất bản được học liệu thật bằng UI; preview kiểm tra đủ nội dung; nháp không lộ. AC-03. | **Done** |
+| P2-06 | Danh sách/chủ đề và màn hình đọc/nghe bài của học sinh/khách. | P2-01, P2-03, P2-04 | Tự chọn mọi bài có quyền; khách chỉ public; lớp đúng xem private; bài archive không mở lượt mới. FR-03, BR-04/05. | **Done** |
 
 **Nghiệm thu P2-01 2026-09-30:** [Báo cáo P2-01](./validation/P2-01-progress.md) và [evidence DB Atlas](./validation/P2-01-db-evidence.json). Cấu hình và kiểm chứng toàn diện Class & Membership API: tạo lớp và sinh mã 6 ký tự ngẫu nhiên duy nhất hoặc custom code hợp lệ (chặn trùng mã E11000); học sinh tham gia bằng code (chuẩn hóa hoa/thường, chặn trùng join E11000, hỗ trợ nộp lại đơn khi đang rejected/left/revoked); giáo viên xem danh sách thành viên kèm hồ sơ học sinh; giáo viên duyệt đơn (`approved`), từ chối (`rejected`), thu hồi tư cách (`revoked`) với kiểm tra logic chuyển trạng thái và ghi log `statusHistory` đầy đủ; học sinh tự rời lớp (`left`); và helper xác thực truy cập nội dung bài học lớp (`canAccessClassContent` tuân thủ nghiêm ngặt FR-02, BR-04 và AC-02). Typecheck workspace, build API/web đạt; toàn bộ 67/67 tests regression pass; 15/15 contract tests và 1/1 live Atlas integration suite pass. P2-02 đủ dependency và chuyển sang Ready; chưa thực thi P2-02.
 
@@ -196,19 +198,25 @@ P2-01, P2-02, P2-03: **Done**; P2-04: **Ready**; P2-05 → P2-06: **Backlog**, c
 
 **Nghiệm thu P2-03 2026-09-30:** [Báo cáo P2-03](./validation/P2-03-progress.md) và [evidence DB Atlas](./validation/P2-03-db-evidence.json). Cấu hình và kiểm chứng toàn diện Lesson & Activity schemas, quản lý vòng đời (draft, published, archived), cơ chế versioning và tính bất biến của phiên bản đã xuất bản (BR-05): chặn sửa trực tiếp bài đã xuất bản, tạo version nháp mới tự động nhân bản activities, lưu trữ version cũ khi version mới xuất bản. Kiểm chứng chặt chẽ các điều kiện xuất bản (FR-12 & BR-05): từ chối xuất bản bài thiếu đáp án, thiếu giải thích câu trắc nghiệm, thiếu audio bắt buộc cho câu nghe, hoặc hoạt động ghép cặp < 2 cặp. Kiểm soát quyền truy cập theo phạm vi bài học (BR-04): ẩn bản nháp đối với học sinh/khách, mở bài public cho mọi người dùng, và chặn học sinh chưa duyệt/khách truy cập bài học thuộc lớp riêng với HTTP 403 Forbidden. Typecheck workspace, build API/web đạt 100%; toàn bộ 12/12 contract tests và 1/1 live Atlas integration suite pass. P2-04 đủ dependency và chuyển sang Ready; chưa thực thi P2-04.
 
-**Exit gate:** P2-01 → P2-06 Done; một bài public và một bài private được tạo/xuất bản/đọc/nghe qua luồng thật.
+**Nghiệm thu P2-04 2026-09-30:** [Báo cáo P2-04](./validation/P2-04-progress.md) và [evidence DB Atlas](./validation/P2-04-db-evidence.json). Cấu hình và kiểm chứng toàn diện media upload, confirm, playback, giới hạn file (MP3/WAV/M4A <= 20MB, thời lượng <= 300s), xác thực giáo viên tải lên và sở hữu lớp, bảo vệ asset gốc và phái sinh trên Cloudinary (`authenticated`), tích hợp membership thực tế qua Classes/MembershipsRepository (chặn pending, revoked, left, non-member với 403 Forbidden), hỗ trợ HTTP Range 200/206 streaming, TTL 300s với gia hạn vé phát, thu hồi tức thì (instant revocation) trên từng Range request, dọn dẹp asset mồ côi (unlinked cleanup) theo chu kỳ lưu giữ 24h, và xử lý chuẩn hóa lỗi quota (429 MEDIA_QUOTA_EXCEEDED / RATE_LIMITED) và upstream gateway (502 STORAGE_GATEWAY_ERROR). Typecheck workspace, build API/web đạt 100%; toàn bộ 8/8 contract tests và 1/1 live Atlas integration suite pass. P2-05 đủ dependency và chuyển sang Ready; chưa thực thi P2-05.
+
+**Nghiệm thu P2-05 2026-09-30:** [Báo cáo P2-05](./validation/P2-05-progress.md) và [evidence DB Atlas](./validation/P2-05-authoring-evidence.json). Cấu hình và kiểm chứng toàn diện chức năng soạn bài học & hoạt động bằng UI không gian giáo viên (/teacher): Form tạo bài học, bài đọc hội thoại kèm pinyin/dịch nghĩa và đính kèm file audio; hoạt động trắc nghiệm (quiz) với đầy đủ đề bài, lựa chọn, đáp án đúng, câu hỏi nghe và bắt buộc lời giải thích (BR-05/FR-12); hoạt động ghép cặp (matching) với tối thiểu 2 cặp từ vựng; tải lên và nghe thử audio qua Cloudinary authenticated và Backend Streaming Proxy; hộp kiểm tra điều kiện xuất bản (Pre-publish Validation Checklist) và màn hình xem trước (Interactive Preview) mô phỏng chính xác góc nhìn học sinh; xuất bản bài học và bảo vệ tính bất biến của phiên bản đã xuất bản (BR-05); tạo bản nháp v2 nhân bản hoạt động; lưu trữ bài học; và bảo mật bản nháp (AC-03: học sinh và khách vãng lai hoàn toàn không thấy bài nháp hoặc phiên bản nháp). Typecheck workspace, build API/web đạt 100%; toàn bộ 10/10 contract tests và 1/1 live Atlas integration suite pass. P2-06 đủ dependency và chuyển sang Ready; chưa thực thi P2-06.
+
+**Nghiệm thu P2-06 2026-09-30:** [Báo cáo P2-06](./validation/P2-06-progress.md) và [evidence DB Atlas & Cloudinary](./validation/P2-06-reader-evidence.json). Đã cấu hình và kiểm chứng toàn diện màn hình khám phá, danh sách và đọc/nghe bài học của học sinh và khách vãng lai: Tự do chọn bài học (FR-03: không áp đặt mở khóa tuần tự); bộ lọc kỹ năng (tất cả, đọc hiểu, nghe, từ vựng) và bộ lọc phạm vi (tất cả, công khai, lớp của tôi); phân quyền nghiêm ngặt theo phạm vi bài học (BR-04: khách chỉ thấy bài công khai; học sinh trong lớp thấy cả bài công khai và bài lớp riêng; học sinh ngoài lớp/chờ duyệt/thu hồi bị từ chối với HTTP 403); màn hình đọc chữ Hán (Hanzi 24px), Pinyin có thanh điệu, dịch nghĩa tiếng Việt kèm các nút bật/tắt tiện lợi; trình phát âm thanh bảo mật kết nối Backend Streaming Proxy HTTP 206 Partial Content (cho phép khách nghe audio công khai không cần đăng nhập); tổng quan hoạt động luyện tập trắc nghiệm và ghép cặp; và kiểm soát chặt chẽ bài học đã lưu trữ (BR-05: loại khỏi danh sách bài mới, giữ nội dung đọc ôn tập, khóa mở lượt luyện tập mới). Typecheck workspace, build API/web đạt 100%; 11/11 tests tự động pass; probe kiểm chứng exit gate trên cụm Atlas và Cloudinary thật đạt 100%. P2-06 chính thức hoàn thành; exit gate Phase 2 ĐẠT. P3-01 đủ dependency và chuyển sang Ready; chưa thực thi P3-01.
+
+**Exit gate Phase 2:** ĐẠT ngày 2026-09-30. P2-01 → P2-06 hoàn thành toàn bộ với đầy đủ bằng chứng thực tế tại `docs/validation/`. Một bài public và một bài private đã được tạo, xuất bản, đọc và nghe audio qua luồng thật trên Atlas và Cloudinary CDN; kích hoạt mở Phase 3.
 
 ## 6. Phase 3 — luyện tập và một game
 
-Tất cả ticket: **Backlog**, chờ exit gate Phase 2.
+P3-01: **Ready**; P3-02 → P3-05: **Backlog**, chờ P3-01.
 
-| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
-| --- | --- | --- | --- |
-| P3-01 | Attempt/answer schemas và API start/answer/read; snapshot version, ownership, operation keys. | — | Reload/resume giữ lượt; câu trả lời đầu tiên được lưu một lần; key lặp không overwrite hoặc tạo lượt mới. BR-01/06. |
-| P3-02 | Chấm từng đơn vị và feedback từ đáp án tin cậy; điểm thang 100. | P3-01 | 17/20 = 85; sai = 0, không partial; sửa sau feedback không đổi điểm; hiển thị 2 số thập phân. FR-04/09, BR-01. |
-| P3-03 | UI câu chọn một đáp án cho từ vựng/đọc/nghe. | P3-01, P3-02 | Sau mỗi câu có đúng/sai/đáp án/giải thích; trạng thái lưu đúng, retry giữ câu trả lời đầu tiên. |
-| P3-04 | Game ghép Hanzi → nghĩa/pinyin, hướng dẫn và feedback từng cặp. | P3-01, P3-02 | Chạm/bàn phím dùng được; chấm lựa chọn đầu; không timer/giới hạn lỗi; reload giữ tiến trình. FR-05, AC-04. |
-| P3-05 | Resume và API lịch sử cá nhân, bảo vệ dữ liệu snapshot/nội dung riêng. | P3-01, P3-02 | Chỉ chủ sở hữu đọc lượt; giữ kết quả của mình khi rời lớp nhưng không lộ học liệu riêng đã mất quyền. BR-04/05/06. |
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
+| --- | --- | --- | --- | :---: |
+| P3-01 | Attempt/answer schemas và API start/answer/read; snapshot version, ownership, operation keys. | — | Reload/resume giữ lượt; câu trả lời đầu tiên được lưu một lần; key lặp không overwrite hoặc tạo lượt mới. BR-01/06. | **Ready** |
+| P3-02 | Chấm từng đơn vị và feedback từ đáp án tin cậy; điểm thang 100. | P3-01 | 17/20 = 85; sai = 0, không partial; sửa sau feedback không đổi điểm; hiển thị 2 số thập phân. FR-04/09, BR-01. | Backlog |
+| P3-03 | UI câu chọn một đáp án cho từ vựng/đọc/nghe. | P3-01, P3-02 | Sau mỗi câu có đúng/sai/đáp án/giải thích; trạng thái lưu đúng, retry giữ câu trả lời đầu tiên. | Backlog |
+| P3-04 | Game ghép Hanzi → nghĩa/pinyin, hướng dẫn và feedback từng cặp. | P3-01, P3-02 | Chạm/bàn phím dùng được; chấm lựa chọn đầu; không timer/giới hạn lỗi; reload giữ tiến trình. FR-05, AC-04. | Backlog |
+| P3-05 | Resume và API lịch sử cá nhân, bảo vệ dữ liệu snapshot/nội dung riêng. | P3-01, P3-02 | Chỉ chủ sở hữu đọc lượt; giữ kết quả của mình khi rời lớp nhưng không lộ học liệu riêng đã mất quyền. BR-04/05/06. | Backlog |
 
 **Exit gate:** P3-01 → P3-05 Done; tiến trình/feedback/điểm đúng và lưu thật. Hoàn thành lượt có thưởng cần Phase 4; không hiển thị thưởng đã ghi nhận trước giao dịch đó.
 
