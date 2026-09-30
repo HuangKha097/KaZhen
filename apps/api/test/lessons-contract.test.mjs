@@ -5,6 +5,7 @@ import { Module, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { LessonsController } from '../dist/lessons/lessons.controller.js';
 import { LessonsService } from '../dist/lessons/lessons.service.js';
+import { MediaService } from '../dist/media/media.service.js';
 import { LessonsRepository } from '../dist/lessons/lessons.repository.js';
 import { LessonVersionsRepository } from '../dist/lessons/lesson-versions.repository.js';
 import { ActivitiesRepository } from '../dist/lessons/activities.repository.js';
@@ -307,6 +308,7 @@ test('P2-03 Lessons contract, version immutability, scope & publish validation',
     controllers: [LessonsController],
     providers: [
       LessonsService,
+      { provide: MediaService, useValue: { assertReadyForLesson: async () => {} } },
       ClassesService,
       RolesGuard,
       { provide: LessonsRepository, useValue: mockLessonsRepository },

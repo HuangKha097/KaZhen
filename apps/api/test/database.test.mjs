@@ -15,6 +15,7 @@ import { MembershipsRepository } from '../dist/classes/memberships.repository.js
 import { WebhookReceiptsRepository } from '../dist/webhooks/webhook-receipts.repository.js';
 import { WebhooksService } from '../dist/webhooks/webhooks.service.js';
 import { SpikeService } from '../dist/spike/spike.service.js';
+import { FOUNDATION_MODELS } from '../dist/database/foundation-models.js';
 import { MediaService } from '../dist/media/media.service.js';
 import { getConnectionToken } from '@nestjs/mongoose';
 
@@ -33,7 +34,7 @@ test('P1-02 production and fixture guards (no network)', async () => {
   try {
     const spike = new SpikeService({ name: 'kazhen_dev' }, {}, {});
     for (const method of ['testRollback', 'testCommit', 'testConcurrency']) await assert.rejects(() => spike[method](), /Fixtures require/);
-    await assert.rejects(() => MediaService.prototype.setMembershipStatus.call({ membershipModel: { db: { name: 'kazhen_dev' } } }, 'class', 'user', 'approved'), /Fixtures require/);
+    assert.equal(typeof MediaService.prototype.setMembershipStatus, 'undefined');
   } finally { if (previous !== undefined) process.env.ENABLE_DB_FIXTURES = previous; }
 });
 
@@ -81,7 +82,7 @@ test('P1-02 Atlas foundations — isolated database', { timeout: 120000 }, async
     }
     await group('startup creates real indexes; repeated ensure is additive and idempotent', async () => {
       evidence.indexes = await indexes.verify();
-      assert.equal(evidence.indexes.length, 4);
+      assert.equal(evidence.indexes.length, FOUNDATION_MODELS.length);
       assert.deepEqual(await indexes.ensure(), evidence.indexes);
       assert.ok(evidence.indexes.find(item => item.collection === 'classmemberships').indexes.some(item => JSON.stringify(item.key) === '{"classId":1,"status":1}'));
       await User.collection.createIndex({ displayName: 1 }, { name: 'fixture_extra_index' });

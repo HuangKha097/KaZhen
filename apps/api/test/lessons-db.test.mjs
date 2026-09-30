@@ -113,7 +113,8 @@ test('P2-03 Atlas lessons, version immutability, scope & publish validation in i
       lessonVersionsRepo,
       activitiesRepo,
       classesRepo,
-      classesService
+      classesService,
+      { assertReadyForLesson: async () => {} }
     );
 
     // Seed test users
