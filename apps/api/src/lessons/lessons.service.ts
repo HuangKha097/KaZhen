@@ -9,6 +9,7 @@ import { LessonVersionsRepository } from "./lesson-versions.repository.js";
 import { ActivitiesRepository } from "./activities.repository.js";
 import { ClassesRepository } from "../classes/classes.repository.js";
 import { ClassesService } from "../classes/classes.service.js";
+import { MediaService } from "../media/media.service.js";
 import type {
   CreateActivityDto,
   CreateLessonDto,
@@ -34,7 +35,8 @@ export class LessonsService {
     private readonly lessonVersionsRepository: LessonVersionsRepository,
     private readonly activitiesRepository: ActivitiesRepository,
     private readonly classesRepository: ClassesRepository,
-    private readonly classesService: ClassesService
+    private readonly classesService: ClassesService,
+    private readonly mediaService: MediaService
   ) {}
 
   async createLesson(teacherId: string, dto: CreateLessonDto) {
@@ -597,6 +599,18 @@ export class LessonsService {
           }
         }
       }
+    }
+
+    // Every referenced audio must belong to this teacher and be confirmed for this scope.
+    const audioIds = new Set<string>();
+    if (draftVersion.content?.audioAssetId) audioIds.add(draftVersion.content.audioAssetId);
+    for (const activity of activities) {
+      for (const unit of activity.units ?? []) {
+        if (unit.audioAssetId) audioIds.add(unit.audioAssetId);
+      }
+    }
+    for (const audioId of audioIds) {
+      await this.mediaService.assertReadyForLesson(audioId, teacherId, lesson.scope, lesson.classId);
     }
 
     // Validation passed: update draft to published

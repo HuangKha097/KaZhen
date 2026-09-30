@@ -60,3 +60,4 @@ export class Activity {
 
 export const ActivitySchema = SchemaFactory.createForClass(Activity);
 ActivitySchema.index({ lessonVersionId: 1 });
+ActivitySchema.index({ "units.audioAssetId": 1 });

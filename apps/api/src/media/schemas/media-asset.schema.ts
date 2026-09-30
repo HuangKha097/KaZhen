@@ -3,38 +3,42 @@ import { HydratedDocument } from "mongoose";
 
 export type MediaAssetDocument = HydratedDocument<MediaAsset>;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: "mediaassets", strict: "throw", autoIndex: false })
 export class MediaAsset {
-  @Prop({ required: true, unique: true, index: true })
+  @Prop({ required: true, unique: true })
   assetId!: string;
 
-  @Prop({ required: true })
+  @Prop({ required: true, unique: true })
   publicId!: string;
 
-  @Prop({ index: true })
-  classId?: string;
+  @Prop({ type: String, default: null })
+  classId?: string | null;
 
-  @Prop({ required: true, index: true })
+  @Prop({ required: true })
   ownerId!: string;
 
-  @Prop({ required: true, enum: ["mp3", "wav", "m4a"] })
-  format!: string;
+  @Prop({ type: String, default: null })
+  format?: string | null;
+
+  @Prop({ type: Number, default: null })
+  duration?: number | null;
+
+  @Prop({ type: Number, default: null })
+  bytes?: number | null;
+
+  @Prop({ required: true, enum: ["public", "class"] })
+  scope!: "public" | "class";
+
+  @Prop({ required: true, enum: ["ready", "pending", "failed", "deleting"], default: "pending" })
+  status!: "ready" | "pending" | "failed" | "deleting";
 
   @Prop({ required: true })
-  duration!: number; // Duration in seconds
+  issuedAt!: Date;
 
   @Prop({ required: true })
-  bytes!: number; // Size in bytes
-
-  @Prop({ required: true, enum: ["public", "class"], default: "class" })
-  scope!: string;
-
-  @Prop({ required: true, enum: ["ready", "pending", "failed"], default: "ready" })
-  status!: string;
-
-  @Prop({ required: true })
-  authenticatedMp3PublicId!: string;
+  uploadExpiresAt!: Date;
 }
 
 export const MediaAssetSchema = SchemaFactory.createForClass(MediaAsset);
-MediaAssetSchema.index({ classId: 1, scope: 1 });
+MediaAssetSchema.index({ ownerId: 1, status: 1 });
+MediaAssetSchema.index({ status: 1, createdAt: 1 });

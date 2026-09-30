@@ -37,14 +37,12 @@ async function bootstrap() {
     }
   }
 
-  // Enable rawBody for webhook signature verification and configure 30MB limit for audio uploads
+  // Preserve raw webhook bytes for Clerk signature verification.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
 
   configureHttpContract(app);
-  app.useBodyParser("json", { limit: "30mb" });
-  app.useBodyParser("urlencoded", { limit: "30mb", extended: true });
 
   app.enableShutdownHooks();
 

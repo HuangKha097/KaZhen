@@ -3,7 +3,7 @@ import { HydratedDocument } from "mongoose";
 
 export type MediaGrantDocument = HydratedDocument<MediaGrant>;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: "mediagrants", autoIndex: false })
 export class MediaGrant {
   @Prop({ required: true, unique: true, index: true })
   grantTicket!: string;
@@ -19,3 +19,4 @@ export class MediaGrant {
 }
 
 export const MediaGrantSchema = SchemaFactory.createForClass(MediaGrant);
+MediaGrantSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
