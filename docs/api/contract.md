@@ -43,16 +43,3 @@ Tham khảo triển khai: [Nest validation](https://docs.nestjs.com/techniques/v
 Theo quyết định người dùng ngày 2026-09-30, `GET /me` là đường dẫn chuẩn theo plan; `GET /users/me` giữ tương thích và trả cùng envelope `{data:{status:"ok",user:{id,clerkUserId,role,locale,displayName,status,createdAt,updatedAt}}}`. Cả hai lấy chủ hồ sơ từ token, không nhận userId client, trả `Cache-Control: no-store`.
 
 `PATCH /me` nhận duy nhất `displayName?: string`, `locale?: "vi" | "en"`; null, kiểu sai và trường thừa bị 400; trường bỏ qua giữ nguyên. Repository chỉ `$set` hai trường này vào hồ sơ active của subject trong token. Hồ sơ đã deleted bị 403, không phục hồi bằng PATCH. Password, username, external identities do Clerk quản lý; không sao chép vào MongoDB. Guard token hiện hữu được tái sử dụng; lifecycle webhook và hardening authorization đầy đủ vẫn thuộc các ticket sở hữu.
-
-## Media API — P2-04
-
-Các route spike `/media/upload`, `/media/membership/set-status` và `DELETE /media/:assetId` đã được gỡ khỏi API. P0-05 vẫn là bằng chứng lịch sử, không phải contract hiện hành.
-
-- `POST /api/v1/media/upload-signature`: chỉ giáo viên có Clerk token và role trong DB. Body `{scope: "public"|"class", classId?: string, mimeType: string, sizeBytes: number}`; lớp riêng phải là lớp active của chính giáo viên. Trả `assetId`, URL Cloudinary video upload, các signed fields cố định (`authenticated`, `eager MP3`, `overwrite=false`), giới hạn 20.000.000 bytes/300 giây. Browser kiểm tra size/MIME trước khi gửi; backend kiểm tra metadata thật ở bước confirm.
-- `POST /api/v1/media/confirm`: cùng giáo viên gọi với `{assetId}` sau upload. Backend đọc Cloudinary Admin API với `media_metadata`, kiểm tra public ID, delivery type, định dạng MP3/M4A/WAV, bytes, duration, audio codec và không có video; kiểm tra bản MP3 sẵn sàng. File không hợp lệ bị xóa trên Cloudinary và không được gắn vào bài.
-- Khi xuất bản, mọi `audioAssetId` trong nội dung/câu hỏi phải ở trạng thái ready, đúng giáo viên, đúng public/class và classId. ID thiếu/chưa xác nhận/sai quyền bị từ chối.
-- `POST /api/v1/media/:assetId/grant`: cấp vé 300 giây sau khi kiểm tra asset đang gắn với phiên bản xuất bản hiện hành. Khách được nghe bài public; bài class chỉ giáo viên sở hữu hoặc thành viên approved. Bài nháp và asset chưa gắn không cấp vé cho người học.
-- `POST /api/v1/media/:assetId/renew` với `{grantTicket}`: kiểm tra lại quyền, cấp vé mới 300 giây. Client giữ vị trí phát và tiếp tục yêu cầu Range bằng vé mới. Vé cũ hết hạn không phát được; nếu membership đã mất quyền thì không gia hạn.
-- `GET /api/v1/media/:assetId/stream?grantTicket=...`: backend kiểm tra vé đúng asset, còn hạn và quyền lớp thực tế trên **mỗi** request, chuyển tiếp Range/206 và trả MP3 binary. Cloudinary URL ký không trả cho client. Khi rời/bị thu hồi, request byte tiếp theo nhận 403; bytes đã buffer không thể thu hồi.
-
-Asset không còn được bản draft/published/archived nào tham chiếu và đã tồn tại quá 24 giờ được cleanup khi API khởi động và mỗi giờ khi API đang chạy. Bản ghi failed/pending cũng được xét; lỗi Cloudinary giữ bản ghi để thử lại. Grant hết hạn có TTL index và vẫn bị kiểm tra hạn ở service, không dựa vào thời điểm MongoDB dọn TTL. Bằng chứng runtime: `docs/validation/P2-04-live-evidence.json`.

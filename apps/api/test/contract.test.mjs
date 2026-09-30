@@ -4,15 +4,11 @@ import { test } from 'node:test';
 import { createHmac } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { readFile, writeFile } from 'node:fs/promises';
-import { Body, Controller, Get, HttpException, Module, Param, Post, Query, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, Module, Param, Post, Query } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { HealthController } from '../dist/health.controller.js';
 import { MediaController } from '../dist/media/media.controller.js';
 import { MediaService } from '../dist/media/media.service.js';
-import { AuthGuard } from '../dist/auth/auth.guard.js';
-import { OptionalAuthGuard } from '../dist/auth/optional-auth.guard.js';
-import { RolesGuard } from '../dist/auth/roles.guard.js';
-import { UsersRepository } from '../dist/users/users.repository.js';
 import { UsersController } from '../dist/users/users.controller.js';
 import { MeController } from '../dist/users/me.controller.js';
 import { UsersService } from '../dist/users/users.service.js';
@@ -28,19 +24,18 @@ import { pageResult, paginationWindow } from '../dist/contract/pagination.js';
 
 let serviceCalls = 0;
 const media = {
-  uploadSignature: async () => { serviceCalls++; return { assetId: 'fixture', maxBytes: 20_000_000 }; },
-  confirm: async () => { serviceCalls++; return { assetId: 'fixture', status: 'ready' }; },
+  uploadAudio: async () => { serviceCalls++; return { assetId: 'fixture', format: 'mp3' }; },
   grantAccess: async () => { serviceCalls++; return { grantTicket: 'fixture', expiresAt: new Date('2026-09-29T00:00:00.000Z') }; },
   renewGrant: async () => { serviceCalls++; return {}; },
-  streamAudio: async (_id, _ticket, range) => ({ status: range ? 206 : 200,
+  setMembershipStatus: async () => { serviceCalls++; return {}; },
+  deleteAsset: async () => { serviceCalls++; },
+  streamAudio: async (_id, _ticket, _user, range) => ({ status: range ? 206 : 200,
     headers: { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', ...(range ? { 'Content-Range': 'bytes 0-1/4' } : {}) },
     stream: Readable.from([Buffer.from(range ? [1, 2] : [1, 2, 3, 4])]) }),
 };
 class RuntimeControllersModule {}
 Module({ controllers: [HealthController, MediaController, UsersController, MeController, WebhooksController, SpikeController], providers: [
   { provide: MediaService, useValue: media },
-  RolesGuard,
-  { provide: UsersRepository, useValue: { findByClerkId: async id => ({ clerkUserId: id, role: 'teacher', status: 'active' }) } },
   { provide: UsersService, useValue: {} },
   { provide: WebhooksService, useValue: { processClerkWebhook: async (_event, _delivery, raw) => ({ raw }) } },
   { provide: SpikeService, useValue: { testRollback: async () => ({ rollback: true }), testCommit: async () => ({}), testConcurrency: async () => ({}) } },
@@ -69,19 +64,9 @@ class TestModule {}
 Module({ imports: [RuntimeControllersModule], controllers: [ProbeController] })(TestModule);
 
 test('P1-01 HTTP contract', async t => {
-  const originalAuth = AuthGuard.prototype.canActivate;
-  const originalOptional = OptionalAuthGuard.prototype.canActivate;
-  AuthGuard.prototype.canActivate = context => {
-    const req = context.switchToHttp().getRequest();
-    if (req.headers.authorization !== 'Bearer fixture-teacher') throw new UnauthorizedException('Authentication required');
-    req.user = { clerkUserId: 'fixture-teacher' };
-    req.dbUser = { clerkUserId: 'fixture-teacher', role: 'teacher', status: 'active' };
-    return true;
-  };
-  OptionalAuthGuard.prototype.canActivate = () => true;
-  t.after(() => { AuthGuard.prototype.canActivate = originalAuth; OptionalAuthGuard.prototype.canActivate = originalOptional; });
   const app = await NestFactory.create(TestModule, { logger: false, rawBody: true });
   configureHttpContract(app);
+  app.useBodyParser('json', { limit: '30mb' });
   await app.listen(0, '127.0.0.1');
   t.after(() => app.close());
   const base = await app.getUrl();
@@ -102,27 +87,26 @@ test('P1-01 HTTP contract', async t => {
     assert.notEqual(first.response.headers.get('x-request-id'), second.response.headers.get('x-request-id'));
     assert.equal((await fetch(base + '/health')).status, 404);
   });
-  await t.test('media DTOs reject invalid files and client-supplied identities before service', async () => {
+  await t.test('actual media DTOs reject missing, wrong types, enum, role, score and XP before service', async () => {
     serviceCalls = 0;
     const cases = [
-      ['/media/upload-signature', {}],
-      ['/media/upload-signature', { scope: 'public', mimeType: 'video/mp4', sizeBytes: 100 }],
-      ['/media/upload-signature', { scope: 'public', mimeType: 'audio/wav', sizeBytes: 20_000_001 }],
-      ['/media/upload-signature', { scope: 'public', mimeType: 'audio/wav', sizeBytes: 100, ownerId: 'fixture' }],
-      ['/media/confirm', { assetId: 'fixture', ownerId: 'fixture' }],
-      ['/media/x/renew', { grantTicket: 'fixture', userId: 'fixture' }],
+      ['/media/upload', {}], ['/media/upload', { fileBase64: '%%%', mimetype: 'audio/mpeg', ownerId: 'fixture' }],
+      ['/media/upload', { fileBase64: 'AQI=', mimetype: 'audio/mpeg', ownerId: 'fixture' }],
+      ['/media/x/grant', { userId: 123 }], ['/media/x/grant', { userId: null }],
+      ['/media/x/grant', { userId: 'fixture', role: 'teacher' }], ['/media/x/grant', { userId: 'fixture', score: 100 }],
+      ['/media/x/renew', { userId: 'fixture', grantTicket: 'fixture', xp: 10 }],
+      ['/media/membership/set-status', { userId: 'fixture', classId: 'fixture', status: 'teacher' }],
+      ['/spike/test-commit', { role: 'teacher' }],
     ];
     for (const [path, body] of cases) {
-      const { response, json } = await request(path, body, { headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fixture-teacher' } });
+      const { response, json } = await request(path, body);
       assert.equal(response.status, 400, path);
       assert.equal(json.error.code, 'VALIDATION_ERROR', path);
       assert.ok(json.error.fields);
     }
     assert.equal(serviceCalls, 0);
-    assert.equal((await request('/media/x/grant', undefined, { method: 'POST' })).response.status, 201);
+    assert.equal((await request('/media/x/grant', { userId: 'fixture' })).response.status, 201);
     assert.equal(serviceCalls, 1);
-    assert.equal((await request('/media/upload', {})).response.status, 404);
-    assert.equal((await request('/media/membership/set-status', {})).response.status, 404);
     assert.equal((await request('/spike/test-rollback', {})).response.status, 201);
   });
   await t.test('pagination defaults, max, strict conversion, stable sort and overflow', async () => {
@@ -189,11 +173,10 @@ test('P1-01 HTTP contract', async t => {
   });
   await t.test('OpenAPI generated from real controllers, no public Swagger or future routes', async () => {
     const document = createOpenApiDocument(app, [RuntimeControllersModule]);
-    assert.ok(document.paths['/api/v1/media/upload-signature'].post.requestBody);
-    assert.ok(document.paths['/api/v1/media/confirm'].post.requestBody);
-    assert.equal(document.paths['/api/v1/media/upload'], undefined);
+    assert.equal(Object.keys(document.paths).length, 13);
+    assert.ok(document.paths['/api/v1/media/upload'].post.requestBody);
     assert.ok(document.paths['/api/v1/users/me'].get.security);
-    assert.ok(document.components.schemas.UploadSignatureDto.properties.sizeBytes);
+    assert.ok(document.components.schemas.UploadAudioDto.properties.fileBase64);
     assert.ok(document.components.schemas.PaginationDto);
     assert.equal(Object.keys(document.paths).some(path => /contract-probe|practice-attempts|lessons/.test(path)), false);
     for (const path of ['/docs', '/docs-json', '/openapi.json']) assert.equal((await request(path)).response.status, 404);

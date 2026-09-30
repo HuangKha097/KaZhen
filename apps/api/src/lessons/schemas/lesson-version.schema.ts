@@ -53,4 +53,3 @@ export class LessonVersion {
 export const LessonVersionSchema = SchemaFactory.createForClass(LessonVersion);
 LessonVersionSchema.index({ lessonId: 1, version: 1 }, { unique: true });
 LessonVersionSchema.index({ status: 1, lessonId: 1 });
-LessonVersionSchema.index({ "content.audioAssetId": 1, status: 1 });
