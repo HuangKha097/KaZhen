@@ -285,16 +285,16 @@
         ]
       }
     },
-    "/api/v1/media/upload": {
+    "/api/v1/media/upload-signature": {
       "post": {
-        "operationId": "MediaController_upload",
+        "operationId": "MediaController_uploadSignature",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UploadAudioDto"
+                "$ref": "#/components/schemas/UploadSignatureDto"
               }
             }
           }
@@ -557,6 +557,293 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Media"
+        ]
+      }
+    },
+    "/api/v1/media/confirm": {
+      "post": {
+        "operationId": "MediaController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "400": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "401": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "403": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "404": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "409": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "413": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "416": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "429": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "500": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "502": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "503": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          },
+          "504": {
+            "description": "Standard API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Server-generated correlation ID"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "tags": [
           "Media"
         ]
@@ -564,29 +851,17 @@
     },
     "/api/v1/media/{assetId}/grant": {
       "post": {
-        "operationId": "MediaController_grantAccess",
+        "operationId": "MediaController_grant",
         "parameters": [
           {
             "name": "assetId",
             "required": true,
             "in": "path",
-            "description": "Cloudinary public ID, URL-encoded in the path",
             "schema": {
-              "maxLength": 1024,
               "type": "string"
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GrantDto"
-              }
-            }
-          }
-        },
         "responses": {
           "201": {
             "description": "",
@@ -852,15 +1127,13 @@
     },
     "/api/v1/media/{assetId}/renew": {
       "post": {
-        "operationId": "MediaController_renewGrant",
+        "operationId": "MediaController_renew",
         "parameters": [
           {
             "name": "assetId",
             "required": true,
             "in": "path",
-            "description": "Cloudinary public ID, URL-encoded in the path",
             "schema": {
-              "maxLength": 1024,
               "type": "string"
             }
           }
@@ -1146,15 +1419,13 @@
             "name": "assetId",
             "required": true,
             "in": "path",
-            "description": "Cloudinary public ID, URL-encoded in the path",
             "schema": {
-              "maxLength": 1024,
               "type": "string"
             }
           },
           {
             "name": "grantTicket",
-            "required": false,
+            "required": true,
             "in": "query",
             "schema": {
               "type": "string"
@@ -1183,580 +1454,12 @@
             }
           },
           "206": {
-            "headers": {
-              "Content-Range": {
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Accept-Ranges": {
-                "schema": {
-                  "type": "string",
-                  "enum": [
-                    "bytes"
-                  ]
-                }
-              },
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            },
             "description": "",
             "content": {
               "audio/mpeg": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "401": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "403": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "404": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "409": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "413": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "416": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "429": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "500": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "502": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "503": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "504": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          }
-        },
-        "tags": [
-          "Media"
-        ]
-      }
-    },
-    "/api/v1/media/membership/set-status": {
-      "post": {
-        "operationId": "MediaController_setMembershipStatus",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MembershipStatusDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": true
-                    }
-                  }
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "400": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "401": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "403": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "404": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "409": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "413": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "416": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "429": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "500": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "502": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "503": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          },
-          "504": {
-            "description": "Standard API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            },
-            "headers": {
-              "X-Request-Id": {
-                "schema": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "description": "Server-generated correlation ID"
-              }
-            }
-          }
-        },
-        "tags": [
-          "Media"
-        ]
-      }
-    },
-    "/api/v1/media/{assetId}": {
-      "delete": {
-        "operationId": "MediaController_deleteAsset",
-        "parameters": [
-          {
-            "name": "assetId",
-            "required": true,
-            "in": "path",
-            "description": "Cloudinary public ID, URL-encoded in the path",
-            "schema": {
-              "maxLength": 1024,
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "data"
-                  ],
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": true
-                    }
-                  }
                 }
               }
             },
@@ -3981,26 +3684,9 @@
       }
     },
     "schemas": {
-      "UploadAudioDto": {
+      "UploadSignatureDto": {
         "type": "object",
         "properties": {
-          "fileBase64": {
-            "type": "string",
-            "format": "byte"
-          },
-          "mimetype": {
-            "type": "string",
-            "enum": [
-              "audio/mpeg",
-              "audio/mp3",
-              "audio/wav",
-              "audio/x-wav",
-              "audio/wave",
-              "audio/vnd.wave",
-              "audio/mp4",
-              "audio/x-m4a"
-            ]
-          },
           "scope": {
             "type": "string",
             "enum": [
@@ -4011,64 +3697,50 @@
           "classId": {
             "type": "string"
           },
-          "ownerId": {
-            "type": "string"
+          "mimeType": {
+            "type": "string",
+            "enum": [
+              "audio/mpeg",
+              "audio/mp4",
+              "audio/x-m4a",
+              "audio/wav",
+              "audio/x-wav",
+              "audio/wave",
+              "audio/vnd.wave"
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20000000
           }
         },
         "required": [
-          "fileBase64",
-          "mimetype",
-          "ownerId"
+          "scope",
+          "mimeType",
+          "sizeBytes"
         ]
       },
-      "GrantDto": {
+      "ConfirmUploadDto": {
         "type": "object",
         "properties": {
-          "userId": {
+          "assetId": {
             "type": "string"
           }
         },
         "required": [
-          "userId"
+          "assetId"
         ]
       },
       "RenewGrantDto": {
         "type": "object",
         "properties": {
-          "userId": {
-            "type": "string"
-          },
           "grantTicket": {
             "type": "string"
           }
         },
         "required": [
-          "userId",
           "grantTicket"
-        ]
-      },
-      "MembershipStatusDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string"
-          },
-          "classId": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "approved",
-              "revoked"
-            ]
-          }
-        },
-        "required": [
-          "userId",
-          "classId",
-          "status"
         ]
       },
       "UpdateProfileDto": {
