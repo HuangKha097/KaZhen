@@ -1,9 +1,6 @@
 import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
-import {
-  ClassMembership,
-  ClassMembershipSchema,
-} from "../classes/schemas/membership.schema.js";
+import { FoundationsModule } from "../database/foundations.module.js";
 import { MediaController } from "./media.controller.js";
 import { MediaService } from "./media.service.js";
 import {
@@ -17,10 +14,10 @@ import {
 
 @Module({
   imports: [
+    FoundationsModule,
     MongooseModule.forFeature([
       { name: MediaAsset.name, schema: MediaAssetSchema },
       { name: MediaGrant.name, schema: MediaGrantSchema },
-      { name: ClassMembership.name, schema: ClassMembershipSchema },
     ]),
   ],
   controllers: [MediaController],

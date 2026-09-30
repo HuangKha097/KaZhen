@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import type { Connection, Model } from "mongoose";
+import { assertFixtureDatabase } from "../database/database-config.js";
 import { User, UserDocument } from "../users/schemas/user.schema.js";
 import {
   WebhookReceipt,
@@ -24,6 +25,7 @@ export class SpikeService {
     testClerkUserId: string;
     testEventId: string;
   }> {
+    assertFixtureDatabase(this.connection.name);
     const testClerkUserId = `spike_rb_${Date.now()}`;
     const testEventId = `spike_rb_evt_${Date.now()}`;
 
@@ -92,6 +94,7 @@ export class SpikeService {
     testClerkUserId: string;
     testEventId: string;
   }> {
+    assertFixtureDatabase(this.connection.name);
     const testClerkUserId = `spike_cm_${Date.now()}`;
     const testEventId = `spike_cm_evt_${Date.now()}`;
 
@@ -161,6 +164,7 @@ export class SpikeService {
     rejectionErrors: string[];
     uniqueIndexBlockedRace: boolean;
   }> {
+    assertFixtureDatabase(this.connection.name);
     const testClerkUserId = `spike_race_${Date.now()}`;
     const concurrencyCount = 5;
 

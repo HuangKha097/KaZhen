@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-poppins), var(--font-fallback), var(--font-hanzi), sans-serif;
+  --color-canvas: #faf8ff;
+  --color-lavender: #eaedff;
+  --color-mint: #97f5cc;
+  --color-forest: #006c49;
+  --color-ink: #131b2e;
+  --color-ink-muted: #3c4a42;
+  --shadow-card: 0 12px 32px -8px rgb(16 185 129 / 8%);
+}
+
+body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
+:lang(zh-Hans) { font-family: var(--font-hanzi), var(--font-fallback), sans-serif; }
+:lang(zh-Latn) { font-family: var(--font-fallback), sans-serif; }
+button, a, input, select { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled), a { cursor: pointer; }
+:focus-visible { outline: 3px solid #006c49; outline-offset: 4px; }
+button:disabled { cursor: wait; opacity: .55; }
+
+@layer components {
+  .primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#00563b]; }
+  .secondary { @apply min-h-11 rounded-xl bg-lavender/70 px-4 py-2 text-[13px] font-semibold text-ink transition-colors hover:bg-lavender; }
+  .nav-link { @apply flex min-h-11 items-center rounded-xl px-4 py-2 text-[13px] font-semibold hover:bg-lavender/60; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold; }
+}
+.skip-link { position: fixed; top: -100px; left: 16px; z-index: 100; background: white; padding: 12px 20px; border-radius: 12px; }
+.skip-link:focus { top: 12px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }

@@ -1,0 +1,411 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { randomBytes } from "node:crypto";
+import { ClassesRepository } from "./classes.repository.js";
+import { MembershipsRepository } from "./memberships.repository.js";
+import { UsersRepository } from "../users/users.repository.js";
+import type { CreateClassDto } from "./classes.dto.js";
+
+const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+@Injectable()
+export class ClassesService {
+  constructor(
+    private readonly classesRepository: ClassesRepository,
+    private readonly membershipsRepository: MembershipsRepository,
+    private readonly usersRepository: UsersRepository
+  ) {}
+
+  private async generateUniqueCode(): Promise<string> {
+    for (let i = 0; i < 5; i++) {
+      const bytes = randomBytes(6);
+      let code = "";
+      for (let j = 0; j < 6; j++) {
+        code += CODE_CHARS[bytes[j] % CODE_CHARS.length];
+      }
+      const existing = await this.classesRepository.findByCode(code);
+      if (!existing) return code;
+    }
+    // Fallback timestamp-based code if random attempts collide
+    return `KZ${Date.now().toString(36).slice(-4).toUpperCase()}`;
+  }
+
+  async createClass(teacherId: string, dto: CreateClassDto) {
+    let code: string;
+    if (dto.code && dto.code.trim().length > 0) {
+      code = dto.code.trim().toUpperCase();
+      const existing = await this.classesRepository.findByCode(code);
+      if (existing) {
+        throw new ConflictException({
+          code: "CLASS_CODE_EXISTS",
+          message: `Class code '${code}' is already in use.`,
+        });
+      }
+    } else {
+      code = await this.generateUniqueCode();
+    }
+
+    const created = await this.classesRepository.create({
+      teacherId,
+      name: dto.name.trim(),
+      code,
+      status: "active",
+    });
+
+    return {
+      id: created._id.toString(),
+      teacherId: created.teacherId,
+      name: created.name,
+      code: created.code,
+      status: created.status,
+      createdAt: (created as any).createdAt,
+      updatedAt: (created as any).updatedAt,
+    };
+  }
+
+  async listTeacherClasses(teacherId: string) {
+    const classes = await this.classesRepository.findByTeacherId(teacherId);
+    return Promise.all(
+      classes.map(async (cls) => {
+        const classId = cls._id.toString();
+        const memberships = await this.membershipsRepository.findByClassId(classId);
+        const approvedCount = memberships.filter((m) => m.status === "approved").length;
+        const pendingCount = memberships.filter((m) => m.status === "pending").length;
+
+        return {
+          id: classId,
+          teacherId: cls.teacherId,
+          name: cls.name,
+          code: cls.code,
+          status: cls.status,
+          approvedCount,
+          pendingCount,
+          createdAt: (cls as any).createdAt,
+          updatedAt: (cls as any).updatedAt,
+        };
+      })
+    );
+  }
+
+  async listForUser(userId: string) {
+    const user = await this.usersRepository.findByClerkId(userId);
+    if (user?.role === "teacher") {
+      return this.listTeacherClasses(userId);
+    }
+    return this.getUserMemberships(userId);
+  }
+
+  async getClass(classId: string, userId: string) {
+    const cls = await this.classesRepository.findById(classId);
+    if (!cls) {
+      throw new NotFoundException({
+        code: "CLASS_NOT_FOUND",
+        message: `Class with id '${classId}' not found.`,
+      });
+    }
+
+    const membership = await this.membershipsRepository.find(userId, classId);
+    const isTeacher = cls.teacherId === userId;
+
+    return {
+      id: cls._id.toString(),
+      teacherId: cls.teacherId,
+      name: cls.name,
+      code: cls.code,
+      status: cls.status,
+      isTeacher,
+      membershipStatus: isTeacher ? "owner" : membership?.status || "none",
+      createdAt: (cls as any).createdAt,
+      updatedAt: (cls as any).updatedAt,
+    };
+  }
+
+  async joinClass(userId: string, rawCode: string) {
+    const code = rawCode.trim().toUpperCase();
+    const cls = await this.classesRepository.findByCode(code);
+    if (!cls) {
+      throw new NotFoundException({
+        code: "CLASS_NOT_FOUND",
+        message: `Class with code '${code}' not found.`,
+      });
+    }
+
+    if (cls.status !== "active") {
+      throw new BadRequestException({
+        code: "CLASS_NOT_ACTIVE",
+        message: "Cannot join an archived or inactive class.",
+      });
+    }
+
+    if (cls.teacherId === userId) {
+      throw new BadRequestException({
+        code: "CANNOT_JOIN_OWN_CLASS",
+        message: "Teachers cannot join their own class as a student.",
+      });
+    }
+
+    const classId = cls._id.toString();
+    const existing = await this.membershipsRepository.find(userId, classId);
+
+    if (existing) {
+      if (existing.status === "approved") {
+        throw new ConflictException({
+          code: "ALREADY_MEMBER",
+          message: "You are already an approved member of this class.",
+        });
+      }
+      if (existing.status === "pending") {
+        throw new ConflictException({
+          code: "JOIN_REQUEST_PENDING",
+          message: "You already have a pending join request for this class.",
+        });
+      }
+
+      // Re-apply if previously rejected, revoked, or left
+      const updated = await this.membershipsRepository.updateStatus(
+        classId,
+        userId,
+        "pending",
+        userId
+      );
+
+      return {
+        classId,
+        className: cls.name,
+        code: cls.code,
+        status: updated?.status || "pending",
+        reapplication: true,
+      };
+    }
+
+    // New membership request
+    const created = await this.membershipsRepository.create({
+      userId,
+      classId,
+      status: "pending",
+      statusHistory: [
+        {
+          status: "pending",
+          changedAt: new Date(),
+          changedBy: userId,
+        },
+      ],
+    });
+
+    return {
+      classId,
+      className: cls.name,
+      code: cls.code,
+      status: created.status,
+      reapplication: false,
+    };
+  }
+
+  async listClassMembers(teacherId: string, classId: string) {
+    const cls = await this.classesRepository.findById(classId);
+    if (!cls) {
+      throw new NotFoundException({
+        code: "CLASS_NOT_FOUND",
+        message: `Class with id '${classId}' not found.`,
+      });
+    }
+
+    if (cls.teacherId !== teacherId) {
+      throw new ForbiddenException({
+        code: "FORBIDDEN",
+        message: "Only the teacher of this class can view members.",
+      });
+    }
+
+    const memberships = await this.membershipsRepository.findByClassId(classId);
+    return Promise.all(
+      memberships.map(async (m) => {
+        const user = await this.usersRepository.findByClerkId(m.userId);
+        return {
+          id: m._id.toString(),
+          userId: m.userId,
+          classId: m.classId,
+          status: m.status,
+          statusHistory: m.statusHistory,
+          displayName: user?.displayName || "",
+          locale: user?.locale || "vi",
+          createdAt: (m as any).createdAt,
+          updatedAt: (m as any).updatedAt,
+        };
+      })
+    );
+  }
+
+  async decideMembership(
+    teacherId: string,
+    classId: string,
+    memberId: string,
+    decisionStatus: "approved" | "rejected" | "revoked"
+  ) {
+    const cls = await this.classesRepository.findById(classId);
+    if (!cls) {
+      throw new NotFoundException({
+        code: "CLASS_NOT_FOUND",
+        message: `Class with id '${classId}' not found.`,
+      });
+    }
+
+    if (cls.teacherId !== teacherId) {
+      throw new ForbiddenException({
+        code: "FORBIDDEN",
+        message: "Only the teacher of this class can manage memberships.",
+      });
+    }
+
+    const membership = await this.membershipsRepository.findByClassAndMember(
+      classId,
+      memberId
+    );
+    if (!membership) {
+      throw new NotFoundException({
+        code: "MEMBERSHIP_NOT_FOUND",
+        message: `Membership record for member '${memberId}' not found in this class.`,
+      });
+    }
+
+    // Idempotent return if status already matches
+    if (membership.status === decisionStatus) {
+      return {
+        id: membership._id.toString(),
+        userId: membership.userId,
+        classId: membership.classId,
+        status: membership.status,
+        statusHistory: membership.statusHistory,
+      };
+    }
+
+    const updated = await this.membershipsRepository.updateStatus(
+      classId,
+      membership.userId,
+      decisionStatus,
+      teacherId
+    );
+
+    return {
+      id: updated!._id.toString(),
+      userId: updated!.userId,
+      classId: updated!.classId,
+      status: updated!.status,
+      statusHistory: updated!.statusHistory,
+      updatedAt: (updated as any).updatedAt,
+    };
+  }
+
+  async leaveClass(userId: string, classId: string) {
+    const cls = await this.classesRepository.findById(classId);
+    if (!cls) {
+      throw new NotFoundException({
+        code: "CLASS_NOT_FOUND",
+        message: `Class with id '${classId}' not found.`,
+      });
+    }
+
+    const membership = await this.membershipsRepository.find(userId, classId);
+    if (!membership) {
+      throw new NotFoundException({
+        code: "MEMBERSHIP_NOT_FOUND",
+        message: "You do not have a membership record in this class.",
+      });
+    }
+
+    if (membership.status === "left") {
+      return {
+        id: membership._id.toString(),
+        userId: membership.userId,
+        classId: membership.classId,
+        status: "left",
+      };
+    }
+
+    if (membership.status !== "approved" && membership.status !== "pending") {
+      throw new BadRequestException({
+        code: "CANNOT_LEAVE",
+        message: `Cannot leave class when status is '${membership.status}'.`,
+      });
+    }
+
+    const updated = await this.membershipsRepository.updateStatus(
+      classId,
+      userId,
+      "left",
+      userId
+    );
+
+    return {
+      id: updated!._id.toString(),
+      userId: updated!.userId,
+      classId: updated!.classId,
+      status: updated!.status,
+      statusHistory: updated!.statusHistory,
+      updatedAt: (updated as any).updatedAt,
+    };
+  }
+
+  async getUserMemberships(userId: string) {
+    const memberships = await this.membershipsRepository.findByUserId(userId);
+    return Promise.all(
+      memberships.map(async (m) => {
+        const cls = await this.classesRepository.findById(m.classId);
+        return {
+          id: m._id.toString(),
+          classId: m.classId,
+          className: cls?.name || "Lớp học",
+          classCode: cls?.code || "",
+          teacherId: cls?.teacherId || "",
+          status: m.status,
+          statusHistory: m.statusHistory,
+          createdAt: (m as any).createdAt,
+          updatedAt: (m as any).updatedAt,
+        };
+      })
+    );
+  }
+
+  async canAccessClassContent(userId: string, classId: string): Promise<boolean> {
+    const cls = await this.classesRepository.findById(classId);
+    if (!cls || cls.status !== "active") return false;
+    if (cls.teacherId === userId) return true;
+
+    const membership = await this.membershipsRepository.find(userId, classId);
+    return membership?.status === "approved";
+  }
+
+  async checkAccess(userId: string, classId: string) {
+    const cls = await this.classesRepository.findById(classId);
+    if (!cls) {
+      throw new NotFoundException({
+        code: "CLASS_NOT_FOUND",
+        message: `Class with id '${classId}' not found.`,
+      });
+    }
+
+    if (cls.teacherId === userId) {
+      return {
+        classId,
+        hasAccess: true,
+        role: "teacher",
+        status: "owner",
+      };
+    }
+
+    const membership = await this.membershipsRepository.find(userId, classId);
+    const hasAccess = cls.status === "active" && membership?.status === "approved";
+
+    return {
+      classId,
+      hasAccess,
+      role: "student",
+      status: membership?.status || "none",
+    };
+  }
+}

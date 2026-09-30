@@ -3,7 +3,7 @@ import { HydratedDocument } from "mongoose";
 
 export type WebhookReceiptDocument = HydratedDocument<WebhookReceipt>;
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, collection: "webhookreceipts", strict: "throw", autoIndex: false })
 export class WebhookReceipt {
   @Prop({ required: true })
   provider!: string;

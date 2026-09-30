@@ -12,6 +12,7 @@ if (existsSync(".env")) {
 
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module.js";
+import { configureHttpContract } from "./contract/http-contract.js";
 
 async function bootstrap() {
   const port = Number(process.env.PORT ?? 3001);
@@ -20,6 +21,7 @@ async function bootstrap() {
   }
 
   const rawOrigins =
+    process.env.AUTHORIZED_PARTIES ??
     process.env.ALLOWED_ORIGINS ??
     process.env.FRONTEND_ORIGIN ??
     "http://localhost:3000";
@@ -28,15 +30,22 @@ async function bootstrap() {
     .map((o) => o.trim())
     .filter((o) => o.length > 0);
 
+  // Strictly disallow wildcard origins like *.vercel.app per plan §7.3
+  for (const origin of allowedOrigins) {
+    if (origin.includes("*")) {
+      throw new Error(`Wildcard origin "${origin}" is strictly forbidden. Explicit origins required.`);
+    }
+  }
+
   // Enable rawBody for webhook signature verification and configure 30MB limit for audio uploads
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
 
+  configureHttpContract(app);
   app.useBodyParser("json", { limit: "30mb" });
   app.useBodyParser("urlencoded", { limit: "30mb", extended: true });
 
-  app.setGlobalPrefix("api/v1");
   app.enableShutdownHooks();
 
   app.enableCors({
@@ -65,6 +74,7 @@ async function bootstrap() {
       "webhook-signature",
     ],
     credentials: true,
+    exposedHeaders: ["X-Request-Id", "Retry-After"],
   });
 
   await app.listen(port, "0.0.0.0");

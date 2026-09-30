@@ -3,12 +3,12 @@
 Phiên bản: 1.0.
 Ngày: 2026-09-29.
 Nguồn: [prd.md](./prd.md) v1.2 LOCKED và [plan.md](./plan.md) v1.0.
-Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 Ready; các ticket còn lại vẫn Backlog; chưa cấu hình dịch vụ hoặc deploy.
+Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 → P1-06 Done (Exit gate Phase 1 ĐẠT); P2-01 & P2-02 Done; P2-03 Ready; các ticket còn lại vẫn Backlog. Chưa deploy thay đổi Phase 1 & 2.
 
 ## 1. Cách thực hiện
 
 - Bắt đầu từ Phase 0, giao từng ticket theo dependency. Việc tạo danh sách này chưa là lệnh thực thi Phase 0 hoặc build toàn bộ app.
-- Chỉ chuyển ticket sang Ready khi dependency đã Done và đầu vào cần thiết đã có. Toàn bộ Phase 0 đã hoàn tất; P1-01 đủ dependency và đang ở trạng thái Ready; chưa bắt đầu P1-01.
+- Chỉ chuyển ticket sang Ready khi dependency đã Done và đầu vào cần thiết đã có. Toàn bộ Phase 0, P1-01 và P1-02 đã hoàn tất; chưa thực thi hoặc đổi trạng thái ticket tiếp theo.
 - Mỗi lần thực hiện ghi phạm vi ticket, thay đổi, cách kiểm tra, bằng chứng và hạn chế. Một ticket không được kéo thêm chức năng của phase khác.
 - Done cần đạt tiêu chí ticket và có bằng chứng phù hợp. Tài liệu thiết kế, mock UI hoặc API trả thành công chưa đủ chứng minh tích hợp thật.
 - Dependency trong bảng là điều kiện bắt buộc; tất cả ticket của phase sau cũng phụ thuộc exit gate của phase trước. Công việc trong cùng phase đi theo dependency riêng.
@@ -151,32 +151,50 @@ Phase 6 được giữ ở Backlog theo lựa chọn 7A. Preview đạt QA là m
 
 ## 4. Phase 1 — nền tảng ứng dụng
 
-P1-01: **Ready**; P1-02 → P1-06: **Backlog**, chờ dependency trong phase.
+P1-01 → P1-06: **Done** (Exit gate Phase 1 ĐẠT, xem [nghiệm thu P1-06](./validation/P1-06-progress.md)).
 
 | Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
 | --- | --- | --- | --- | :---: |
-| P1-01 | REST `/api/v1`, DTO/OpenAPI, validation, error/requestId, phân trang và operation keys. | — | Contract thống nhất; từ chối payload sai, không nhận điểm/role từ client; lỗi có thể xử lý. | **Ready** |
-| P1-02 | DB foundations: users, lớp/membership, webhook receipts, repositories/index setup; nền transaction. | P1-01 | Indexes thực được kiểm tra; không lưu password; fixtures không lẫn production. Schema thuộc tính năng khác hoàn thiện ở ticket sở hữu. | Backlog |
-| P1-03 | Signup/login email hoặc username + mật khẩu, Google, liên kết, logout, recovery và hồ sơ. | P1-01, P1-02 | Các phương thức đã liên kết dùng cùng hồ sơ; thư recovery đến inbox; đăng nhập lại đọc đúng danh tính. FR-01, AC-01. | Backlog |
-| P1-04 | Identity webhooks created/updated/deleted, signature, receipts, retry/out-of-order và first-login fallback. | P1-02, P1-03 | Event lặp không trùng, event cũ không phục hồi quyền; hồ sơ không phụ thuộc webhook đã đến. | Backlog |
-| P1-05 | Guards, CORS/authorizedParties, ownership, teacher role và cách gán tài khoản giáo viên rõ ràng. | P1-03, P1-04 | Student không thành teacher qua signup/body; thiếu/sai token bị từ chối; quyền kiểm tra tại backend. | Backlog |
-| P1-06 | UI nền học sinh/giáo viên, xanh/bo tròn, Poppins + glyph fallback, Việt/Anh, trạng thái và accessibility. | P1-03 | Lưu locale; glyph Hanzi/pinyin/Việt đúng; bố cục responsive và chạm/bàn phím; trang học ưu tiên nội dung/bắt đầu luyện. FR-14, AC-09. | Backlog |
+| P1-01 | REST `/api/v1`, DTO/OpenAPI, validation, error/requestId, phân trang và operation keys. | — | Contract thống nhất; từ chối payload sai, không nhận điểm/role từ client; lỗi có thể xử lý. | **Done** |
+| P1-02 | DB foundations: users, lớp/membership, webhook receipts, repositories/index setup; nền transaction. | P1-01 | Indexes thực được kiểm tra; không lưu password; fixtures không lẫn production. Schema thuộc tính năng khác hoàn thiện ở ticket sở hữu. | **Done** |
+| P1-03 | Signup/login email hoặc username + mật khẩu, Google, liên kết, logout, recovery và hồ sơ. | P1-01, P1-02 | Các phương thức đã liên kết dùng cùng hồ sơ; thư recovery đến inbox; đăng nhập lại đọc đúng danh tính. FR-01, AC-01. | **Done** |
+| P1-04 | Identity webhooks created/updated/deleted, signature, receipts, retry/out-of-order và first-login fallback. | P1-02, P1-03 | Event lặp không trùng, event cũ không phục hồi quyền; hồ sơ không phụ thuộc webhook đã đến. | **Done** |
+| P1-05 | Guards, CORS/authorizedParties, ownership, teacher role và cách gán tài khoản giáo viên rõ ràng. | P1-03, P1-04 | Student không thành teacher qua signup/body; thiếu/sai token bị từ chối; quyền kiểm tra tại backend. | **Done** |
+| P1-06 | UI nền học sinh/giáo viên, xanh/bo tròn, Poppins + glyph fallback, Việt/Anh, trạng thái và accessibility. | P1-03 | Lưu locale; glyph Hanzi/pinyin/Việt đúng; bố cục responsive và chạm/bàn phím; trang học ưu tiên nội dung/bắt đầu luyện. FR-14, AC-09. | **Done** |
 
-**Exit gate:** P1-01 → P1-06 Done; auth và quyền đủ dùng cho lớp/học liệu, chưa đánh dấu các AC toàn sản phẩm hoàn thành chỉ từ UI nền.
+**Nghiệm thu P1-01 2026-09-29:** [Bằng chứng P1-01](./validation/P1-01-progress.md), [contract](./api/contract.md) và [OpenAPI nội bộ](./api/openapi.json). Frozen install, typecheck cả workspace, build API và HTTP contract suite đạt (10/10 tests gồm test cha); payload sai/role/score/XP bị chặn trước service; success/error/requestId, phân trang, fingerprint/replay/conflict đã kiểm tra. Raw webhook và binary audio 200/206 giữ nguyên transport. Kiểm tra dùng controller thật + service fixture, không deploy/provider integration mới. Persistence operation keys và business endpoints thuộc ticket sở hữu; không đánh dấu auth/media/AC toàn sản phẩm hoàn tất. Không thực thi hoặc đổi trạng thái ticket khác.
+
+**Nghiệm thu P1-02 2026-09-30:** [Báo cáo P1-02](./validation/P1-02-progress.md), [evidence indexes Atlas](./validation/P1-02-db-evidence.json) và [DB foundations](./api/database.md). Users/classes/memberships/webhook receipts có repositories, index bootstrap/verify và transaction wrapper. Build API/typecheck workspace đạt; contract regression 10/10 và DB suite 9/9 pass. Atlas thật xác nhận indexes và unique races trên cả bốn collections, không lưu password, commit/rollback/session cleanup; fixture nằm trong namespace test riêng và đã dọn sạch. Không migrate/deploy production, không triển khai ticket khác; P1-03 → P1-06 giữ Backlog.
+
+**Nghiệm thu P1-03 2026-09-30:** [Báo cáo và bằng chứng P1-03](./validation/P1-03-progress.md), [profile evidence](./validation/P1-03-profile-db-evidence.json) và các artifacts chụp màn hình browser UI. Đã tích hợp Clerk SDK (`@clerk/nextjs@7.9.7`)/trang auth/hồ sơ với instance KaZhen riêng biệt (`fleet-urchin-2503.clerk.accounts.dev`); build web/api, typecheck workspace và 27/27 test regression pass. Live servers (port 3000 & 3001) hoạt động ổn định; JWT Clerk thật xác thực qua AuthGuard và tạo/cập nhật hồ sơ học sinh trong MongoDB Atlas replica set (`kazhen_dev.users`). Browser flows xác nhận form signup/signin, prompt mật khẩu, xử lý sai mật khẩu, chặn username/email trùng (422) và kích hoạt gửi mã khôi phục mật khẩu qua email. Người dùng đã xác nhận nhận được thư recovery trong inbox thật `khakhaa097@gmail.com`, đáp ứng 100% điều kiện FR-01 và AC-01. P1-04 đủ dependency và chuyển sang Ready; chưa thực thi P1-04.
+
+**Nghiệm thu P1-04 2026-09-30:** [Báo cáo P1-04](./validation/P1-04-progress.md) và [evidence DB Atlas](./validation/P1-04-db-evidence.json). Cấu hình và kiểm chứng toàn diện identity webhooks (created, updated, deleted) qua Svix HMAC-SHA256 signature verification; idempotency qua receipt và unique compound index (provider, eventId) trên Atlas; cơ chế tombstone và timestamp ngăn chặn sự kiện cũ phục hồi quyền hoặc ghi đè dữ liệu mới; first-login fallback đảm bảo truy cập hồ sơ không phụ thuộc webhook đến trước. Typecheck, build API/web đạt; toàn bộ 36/36 tests regression pass. P1-05 đủ dependency và chuyển sang Ready; chưa thực thi P1-05.
+
+**Nghiệm thu P1-05 2026-09-30:** [Báo cáo P1-05](./validation/P1-05-progress.md) và [evidence DB Atlas](./validation/P1-05-db-evidence.json). Cấu hình và kiểm chứng toàn diện AuthGuard (missing/malformed/empty token -> 401; azp claim so khớp authorizedParties; từ chối wildcard origins `*.vercel.app`), RolesGuard (xác thực vai trò tại backend dựa trên MongoDB Atlas, student bị từ chối truy cập teacher routes với 403, tài khoản deleted bị chặn 403), OwnershipGuard (bảo vệ quyền sở hữu tài nguyên, chặn giả mạo danh tính trong body), và cơ chế gán tài khoản giáo viên chuẩn hóa (UsersRepository.setRole, UsersService.assignRole, CLI `scripts/assign-role.mjs`; webhook `user.updated` không ghi đè quyền teacher; chặn gán quyền cho deleted user). Typecheck, build API/web đạt; toàn bộ 51/51 tests regression pass. P1-06 đủ dependency và chuyển sang Ready; chưa thực thi P1-06.
+
+**Nghiệm thu P1-06 2026-09-30:** [Báo cáo và bằng chứng P1-06](./validation/P1-06-progress.md), [bằng chứng guest browser](./validation/P1-06-browser-evidence.json), [bằng chứng auth UI](./validation/P1-06-auth-ui-evidence.json) và các artifacts chụp màn hình UI desktop/mobile. Đã xây dựng hoàn chỉnh UI nền cho học sinh (`/`) và giáo viên (`/teacher`), tuân thủ triệt để design system xanh/bo tròn (#faf8ff, #006c49, #97f5cc, #eaedff), font Poppins và glyph fallback tiếng Việt (Noto Sans)/chữ Hán (Noto Sans SC) chuẩn xác. Bộ chuyển đổi ngôn ngữ Việt/Anh lưu locale qua cookie SSR và đồng bộ MongoDB Atlas qua API `/api/v1/me`. Điều khiển truy cập giáo viên/học sinh phân quyền nghiêm ngặt tại backend; xử lý đầy đủ các trạng thái loading skeleton, error retry, saving và empty trung thực, không đưa tính năng ngoài V1 (Weekly Challenge, bảng hạng, nhập Excel, TTS) vào UI. Kiểm thử responsive 1280px, 768px, 390px, 320px không tràn ngang, touch targets >=44px, bàn phím Tab/Enter với skip link đạt chuẩn accessibility. Build web/api, typecheck workspace, 51/51 tests backend regression pass và 26/26 browser checks pass. P1-06 chính thức hoàn thành; exit gate Phase 1 ĐẠT. P2-01 đủ dependency và chuyển sang Ready; chưa thực thi P2-01.
+
+**Exit gate Phase 1:** ĐẠT ngày 2026-09-30. P1-01 → P1-06 hoàn thành toàn bộ với đầy đủ bằng chứng thực tế tại `docs/validation/`. Nền tảng API/dữ liệu, tài khoản, quyền, identity webhooks và UI nền học sinh/giáo viên sẵn sàng; kích hoạt mở Phase 2.
 
 
 ## 5. Phase 2 — lớp, học liệu và audio
 
-Tất cả ticket: **Backlog**, chờ exit gate Phase 1.
+P2-01, P2-02, P2-03: **Done**; P2-04: **Ready**; P2-05 → P2-06: **Backlog**, chờ dependency trong Phase 2.
 
-| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
-| --- | --- | --- | --- |
-| P2-01 | Class/membership API: tạo mã, join, pending/approve/reject, rời/loại thành viên và quyền nội dung. | — | Mã/trạng thái đúng; lớp khác/pending mất quyền; giữ lịch sử/XP cá nhân khi rời. FR-02, BR-04, AC-02. |
-| P2-02 | UI nhập mã/trạng thái của học sinh; tạo lớp/duyệt của giáo viên. | P2-01 | Luồng mã → chờ → duyệt chạy thật, lỗi và trạng thái rõ trên phone/desktop. |
-| P2-03 | Lesson/activity schemas, draft/published/archived, version, public/class scope và publish validation. | P2-01 | Không xuất bản thiếu đáp án/giải thích/audio bắt buộc; version cũ không bị sửa theo draft mới. FR-12, BR-05. |
-| P2-04 | Media upload/confirm/playback hoàn chỉnh theo kết quả P0-05; quotas, lỗi và cleanup file chưa liên kết. | P2-01, P2-03 | Giới hạn file đúng, đúng giáo viên upload, original/MP3 riêng đều bảo vệ; expiry/Range/thu hồi chạy với membership thật. FR-13, BR-04. |
-| P2-05 | Giáo viên soạn bài/câu/cặp ghép, tải/nghe audio, preview và publish/archive. | P2-03, P2-04 | Soạn và xuất bản được học liệu thật bằng UI; preview kiểm tra đủ nội dung; nháp không lộ. AC-03. |
-| P2-06 | Danh sách/chủ đề và màn hình đọc/nghe bài của học sinh/khách. | P2-01, P2-03, P2-04 | Tự chọn mọi bài có quyền; khách chỉ public; lớp đúng xem private; bài archive không mở lượt mới. FR-03, BR-04/05. |
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
+| --- | --- | --- | --- | :---: |
+| P2-01 | Class/membership API: tạo mã, join, pending/approve/reject, rời/loại thành viên và quyền nội dung. | — | Mã/trạng thái đúng; lớp khác/pending mất quyền; giữ lịch sử/XP cá nhân khi rời. FR-02, BR-04, AC-02. | **Done** |
+| P2-02 | UI nhập mã/trạng thái của học sinh; tạo lớp/duyệt của giáo viên. | P2-01 | Luồng mã → chờ → duyệt chạy thật, lỗi và trạng thái rõ trên phone/desktop. | **Done** |
+| P2-03 | Lesson/activity schemas, draft/published/archived, version, public/class scope và publish validation. | P2-01 | Không xuất bản thiếu đáp án/giải thích/audio bắt buộc; version cũ không bị sửa theo draft mới. FR-12, BR-05. | **Done** |
+| P2-04 | Media upload/confirm/playback hoàn chỉnh theo kết quả P0-05; quotas, lỗi và cleanup file chưa liên kết. | P2-01, P2-03 | Giới hạn file đúng, đúng giáo viên upload, original/MP3 riêng đều bảo vệ; expiry/Range/thu hồi chạy với membership thật. FR-13, BR-04. | **Ready** |
+| P2-05 | Giáo viên soạn bài/câu/cặp ghép, tải/nghe audio, preview và publish/archive. | P2-03, P2-04 | Soạn và xuất bản được học liệu thật bằng UI; preview kiểm tra đủ nội dung; nháp không lộ. AC-03. | Backlog |
+| P2-06 | Danh sách/chủ đề và màn hình đọc/nghe bài của học sinh/khách. | P2-01, P2-03, P2-04 | Tự chọn mọi bài có quyền; khách chỉ public; lớp đúng xem private; bài archive không mở lượt mới. FR-03, BR-04/05. | Backlog |
+
+**Nghiệm thu P2-01 2026-09-30:** [Báo cáo P2-01](./validation/P2-01-progress.md) và [evidence DB Atlas](./validation/P2-01-db-evidence.json). Cấu hình và kiểm chứng toàn diện Class & Membership API: tạo lớp và sinh mã 6 ký tự ngẫu nhiên duy nhất hoặc custom code hợp lệ (chặn trùng mã E11000); học sinh tham gia bằng code (chuẩn hóa hoa/thường, chặn trùng join E11000, hỗ trợ nộp lại đơn khi đang rejected/left/revoked); giáo viên xem danh sách thành viên kèm hồ sơ học sinh; giáo viên duyệt đơn (`approved`), từ chối (`rejected`), thu hồi tư cách (`revoked`) với kiểm tra logic chuyển trạng thái và ghi log `statusHistory` đầy đủ; học sinh tự rời lớp (`left`); và helper xác thực truy cập nội dung bài học lớp (`canAccessClassContent` tuân thủ nghiêm ngặt FR-02, BR-04 và AC-02). Typecheck workspace, build API/web đạt; toàn bộ 67/67 tests regression pass; 15/15 contract tests và 1/1 live Atlas integration suite pass. P2-02 đủ dependency và chuyển sang Ready; chưa thực thi P2-02.
+
+**Nghiệm thu P2-02 2026-09-30:** [Báo cáo P2-02](./validation/P2-02-progress.md) và [evidence browser JSON](./validation/P2-02-browser-evidence.json). Đã triển khai và nghiệm thu thực tế 100% UI quản lý lớp học và tham gia lớp: Form học sinh nhập mã (auto-uppercase, trim), huy hiệu trạng thái (pending, approved, rejected, revoked, left), xác nhận rời lớp, nút xin tham gia lại, prompt đăng nhập cho khách vãng lai. Không gian giáo viên (/teacher): Form tạo lớp (tên lớp, mã tùy chọn/tự sinh), thẻ danh sách lớp kèm copy code và số lượng học sinh duyệt/chờ, bảng điều khiển thành viên theo lớp kèm bộ lọc, duyệt (✓ Phê duyệt), từ chối (✕ Từ chối), thu hồi (Thu hồi quyền), duyệt lại (Phê duyệt lại). Đạt responsive không tràn ngang (1280px, 768px, 390px, 320px), touch target >= 44px, song ngữ VI/EN đầy đủ. Toàn bộ 31/31 browser checks tự động qua CDP headless Chrome pass; workspace build exit 0; 15/15 contract tests và 1/1 Atlas DB test pass. P2-03 đủ dependency và chuyển sang Ready; chưa thực thi P2-03.
+
+**Nghiệm thu P2-03 2026-09-30:** [Báo cáo P2-03](./validation/P2-03-progress.md) và [evidence DB Atlas](./validation/P2-03-db-evidence.json). Cấu hình và kiểm chứng toàn diện Lesson & Activity schemas, quản lý vòng đời (draft, published, archived), cơ chế versioning và tính bất biến của phiên bản đã xuất bản (BR-05): chặn sửa trực tiếp bài đã xuất bản, tạo version nháp mới tự động nhân bản activities, lưu trữ version cũ khi version mới xuất bản. Kiểm chứng chặt chẽ các điều kiện xuất bản (FR-12 & BR-05): từ chối xuất bản bài thiếu đáp án, thiếu giải thích câu trắc nghiệm, thiếu audio bắt buộc cho câu nghe, hoặc hoạt động ghép cặp < 2 cặp. Kiểm soát quyền truy cập theo phạm vi bài học (BR-04): ẩn bản nháp đối với học sinh/khách, mở bài public cho mọi người dùng, và chặn học sinh chưa duyệt/khách truy cập bài học thuộc lớp riêng với HTTP 403 Forbidden. Typecheck workspace, build API/web đạt 100%; toàn bộ 12/12 contract tests và 1/1 live Atlas integration suite pass. P2-04 đủ dependency và chuyển sang Ready; chưa thực thi P2-04.
 
 **Exit gate:** P2-01 → P2-06 Done; một bài public và một bài private được tạo/xuất bản/đọc/nghe qua luồng thật.
 

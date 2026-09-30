@@ -1,0 +1,131 @@
+{
+  "scope": "P2-02 Live Browser End-to-End Validation: Guest prompt, teacher class creation, student join by code, teacher approval, student approved state, student leave, and student re-application",
+  "timestamp": "2026-09-30T12:09:31.622Z",
+  "testClassCode": "KZB5AS",
+  "checks": [
+    {
+      "name": "Guest sees classes section prompt on home page",
+      "pass": true
+    },
+    {
+      "name": "Guest sees sign in button to join classes",
+      "pass": true
+    },
+    {
+      "name": "Guest no horizontal overflow at 1280px",
+      "pass": true
+    },
+    {
+      "name": "Guest no horizontal overflow at 768px",
+      "pass": true
+    },
+    {
+      "name": "Guest no horizontal overflow at 390px",
+      "pass": true
+    },
+    {
+      "name": "Guest no horizontal overflow at 320px",
+      "pass": true
+    },
+    {
+      "name": "Guest UI switches to English",
+      "pass": true
+    },
+    {
+      "name": "Guest UI switches back to Vietnamese",
+      "pass": true
+    },
+    {
+      "name": "Guest on /teacher shows access restriction",
+      "pass": true
+    },
+    {
+      "name": "Teacher classes tab renders create class form",
+      "pass": true
+    },
+    {
+      "name": "Created class appears in teacher list with code and 0 members",
+      "pass": true
+    },
+    {
+      "name": "Duplicate class code rejected with clear error alert",
+      "pass": true
+    },
+    {
+      "name": "Teacher classes view no horizontal overflow at 1280px",
+      "pass": true
+    },
+    {
+      "name": "Teacher classes view no horizontal overflow at 768px",
+      "pass": true
+    },
+    {
+      "name": "Teacher classes view no horizontal overflow at 390px",
+      "pass": true
+    },
+    {
+      "name": "Teacher classes view no horizontal overflow at 320px",
+      "pass": true
+    },
+    {
+      "name": "Authenticated student sees join class input and classes section",
+      "pass": true
+    },
+    {
+      "name": "Invalid class code shows localized error alert",
+      "pass": true
+    },
+    {
+      "name": "Student join request shows success and displays pending status badge",
+      "pass": true
+    },
+    {
+      "name": "Duplicate join request while pending rejected with warning",
+      "pass": true
+    },
+    {
+      "name": "Student pending view no horizontal overflow at 1280px",
+      "pass": true
+    },
+    {
+      "name": "Student pending view no horizontal overflow at 768px",
+      "pass": true
+    },
+    {
+      "name": "Student pending view no horizontal overflow at 390px",
+      "pass": true
+    },
+    {
+      "name": "Student pending view no horizontal overflow at 320px",
+      "pass": true
+    },
+    {
+      "name": "Teacher class card shows pending request count badge",
+      "pass": true
+    },
+    {
+      "name": "Class member list displays pending student with Approve and Reject buttons",
+      "pass": true
+    },
+    {
+      "name": "Teacher approval transitions student status to Đã duyệt and exposes Thu hồi quyền",
+      "pass": true
+    },
+    {
+      "name": "Student sees approved status badge (Đã duyệt · Thành viên) and Rời lớp button",
+      "pass": true
+    },
+    {
+      "name": "Confirmation prompt appears before leaving class",
+      "pass": true
+    },
+    {
+      "name": "Student successfully leaves class; status transitions to Đã rời lớp with Tham gia lại button",
+      "pass": true
+    },
+    {
+      "name": "Student re-applies successfully; status transitions back to Đang chờ duyệt",
+      "pass": true
+    }
+  ]
+}

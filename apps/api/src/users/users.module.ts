@@ -1,16 +1,16 @@
 import { Module } from "@nestjs/common";
-import { MongooseModule } from "@nestjs/mongoose";
+import { FoundationsModule } from "../database/foundations.module.js";
 import { AuthModule } from "../auth/auth.module.js";
-import { User, UserSchema } from "./schemas/user.schema.js";
 import { UsersController } from "./users.controller.js";
 import { UsersService } from "./users.service.js";
+import { MeController } from "./me.controller.js";
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    FoundationsModule,
     AuthModule,
   ],
-  controllers: [UsersController],
+  controllers: [UsersController, MeController],
   providers: [UsersService],
   exports: [UsersService],
 })

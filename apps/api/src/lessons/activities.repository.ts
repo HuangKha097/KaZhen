@@ -1,0 +1,54 @@
+import { Injectable } from "@nestjs/common";
+import { InjectModel } from "@nestjs/mongoose";
+import { isValidObjectId, type ClientSession, type Model } from "mongoose";
+import { Activity, ActivityDocument } from "./schemas/activity.schema.js";
+
+@Injectable()
+export class ActivitiesRepository {
+  constructor(
+    @InjectModel(Activity.name)
+    private readonly model: Model<ActivityDocument>
+  ) {}
+
+  async create(
+    data: Partial<Activity>,
+    session?: ClientSession
+  ): Promise<ActivityDocument> {
+    const res = await this.model.create([data], { session });
+    return res[0]!;
+  }
+
+  findById(id: string, session?: ClientSession) {
+    if (isValidObjectId(id)) {
+      return this.model.findById(id).session(session ?? null).exec();
+    }
+    return this.model.findOne({ _id: id }).session(session ?? null).exec();
+  }
+
+  findByLessonVersionId(lessonVersionId: string, session?: ClientSession) {
+    return this.model
+      .find({ lessonVersionId })
+      .sort({ order: 1, createdAt: 1 })
+      .session(session ?? null)
+      .exec();
+  }
+
+  update(id: string, updateData: Partial<Activity>, session?: ClientSession) {
+    const filter = isValidObjectId(id) ? { _id: id } : { _id: id };
+    return this.model
+      .findOneAndUpdate(filter, { $set: updateData }, { returnDocument: "after", session: session ?? null })
+      .exec();
+  }
+
+  delete(id: string, session?: ClientSession) {
+    const filter = isValidObjectId(id) ? { _id: id } : { _id: id };
+    return this.model.findOneAndDelete(filter).session(session ?? null).exec();
+  }
+
+  deleteByLessonVersionId(lessonVersionId: string, session?: ClientSession) {
+    return this.model
+      .deleteMany({ lessonVersionId })
+      .session(session ?? null)
+      .exec();
+  }
+}

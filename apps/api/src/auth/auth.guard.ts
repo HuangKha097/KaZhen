@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { verifyToken } from "@clerk/backend";
+import type { UserDocument } from "../users/schemas/user.schema.js";
 
 export interface AuthenticatedUser {
   clerkUserId: string;
@@ -14,6 +15,7 @@ export interface AuthenticatedUser {
 export interface HttpRequest {
   headers: Record<string, string | string[] | undefined>;
   user?: AuthenticatedUser;
+  dbUser?: UserDocument;
 }
 
 @Injectable()
@@ -47,14 +49,22 @@ export class AuthGuard implements CanActivate {
 
       // Check authorizedParties if azp claim is present in the token
       if (verified.azp) {
-        const rawOrigins =
+        const rawParties =
+          process.env.AUTHORIZED_PARTIES ??
           process.env.ALLOWED_ORIGINS ??
           process.env.FRONTEND_ORIGIN ??
           "http://localhost:3000";
-        const allowedParties = rawOrigins
+        const allowedParties = rawParties
           .split(",")
           .map((o) => o.trim())
           .filter((o) => o.length > 0);
+
+        // Disallow wildcard patterns in authorized parties per plan §7.3
+        for (const party of allowedParties) {
+          if (party.includes("*")) {
+            throw new UnauthorizedException("Wildcard authorized parties not permitted");
+          }
+        }
 
         if (allowedParties.length > 0 && !allowedParties.includes(verified.azp)) {
           throw new UnauthorizedException(
@@ -70,6 +80,9 @@ export class AuthGuard implements CanActivate {
 
       return true;
     } catch (err: unknown) {
+      if (err instanceof UnauthorizedException) {
+        throw err;
+      }
       const message =
         err instanceof Error ? err.message : "Invalid or expired token";
       throw new UnauthorizedException(`Authentication failed: ${message}`);

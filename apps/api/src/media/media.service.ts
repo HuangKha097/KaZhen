@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  BadGatewayException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -9,6 +10,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { v2 as cloudinary } from "cloudinary";
 import type { Model } from "mongoose";
 import { randomUUID } from "node:crypto";
+import { assertFixtureDatabase } from "../database/database-config.js";
 import { Readable } from "node:stream";
 import {
   ClassMembership,
@@ -238,7 +240,7 @@ export class MediaService {
       }
       if (new Date() > grant.expiresAt) {
         throw new UnauthorizedException(
-          "GRANT_EXPIRED: Access grant has expired after 300 seconds"
+          { code: "GRANT_EXPIRED", message: "Access grant has expired." }
         );
       }
       resolvedUserId = grant.userId;
@@ -277,12 +279,10 @@ export class MediaService {
 
     const upstreamRes = await fetch(signedCloudinaryUrl, {
       headers: upstreamHeaders,
-    });
+    }).catch(() => { throw new BadGatewayException(); });
 
     if (!upstreamRes.ok && upstreamRes.status !== 206) {
-      throw new BadRequestException(
-        `Upstream media error: ${upstreamRes.status} ${upstreamRes.statusText}`
-      );
+      throw new BadGatewayException();
     }
 
     const responseHeaders: Record<string, string> = {
@@ -311,10 +311,11 @@ export class MediaService {
     userId: string,
     status: "pending" | "approved" | "revoked"
   ) {
+    assertFixtureDatabase(this.membershipModel.db.name);
     return this.membershipModel.findOneAndUpdate(
       { classId, userId },
       { $set: { status } },
-      { returnDocument: "after", upsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true }
     );
   }
 

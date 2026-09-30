@@ -7,3 +7,7 @@ minimumReleaseAgeExclude:
   - '@nestjs/common@12.1.1'
   - '@nestjs/core@12.1.1'
   - '@nestjs/platform-express@12.1.1'
+  - '@clerk/localizations@4.21.0'
+  - '@clerk/shared@4.37.0'
+allowBuilds:
+  '@scarf/scarf': false

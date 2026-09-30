@@ -1,0 +1,54 @@
+{
+  "scope": "P2-01 MongoDB Atlas Replica Set live validation for classes, memberships, unique races, audit history, and content access authorization",
+  "recordedAt": "2026-09-30T12:10:32.057Z",
+  "database": "kazhen_test_p201_muo2cujj_8e77be",
+  "passed": true,
+  "steps": [
+    {
+      "step": "class_code_race",
+      "successCount": 1,
+      "duplicateCount": 4
+    },
+    {
+      "step": "membership_race",
+      "successCount": 1,
+      "duplicateCount": 4
+    },
+    {
+      "step": "create_class",
+      "classId": "6abcfc35aef2dcf69f4eb895",
+      "code": "ATLAS1"
+    },
+    {
+      "step": "students_joined_pending",
+      "student1": "pending",
+      "student2": "pending"
+    },
+    {
+      "step": "content_access_pending",
+      "accessTeacher": true,
+      "accessPending1": false,
+      "accessPending2": false,
+      "accessOther": false
+    },
+    {
+      "step": "approve_student_1",
+      "status": "approved",
+      "hasContentAccess": true
+    },
+    {
+      "step": "student_leaves_class",
+      "status": "left",
+      "hasContentAccess": false
+    },
+    {
+      "step": "revoke_student_1",
+      "status": "revoked",
+      "hasContentAccess": false
+    },
+    {
+      "step": "list_class_members",
+      "memberCount": 2
+    }
+  ]
+}

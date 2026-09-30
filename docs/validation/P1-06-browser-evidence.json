@@ -1,0 +1,65 @@
+{
+  "scope": "Chromium guest browser; responsive viewports, not physical phones",
+  "checks": [
+    {
+      "name": "Guest locale persists on reload",
+      "pass": true
+    },
+    {
+      "name": "Switching UI locale preserves selected skill and Hanzi/pinyin",
+      "pass": true
+    },
+    {
+      "name": "No horizontal overflow at 1280px",
+      "pass": true
+    },
+    {
+      "name": "Visible controls >=44px high at 1280px",
+      "pass": true
+    },
+    {
+      "name": "No horizontal overflow at 768px",
+      "pass": true
+    },
+    {
+      "name": "Visible controls >=44px high at 768px",
+      "pass": true
+    },
+    {
+      "name": "No horizontal overflow at 390px",
+      "pass": true
+    },
+    {
+      "name": "Visible controls >=44px high at 390px",
+      "pass": true
+    },
+    {
+      "name": "No horizontal overflow at 320px",
+      "pass": true
+    },
+    {
+      "name": "Visible controls >=44px high at 320px",
+      "pass": true
+    },
+    {
+      "name": "Mobile navigation expands",
+      "pass": true
+    },
+    {
+      "name": "Keyboard skip link receives focus",
+      "pass": true
+    },
+    {
+      "name": "Skip link moves focus to content",
+      "pass": true
+    },
+    {
+      "name": "All images loaded",
+      "pass": true
+    },
+    {
+      "name": "Guest teacher route shows access requirement",
+      "pass": true
+    }
+  ]
+}

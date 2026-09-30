@@ -103,8 +103,11 @@ async function main() {
   console.log("-------------------------------------------------------------------------------\n");
 
   // Step 1: Connect to Source MongoDB Atlas (kazhen_dev)
-  const sourceDbName = "kazhen_dev";
-  const drillDbName = "kazhen_restore_drill";
+  const { assertFixtureDatabase } = await import("../apps/api/dist/database/database-config.js");
+  const sourceDbName = process.env.MONGODB_DB_NAME ?? "";
+  assertFixtureDatabase(sourceDbName);
+  const drillDbName = `${sourceDbName}_restore`;
+  assertFixtureDatabase(drillDbName);
 
   console.log(`1. Connecting to source database: ${sourceDbName}...`);
   const sourceConn = await mongoose.createConnection(MONGODB_URI, {

@@ -1,30 +1,25 @@
-import { Controller, Get, Module } from "@nestjs/common";
+import { Module } from "@nestjs/common";
+import { HealthController } from "./health.controller.js";
 import { MongooseModule } from "@nestjs/mongoose";
 import { AuthModule } from "./auth/auth.module.js";
 import { MediaModule } from "./media/media.module.js";
 import { SpikeModule } from "./spike/spike.module.js";
 import { UsersModule } from "./users/users.module.js";
 import { WebhooksModule } from "./webhooks/webhooks.module.js";
-
-@Controller("health")
-class HealthController {
-  @Get()
-  health() {
-    return { status: "ok", service: "api" };
-  }
-}
+import { ClassesModule } from "./classes/classes.module.js";
+import { LessonsModule } from "./lessons/lessons.module.js";
+import { databaseConfig } from "./database/database-config.js";
+import { FoundationsModule } from "./database/foundations.module.js";
 
 @Module({
   imports: [
-    MongooseModule.forRoot(
-      process.env.MONGODB_URI ?? "mongodb://localhost:27017/kazhen_dev",
-      {
-        dbName: process.env.MONGODB_DB_NAME || "kazhen_dev",
-      }
-    ),
+    MongooseModule.forRootAsync({ useFactory: () => databaseConfig() }),
+    FoundationsModule,
     AuthModule,
     UsersModule,
     WebhooksModule,
+    ClassesModule,
+    LessonsModule,
     MediaModule,
     SpikeModule,
   ],

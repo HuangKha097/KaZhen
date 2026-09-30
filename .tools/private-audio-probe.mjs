@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { v2 as cloudinary } from "../apps/api/node_modules/cloudinary/cloudinary.js";
 import mongoose from "../apps/api/node_modules/mongoose/index.js";
+import { assertFixtureDatabase } from "../apps/api/dist/database/database-config.js";
 
 // Helper to load env
 function loadEnv() {
@@ -20,6 +21,7 @@ function loadEnv() {
 }
 
 loadEnv();
+assertFixtureDatabase(process.env.MONGODB_DB_NAME ?? "");
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,

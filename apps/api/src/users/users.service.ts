@@ -1,91 +1,30 @@
-import { Injectable } from "@nestjs/common";
-import { InjectModel } from "@nestjs/mongoose";
-import type { ClientSession, Model } from "mongoose";
-import { User, UserDocument } from "./schemas/user.schema.js";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import type { UpdateProfileDto } from "./profile.dto.js";
+import type { ClientSession } from "mongoose";
+import { UsersRepository } from "./users.repository.js";
 
 @Injectable()
 export class UsersService {
-  constructor(
-    @InjectModel(User.name) private readonly userModel: Model<UserDocument>
-  ) {}
-
-  async findByClerkId(
-    clerkUserId: string,
-    session?: ClientSession
-  ): Promise<UserDocument | null> {
-    const query = this.userModel.findOne({ clerkUserId });
-    if (session) {
-      query.session(session);
-    }
-    return query.exec();
+  constructor(private readonly users: UsersRepository) {}
+  findByClerkId(id: string, session?: ClientSession) { return this.users.findByClerkId(id, session); }
+  findOrCreateFromClerk(id: string, session?: ClientSession) { return this.users.findOrCreateFromClerk(id, session); }
+  async updateProfile(id: string, data: UpdateProfileDto) {
+    await this.users.findOrCreateFromClerk(id);
+    const profile = await this.users.updateProfile(id, data);
+    if (!profile) throw new ForbiddenException();
+    return profile;
   }
-
-  async findOrCreateFromClerk(
-    clerkUserId: string,
-    session?: ClientSession
-  ): Promise<UserDocument> {
-    const existing = await this.findByClerkId(clerkUserId, session);
-    if (existing) {
-      return existing;
-    }
-
-    try {
-      const docs = await this.userModel.create(
-        [
-          {
-            clerkUserId,
-            role: "student",
-            locale: "vi",
-            status: "active",
-          },
-        ],
-        { session }
-      );
-      return docs[0];
-    } catch (err: any) {
-      // If concurrent request created the user first (race condition blocked by unique index)
-      if (err.code === 11000) {
-        const raceUser = await this.findByClerkId(clerkUserId, session);
-        if (raceUser) {
-          return raceUser;
-        }
-      }
-      throw err;
-    }
+  updateFromWebhook(id: string, data: { displayName?: string; locale?: string }, session?: ClientSession, eventTimestamp?: number) {
+    return this.users.updateFromWebhook(id, data, session, eventTimestamp);
   }
-
-  async updateFromWebhook(
-    clerkUserId: string,
-    data: { displayName?: string; locale?: string },
-    session?: ClientSession
-  ): Promise<UserDocument | null> {
-    const update: Record<string, unknown> = {};
-    if (data.displayName !== undefined) update.displayName = data.displayName;
-    if (data.locale !== undefined) update.locale = data.locale;
-
-    const query = this.userModel.findOneAndUpdate(
-      { clerkUserId },
-      { $set: update },
-      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
-    );
-    if (session) {
-      query.session(session);
-    }
-    return query.exec();
+  deleteFromWebhook(id: string, session?: ClientSession, eventTimestamp?: number) {
+    return this.users.deleteFromWebhook(id, session, eventTimestamp);
   }
-
-  async deleteFromWebhook(
-    clerkUserId: string,
-    session?: ClientSession
-  ): Promise<UserDocument | null> {
-    const query = this.userModel.findOneAndUpdate(
-      { clerkUserId },
-      { $set: { status: "deleted" } },
-      { returnDocument: "after" }
-    );
-    if (session) {
-      query.session(session);
+  async assignRole(id: string, role: "student" | "teacher", session?: ClientSession) {
+    const updated = await this.users.setRole(id, role, session);
+    if (!updated) {
+      throw new NotFoundException(`User with clerkUserId "${id}" not found`);
     }
-    return query.exec();
+    return updated;
   }
 }

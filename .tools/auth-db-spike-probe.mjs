@@ -4,6 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { createClerkClient } from "../apps/api/node_modules/@clerk/backend/dist/index.mjs";
 import mongoose from "../apps/api/node_modules/mongoose/index.js";
+import { assertFixtureDatabase } from "../apps/api/dist/database/database-config.js";
 
 // Import Webhook signer from standardwebhooks
 const standardwebhooksPath = path.resolve(
@@ -27,6 +28,7 @@ function loadEnv() {
 }
 
 loadEnv();
+assertFixtureDatabase(process.env.MONGODB_DB_NAME ?? "");
 
 const PORT = 3001;
 const BASE_URL = `http://localhost:${PORT}/api/v1`;

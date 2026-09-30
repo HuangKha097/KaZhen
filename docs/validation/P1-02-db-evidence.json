@@ -1,0 +1,138 @@
+{
+  "recordedAt": "2026-09-30T11:21:21.524Z",
+  "database": "kazhen_test_p102_muo0lp7b_ab0ccc",
+  "originalDatabaseUsedForFixtures": false,
+  "groups": [
+    {
+      "name": "startup creates real indexes; repeated ensure is additive and idempotent",
+      "passed": true
+    },
+    {
+      "name": "database unique indexes reject races in all four collections",
+      "passed": true
+    },
+    {
+      "name": "no password fields persisted; required fields, enums and audit history validated",
+      "passed": true
+    },
+    {
+      "name": "transaction rollback and commit span repositories; sessions end",
+      "passed": true
+    },
+    {
+      "name": "database failure rolls back preceding write; next transaction works",
+      "passed": true
+    },
+    {
+      "name": "existing webhook flow uses repositories and atomic transaction without contract change",
+      "passed": true
+    },
+    {
+      "name": "verification catches missing indexes and unapproved TTL",
+      "passed": true
+    }
+  ],
+  "indexes": [
+    {
+      "collection": "users",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": true
+        },
+        {
+          "name": "clerkUserId_1",
+          "key": {
+            "clerkUserId": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "collection": "classes",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": true
+        },
+        {
+          "name": "code_1",
+          "key": {
+            "code": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "collection": "classmemberships",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": true
+        },
+        {
+          "name": "classId_1",
+          "key": {
+            "classId": 1
+          },
+          "unique": false
+        },
+        {
+          "name": "userId_1",
+          "key": {
+            "userId": 1
+          },
+          "unique": false
+        },
+        {
+          "name": "classId_1_userId_1",
+          "key": {
+            "classId": 1,
+            "userId": 1
+          },
+          "unique": true
+        },
+        {
+          "name": "classId_1_status_1",
+          "key": {
+            "classId": 1,
+            "status": 1
+          },
+          "unique": false
+        }
+      ]
+    },
+    {
+      "collection": "webhookreceipts",
+      "indexes": [
+        {
+          "name": "_id_",
+          "key": {
+            "_id": 1
+          },
+          "unique": true
+        },
+        {
+          "name": "provider_1_eventId_1",
+          "key": {
+            "provider": 1,
+            "eventId": 1
+          },
+          "unique": true
+        }
+      ]
+    }
+  ],
+  "cleanup": true
+}

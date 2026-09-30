@@ -10,6 +10,9 @@ import {
   Res,
 } from "@nestjs/common";
 import { MediaService } from "./media.service.js";
+import { ApiProduces, ApiResponse } from "@nestjs/swagger";
+import { ApiData } from "../contract/openapi.js";
+import { AssetParamsDto, GrantDto, MembershipStatusDto, RenewGrantDto, StreamQueryDto, UploadAudioDto } from "./media.dto.js";
 
 export interface StreamResponse {
   status(code: number): StreamResponse;
@@ -25,15 +28,10 @@ export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
   @Post("upload")
+  @ApiData(201)
   async upload(
     @Body()
-    body: {
-      fileBase64: string;
-      mimetype: string;
-      scope?: "public" | "class";
-      classId?: string;
-      ownerId: string;
-    }
+    body: UploadAudioDto
   ) {
     const buffer = Buffer.from(body.fileBase64, "base64");
     const asset = await this.mediaService.uploadAudio(buffer, body.mimetype, {
@@ -56,25 +54,32 @@ export class MediaController {
   }
 
   @Post(":assetId/grant")
+  @ApiData(201)
   async grantAccess(
-    @Param("assetId") assetId: string,
-    @Body() body: { userId: string }
+    @Param() { assetId }: AssetParamsDto,
+    @Body() body: GrantDto
   ) {
     return this.mediaService.grantAccess(assetId, body.userId);
   }
 
   @Post(":assetId/renew")
+  @ApiData(201)
   async renewGrant(
-    @Param("assetId") assetId: string,
-    @Body() body: { grantTicket: string; userId: string }
+    @Param() { assetId }: AssetParamsDto,
+    @Body() body: RenewGrantDto
   ) {
     return this.mediaService.renewGrant(body.grantTicket, body.userId);
   }
 
   @Get(":assetId/stream")
+  @ApiProduces("audio/mpeg")
+  @ApiResponse({ status: 200, schema: { type: "string", format: "binary" } })
+  @ApiResponse({ status: 206, schema: { type: "string", format: "binary" }, headers: {
+    "Content-Range": { schema: { type: "string" } }, "Accept-Ranges": { schema: { type: "string", enum: ["bytes"] } },
+  } })
   async stream(
-    @Param("assetId") assetId: string,
-    @Query("grantTicket") grantTicket: string | undefined,
+    @Param() { assetId }: AssetParamsDto,
+    @Query() { grantTicket }: StreamQueryDto,
     @Headers("range") rangeHeader: string | undefined,
     @Res() res: StreamResponse
   ) {
@@ -93,13 +98,10 @@ export class MediaController {
   }
 
   @Post("membership/set-status")
+  @ApiData(201)
   async setMembershipStatus(
     @Body()
-    body: {
-      classId: string;
-      userId: string;
-      status: "pending" | "approved" | "revoked";
-    }
+    body: MembershipStatusDto
   ) {
     const updated = await this.mediaService.setMembershipStatus(
       body.classId,
@@ -110,7 +112,8 @@ export class MediaController {
   }
 
   @Delete(":assetId")
-  async deleteAsset(@Param("assetId") assetId: string) {
+  @ApiData()
+  async deleteAsset(@Param() { assetId }: AssetParamsDto) {
     await this.mediaService.deleteAsset(assetId);
     return { status: "ok", deleted: true };
   }

@@ -7,6 +7,8 @@ import {
 } from "@nestjs/common";
 import { verifyWebhook } from "@clerk/backend/webhooks";
 import { WebhooksService } from "./webhooks.service.js";
+import { ApiBody, ApiHeader } from "@nestjs/swagger";
+import { ApiData } from "../contract/openapi.js";
 
 export interface WebhookHttpRequest {
   rawBody?: Buffer;
@@ -18,6 +20,11 @@ export class WebhooksController {
   constructor(private readonly webhooksService: WebhooksService) {}
 
   @Post("clerk")
+  @ApiData(201)
+  @ApiBody({ schema: { type: "object", additionalProperties: true }, description: "Clerk provider payload. Raw bytes verified by Svix before processing; not a client DTO." })
+  @ApiHeader({ name: "svix-id", required: true })
+  @ApiHeader({ name: "svix-timestamp", required: true })
+  @ApiHeader({ name: "svix-signature", required: true })
   async handleClerkWebhook(
     @Req() req: WebhookHttpRequest,
     @Headers() headers: Record<string, string | string[] | undefined>
@@ -59,10 +66,15 @@ export class WebhooksController {
       event.data?.id ||
       `evt_${Date.now()}`;
 
+    const timestampHeader =
+      requestAdapter.headers.get("svix-timestamp") ||
+      requestAdapter.headers.get("webhook-timestamp");
+
     return this.webhooksService.processClerkWebhook(
       event,
       deliveryId,
-      rawBodyStr
+      rawBodyStr,
+      timestampHeader ? Number(timestampHeader) * 1000 : undefined
     );
   }
 }

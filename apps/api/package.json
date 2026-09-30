@@ -5,7 +5,21 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "node dist/main.js"
+    "start": "node dist/main.js",
+    "test:contract": "node --test test/contract.test.mjs",
+    "test:db": "node --test test/database.test.mjs",
+    "test:profile": "node --test test/profile.test.mjs",
+    "test:profile-db": "node --test test/profile-db.test.mjs",
+    "test:webhooks": "node --test test/webhooks.test.mjs",
+    "test:webhooks-db": "node --test test/webhooks-db.test.mjs",
+    "test:guards": "node --test test/guards.test.mjs",
+    "test:guards-db": "node --test test/guards-db.test.mjs",
+    "test:classes": "node --test test/classes-contract.test.mjs",
+    "test:classes-db": "node --test test/classes-db.test.mjs",
+    "test:lessons": "node --test test/lessons-contract.test.mjs",
+    "test:lessons-db": "node --test test/lessons-db.test.mjs",
+    "assign-role": "node scripts/assign-role.mjs",
+    "openapi:generate": "node test/generate-openapi.mjs"
   },
   "dependencies": {
     "@clerk/backend": "3.20.1",
@@ -13,6 +27,9 @@
     "@nestjs/core": "12.1.1",
     "@nestjs/mongoose": "12.0.0",
     "@nestjs/platform-express": "12.1.1",
+    "@nestjs/swagger": "12.0.2",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
     "cloudinary": "2.11.0",
     "mongoose": "9.10.2",
     "reflect-metadata": "0.2.2",

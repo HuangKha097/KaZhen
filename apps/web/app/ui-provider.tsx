@@ -1,0 +1,114 @@
+"use client";
+
+import { ClerkProvider, useAuth } from "@clerk/nextjs";
+import { enUS, viVN } from "@clerk/localizations";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+export type Locale = "vi" | "en";
+type Profile = { clerkUserId: string; displayName: string; role: "student" | "teacher"; locale: Locale; status: "active" };
+type State = "loading" | "ready" | "error";
+const UiContext = createContext<{
+  locale: Locale; t: (vi: string, en: string) => string; setLocale: (locale: Locale) => Promise<void>;
+  profile: Profile | null; state: State; saving: boolean; saveError: boolean; retry: () => void;
+} | null>(null);
+
+function remember(locale: Locale) {
+  document.documentElement.lang = locale;
+  document.cookie = `kazhen-locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+}
+
+export function AppProviders({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
+  const [locale, setLocale] = useState(initialLocale);
+  return <ClerkProvider localization={locale === "vi" ? viVN : enUS} signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/profile" signUpFallbackRedirectUrl="/profile">
+    <UiProvider initialLocale={initialLocale} onLocaleChange={setLocale}>{children}</UiProvider>
+  </ClerkProvider>;
+}
+
+function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale: Locale; children: ReactNode; onLocaleChange: (locale: Locale) => void }) {
+  const { getToken, userId, isLoaded } = useAuth();
+  const [locale, updateLocale] = useState(initialLocale);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [state, setState] = useState<State>("loading");
+  const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [authTimedOut, setAuthTimedOut] = useState(false);
+  const identity = useRef(userId);
+  identity.current = userId;
+  const saveLock = useRef(false);
+  useEffect(() => onLocaleChange(locale), [locale, onLocaleChange]);
+
+  const request = useCallback(async (signal: AbortSignal, nextLocale?: Locale) => {
+    const base = process.env.NEXT_PUBLIC_API_BASE_URL;
+    if (!base) throw new Error("API unavailable");
+    const token = await Promise.race([
+      getToken(),
+      new Promise<never>((_, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("Session timeout")), { once: true });
+      }),
+    ]);
+    signal.throwIfAborted();
+    if (!token) throw new Error("Session expired");
+    const response = await fetch(`${base}/me`, {
+      method: nextLocale ? "PATCH" : "GET", cache: "no-store", signal,
+      headers: { Authorization: `Bearer ${token}`, ...(nextLocale ? { "Content-Type": "application/json" } : {}) },
+      ...(nextLocale ? { body: JSON.stringify({ locale: nextLocale }) } : {}),
+    });
+    const body = await response.json();
+    const user = body.data?.user as Profile | undefined;
+    if (!response.ok || !user || user.clerkUserId !== userId || user.status !== "active" ||
+      !["student", "teacher"].includes(user.role) || !["vi", "en"].includes(user.locale) ||
+      (nextLocale && user.locale !== nextLocale)) throw new Error("Profile unavailable");
+    return user;
+  }, [getToken, userId]);
+
+  useEffect(() => {
+    if (isLoaded) return;
+    const timeout = setTimeout(() => setAuthTimedOut(true), 15000);
+    return () => clearTimeout(timeout);
+  }, [isLoaded]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    setProfile(null); setSaveError(false);
+    if (!userId) { setState("ready"); return; }
+    let active = true;
+    const controller = new AbortController();
+    setState("loading");
+    const timeout = setTimeout(() => { controller.abort(); if (active) setState("error"); }, 15000);
+    void request(controller.signal).then(user => {
+      if (active && !controller.signal.aborted) {
+        setProfile(user); updateLocale(user.locale); remember(user.locale); setState("ready");
+      }
+    }).catch(() => { if (active) setState("error"); }).finally(() => clearTimeout(timeout));
+    return () => { active = false; controller.abort(); clearTimeout(timeout); };
+  }, [isLoaded, userId, request, attempt]);
+
+  async function setLocale(next: Locale) {
+    if (saveLock.current || state !== "ready") return;
+    setSaveError(false);
+    if (!userId) { updateLocale(next); remember(next); return; }
+    saveLock.current = true; setSaving(true);
+    const owner = userId;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const user = await request(controller.signal, next);
+      if (identity.current === owner && !controller.signal.aborted) {
+        setProfile(user); updateLocale(user.locale); remember(user.locale);
+      }
+    } catch { if (identity.current === owner) setSaveError(true); }
+    finally { clearTimeout(timeout); saveLock.current = false; setSaving(false); }
+  }
+
+  return <UiContext.Provider value={{ locale, t: (vi, en) => locale === "vi" ? vi : en, setLocale,
+    profile: profile?.clerkUserId === userId ? profile : null,
+    state: !isLoaded ? (authTimedOut ? "error" : "loading") : (userId && profile?.clerkUserId !== userId && state === "ready") ? "loading" : state,
+    saving, saveError, retry: () => { if (!isLoaded) location.reload(); else setAttempt(value => value + 1); } }}>{children}</UiContext.Provider>;
+}
+
+export function useUi() {
+  const value = useContext(UiContext);
+  if (!value) throw new Error("UiProvider is required");
+  return value;
+}

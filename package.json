@@ -6,6 +6,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "start": "pnpm -r --parallel start"
+    "start": "pnpm -r --parallel start",
+    "assign-role": "pnpm --filter @kazhen/api assign-role"
   }
 }
