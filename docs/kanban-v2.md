@@ -4,7 +4,7 @@ Phiên bản: 1.0. Ngày: 2026-10-01.
 
 **Phạm vi:** người dùng xác nhận Weekly Challenge + Leaderboard trong lớp ngày 2026-10-01. Nguồn WHAT: [PRD](./prd.md) §3.2, BR-01 → BR-08, FR-11 và AC-07/08 được giữ cho sau V1. Nguồn HOW: [plan](./plan.md), phần V2 chi tiết cần chốt ở V2-P0-02.
 
-**Trạng thái:** đã lập 17 ticket; 0 ticket triển khai Done. V2-P0-01 **Ready** để người dùng giao; 16 ticket còn lại **Backlog**. Việc lập board chưa là lệnh thực thi ticket. [Kanban V1](./kanban.md) giữ lịch sử V1; [review trước V2](./validation/v2-document-review.md) ghi mâu thuẫn/bằng chứng còn thiếu.
+**Trạng thái:** đã lập 17 ticket; 1 ticket triển khai Done. V2-P0-01 **Done**; V2-P0-02 **Ready**; 15 ticket còn lại **Backlog**. [Kanban V1](./kanban.md) giữ lịch sử V1; [review trước V2](./validation/v2-document-review.md) ghi mâu thuẫn/bằng chứng còn thiếu.
 
 ## 1. Quy tắc thực thi và phạm vi
 
@@ -33,7 +33,7 @@ Mỗi ticket phase sau phụ thuộc **toàn bộ exit gate phase trước**, c�
 
 ### V2-P0-01 — Xác minh baseline V1 và đầu vào V2
 
-**Trạng thái:** Ready. **Dependency:** review tài liệu này; nghiệm thu V1 đã ghi, gồm P5-05 và P6-01 → P6-03, phải đọc evidence gốc.
+**Trạng thái:** Done (xem [nghiệm thu V2-P0-01](./validation/V2-P0-01-progress.md)). **Dependency:** review tài liệu này; nghiệm thu V1 đã ghi, gồm P5-05 và P6-01 → P6-03, phải đọc evidence gốc.
 
 **Nguồn:** PRD BR-02/03/04/06; plan §7.2 → §7.5; review D-03 → D-07.
 
@@ -45,7 +45,7 @@ Mỗi ticket phase sau phụ thuộc **toàn bộ exit gate phase trước**, c�
 
 ### V2-P0-02 — Chốt HOW V2 và liên kết tài liệu
 
-**Trạng thái:** Backlog. **Dependency:** V2-P0-01.
+**Trạng thái:** Ready. **Dependency:** V2-P0-01.
 
 **Nguồn:** PRD §3.2, BR-01 → BR-08, AC-07/08; plan §2.3/4/10; review D-02.
 

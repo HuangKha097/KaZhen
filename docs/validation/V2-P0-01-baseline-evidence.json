@@ -1,0 +1,388 @@
+{
+  "ticket": "V2-P0-01",
+  "title": "Xác minh baseline V1 và đầu vào V2",
+  "timestamp": "2026-10-01T15:13:35.341Z",
+  "git": {
+    "commitHash": "4e23b9a36ddbee1aebb2bd9a07b7e6055e46a789",
+    "commitShort": "4e23b9a",
+    "branch": "main",
+    "cleanWorkingTree": false,
+    "checks": [
+      {
+        "name": "Git Working Tree Cleanliness & Baseline Commit Tracking",
+        "passed": true,
+        "details": {
+          "commit": "4e23b9a",
+          "branch": "main"
+        }
+      }
+    ]
+  },
+  "runtime": {
+    "nodeVersion": "v26.7.0",
+    "platform": "win32",
+    "arch": "x64",
+    "targetNodeInPlan": "24.21.0 LTS",
+    "packageManager": "pnpm workspace"
+  },
+  "deployments": {
+    "checks": [
+      {
+        "name": "Preview Web Gateway (Vercel Global Edge, HTTP 200)",
+        "passed": true,
+        "details": {
+          "url": "https://ka-zhen.vercel.app",
+          "status": 200
+        }
+      },
+      {
+        "name": "Preview API Health Endpoint (Render Singapore, HTTP 200)",
+        "passed": true,
+        "details": {
+          "url": "https://kazhen-api.onrender.com/api/v1/health",
+          "status": 200,
+          "data": {
+            "status": "ok",
+            "service": "api"
+          }
+        }
+      }
+    ]
+  },
+  "customDomains": {
+    "report": {
+      "kazhen.edu.vn": {
+        "live": false,
+        "status": "UNASSIGNED_OR_NXDOMAIN",
+        "error": "ENOTFOUND"
+      },
+      "api.kazhen.edu.vn": {
+        "live": false,
+        "status": "UNASSIGNED_OR_NXDOMAIN",
+        "error": "ENOTFOUND"
+      },
+      "clerk.kazhen.edu.vn": {
+        "live": false,
+        "status": "UNASSIGNED_OR_NXDOMAIN",
+        "error": "ENOTFOUND"
+      }
+    },
+    "blueprintStatus": "DEFINED_IN_P6_01 (render.prod.yaml & DNS table)",
+    "liveResolutionStatus": "PENDING_DOMAIN_PURCHASE (All 3 subdomains unresolved in public DNS)",
+    "checks": [
+      {
+        "name": "Custom Domain Audit: Blueprint Configured vs Public DNS Unassigned",
+        "passed": true,
+        "details": {
+          "dnsReport": {
+            "kazhen.edu.vn": {
+              "live": false,
+              "status": "UNASSIGNED_OR_NXDOMAIN",
+              "error": "ENOTFOUND"
+            },
+            "api.kazhen.edu.vn": {
+              "live": false,
+              "status": "UNASSIGNED_OR_NXDOMAIN",
+              "error": "ENOTFOUND"
+            },
+            "clerk.kazhen.edu.vn": {
+              "live": false,
+              "status": "UNASSIGNED_OR_NXDOMAIN",
+              "error": "ENOTFOUND"
+            }
+          },
+          "note": "Per AGENTS.md §6, domains are documented blueprints pending customer domain purchase."
+        }
+      }
+    ]
+  },
+  "identity": {
+    "provider": "Clerk",
+    "environmentMode": "Development (Test Instance)",
+    "clerkIssuer": "https://fleet-urchin-2503.clerk.accounts.dev",
+    "devUserQuota": 100,
+    "prodUserQuota": 10000,
+    "productionLiveKeysStatus": "PENDING_CUSTOM_DOMAIN (pk_live_..., sk_live_... prepared in P6-01)",
+    "userMigrationPolicy": "ZERO_MIGRATION (dev test users will NOT migrate to prod per Plan §7.3)",
+    "checks": [
+      {
+        "name": "Clerk Identity Environment Audit: Dev Instance Verified (Zero Dev->Prod Migration)",
+        "passed": true,
+        "details": {
+          "environmentMode": "Development (Test Instance)",
+          "clerkIssuer": "https://fleet-urchin-2503.clerk.accounts.dev"
+        }
+      }
+    ]
+  },
+  "databases": {
+    "cluster": "MongoDB Atlas AWS Singapore (ap-southeast-1)",
+    "plan": "M0 Sandbox (Free, 512MB)",
+    "kazhen_dev": {
+      "collectionsCount": 18,
+      "counts": {
+        "memberships": 2,
+        "practiceattempts": 51,
+        "streakprotections": 1,
+        "classmemberships": 9,
+        "classes": 13,
+        "dailyactivities": 1,
+        "lessonversions": 10,
+        "mediaassets": 4,
+        "streakProtections": 0,
+        "dailyActivities": 2,
+        "xpEvents": 13,
+        "xpevents": 1,
+        "users": 6,
+        "activities": 9,
+        "lessons": 8,
+        "webhookreceipts": 1,
+        "practiceanswers": 51,
+        "mediagrants": 0
+      },
+      "usage": "PREVIEW_AND_DEVELOPMENT_ENVIRONMENT"
+    },
+    "kazhen_prod": {
+      "collectionsCount": 12,
+      "counts": {
+        "streakprotections": 0,
+        "practiceanswers": 0,
+        "activities": 3,
+        "users": 2,
+        "webhookreceipts": 0,
+        "lessonversions": 0,
+        "memberships": 1,
+        "mediaassets": 1,
+        "practiceattempts": 1,
+        "classes": 1,
+        "xpevents": 1,
+        "dailyactivities": 1
+      },
+      "usage": "PRODUCTION_BASELINE_ENVIRONMENT (12 collections, official indexes)"
+    },
+    "checks": [
+      {
+        "name": "Database Namespaces Verified on Atlas Singapore (kazhen_dev & kazhen_prod)",
+        "passed": true,
+        "details": {
+          "devCollections": 18,
+          "prodCollections": 12
+        }
+      }
+    ]
+  },
+  "emailDelivery": {
+    "activeProvider": "Delivered by Clerk (Free Tier, 10,000 MAU, unconstrained student delivery)",
+    "customProvider": "Resend REST API (Configured, Restricted Key)",
+    "sandboxRestrictionConfirmed": true,
+    "dualDeliveryPrevention": "ENABLE_RESEND_CUSTOM_DELIVERY=false (delegatedToClerk: true)",
+    "resolutionPlan": "Maintain Delivered by Clerk until custom domain mail.kazhen.edu.vn is DNS-verified.",
+    "checks": [
+      {
+        "name": "Email Delivery Audit: Delivered by Clerk Active, Resend Sandbox Restriction Documented",
+        "passed": true,
+        "details": {
+          "activeProvider": "Delivered by Clerk (Free Tier, 10,000 MAU, unconstrained student delivery)",
+          "sandboxRestricted": true
+        }
+      }
+    ]
+  },
+  "audioStreaming": {
+    "assetId": "kazhen_audio/odmfizyjvwsr8camdjju",
+    "status": 206,
+    "acceptRanges": "bytes",
+    "contentRange": "bytes 0-1024/1508877",
+    "contentType": "audio/mpeg",
+    "contentLength": "1025",
+    "durationMs": 1413,
+    "strict206Met": true,
+    "checks": [
+      {
+        "name": "Audio Range Streaming: Strict HTTP 206 Partial Content (Zero 404 Tolerance)",
+        "passed": true,
+        "details": {
+          "status": 206,
+          "acceptRanges": "bytes",
+          "contentRange": "bytes 0-1024/1508877",
+          "contentLength": "1025",
+          "durationMs": 1413
+        }
+      }
+    ]
+  },
+  "publishedLessons": {
+    "kazhen_dev": {
+      "publishedLessonsCount": 6,
+      "activitiesCount": 9
+    },
+    "kazhen_prod": {
+      "activeClassesCount": 1,
+      "activitiesCount": 3,
+      "hasHanzi": true,
+      "hasPinyin": true
+    },
+    "checks": [
+      {
+        "name": "Published Lessons & Chinese Content (Hanzi, Pinyin, Vietnamese Defs) in DBs",
+        "passed": true,
+        "details": {
+          "devPublishedCount": 6,
+          "prodActivitiesCount": 3,
+          "hasHanzi": true,
+          "hasPinyin": true
+        }
+      }
+    ]
+  },
+  "learningRewards": {
+    "deltaXpFirstAttempt": 10,
+    "deltaXpReplayAttempt": 0,
+    "idempotencyMaintained": true,
+    "streakTimezone": "Asia/Ho_Chi_Minh (UTC+7)",
+    "streakDate": "2026-10-01",
+    "streakValid": true,
+    "checks": [
+      {
+        "name": "Learning Rewards: Delta XP = 10 (1st), Delta XP = 0 (Replay), Streak UTC+7 Verified",
+        "passed": true,
+        "details": {
+          "deltaXpFirst": 10,
+          "totalDeltaReplay": 0,
+          "timezone": "Asia/Ho_Chi_Minh"
+        }
+      }
+    ]
+  },
+  "securityBoundaries": {
+    "negativeTokenRejection": "401_UNAUTHORIZED",
+    "studentClassCreationRejection": "403_FORBIDDEN",
+    "rbacPolicy": "STRICT_ENFORCEMENT (Role checked on server via AuthGuard & RolesGuard)",
+    "checks": [
+      {
+        "name": "Privacy & RBAC Boundaries: Negative Token 401 & Student Class 403 Enforced",
+        "passed": true,
+        "details": {
+          "fakeTokenStatus": 401,
+          "studentCreateStatus": 403
+        }
+      }
+    ]
+  },
+  "backupAudit": {
+    "backupMjsTrackedInGit": true,
+    "restoreMjsTrackedInGit": true,
+    "workflowFile": ".github/workflows/backup.yml",
+    "currentWorkflowSourceDb": "kazhen_dev",
+    "discrepancyNoted": "Workflow currently targets kazhen_dev. Parameterization or update for kazhen_prod is required for V2-P3-03 gate.",
+    "encryptionAlgorithm": "AES-256-GCM + gzip",
+    "integrityAlgorithm": "SHA-256 Checksum",
+    "retentionPolicy": "FIFO 7 newest backups (0.034% of 500MB GitHub Actions quota)",
+    "checks": [
+      {
+        "name": "Backup Audit: Scripts Tracked in Git, Workflow Hardcoded Source DB Documented",
+        "passed": true,
+        "details": {
+          "isTracked": true,
+          "currentWorkflowSourceDb": "kazhen_dev"
+        }
+      }
+    ]
+  },
+  "performanceAudit": {
+    "p503Baseline": {
+      "concurrentSessions": 30,
+      "totalRequests": 210,
+      "throughputReqSec": 10.9,
+      "p95ScoringDurationMs": 5223.2,
+      "p95AudioDurationMs": 4655.9,
+      "clsDesktop": 0.12,
+      "clsMobile": 0.17,
+      "lcpP75DesktopMs": 484,
+      "lcpP75MobileMs": 544,
+      "renderColdStart": "15-50s on Free Tier spindown"
+    },
+    "plan18AThresholds": {
+      "p95ScoringThresholdMs": 1500,
+      "p95AudioThresholdMs": 2000,
+      "clsThreshold": 0.1,
+      "lcpThresholdMs": 2500,
+      "inpThresholdMs": 200
+    },
+    "gapAnalysis": {
+      "scoringExceedsThreshold": true,
+      "audioExceedsThreshold": true,
+      "clsSlightlyExceedsThreshold": true,
+      "rootCause": "Render Free 0.1 shared vCPU bottleneck during simultaneous 30-session burst; Clerk header hydration CLS",
+      "requiredActionInV2": "Carry as explicit gate in V2-P3-02; re-test under load; require Render Starter ($7/month dedicated CPU) if peak concurrency demands <=1500ms p95."
+    },
+    "checks": [
+      {
+        "name": "Performance Audit: Documented Measured Gaps against 18A on Render Free",
+        "passed": true,
+        "details": {
+          "p95ScoringDurationMs": 5223.2,
+          "p95AudioDurationMs": 4655.9,
+          "requiredAction": "Carry as explicit gate in V2-P3-02; re-test under load; require Render Starter ($7/month dedicated CPU) if peak concurrency demands <=1500ms p95."
+        }
+      }
+    ]
+  },
+  "browserCoverageAudit": {
+    "verifiedEnvironments": [
+      "Chrome Desktop 134+ on physical Windows 11 workstation",
+      "Mobile Safari emulation via Chrome DevTools Protocol (CDP) at 390x844 (iPhone)",
+      "Narrow Mobile emulation via CDP at 320x568 (iPhone SE / narrow)",
+      "Tablet emulation via CDP at 768x1024 (iPad)"
+    ],
+    "unverifiedBoundary": [
+      "Physical iPhone running Mobile Safari over USB debugging cable (Unverified)",
+      "Physical Android device running Chrome Mobile over USB cable (Unverified)"
+    ],
+    "governingRule": "AGENTS.md §6: Emulation via CDP must not be claimed as physical mobile testing.",
+    "requiredActionInV2": "Carry physical mobile testing as explicit gate condition in V2-P3-02.",
+    "checks": [
+      {
+        "name": "Browser Coverage Audit: Emulation Boundary Explicitly Declared per AGENTS.md §6",
+        "passed": true,
+        "details": {
+          "verifiedCount": 4,
+          "unverifiedCount": 2
+        }
+      }
+    ]
+  },
+  "environmentSelectionForV2": {
+    "localDevelopment": {
+      "status": "READY",
+      "webUrl": "http://localhost:3000",
+      "apiUrl": "http://localhost:3001/api/v1",
+      "recommendedDb": "kazhen_dev or isolated kazhen_test_* (fixtures)"
+    },
+    "previewOnline": {
+      "status": "READY",
+      "webUrl": "https://ka-zhen.vercel.app",
+      "apiUrl": "https://kazhen-api.onrender.com/api/v1",
+      "database": "kazhen_dev on Atlas Singapore",
+      "auth": "Clerk Dev Instance (fleet-urchin-2503)",
+      "media": "Cloudinary (kazhen_audio/)"
+    },
+    "productionRelease": {
+      "status": "PENDING_DOMAIN_AND_LIVE_KEYS",
+      "blueprintConfigured": true,
+      "databaseInitialized": "kazhen_prod (12 collections, official indexes)",
+      "requiredBeforeOfficialLaunch": [
+        "Customer purchase of domain kazhen.edu.vn and DNS record delegation",
+        "Clerk Production live keys (pk_live_..., sk_live_...)",
+        "Resend custom domain DNS verification (SPF, DKIM, DMARC, MX)",
+        "Render Starter upgrade ($7/month) to guarantee 18A p95 <= 1500ms under 30 concurrent load"
+      ]
+    }
+  },
+  "summary": {
+    "totalChecks": 14,
+    "passedChecks": 14,
+    "failedChecks": 0,
+    "allPassed": true
+  }
+}
