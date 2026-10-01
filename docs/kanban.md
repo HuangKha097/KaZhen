@@ -3,7 +3,7 @@
 Phiên bản: 1.0.
 Ngày: 2026-09-29.
 Nguồn: [prd.md](./prd.md) v1.2 LOCKED và [plan.md](./plan.md) v1.0.
-Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 → P1-06 Done (Exit gate Phase 1 ĐẠT); P2-01 & P2-02 Done; P2-03 Ready; các ticket còn lại vẫn Backlog. Chưa deploy thay đổi Phase 1 & 2.
+Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 → P1-06 Done (Exit gate Phase 1 ĐẠT). P2-01 → P2-06 Done (Exit gate Phase 2 ĐẠT). P3-01 → P3-05 Done (Exit gate Phase 3 ĐẠT). P4-01 → P4-04 Done (Exit gate Phase 4 ĐẠT). P5-01 In Progress; các ticket còn lại vẫn Backlog.
 
 ## 1. Cách thực hiện
 
@@ -250,15 +250,15 @@ P4-01 → P4-04: **Done** (Exit gate Phase 4 ĐẠT, xem [nghiệm thu P4-04](./
 
 ## 8. Phase 5 — preview online và QA V1
 
-Tất cả ticket: **Backlog**; exit gate Phase 4 đã đạt, Phase 5 chưa bắt đầu.
+P5-01: **In Progress** (xem [tiến độ P5-01](./validation/P5-01-progress.md)). P5-02 → P5-05: **Backlog**.
 
-| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
-| --- | --- | --- | --- |
-| P5-01 | Deploy phiên bản ứng dụng đầy đủ lên một preview ổn định Vercel/Render; environment, health và pipeline phù hợp budget. | — | Domain mặc định/CORS/Clerk development đúng; web → API → Atlas/media thật; không lẫn production. |
-| P5-02 | QA các hành trình học sinh/giáo viên và ma trận browser/device; UI Việt/Anh/font/states/accessibility. | P5-01 | AC-01 → AC-06, AC-09/10 có bằng chứng riêng, gồm bài nghe/game, phân quyền, reload và đa thiết bị. Nêu rõ phần đã thử trên thiết bị thật. |
-| P5-03 | Load test 30 session và hiệu năng LCP/INP/CLS, chấm/lưu, audio; cold start riêng. | P5-01 | Báo cáo dataset, request rate, số mẫu, phân vị, lỗi/quota và so với 18A; không làm lệch điểm/XP. |
-| P5-04 | Backup hằng ngày trong preview, retention 7 bản, độ mới/job lỗi/chạy bù và restore drill. | P5-01 | Có artifact mã hóa và bằng chứng restore thực; đo dung lượng/quota/RPO/RTO; nguồn audio và identity được phân biệt. |
-| P5-05 | Review nghiệm thu preview, lỗi còn lại và checklist chuyển production. | P5-02, P5-03, P5-04 | Báo cáo pass/fail/giới hạn theo từng AC; không còn lỗi chặn vòng học hoặc quyền dữ liệu; điều kiện production còn lại rõ ràng. |
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
+| --- | --- | --- | --- | :---: |
+| P5-01 | Deploy phiên bản ứng dụng đầy đủ lên một preview ổn định Vercel/Render; environment, health và pipeline phù hợp budget. | — | Domain mặc định/CORS/Clerk development đúng; web → API → Atlas/media thật; không lẫn production. | **In Progress** |
+| P5-02 | QA các hành trình học sinh/giáo viên và ma trận browser/device; UI Việt/Anh/font/states/accessibility. | P5-01 | AC-01 → AC-06, AC-09/10 có bằng chứng riêng, gồm bài nghe/game, phân quyền, reload và đa thiết bị. Nêu rõ phần đã thử trên thiết bị thật. | Backlog |
+| P5-03 | Load test 30 session và hiệu năng LCP/INP/CLS, chấm/lưu, audio; cold start riêng. | P5-01 | Báo cáo dataset, request rate, số mẫu, phân vị, lỗi/quota và so với 18A; không làm lệch điểm/XP. | Backlog |
+| P5-04 | Backup hằng ngày trong preview, retention 7 bản, độ mới/job lỗi/chạy bù và restore drill. | P5-01 | Có artifact mã hóa và bằng chứng restore thực; đo dung lượng/quota/RPO/RTO; nguồn audio và identity được phân biệt. | Backlog |
+| P5-05 | Review nghiệm thu preview, lỗi còn lại và checklist chuyển production. | P5-02, P5-03, P5-04 | Báo cáo pass/fail/giới hạn theo từng AC; không còn lỗi chặn vòng học hoặc quyền dữ liệu; điều kiện production còn lại rõ ràng. | Backlog |
 
 **Exit gate:** P5-05 Done. Các hạn chế free tier không đạt mục tiêu cần được giải quyết hoặc điều chỉnh yêu cầu có xác nhận; không tự chuyển pass bằng cách đổi số đo.
 

@@ -1,0 +1,37 @@
+# Render Blueprint specification for KaZhen Backend API
+# Plan: 0 USD/month (Free Tier per Plan §7.1 Quyết định 4A)
+# Region: Singapore (per Plan §7.1 Quyết định 5A)
+# Runtime: Node.js 24.21.0 LTS
+
+services:
+  - type: web
+    name: kazhen-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @kazhen/api build
+    startCommand: pnpm --filter @kazhen/api start
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 24.21.0
+      - key: PORT
+        value: 10000
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_WEBHOOK_SIGNING_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
