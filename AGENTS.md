@@ -2,7 +2,9 @@
 
 ## 1. Mục đích
 
-Repository này dùng để triển khai V1 B của nền tảng học và luyện tập tiếng Trung.
+Repository này dùng để triển khai nền tảng học và luyện tập tiếng Trung:
+- Phiên bản V1 B: Vòng học luyện tập, audio bài học và game ghép cặp (đã hoàn thành nghiệm thu).
+- Phiên bản V2: Weekly Challenge và Leaderboard trong lớp (đang triển khai theo `docs/kanban-v2.md`).
 
 File này quy định cách mọi coding agent phải làm việc trong repository.
 
@@ -17,7 +19,7 @@ triển khai nếu các nguồn chính thức bên dưới không xác nhận.
 
 Mỗi tài liệu có một trách nhiệm riêng.
 
-### 1. `kanban.md`
+### 1. `kanban.md` và `kanban-v2.md`
 
 Dùng để xác định:
 
@@ -27,6 +29,10 @@ Dùng để xác định:
 - trạng thái;
 - điều kiện hoàn thành;
 - exit gate của phase.
+
+Phân định nguồn:
+- `docs/kanban.md`: Lưu lịch sử thực thi và biên bản nghiệm thu của V1 B (P0-01 → P6-03).
+- `docs/kanban-v2.md`: Board điều phối và thực thi chính thức của V2 (Weekly Challenge và Leaderboard trong lớp). Agent làm việc trên V2 phải đọc đúng ticket trong `kanban-v2.md`.
 
 Chỉ thực hiện ticket mà người dùng giao rõ ràng.
 
@@ -160,16 +166,16 @@ Không được đọc toàn bộ mọi tài liệu cho mỗi ticket.
 Mỗi ticket thực hiện theo thứ tự:
 
 1. Đọc `AGENTS.md`.
-2. Đọc đúng ticket được giao trong `kanban.md`.
+2. Đọc đúng ticket được giao trong `docs/kanban-v2.md` (hoặc `docs/kanban.md` nếu xử lý bảo trì V1).
 3. Xác định FR / BR / AC liên quan.
 4. Đọc đúng phần liên quan trong `prd.md`.
-5. Đọc đúng phần kỹ thuật liên quan trong `plan.md`.
+5. Đọc đúng phần kỹ thuật liên quan trong `plan.md` (mục 10 cho V2).
 6. Đọc validation output từ dependency nếu có.
 7. Chỉ đọc `research.md` khi thực sự cần.
 
 Ngoại lệ:
 
-`P0-01` được phép đọc rộng hơn vì mục tiêu của ticket là đối chiếu baseline
+`P0-01` và `V2-P0-01` được phép đọc rộng hơn vì mục tiêu của ticket là đối chiếu baseline
 của toàn project.
 
 ---
@@ -187,20 +193,27 @@ Không được:
 - refactor phần không liên quan;
 - thay đổi architecture ngoài phạm vi ticket;
 - thêm dependency không cần thiết;
-- chuẩn bị tính năng sau V1 khi chưa có ticket;
+- chuẩn bị tính năng sau V2 khi chưa có ticket;
 - thay đổi provider vì thấy provider khác tốt hơn.
 
-Các tính năng sau vẫn ngoài V1:
+Phạm vi V2 bao gồm:
+- Weekly Challenge (một thử thách tính hạng/lớp/tuần Việt Nam, một lượt duy nhất, sửa trước nộp, nộp đủ câu trước hạn nhận 10 XP và streak).
+- Leaderboard trong lớp (công bố sau hạn, điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng 1, 1, 3, bảo mật danh tính).
 
-- Weekly Challenge;
-- Leaderboard;
+Các tính năng sau tiếp tục NGOÀI phạm vi V2:
+
+- Bảng xếp hạng toàn trường / toàn nền tảng / liên lớp;
 - OTP login;
-- hai game còn lại;
-- game challenge mode;
-- speaking;
-- writing;
+- hai game còn lại (game nghe/chọn đáp án mới, game sắp xếp câu);
+- game challenge mode (thời gian/lượt sai);
+- speaking / ghi âm trực tiếp;
+- writing / nộp ảnh viết tay / chấm rubric;
 - TTS;
-- Excel/CSV import.
+- Excel/CSV import;
+- Anti-cheat AI / camera / giám sát;
+- Thưởng thứ hạng / tiền mặt;
+- Tự động nộp bài khi hết hạn;
+- Lượt thi lại (chỉ cho phép đúng 1 lượt duy nhất).
 
 Không triển khai các phần này nếu chưa có ticket phiên bản sau.
 

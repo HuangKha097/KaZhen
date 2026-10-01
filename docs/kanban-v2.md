@@ -4,7 +4,7 @@ Phiên bản: 1.1. Ngày: 2026-10-01.
 
 **Phạm vi:** người dùng xác nhận Weekly Challenge + Leaderboard trong lớp ngày 2026-10-01. Nguồn WHAT: [PRD](./prd.md) §3.2, BR-01 → BR-08, FR-11 và AC-07/08 được giữ cho sau V1. Nguồn HOW: [plan](./plan.md), phần V2 chi tiết cần chốt ở V2-P0-02.
 
-**Trạng thái:** đã lập 17 ticket; 1 ticket triển khai Done. V2-P0-01 **Done**; V2-P0-02 **Ready**; 15 ticket còn lại **Backlog**. [Kanban V1](./kanban.md) giữ lịch sử V1; [review trước V2](./validation/v2-document-review.md) ghi mâu thuẫn/bằng chứng còn thiếu.
+**Trạng thái:** đã lập 17 ticket; 2 ticket triển khai Done. V2-P0-01 và V2-P0-02 **Done**; V2-P0-03 **Ready**; 14 ticket còn lại **Backlog**. [Kanban V1](./kanban.md) giữ lịch sử V1; [review trước V2](./validation/v2-document-review.md) ghi mâu thuẫn/bằng chứng còn thiếu.
 
 ## 1. Cách thực hiện
 
@@ -31,7 +31,7 @@ Mỗi ticket phase sau phụ thuộc **toàn bộ exit gate phase trước**, c�
 
 ## 3. Phase 0 — baseline và thiết kế
 
-V2-P0-01: **Done** (xem [nghiệm thu V2-P0-01](./validation/V2-P0-01-progress.md)). V2-P0-02: **Ready**. V2-P0-03: **Backlog**.
+V2-P0-01: **Done** (xem [nghiệm thu V2-P0-01](./validation/V2-P0-01-progress.md)). V2-P0-02: **Done** (xem [nghiệm thu V2-P0-02](./validation/V2-P0-02-progress.md)). V2-P0-03: **Ready**.
 
 ### V2-P0-01 — Xác minh baseline V1 và đầu vào V2
 
@@ -47,7 +47,7 @@ V2-P0-01: **Done** (xem [nghiệm thu V2-P0-01](./validation/V2-P0-01-progress.m
 
 ### V2-P0-02 — Chốt HOW V2 và liên kết tài liệu
 
-**Trạng thái:** Ready. **Dependency:** V2-P0-01.
+**Trạng thái:** Done (xem [nghiệm thu V2-P0-02](./validation/V2-P0-02-progress.md)). **Dependency:** V2-P0-01.
 
 **Nguồn:** PRD §3.2, BR-01 → BR-08, AC-07/08; plan §2.3/4/10; review D-02.
 
@@ -63,7 +63,7 @@ Thiết kế phải xác định: WeeklyChallenge/câu hỏi riêng và version;
 
 ### V2-P0-03 — Review thiết kế và exit gate V2-P0
 
-**Trạng thái:** Backlog. **Dependency:** V2-P0-01, V2-P0-02.
+**Trạng thái:** Ready. **Dependency:** V2-P0-01, V2-P0-02.
 
 **Phạm vi:** đối chiếu thiết kế với BR-07/08, bảo mật lớp, thời gian Việt Nam, contract/reward V1 và mâu thuẫn baseline. Kiểm tra dependency/đầu vào của các ticket V2 còn lại.
 

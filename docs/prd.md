@@ -1,10 +1,10 @@
 # PRD — Nền tảng học và luyện tập tiếng Trung
 
-Phiên bản: 1.2 — V1 theo phương án B.
-Ngày: 2026-09-29.
-Trạng thái: LOCKED — phạm vi V1 và Business Rules đã được người dùng xác nhận ngày 2026-09-29.
-Nguồn: [research.md](./research.md). Research ghi nhận tầm nhìn sản phẩm; PRD xác định phần sẽ phát hành trước.
-Tài liệu kỹ thuật và thứ tự triển khai: [plan.md](./plan.md), hiện là nháp.
+Phiên bản: 2.0 — V1 B và V2 Weekly Challenge + Leaderboard trong lớp.
+Ngày: 2026-10-01 (Bản gốc V1: 2026-09-29).
+Trạng thái: V1 LOCKED; V2 đã được người dùng xác nhận phạm vi ngày 2026-10-01 theo BR-01 → BR-08 đã đồng ý.
+Nguồn: [research.md](./research.md). Research ghi nhận tầm nhìn sản phẩm; PRD xác định phần sẽ phát hành.
+Tài liệu kỹ thuật và thứ tự triển khai: [plan.md](./plan.md) (kỹ thuật V1 đã hoàn thành; V2 quy định tại mục 10).
 
 ## 1. Vấn đề và mục tiêu
 
@@ -44,13 +44,23 @@ Khách xem học liệu công khai. Học sinh đăng nhập để lưu kết qu
 | Công cụ giáo viên | Soạn trực tiếp, tải audio, xem trước và xuất bản bài/câu hỏi; tạo lớp, duyệt thành viên. | Giáo viên tự đưa nội dung vào sử dụng. |
 | UI | Việt/Anh, sử dụng đầy đủ trên điện thoại/máy tính. | Học được trên thiết bị thường dùng. |
 
-V1 không có Weekly Challenge hoặc Leaderboard. FR-11, BR-07/08 và AC-07/08 được giữ cho phiên bản sau, không là công việc hay điều kiện phát hành V1.
+V1 không có Weekly Challenge hoặc Leaderboard. FR-11, BR-07/08 và AC-07/08 được giữ cho V2.
 
-### 3.2. Sau V1
+### 3.2. Phạm vi phát hành V2 — Weekly Challenge và Leaderboard trong lớp
 
-Các tính năng dưới đây vẫn thuộc tầm nhìn sản phẩm, nhưng không là điều kiện phát hành V1 đã chốt:
+V2 bổ sung tính năng thi đua có kiểm soát trong từng lớp học theo yêu cầu người dùng xác nhận ngày 2026-10-01, hiện thực hóa FR-11 và AC-07/08 trên nền tảng BR-07 và BR-08 đã được đồng ý từ trước:
 
-- Weekly Challenge và Leaderboard trong lớp (FR-11); BR-07/08 đã được đồng ý, chỉ áp dụng khi triển khai tính năng này ở phiên bản sau.
+| Nhóm | Có trong V2 | Giá trị mang lại |
+| --- | --- | --- |
+| Thử thách tuần | Một thử thách tính hạng/lớp/tuần lịch Việt Nam (thứ Hai đến Chủ nhật). Giáo viên soạn câu chọn đáp án riêng; đặt giờ mở và hạn nộp trong tuần; tự động khóa đề ngay khi có lượt bắt đầu đầu tiên. | Tổ chức thi đua định kỳ có kiểm soát, đề thi công bằng và bất biến. |
+| Lượt thi duy nhất | Đúng một lượt/học sinh/thử thách. Cho phép sửa câu trả lời trước khi nộp; không hiện đúng/sai hoặc giải thích trước hạn; tiếp tục (resume) giữ nguyên mốc bắt đầu, không đặt lại đồng hồ. | Tránh gian lận thử đi thử lại; bảo vệ tính công bằng giữa các thành viên. |
+| Nộp bài & Phần thưởng | Trả lời đủ 100% số câu và được server ghi nhận trước hạn; đúng hạn từ chối nộp mới. Nộp hợp lệ nhận ngay 10 XP và kích hoạt streak trong ngày; gửi lại cùng lượt không cộng trùng. | Ghi nhận nỗ lực học sinh tức thì, tích hợp tự nhiên với sổ cái XP và streak V1. |
+| Bảng xếp hạng trong lớp | Trước hạn chỉ hiện trạng thái đã nộp; sau hạn công bố toàn lớp: điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng chuẩn 1, 1, 3. Chỉ hiện tên hiển thị/điểm/thời gian/hạng của thành viên đã duyệt; bảo mật tuyệt đối email/danh tính. | Thi đua minh bạch trong lớp, tuân thủ nghiêm ngặt bảo mật thông tin cá nhân. |
+
+### 3.3. Sau V2
+
+Các tính năng dưới đây vẫn thuộc tầm nhìn sản phẩm, tiếp tục hoãn sau V2:
+
 - OTP email, gồm nhập username để nhận OTP ở email liên kết.
 - Game nghe/chọn đáp án và game sắp xếp câu. Bài luyện nghe dạng câu hỏi thông thường vẫn có trong V1.
 - Chế độ game có giới hạn thời gian/số lần sai.
@@ -58,10 +68,9 @@ Các tính năng dưới đây vẫn thuộc tầm nhìn sản phẩm, nhưng kh
 - Bài viết mở: gõ chữ Hán, ảnh viết tay, chấm rubric và nhận xét.
 - TTS và luồng giáo viên nghe duyệt audio được tạo.
 - Nhập Excel/CSV.
+- Bảng xếp hạng toàn nền tảng hoặc thi đua liên lớp (chỉ giữ bảng hạng riêng trong từng lớp).
 
-Chưa ấn định ngày hoặc thứ tự phát hành các tính năng này. Hoãn không có nghĩa hủy yêu cầu hoặc giả lập tính năng trong V1.
-
-### 3.3. Ngoài phạm vi sản phẩm hiện tại
+### 3.4. Ngoài phạm vi sản phẩm hiện tại
 
 Nhiều giáo viên độc lập, bảng hạng toàn nền tảng, thanh toán học sinh, AI chấm nói/viết, nhận dạng chữ viết, chat và lớp trực tuyến.
 
@@ -83,9 +92,9 @@ Nhiều giáo viên độc lập, bảng hạng toàn nền tảng, thanh toán 
 
 Nội dung nháp chưa xuất hiện cho học sinh. Cập nhật học liệu không thay đổi kết quả các lượt đã hoàn thành.
 
-## 5. Yêu cầu chức năng V1
+## 5. Yêu cầu chức năng V1 và V2
 
-Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về bài mở và FR-11 về thi đua được hoãn; một số FR khác chỉ giữ phần cần cho V1.
+Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về bài mở tiếp tục hoãn sau V2; FR-11 về thi đua được chính thức bổ sung vào phạm vi V2.
 
 | Mã | User story | Hành vi bắt buộc |
 | --- | --- | --- |
@@ -96,6 +105,7 @@ Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về b�
 | FR-05 | Tôi muốn luyện từ vựng qua game ghép cặp. | Ghép Hanzi với nghĩa hoặc pinyin, không đếm ngược/giới hạn lỗi. Có hướng dẫn, phản hồi từng cặp và kết quả cuối; dùng được bằng chạm và bàn phím. Các game/chế độ còn lại ở phiên bản sau. |
 | FR-09 | Tôi muốn xem điểm và XP sau mỗi lượt học. | Điểm/XP là hai đại lượng riêng. Mỗi lượt hoàn thành hợp lệ nhận XP, kể cả luyện lại; gửi lại cùng lượt không cộng trùng. |
 | FR-10 | Tôi muốn duy trì streak và được bảo vệ một ngày nghỉ mỗi tuần. | Tính theo ngày Việt Nam, một lần tăng mỗi ngày; tự bảo vệ tối đa một ngày nghỉ mỗi tuần lịch. Ngày bảo vệ không tăng streak. |
+| FR-11 | Là học sinh, tôi muốn tham gia thử thách tuần trong lớp và xem bảng xếp hạng công bằng. | V2: Một thử thách tính hạng/lớp/tuần Việt Nam; giáo viên soạn câu chọn đáp án riêng, đặt lịch mở/hạn trong tuần; tự động khóa đề sau khi có người bắt đầu; một lượt duy nhất/học sinh, sửa được trước nộp, không lộ kết quả trước hạn; nộp đủ câu và ghi nhận trước hạn nhận ngay 10 XP và streak; sau hạn công bố điểm, bảng hạng (xếp theo điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng 1, 1, 3) và đáp án/giải thích; chỉ thành viên được duyệt xuất hiện với tên hiển thị. |
 | FR-12 | Là giáo viên, tôi muốn tự đưa bài vào sử dụng. | Soạn trực tiếp bài, câu hỏi, đáp án và giải thích; chọn quyền xem; xem trước rồi xuất bản. Câu nghe phải có audio, câu tự chấm có đáp án/giải thích. Chưa có import. |
 | FR-13 | Tôi muốn đưa audio của mình vào bài học. | Giáo viên tải audio và nghe kiểm tra trước xuất bản; học sinh phát lại được từ bài. TTS và ghi âm trực tiếp ở phiên bản sau. |
 | FR-14 | Tôi muốn học dễ dàng trên điện thoại/máy tính với UI Việt/Anh. | Giữ lựa chọn ngôn ngữ; chuyển UI không đổi đề/điểm. Có loading, empty, error và kết quả đúng trạng thái. Đúng/sai không chỉ dùng màu; font đọc được chữ Hán và dấu tiếng Việt/pinyin. |
@@ -177,7 +187,9 @@ Quy tắc bài nói/viết được tính streak ngay khi nộp hợp lệ vẫn
 
 ## 7. Tiêu chí nghiệm thu phát hành
 
-Đây là điều kiện cần chứng minh khi sản phẩm được xây dựng, chưa phải kết quả kiểm thử. Chỉ các AC trong bảng dưới đây là điều kiện phát hành V1 theo phương án B.
+Đây là điều kiện cần chứng minh khi sản phẩm được xây dựng, chưa phải kết quả kiểm thử.
+
+### 7.1. Tiêu chí nghiệm thu V1 (Phương án B — Đã khóa)
 
 | Mã | Kịch bản và kết quả bắt buộc |
 | --- | --- |
@@ -190,9 +202,16 @@ Quy tắc bài nói/viết được tính streak ngay khi nộp hợp lệ vẫn
 | AC-09 | UI Việt/Anh, font, audio, form và game dùng được trên điện thoại/máy tính. Có phản hồi khi lỗi, điều khiển bàn phím/chạm, phân biệt đúng/sai bằng chữ/ký hiệu cùng màu. |
 | AC-10 | Kết quả thật còn sau reload/đăng nhập thiết bị khác. Gửi lỗi/thử lại không báo thành công giả, không tạo lượt luyện hoặc thưởng trùng, không cho xem dữ liệu người khác. |
 
-AC-07/08 được hoãn cùng FR-11: kiểm tra lượt thi duy nhất/resume/không lộ đáp án, thời gian, đồng hạng và công bố kết quả theo BR-07/08 khi triển khai phiên bản có thi đua. Các mã không được đánh lại số để giữ khả năng đối chiếu.
+### 7.2. Tiêu chí nghiệm thu V2 (Weekly Challenge và Leaderboard trong lớp)
 
-V1 chỉ hoàn thành khi vòng học được sử dụng với tài khoản, nội dung và kết quả lưu thật. Bằng chứng bằng màn hình mock hoặc state chỉ tồn tại trong một trình duyệt không đủ để nghiệm thu.
+AC-07/08 được chính thức diễn đạt chi tiết từ BR-07 và BR-08 đã được đồng ý:
+
+| Mã | Kịch bản và kết quả bắt buộc V2 |
+| --- | --- |
+| AC-07 | Thử thách tuần: Một thử thách/lớp/tuần Việt Nam (Asia/Ho_Chi_Minh). Đúng một lượt làm/học sinh/thử thách. Cho phép sửa câu trả lời trước khi nộp, không thấy đúng/sai hay giải thích. Đề/luật bị khóa bất biến ngay khi có học sinh đầu tiên bắt đầu. Bắt buộc trả lời đủ 100% câu hỏi và được server ghi nhận trước deadline; sau deadline server từ chối nộp mới. Nộp hợp lệ nhận ngay 10 XP và kích hoạt streak trong ngày; gửi lại/retry không cộng trùng XP. |
+| AC-08 | Bảng xếp hạng trong lớp: Trước hạn hiển thị trạng thái đã nộp và hẹn giờ công bố, tuyệt đối không lộ điểm/hạng/đáp án. Đúng/sau hạn công bố điểm và bảng hạng cho cả lớp: xếp theo điểm chưa làm tròn giảm dần, thời gian tăng dần (tính từ bắt đầu đến lúc nộp được ghi nhận, kể cả mất mạng), đồng hạng kiểu 1, 1, 3. Chỉ thành viên hiện được duyệt của lớp xuất hiện trên bảng hạng; chỉ hiển thị tên hiển thị, điểm, thời gian và hạng; bảo mật tuyệt đối email/danh tính. |
+
+V1 và V2 chỉ hoàn thành khi vòng học và thi đua được sử dụng với tài khoản, nội dung và kết quả lưu thật. Bằng chứng bằng màn hình mock hoặc state chỉ tồn tại trong một trình duyệt không đủ để nghiệm thu.
 
 ## 8. Đo giá trị V1
 

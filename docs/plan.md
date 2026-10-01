@@ -1,9 +1,9 @@
 # Plan — Thiết kế kỹ thuật và thứ tự triển khai
 
-Phiên bản: 1.0 — đã ghi nhận đầy đủ 20 lựa chọn; baseline quyết định cho triển khai.
-Ngày: 2026-09-29.
-Trạng thái: đã chốt quyết định và mục tiêu; các điều kiện kiểm chứng tại mục 9.1 còn mở. Chưa cấu hình, viết code hoặc triển khai.
-Đầu vào: [prd.md](./prd.md), V1 B đã LOCKED; BR-01 → BR-08 đã đồng ý, thi đua áp dụng sau V1.
+Phiên bản: 2.0 — Baseline kỹ thuật V1 hoàn chỉnh và Thiết kế chi tiết V2 (Weekly Challenge + Leaderboard).
+Ngày cập nhật: 2026-10-01 (Bản gốc V1: 2026-09-29).
+Trạng thái: V1 B đã hoàn thành triển khai và nghiệm thu toàn diện (P0-01 → P6-03, xem [nghiệm thu V1](./kanban.md) và [baseline V2-P0-01](./validation/V2-P0-01-progress.md)). Thiết kế kỹ thuật V2 được chốt tại mục 10 làm chuẩn triển khai cho các ticket Phase V2-P1 → V2-P4.
+Đầu vào: [prd.md](./prd.md) (V1 LOCKED; V2 xác nhận ngày 2026-10-01; BR-01 → BR-08); [kanban-v2.md](./kanban-v2.md).
 Nguồn ban đầu: [research.md](./research.md). Stack mới nhất thay thế các ứng viên cũ; không sửa lịch sử research.
 
 ## 1. Stack đã chốt
@@ -19,9 +19,9 @@ Nguồn ban đầu: [research.md](./research.md). Stack mới nhất thay thế 
 | Frontend hosting | Vercel | Deploy Next.js. |
 | Backend hosting | Render | Deploy API NestJS độc lập. |
 
-Lựa chọn này thay thế phương án trước dùng Next.js cho cả frontend/backend. Baseline versions/runtime được ghi ở mục 2.1; ngân sách, region và domain hiện tại ở mục 7.1. Tier thực tế và điều kiện production chưa được xác nhận.
+Lựa chọn này thay thế phương án trước dùng Next.js cho cả frontend/backend. Baseline versions/runtime được ghi ở mục 2.1; ngân sách, region và manifest môi trường hiện tại được xác định tại [V2-P0-01-environment-manifest.md](./validation/V2-P0-01-environment-manifest.md).
 
-PRD giữ WHAT/WHY; plan giữ HOW/ORDER. V1 tiếp tục hoãn Weekly Challenge/Leaderboard, OTP đăng nhập, TTS, import, ghi âm và bài nói/viết.
+PRD giữ WHAT/WHY; plan giữ HOW/ORDER. V1 đã phát hành vòng học và game ghép cặp. V2 triển khai Weekly Challenge và Leaderboard trong lớp (mục 10). Các tính năng tiếp tục hoãn sau V2: OTP đăng nhập, TTS, import, ghi âm và bài nói/viết.
 
 ## 2. Ranh giới ứng dụng
 
@@ -380,11 +380,202 @@ Các mục này là công việc triển khai/kiểm chứng, không là câu h�
 
 Local đề xuất frontend `http://localhost:3000`, API `http://localhost:3001`; khai báo rõ trong cấu hình khi scaffold và kiểm tra xung đột port. `.env.example` chỉ chứa tên biến/placeholder; URL/IDs thật được ghi sau khi tạo hoặc gắn project, không tự suy ra từ việc đã có tài khoản.
 
-## 10. Sau V1
+## 10. Kỹ thuật V2 — Weekly Challenge và Leaderboard trong lớp
 
-- WeeklyChallenge/ChallengeAttempt và AC-07/08 chỉ bổ sung ở phiên bản có thi đua, theo BR-07/08 đã đồng ý.
+Mục này xác định chi tiết kiến trúc kỹ thuật (HOW) cho phạm vi V2 đã được người dùng xác nhận ngày 2026-10-01, hiện thực hóa FR-11 và AC-07/08 trên nền tảng BR-01 → BR-08. Toàn bộ thiết kế duy trì tính tương thích bổ sung (additive) với baseline V1 đã nghiệm thu.
+
+### 10.1. Mô hình dữ liệu V2 (MongoDB Atlas Collections & Schemas)
+
+Hệ thống bổ sung 2 collections mới độc lập vào database (`kazhen_dev` trên preview, `kazhen_prod` trên production):
+
+#### 1. Collection `weeklyChallenges`
+Lưu trữ thông tin các đợt thử thách tuần do giáo viên tạo cho từng lớp:
+- `_id`: ObjectId (Primary key)
+- `classId`: ObjectId (Ref `classes`, bắt buộc, indexed)
+- `weekNumber`: Number (1..53, số thứ tự tuần ISO-8601 theo lịch Việt Nam, bắt buộc)
+- `year`: Number (Ví dụ 2026, bắt buộc)
+- `title`: String (Tiêu đề thử thách, 1..100 ký tự, bắt buộc)
+- `status`: String enum: `'draft' | 'published' | 'closed'` (Mặc định `'draft'`)
+- `startAt`: Date (Thời điểm mở đề, bắt buộc; phải $\ge$ Thứ Hai 00:00:00 UTC+7 của tuần đó)
+- `deadline`: Date (Hạn nộp bài, bắt buộc; phải $>$ `startAt` và $\le$ Chủ nhật 23:59:59 UTC+7 của tuần đó)
+- `questions`: Array of Question subdocuments (Soạn riêng cho thử thách, từ 1 đến 50 câu chọn một đáp án theo BR-07):
+  - `questionId`: String (UUID v4 duy nhất trong đề)
+  - `prompt`: String (Nội dung câu hỏi chữ Hán/pinyin/nghĩa)
+  - `audioAssetId`: String (Tùy chọn, Cloudinary authenticated publicId cho câu hỏi nghe)
+  - `options`: Array of String (Từ 2 đến 6 lựa chọn đáp án)
+  - `correctIndex`: Number (0-indexed, chỉ số đáp án đúng; bảo mật tuyệt đối trước hạn)
+  - `explanation`: String (Giải thích chi tiết; bảo mật tuyệt đối trước hạn)
+- `version`: Number (Mặc định 1; tăng đơn điệu mỗi lần giáo viên cập nhật lúc còn draft)
+- `isLocked`: Boolean (Mặc định `false`; tự động chuyển sang `true` ngay khi có học sinh đầu tiên bắt đầu lượt thi theo BR-07)
+- `firstAttemptAt`: Date (Thời điểm học sinh đầu tiên bấm bắt đầu, nullable)
+- `createdBy`: ObjectId (Ref `users`, ID giáo viên tạo đề)
+- `createdAt`, `updatedAt`: Date (Timestamps tự động)
+- **Indexes:**
+  - Compound Unique Index: `{ classId: 1, weekNumber: 1, year: 1 }` (unique: true) — Bảo đảm mỗi lớp chỉ có duy nhất 1 thử thách tính hạng trong một tuần lịch theo BR-07.
+  - Query Index: `{ classId: 1, status: 1, startAt: 1, deadline: 1 }`
+
+#### 2. Collection `challengeAttempts`
+Lưu trữ lượt làm bài thử thách duy nhất của từng học sinh:
+- `_id`: ObjectId (Primary key)
+- `challengeId`: ObjectId (Ref `weeklyChallenges`, bắt buộc, indexed)
+- `classId`: ObjectId (Ref `classes`, bắt buộc, indexed)
+- `userId`: ObjectId (Ref `users`, bắt buộc, indexed)
+- `status`: String enum: `'in_progress' | 'submitted' | 'expired'` (Mặc định `'in_progress'`)
+- `startedAt`: Date (Server timestamp khi học sinh bắt đầu lượt thi)
+- `submittedAt`: Date (Server timestamp khi học sinh nộp bài thành công, nullable)
+- `durationSeconds`: Number (Khoảng cách giây từ `startedAt` đến `submittedAt`, tính cả thời gian mất mạng theo BR-07)
+- `answers`: Array of Answer subdocuments (Các lựa chọn đã lưu tạm):
+  - `questionId`: String
+  - `selectedIndex`: Number
+  - `updatedAt`: Date
+- `revision`: Number (Số nguyên tăng đơn điệu mỗi lần autosave, phục vụ kiểm soát xung đột đồng thời)
+- `score`: Number (Điểm số chưa làm tròn: $100 \times \text{correctCount} / \text{totalQuestions}$, do server tính toán khi nộp; client không được gửi)
+- `correctCount`: Number (Số câu đúng)
+- `totalQuestions`: Number (Tổng số câu trong đề)
+- `operationKey`: String (UUID idempotency cho request nộp bài)
+- `clientFingerprint`: String (Thông tin client phục vụ đối soát)
+- `createdAt`, `updatedAt`: Date (Timestamps tự động)
+- **Indexes:**
+  - Compound Unique Index: `{ challengeId: 1, userId: 1 }` (unique: true) — Bảo đảm mỗi học sinh chỉ có đúng 1 lượt làm duy nhất cho mỗi thử thách theo BR-07.
+  - Leaderboard Index: `{ challengeId: 1, status: 1, score: -1, durationSeconds: 1 }` — Phục vụ truy vấn bảng xếp hạng sau hạn.
+  - History Index: `{ classId: 1, userId: 1, status: 1 }`
+
+---
+
+### 10.2. Contract API V2 (REST dưới `/api/v1`)
+
+Các route V2 được thiết kế tuân thủ kiến trúc REST envelope tiêu chuẩn `{ data, meta }` hoặc `{ error, requestId }`:
+
+| Phương thức | Đường dẫn | Phân quyền | Mô tả và Contract chính |
+| --- | --- | --- | --- |
+| `POST` | `/classes/:classId/challenges` | Teacher (Chủ lớp) | Tạo thử thách tuần mới (Draft). Body: `CreateChallengeDto` (weekNumber, year, title, startAt, deadline, questions). Validate lịch tuần Việt Nam, kiểm tra trùng lặp tuần. |
+| `GET` | `/classes/:classId/challenges` | Teacher (Chủ lớp) | Danh sách tất cả các thử thách đã tạo trong lớp. |
+| `GET` | `/classes/:classId/challenges/:id` | Teacher (Chủ lớp) | Chi tiết đề thi dành cho giáo viên (bao gồm `correctIndex` và `explanation`). |
+| `PATCH` | `/classes/:classId/challenges/:id` | Teacher (Chủ lớp) | Chỉnh sửa đề thi. Chỉ cho phép khi `isLocked === false` và chưa có attempt nào; từ chối HTTP 409 nếu đã bị khóa. |
+| `POST` | `/classes/:classId/challenges/:id/publish` | Teacher (Chủ lớp) | Xuất bản đề thi. Kiểm tra đủ câu hỏi, options, đáp án đúng và thời hạn hợp lệ. |
+| `GET` | `/classes/:classId/challenges/current` | Student (Thành viên duyệt) | Lấy thử thách tuần hiện tại của lớp. DTO sinh viên: **Tuyệt đối không chứa** `correctIndex` và `explanation`. |
+| `POST` | `/challenges/:id/start` | Student (Thành viên duyệt) | Bắt đầu lượt thi duy nhất. Atomic find-or-create: Nếu đã có attempt -> trả về attempt hiện tại (resume không reset thời gian); nếu chưa có -> tạo mới với `startedAt = now`, đồng thời khóa đề `weeklyChallenges.isLocked = true` nếu đây là attempt đầu tiên. |
+| `PATCH` | `/challenges/:id/attempt` | Student (Chủ attempt) | Lưu tạm câu trả lời (Autosave). Body: `SaveAnswersDto` (revision, answers). Yêu cầu `status === 'in_progress'`, `now < deadline`, kiểm tra `revision` chống xung đột race condition. |
+| `POST` | `/challenges/:id/submit` | Student (Chủ attempt) | Nộp bài hoàn tất. Body: `SubmitChallengeDto` (operationKey, answers). Server kiểm tra `now <= deadline` và trả lời đủ 100% câu hỏi; chấm điểm nguyên tử, cộng 10 XP và kích hoạt streak. |
+| `GET` | `/challenges/:id/leaderboard` | Student/Teacher (Lớp) | Bảng xếp hạng lớp. Trước hạn: trả về status `pending_deadline` (không lộ điểm/hạng); Sau hạn: trả về bảng xếp hạng đầy đủ (điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng 1, 1, 3) kèm lời giải. |
+
+---
+
+### 10.3. Cơ chế Khóa đề & Bất biến (Immutability Gate)
+
+Để đảm bảo tính công bằng tuyệt đối giữa các học sinh trong cùng một kỳ thi theo BR-07:
+1. **Thời điểm khóa:** Khi học sinh đầu tiên trong lớp gọi `POST /challenges/:id/start`, hệ thống thực thi cập nhật nguyên tử:
+   ```typescript
+   await weeklyChallengeModel.updateOne(
+     { _id: challengeId, isLocked: false },
+     { $set: { isLocked: true, firstAttemptAt: new Date() } }
+   );
+   ```
+2. **Ngăn chặn chỉnh sửa:** Mọi request `PATCH /classes/:classId/challenges/:id` hoặc yêu cầu xóa câu hỏi sau thời điểm này đều bị chặn ngay tại Service Layer với lỗi `409 Conflict`:
+   ```json
+   {
+     "error": {
+       "code": "CHALLENGE_LOCKED_ATTEMPTS_EXIST",
+       "message": "Không thể chỉnh sửa đề thi vì đã có học sinh bắt đầu làm bài."
+     }
+   }
+   ```
+3. **Bảo toàn thang điểm:** Đề thi và thang điểm giữ nguyên vẹn cho toàn bộ học sinh dự thi trong tuần; không thay đổi câu hỏi hoặc đáp án giữa chừng.
+
+---
+
+### 10.4. Xử lý Tranh chấp Concurrency & Race Mitigation
+
+1. **Idempotency khi nộp bài (Submit Replay Protection):**
+   - Client gửi kèm `operationKey` (UUID v4) trong `SubmitChallengeDto`.
+   - Nếu học sinh bấm nộp đúp (double-click) hoặc mạng gửi lại request khi attempt đã có `status === 'submitted'`:
+     - Nếu trùng `operationKey`: Server trả về ngay kết quả đã nộp trước đó kèm mã HTTP 200, không tính điểm lại và không cộng thêm XP.
+     - Nếu khác `operationKey`: Server từ chối bằng `409 Conflict` ("Attempt already submitted").
+2. **Kiểm soát xung đột lưu tạm (Optimistic Concurrency Control):**
+   - Mỗi lần lưu tạm qua `PATCH /challenges/:id/attempt`, client gửi kèm `revision: N`.
+   - Server thực thi câu lệnh điều kiện:
+     ```typescript
+     const updated = await challengeAttemptModel.findOneAndUpdate(
+       { _id: attemptId, status: 'in_progress', revision: clientRevision },
+       { $set: { answers: clientAnswers }, $inc: { revision: 1 } },
+       { new: true }
+     );
+     ```
+   - Nếu `updated === null`, có xung đột từ phiên làm việc khác (ví dụ mở 2 tab cùng lưu); server trả về HTTP 409 kèm `currentRevision` mới nhất để client hợp nhất dữ liệu, ngăn chặn tình trạng ghi đè mất đáp án.
+
+---
+
+### 10.5. Quản lý Thời gian, Mất mạng & Ranh giới Deadline
+
+1. **Server-authoritative Timestamps:** Mọi mốc thời gian (`startedAt`, `submittedAt`, `deadline`) đều lấy từ đồng hồ backend (NTP synced UTC), độc lập hoàn toàn với đồng hồ thiết bị người dùng.
+2. **Xử lý sự cố mạng & Tải lại trang (Resume):**
+   - Khi học sinh tải lại trang, đóng trình duyệt hoặc mất kết nối: Lượt thi vẫn giữ trạng thái `in_progress`.
+   - Khi truy cập lại, client gọi `POST /challenges/:id/start` -> Server phát hiện attempt đã tồn tại và trả về attempt hiện tại với mốc `startedAt` ban đầu.
+   - **Đồng hồ không bị reset:** Tổng thời gian làm bài `durationSeconds` luôn được tính là `Math.round((submittedAt.getTime() - startedAt.getTime()) / 1000)`, bao gồm toàn bộ thời gian mất mạng hoặc gián đoạn theo đúng BR-07.
+3. **Ranh giới Hết hạn (Deadline Enforcement):**
+   - Server kiểm tra: `const now = new Date(); if (now > challenge.deadline) throw new BadRequestException('SUBMISSION_DEADLINE_PASSED');`
+   - Đúng thời điểm deadline, server đóng cổng nộp bài; mọi request submit sau thời điểm này đều bị từ chối và không được tính điểm/hạng/XP.
+
+---
+
+### 10.6. Giao dịch Nộp bài & Phần thưởng Nguyên tử (Atomic Submit Transaction)
+
+Khi học sinh nộp bài hợp lệ trước deadline, server thực thi một Transaction nguyên tử duy nhất trên MongoDB Atlas Session:
+1. Chấm điểm bài làm: Tính toán `score = 100 * correctCount / totalQuestions` (lưu dạng số thực chưa làm tròn, ví dụ `85.71428571428571`).
+2. Cập nhật `challengeAttempts`: Đặt `status = 'submitted'`, ghi nhận `submittedAt = now`, `durationSeconds`, `score`, `correctCount`.
+3. Ghi nhận `xpEvents`: Tạo bản ghi thưởng 10 XP với `type: 'challenge_completion'`, `sourceId: attempt._id`, `amount: 10` (BR-02).
+4. Cập nhật `dailyActivities`: Ghi nhận hoạt động học tập trong ngày theo múi giờ `Asia/Ho_Chi_Minh` (UTC+7) để duy trì hoặc tăng chuỗi streak (BR-03).
+5. Cam kết (Commit) Transaction. Nếu bất kỳ bước nào thất bại, toàn bộ thao tác bị rollback, bảo toàn tính nhất quán tuyệt đối giữa trạng thái bài nộp và sổ cái XP.
+
+---
+
+### 10.7. Thuật toán Xếp hạng & Đồng hạng (Tie-breaking Algorithm)
+
+Sau khi hết hạn deadline (`now >= challenge.deadline`), bảng xếp hạng lớp được tính toán theo quy tắc:
+1. **Sắp xếp thứ tự ưu tiên:**
+   - Ưu tiên 1: Điểm số chưa làm tròn (`score`) giảm dần (người điểm cao hơn đứng trước).
+   - Ưu tiên 2: Tổng thời gian làm bài (`durationSeconds`) tăng dần (người làm nhanh hơn đứng trước).
+2. **Quy tắc đồng hạng chuẩn (Standard Competition Ranking "1224"):**
+   - Nếu thí sinh $i$ có điểm và thời gian giống hệt thí sinh $i-1$: Cùng nhận thứ hạng $R$.
+   - Thí sinh tiếp theo nhận thứ hạng bằng chỉ số vị trí thực tế trong danh sách ($i+1$). Ví dụ: Hai người cùng xếp hạng 1, người kế tiếp nhận hạng 3 (1, 1, 3 theo BR-08).
+3. **Xếp hạng toàn tập trước khi phân trang:**
+   - Thuật toán xếp hạng chạy trên **toàn bộ** danh sách học sinh đã nộp bài của lớp trong bộ nhớ (hoặc MongoDB Aggregation Pipeline) để gán chính xác trường `rank` cho từng người.
+   - Sau khi đã gán `rank`, mới áp dụng phân trang (`skip`, `limit`) để trả về cho client.
+4. **Lọc thành viên hợp lệ:** Chỉ những học sinh đang có trạng thái `memberships.status === 'approved'` tại thời điểm truy vấn mới được đưa vào bảng xếp hạng (BR-04).
+
+---
+
+### 10.8. Bảo mật Dữ liệu, Quyền riêng tư & Media Audio
+
+1. **Bảo mật DTO Sinh viên:** DTO trả về cho học sinh trước hạn deadline tuyệt đối không serialize các trường `correctIndex`, `explanation`, hay thống kê điểm của các thí sinh khác.
+2. **Bảo vệ quyền riêng tư trên Bảng xếp hạng (BR-04):** Bảng xếp hạng công khai cho lớp chỉ hiển thị:
+   - `displayName` (hoặc tên tài khoản nếu chưa đặt tên hiển thị);
+   - `score` (điểm số làm tròn 2 chữ số thập phân khi hiển thị UI);
+   - `durationSeconds` (thời gian làm bài tính theo phút:giây);
+   - `rank` (thứ hạng).
+   - **Tuyệt đối không hiển thị:** Email, Clerk ID, số điện thoại hoặc thông tin xác thực cá nhân.
+3. **Bảo mật Audio đề thi:** Tái sử dụng cơ chế bảo mật authenticated media của Cloudinary từ V1. Audio câu hỏi nghe được cấp vé grant ngắn hạn (5 phút) và truyền phát qua proxy backend hỗ trợ HTTP 206 Partial Content.
+
+---
+
+### 10.9. Di chuyển dữ liệu, Backup & Rollback tương thích V1
+
+1. **Khả năng tương thích:**
+   - Toàn bộ collections V1 (`lessons`, `practiceAttempts`, `xpEvents`, `dailyActivities`, `classes`) giữ nguyên cấu trúc.
+   - `xpEvents.type` kế thừa giá trị `'challenge_completion'` đã khai báo từ V1.
+2. **Chiến lược Sao lưu (Backup):**
+   - Bổ sung `weeklychallenges` và `challengeattempts` vào bộ công cụ sao lưu tự động [`.tools/backup.mjs`](../.tools/backup.mjs).
+   - Quá trình backup BSON EJSON + gzip + AES-256-GCM tự động nhận diện và bảo vệ dữ liệu thi đua.
+3. **Phương án Rollback:**
+   - Nếu tính năng V2 gặp sự cố trên môi trường chạy, chỉ cần tắt menu Thử thách tuần trên UI hoặc ngừng phục vụ các routes V2 mà không gây ảnh hưởng tới vòng học luyện tập của V1.
+
+---
+
+### 10.10. Sau V2
+
+Các tính năng tiếp tục hoãn sau V2:
 - Submission/Assessment, rubric, ghi âm/ảnh viết tay thuộc phiên bản bài mở; cần microphone/MIME/playback và media privacy.
 - TTS/import/OTP login có plan riêng khi bắt đầu phạm vi đó. Chưa chọn nhà cung cấp TTS hoặc tạo mẫu Excel/CSV.
-- Giá trị cũ 120 giây/3 lỗi, audio nói 120 giây/10 MB, 3 ảnh × 5 MB là ghi chú chưa chốt, không đưa vào V1.
+- Bảng xếp hạng toàn trường/toàn nền tảng, thanh toán học sinh, AI chấm bài.
 
-PRD và research được giữ nguyên. Plan ghi nhận stack/thiết kế, không xác nhận các dịch vụ đã tích hợp hoặc app đã hoạt động.
+PRD và research được giữ nguyên. Plan ghi nhận stack/thiết kế, phân định rõ ràng giữa kế hoạch kiến trúc và kết quả đo đạc runtime thực tế.
