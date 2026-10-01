@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-10-01T09:06:16.523Z",
+  "apiBase": "https://kazhen-api.onrender.com/api/v1",
+  "webUrl": "https://ka-zhen.vercel.app",
+  "tests": [
+    {
+      "name": "API Health Check",
+      "endpoint": "https://kazhen-api.onrender.com/api/v1/health",
+      "method": "GET",
+      "status": 200,
+      "durationMs": 826,
+      "isColdStart": false,
+      "body": {
+        "data": {
+          "status": "ok",
+          "service": "api"
+        }
+      },
+      "passed": true
+    },
+    {
+      "name": "CORS Allowlist Check",
+      "origin": "https://ka-zhen.vercel.app",
+      "status": 200,
+      "expectedAllowOrigin": "https://ka-zhen.vercel.app",
+      "actualAllowOrigin": "https://ka-zhen.vercel.app",
+      "passed": true
+    },
+    {
+      "name": "CORS Preflight OPTIONS",
+      "status": 204,
+      "allowOrigin": "https://ka-zhen.vercel.app",
+      "allowMethods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+      "passed": true
+    },
+    {
+      "name": "CORS Unauthorized Origin Rejection",
+      "origin": "https://unauthorized-attacker.example.com",
+      "actualAllowOrigin": null,
+      "passed": true
+    },
+    {
+      "name": "Database Connectivity (Lessons API)",
+      "endpoint": "https://kazhen-api.onrender.com/api/v1/lessons",
+      "status": 200,
+      "itemCount": 1,
+      "passed": true
+    },
+    {
+      "name": "Frontend Web Root Check",
+      "url": "https://ka-zhen.vercel.app",
+      "status": 200,
+      "htmlLength": 22181,
+      "hasHtmlTag": true,
+      "passed": true
+    },
+    {
+      "name": "Frontend Sign-In Route Check",
+      "url": "https://ka-zhen.vercel.app/sign-in",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "name": "Frontend Teacher Route Check",
+      "url": "https://ka-zhen.vercel.app/teacher",
+      "status": 200,
+      "passed": true
+    }
+  ],
+  "allPassed": true
+}
