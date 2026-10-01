@@ -1,7 +1,7 @@
 # P5-01 — Tiến độ triển khai & Nghiệm thu Preview Online (Vercel & Render)
 
 Ngày cập nhật: 2026-10-01  
-Trạng thái: **In Progress** (Backend Render & Vercel Web đã online; 8/8 probe tests ĐẠT; đang hướng dẫn đồng bộ biến môi trường client build trên Vercel)  
+Trạng thái: **Done** (2026-10-01). Toàn bộ 8/8 kịch bản probe đạt; Vercel và Render kết nối hoạt động trực tuyến với MongoDB Atlas Singapore.  
 Ticket: **P5-01 — Deploy phiên bản ứng dụng đầy đủ lên một preview ổn định Vercel/Render; environment, health và pipeline phù hợp budget.**  
 Tham chiếu: [kanban.md](../kanban.md) Phase 5, [plan.md](../plan.md) §7.1, §7.2, §7.3, §9.2, [AGENTS.md](../../AGENTS.md) §6  
 Bằng chứng máy đọc được: [P5-01-preview-evidence.json](./P5-01-preview-evidence.json)  

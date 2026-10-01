@@ -24,7 +24,7 @@ Dự án duy trì 3 cấp độ môi trường rõ ràng:
 | Môi trường | Mục đích | Frontend (Web) | Backend (API) | Database (Atlas) | Auth & Media |
 | --- | --- | --- | --- | --- | --- |
 | **Local Dev** | Spike Phase 0 & phát triển tính năng | `http://localhost:3000` | `http://localhost:3001` (prefix `/api/v1`) | Cluster Atlas dev (hoặc local replica set spike) | Clerk Development instance; Cloudinary Free; Resend sandbox |
-| **Preview Online** | Kiểm thử tích hợp online một bản ổn định (9A) | Vercel Hobby (`https://<project>.vercel.app`) | Render Web Service Free Singapore (`https://<service>.onrender.com`) | MongoDB Atlas AWS Singapore M0 | Clerk Development instance; Cloudinary Free; Resend sandbox |
+| **Preview Online** | Kiểm thử tích hợp online một bản ổn định (9A) | Vercel Hobby (`https://ka-zhen.vercel.app`) | Render Web Service Free Singapore (`https://kazhen-api.onrender.com`) | MongoDB Atlas AWS Singapore M0 (`kazhen_dev`) | Clerk Development instance; Cloudinary Free; Resend sandbox |
 | **Production** | Vận hành chính thức (Phase 6, Backlog) | Vercel / Domain riêng | Render / Domain riêng | Atlas Production (độc lập dữ liệu) | Clerk Production (domain riêng, >100 users); Cloudinary; Resend domain xác minh |
 
 > [!IMPORTANT]
@@ -40,8 +40,8 @@ Căn cứ quyết định 20B (người dùng xác nhận có tài khoản tại
 | Dịch vụ | Vai trò trong V1 | Tier dự kiến | Giới hạn / Quota kỹ thuật thực tế | Hiện trạng kiểm chứng |
 | --- | --- | --- | --- | --- |
 | **GitHub** | Mã nguồn private, CI, backup artifact (19A) | GitHub Free | 500 MB artifact storage; 2.000 phút Actions/tháng chia sẻ toàn tài khoản. | **Có tài khoản (20B)**. Local chưa gắn remote URL; chưa cấu hình Actions workflow (`Chưa kiểm chứng`). |
-| **Vercel** | Hosting Next.js App Router cho preview | Vercel Hobby | Dành cho non-commercial; 100 GB băng thông/tháng; Node 24.x tự cập nhật minor. | **Chưa kiểm chứng**. Chưa tạo Vercel project, chưa gắn domain preview thật. |
-| **Render** | Hosting NestJS Web Service độc lập | Render Free (Singapore) | **Cold start:** Tự ngủ sau 15 phút không có traffic, mất 50–60 giây để khởi động lại. Ephemeral disk. | **Chưa kiểm chứng**. Chưa tạo Web Service ID, chưa cấu hình build/start trên Render. |
+| **Vercel** | Hosting Next.js App Router cho preview | Vercel Hobby | Dành cho non-commercial; 100 GB băng thông/tháng; Node 24.x tự cập nhật minor. | **Đã kiểm chứng (P5-01)**. Domain preview `https://ka-zhen.vercel.app` hoạt động, SSR/HTML 22KB đạt. |
+| **Render** | Hosting NestJS Web Service độc lập | Render Free (Singapore) | **Cold start:** Tự ngủ sau 15 phút không có traffic, mất 50–60 giây để khởi động lại. Ephemeral disk. | **Đã kiểm chứng (P5-01)**. Service `https://kazhen-api.onrender.com` kết nối Atlas Singapore, CORS allowlist đạt. |
 | **MongoDB Atlas** | DB chính lưu users, classes, lessons, attempts, XP | M0 Sandbox Free (AWS Singapore) | 512 MB storage; tối đa 500 kết nối đồng thời; **Không có automated backup tích hợp** (buộc dùng mongodump theo 15A/19A). | **Đã kiểm chứng kết nối mạng TLS & DNS**. Cluster `cluster0.rjhupcl.mongodb.net`, 3 replica members qua cổng 27017, replicaSet `atlas-pshw6q-shard-0`, chứng chỉ Let's Encrypt hợp lệ. |
 | **Clerk** | Authentication, Google/email/user session, webhooks | Development Instance | **Tối đa 100 users** trên development instance; Backend API rate limit: 100 requests/10 giây; email Delivered by Clerk (8A). | **Đã kiểm chứng instance**. Instance `national-frog-11.clerk.accounts.dev`, JWKS endpoint trả HTTP 200 OK và public key hợp lệ. |
 | **Cloudinary** | Lưu trữ audio bài học (10A–14A) | Free Tier | **25 monthly credits** dùng chung cho dung lượng lưu trữ, băng thông truyền tải và transformations. | **Đã kiểm chứng cloud name**. Cloud name `dvk7n6gay`, CDN endpoint trả HTTP 200 OK. |
@@ -103,6 +103,6 @@ Tuyệt đối không lưu giá trị bí mật ở đây. Bảng này định n
 ## 6. Hạn chế thực tế và bàn giao Phase 0
 
 1. **Credentials môi trường thử nghiệm:** Đã được người dùng cấu hình trực tiếp vào các file `.env` cục bộ (`apps/api/.env` và `apps/web/.env.local`, các file này được Git ignore an toàn). Các kết nối mạng DNS, TLS và endpoint JWKS/CDN/API đã được kiểm chứng hoạt động.
-2. **Preview Online (Vercel & Render):** Chưa tạo deployment preview online; local frontend cổng 3000 và backend cổng 3001 sẵn sàng làm môi trường cho các spike Phase 0 tiếp theo. Việc deploy preview online sẽ thực hiện theo kế hoạch (P5-01).
+2. **Preview Online (Vercel & Render):** Đã triển khai và kiểm chứng toàn diện ở ticket P5-01: frontend `https://ka-zhen.vercel.app` và backend `https://kazhen-api.onrender.com/api/v1` hoạt động ổn định trong ngân sách 0 USD/tháng với 8/8 probe tests ĐẠT.
 3. **Git Remote:** Workspace hiện tại chưa có remote URL; cần khởi tạo remote repository private khi chuẩn bị luồng backup GitHub Actions ở P0-06.
 4. **Không lưu trữ secrets trong báo cáo:** Toàn bộ giá trị mật khẩu, secret keys, signing secret không được đưa vào tài liệu theo đúng quy tắc plan §7.3 và AGENTS.md §6.

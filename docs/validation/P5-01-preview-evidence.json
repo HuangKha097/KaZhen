@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-01T09:06:16.523Z",
+  "timestamp": "2026-10-01T09:16:00.811Z",
   "apiBase": "https://kazhen-api.onrender.com/api/v1",
   "webUrl": "https://ka-zhen.vercel.app",
   "tests": [
@@ -8,7 +8,7 @@
       "endpoint": "https://kazhen-api.onrender.com/api/v1/health",
       "method": "GET",
       "status": 200,
-      "durationMs": 826,
+      "durationMs": 659,
       "isColdStart": false,
       "body": {
         "data": {

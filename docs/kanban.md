@@ -3,7 +3,7 @@
 Phiên bản: 1.0.
 Ngày: 2026-09-29.
 Nguồn: [prd.md](./prd.md) v1.2 LOCKED và [plan.md](./plan.md) v1.0.
-Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 → P1-06 Done (Exit gate Phase 1 ĐẠT). P2-01 → P2-06 Done (Exit gate Phase 2 ĐẠT). P3-01 → P3-05 Done (Exit gate Phase 3 ĐẠT). P4-01 → P4-04 Done (Exit gate Phase 4 ĐẠT). P5-01 In Progress; các ticket còn lại vẫn Backlog.
+Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 → P1-06 Done (Exit gate Phase 1 ĐẠT). P2-01 → P2-06 Done (Exit gate Phase 2 ĐẠT). P3-01 → P3-05 Done (Exit gate Phase 3 ĐẠT). P4-01 → P4-04 Done (Exit gate Phase 4 ĐẠT). P5-01 Done; P5-02 Ready; P5-03 → P5-05 Backlog.
 
 ## 1. Cách thực hiện
 
@@ -250,15 +250,17 @@ P4-01 → P4-04: **Done** (Exit gate Phase 4 ĐẠT, xem [nghiệm thu P4-04](./
 
 ## 8. Phase 5 — preview online và QA V1
 
-P5-01: **In Progress** (xem [tiến độ P5-01](./validation/P5-01-progress.md)). P5-02 → P5-05: **Backlog**.
+P5-01: **Done** (xem [nghiệm thu P5-01](./validation/P5-01-progress.md)). P5-02: **Ready**. P5-03 → P5-05: **Backlog**.
 
 | Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
 | --- | --- | --- | --- | :---: |
-| P5-01 | Deploy phiên bản ứng dụng đầy đủ lên một preview ổn định Vercel/Render; environment, health và pipeline phù hợp budget. | — | Domain mặc định/CORS/Clerk development đúng; web → API → Atlas/media thật; không lẫn production. | **In Progress** |
-| P5-02 | QA các hành trình học sinh/giáo viên và ma trận browser/device; UI Việt/Anh/font/states/accessibility. | P5-01 | AC-01 → AC-06, AC-09/10 có bằng chứng riêng, gồm bài nghe/game, phân quyền, reload và đa thiết bị. Nêu rõ phần đã thử trên thiết bị thật. | Backlog |
+| P5-01 | Deploy phiên bản ứng dụng đầy đủ lên một preview ổn định Vercel/Render; environment, health và pipeline phù hợp budget. | — | Domain mặc định/CORS/Clerk development đúng; web → API → Atlas/media thật; không lẫn production. | **Done** |
+| P5-02 | QA các hành trình học sinh/giáo viên và ma trận browser/device; UI Việt/Anh/font/states/accessibility. | P5-01 | AC-01 → AC-06, AC-09/10 có bằng chứng riêng, gồm bài nghe/game, phân quyền, reload và đa thiết bị. Nêu rõ phần đã thử trên thiết bị thật. | **Ready** |
 | P5-03 | Load test 30 session và hiệu năng LCP/INP/CLS, chấm/lưu, audio; cold start riêng. | P5-01 | Báo cáo dataset, request rate, số mẫu, phân vị, lỗi/quota và so với 18A; không làm lệch điểm/XP. | Backlog |
 | P5-04 | Backup hằng ngày trong preview, retention 7 bản, độ mới/job lỗi/chạy bù và restore drill. | P5-01 | Có artifact mã hóa và bằng chứng restore thực; đo dung lượng/quota/RPO/RTO; nguồn audio và identity được phân biệt. | Backlog |
 | P5-05 | Review nghiệm thu preview, lỗi còn lại và checklist chuyển production. | P5-02, P5-03, P5-04 | Báo cáo pass/fail/giới hạn theo từng AC; không còn lỗi chặn vòng học hoặc quyền dữ liệu; điều kiện production còn lại rõ ràng. | Backlog |
+
+**Nghiệm thu P5-01 2026-10-01:** [Báo cáo P5-01](./validation/P5-01-progress.md) và [evidence preview online](./validation/P5-01-preview-evidence.json). Cấu hình và kiểm chứng toàn diện triển khai preview online ổn định trên Render (`https://kazhen-api.onrender.com/api/v1`) và Vercel (`https://ka-zhen.vercel.app`): Blueprint `render.yaml` (Node 24, Singapore, 0 USD/tháng free tier, health check `/api/v1/health`, `NODE_ENV=preview`, `MONGODB_DB_NAME=kazhen_dev`), `apps/web/vercel.json`, probe tự động 8/8 kịch bản pass 100% (Health HTTP 200 envelope, CORS allowlist chính xác origin `https://ka-zhen.vercel.app` không dùng wildcard, preflight OPTIONS 204, chặn origin lạ, kết nối Atlas Singapore đọc bài học thật từ `kazhen_dev`, web root 200 SSR 22KB HTML, route `/sign-in` 200, route `/teacher` 200). P5-01 chính thức hoàn thành; P5-02 đủ dependency và chuyển sang Ready; chưa thực thi P5-02 theo AGENTS.md §5.
 
 **Exit gate:** P5-05 Done. Các hạn chế free tier không đạt mục tiêu cần được giải quyết hoặc điều chỉnh yêu cầu có xác nhận; không tự chuyển pass bằng cách đổi số đo.
 
