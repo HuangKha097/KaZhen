@@ -25,6 +25,17 @@ function loadEnv() {
 
 loadEnv();
 
+import dns from "node:dns";
+if (process.env.DNS_SERVERS) {
+  try {
+    dns.setServers(process.env.DNS_SERVERS.split(",").map(s => s.trim()).filter(Boolean));
+  } catch {}
+} else if (process.env.NODE_ENV !== "production") {
+  try {
+    dns.setServers(["8.8.8.8", "1.1.1.1"]);
+  } catch {}
+}
+
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI) {
   console.error("ERROR: MONGODB_URI environment variable is required.");
@@ -96,12 +107,16 @@ async function runBackup() {
 
   console.log("Connected successfully. Snapshotting collections...");
 
+  const existingColls = await conn.db.listCollections().toArray();
+  const existingNames = existingColls.map(c => c.name).filter(n => !n.startsWith("system."));
+  const targetCollections = Array.from(new Set([...MANAGED_COLLECTIONS, ...existingNames, "lessons"]));
+
   const backupCollectionsData = {};
   const stats = {};
   let totalDocs = 0;
   let totalIndexes = 0;
 
-  for (const collName of MANAGED_COLLECTIONS) {
+  for (const collName of targetCollections) {
     try {
       const docs = await conn.collection(collName).find({}).toArray();
       const indexes = await conn.collection(collName).indexes();
