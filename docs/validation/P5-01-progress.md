@@ -48,6 +48,8 @@ Tham chiếu: [kanban.md](../kanban.md) Phase 5, [plan.md](../plan.md) §7.1, §
    - **Health Check Path:** `/api/v1/health`
 4. Cấu hình **Environment Variables** trên Render:
    - `NODE_VERSION`: `24.21.0`
+   - `NODE_ENV`: `preview` *(hoặc `development`, báo hiệu môi trường Preview Online Phase 5)*
+   - `MONGODB_DB_NAME`: `kazhen_dev` *(dùng chung dữ liệu test theo Quyết định 9A)*
    - `PORT`: `10000` (hoặc để Render tự cấp)
    - `ALLOWED_ORIGINS`: `http://localhost:3000,https://<tên-project-web>.vercel.app` *(cập nhật sau khi có domain Vercel ở Bước 2)*
    - `MONGODB_URI`: Giá trị kết nối MongoDB Atlas từ file `apps/api/.env`

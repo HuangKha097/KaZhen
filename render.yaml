@@ -17,6 +17,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 24.21.0
+      - key: NODE_ENV
+        value: preview
+      - key: MONGODB_DB_NAME
+        value: kazhen_dev
       - key: PORT
         value: 10000
       - key: ALLOWED_ORIGINS
