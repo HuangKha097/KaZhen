@@ -1,0 +1,404 @@
+{
+  "ticket": "P5-02",
+  "timestamp": "2026-10-01T09:44:23.914Z",
+  "targetWeb": "https://ka-zhen.vercel.app",
+  "targetApi": "https://kazhen-api.onrender.com/api/v1",
+  "deviceTestingMatrix": {
+    "physicalWorkstation": "Windows 11 Host PC (Physical Host)",
+    "realBrowserEngine": "Google Chrome Desktop 134+ (chrome.exe)",
+    "cdpDeviceEmulation": [
+      {
+        "name": "Desktop Landscape",
+        "width": 1280,
+        "height": 800,
+        "isMobile": false,
+        "deviceScaleFactor": 1
+      },
+      {
+        "name": "Tablet Portrait (iPad)",
+        "width": 768,
+        "height": 1024,
+        "isMobile": true,
+        "deviceScaleFactor": 2
+      },
+      {
+        "name": "Mobile Phone (iPhone 14)",
+        "width": 390,
+        "height": 844,
+        "isMobile": true,
+        "deviceScaleFactor": 3
+      },
+      {
+        "name": "Small Mobile (Narrow SE)",
+        "width": 320,
+        "height": 568,
+        "isMobile": true,
+        "deviceScaleFactor": 2
+      }
+    ],
+    "realDeviceDisclosure": "Host testing executed directly on physical Windows 11 PC using real Google Chrome engine. Mobile devices (iOS Safari / Android Chrome) evaluated via Chrome DevTools Protocol viewport device metrics (1280x800, 768x1024, 390x844, 320x568), touch emulation, and user-agent settings; physical handheld mobile phones were not attached via USB hardware debugging."
+  },
+  "suites": {
+    "AC-01": {
+      "name": "AC-01",
+      "checks": [
+        {
+          "name": "Teacher session token reads role=teacher from live API",
+          "passed": true,
+          "details": {
+            "status": 200,
+            "user": {
+              "id": "6abc8e8422a512b2b72b69cf",
+              "clerkUserId": "user_3K245ZQK94nXif6Pg9NA8xfLiXr",
+              "role": "teacher",
+              "locale": "vi",
+              "displayName": "Maven Kazhen",
+              "status": "active",
+              "createdAt": "2026-09-30T04:22:28.903Z",
+              "updatedAt": "2026-09-30T13:58:13.819Z"
+            }
+          }
+        },
+        {
+          "name": "Student session token reads role=student from live API",
+          "passed": true,
+          "details": {
+            "status": 200,
+            "user": {
+              "id": "6abcfb792b1469a61335d2bb",
+              "clerkUserId": "user_3K2uPPONP3lTnwPGq6hDkGadUKr",
+              "role": "student",
+              "locale": "vi",
+              "displayName": "",
+              "status": "active",
+              "createdAt": "2026-09-30T12:07:21.813Z",
+              "updatedAt": "2026-09-30T12:07:21.813Z"
+            }
+          }
+        },
+        {
+          "name": "Clerk student user has verified identity attributes attached",
+          "passed": true,
+          "details": {
+            "emailCount": 1,
+            "username": "student_kz"
+          }
+        },
+        {
+          "name": "Missing token rejected with HTTP 401 Unauthorized",
+          "passed": true,
+          "details": {
+            "status": 401
+          }
+        },
+        {
+          "name": "Invalid forged token rejected with HTTP 401 Unauthorized",
+          "passed": true,
+          "details": {
+            "status": 401
+          }
+        },
+        {
+          "name": "Expired/unverified token rejected with HTTP 401 Unauthorized",
+          "passed": true,
+          "details": {
+            "status": 401
+          }
+        }
+      ]
+    },
+    "AC-02": {
+      "name": "AC-02",
+      "checks": [
+        {
+          "name": "Student calling POST /classes receives HTTP 403 Forbidden",
+          "passed": true,
+          "details": {
+            "status": 403
+          }
+        },
+        {
+          "name": "Teacher creates class with code QZL2KF",
+          "passed": true,
+          "details": {
+            "status": 201,
+            "classId": "6abe2b802d1d2fabdd272e75"
+          }
+        },
+        {
+          "name": "Student joins class by code -> status pending",
+          "passed": true,
+          "details": {
+            "status": 201,
+            "membershipStatus": "pending"
+          }
+        },
+        {
+          "name": "Teacher approves student membership -> status approved",
+          "passed": true,
+          "details": {
+            "status": 200,
+            "memberStatus": "approved"
+          }
+        },
+        {
+          "name": "Non-member outsider receives HTTP 403 when accessing class members",
+          "passed": true,
+          "details": {
+            "status": 403
+          }
+        }
+      ]
+    },
+    "AC-03": {
+      "name": "AC-03",
+      "checks": [
+        {
+          "name": "Teacher creates draft lesson successfully",
+          "passed": true,
+          "details": {
+            "status": 201,
+            "draftId": "6abe2b852d1d2fabdd272e77"
+          }
+        },
+        {
+          "name": "Draft lesson is hidden from student lessons list",
+          "passed": true,
+          "details": {
+            "draftVisible": false
+          }
+        },
+        {
+          "name": "Audio access grant ticket issued for student",
+          "passed": true,
+          "details": {
+            "grantTicket": "grant_89d1258e-e62d-40e8-bb76-7063a697add0"
+          }
+        },
+        {
+          "name": "Audio Streaming Proxy delivers HTTP 206 Partial Content with Range",
+          "passed": true,
+          "details": {
+            "status": 206,
+            "contentRange": "bytes 0-1024/1508877"
+          }
+        },
+        {
+          "name": "BR-05/AC-03: Draft missing activities cannot be published (HTTP 400)",
+          "passed": true,
+          "details": {
+            "status": 400
+          }
+        },
+        {
+          "name": "Teacher adds quiz activity with units to draft lesson",
+          "passed": true,
+          "details": {
+            "status": 201,
+            "activityId": "6abe2b882d1d2fabdd272e7a"
+          }
+        },
+        {
+          "name": "Teacher publishes complete lesson successfully",
+          "passed": true,
+          "details": {
+            "status": 200
+          }
+        },
+        {
+          "name": "Published lesson appears in student list (freely accessible, non-sequential)",
+          "passed": true,
+          "details": {
+            "publishedFound": true
+          }
+        }
+      ]
+    },
+    "AC-04": {
+      "name": "AC-04",
+      "checks": [
+        {
+          "name": "Student starts practice attempt",
+          "passed": true,
+          "details": {
+            "attemptId": "6abe2b8f2d1d2fabdd272e7b"
+          }
+        },
+        {
+          "name": "First answer submission returns instant feedback with explanation",
+          "passed": true,
+          "details": {
+            "isCorrect": true,
+            "isFirstAnswer": true,
+            "score": 100,
+            "scoreFormatted": "100.00"
+          }
+        },
+        {
+          "name": "BR-01 first-answer locking: Re-submitting answer does not alter attempt score",
+          "passed": true,
+          "details": {
+            "secondAnswerAccepted": true,
+            "isFirstAnswer": false,
+            "lockedScore": 100
+          }
+        }
+      ]
+    },
+    "AC-05": {
+      "name": "AC-05",
+      "checks": [
+        {
+          "name": "First completion awards exactly 10 XP (isNewCompletion=true)",
+          "passed": true,
+          "details": {
+            "xpAwarded": 10,
+            "totalXp": 80
+          }
+        },
+        {
+          "name": "Idempotent completion retry awards 0 duplicate XP (totalXp unchanged)",
+          "passed": true,
+          "details": {
+            "xpAwarded": 0,
+            "totalXp": 80
+          }
+        }
+      ]
+    },
+    "AC-06": {
+      "name": "AC-06",
+      "checks": [
+        {
+          "name": "Streak summary conforms to Vietnam timezone and BR-03 contract",
+          "passed": true,
+          "details": {
+            "todayLocalDate": "2026-10-01",
+            "currentStreak": 1,
+            "hasCompletedToday": true,
+            "weekStartLocalDate": "2026-09-28",
+            "weekProtectionUsed": false
+          }
+        },
+        {
+          "name": "Streak API correctly processes evaluation asOf date parameter",
+          "passed": true,
+          "details": {
+            "asOfDate": "2026-10-02",
+            "evaluatedDate": "2026-10-02",
+            "status": "pending"
+          }
+        }
+      ]
+    },
+    "AC-09": {
+      "name": "AC-09",
+      "checks": [
+        {
+          "name": "No horizontal overflow at Desktop (1280x800)",
+          "passed": true,
+          "details": {
+            "viewport": "Desktop (1280x800)"
+          }
+        },
+        {
+          "name": "No horizontal overflow at Tablet Portrait (768x1024)",
+          "passed": true,
+          "details": {
+            "viewport": "Tablet Portrait (768x1024)"
+          }
+        },
+        {
+          "name": "No horizontal overflow at Mobile iPhone (390x844)",
+          "passed": true,
+          "details": {
+            "viewport": "Mobile iPhone (390x844)"
+          }
+        },
+        {
+          "name": "No horizontal overflow at Narrow Mobile (320x568)",
+          "passed": true,
+          "details": {
+            "viewport": "Narrow Mobile (320x568)"
+          }
+        },
+        {
+          "name": "Interactive element dimensions meet WCAG 2.2 target standards (all >= 24px, primary >= 44px)",
+          "passed": true,
+          "details": {
+            "total": 19,
+            "subStandardCount": 0,
+            "primaryCount": 17,
+            "minHeight": 28
+          }
+        },
+        {
+          "name": "Typography uses Poppins with Hanzi glyph fallback",
+          "passed": true,
+          "details": {
+            "typography": {
+              "bodyFont": "Poppins, \"Poppins Fallback\", \"Noto Sans\", \"Noto Sans Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+              "hasPoppins": true,
+              "hanziFont": "\"Noto Sans SC\", \"Noto Sans SC Fallback\", \"Noto Sans\", \"Noto Sans Fallback\", sans-serif"
+            }
+          }
+        },
+        {
+          "name": "Bilingual language toggle switches html lang and UI text (VI <-> EN)",
+          "passed": true,
+          "details": {
+            "initialLang": "vi",
+            "enLang": "en",
+            "viLang": "vi"
+          }
+        },
+        {
+          "name": "Accessibility WCAG skip link exists and points to #main-content",
+          "passed": true,
+          "details": {
+            "skipLink": {
+              "exists": true,
+              "text": "Đến nội dung chính",
+              "href": "#main-content"
+            }
+          }
+        }
+      ]
+    },
+    "AC-10": {
+      "name": "AC-10",
+      "checks": [
+        {
+          "name": "Attempt state, answers and progress persist across independent session / reload",
+          "passed": true,
+          "details": {
+            "attemptId": "6abe2ba92d1d2fabdd272e80",
+            "answersCount": 1,
+            "unitAnswered": "u_1790827240080"
+          }
+        },
+        {
+          "name": "Strict data isolation: Other user receives HTTP 403 Forbidden on foreign attempt",
+          "passed": true,
+          "details": {
+            "status": 403
+          }
+        },
+        {
+          "name": "Completed attempt appears in personal practice history /me/practice-attempts",
+          "passed": true,
+          "details": {
+            "attemptInHistory": true,
+            "totalAttempts": 13
+          }
+        }
+      ]
+    }
+  },
+  "summary": {
+    "totalChecks": 37,
+    "passedChecks": 37,
+    "failedChecks": 0,
+    "allPassed": true
+  }
+}
