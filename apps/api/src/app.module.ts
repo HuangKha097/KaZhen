@@ -12,6 +12,7 @@ import { PracticeModule } from "./practice/practice.module.js";
 import { ProgressModule } from "./progress/progress.module.js";
 import { databaseConfig } from "./database/database-config.js";
 import { FoundationsModule } from "./database/foundations.module.js";
+import { MailModule } from "./mail/mail.module.js";
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { FoundationsModule } from "./database/foundations.module.js";
     ProgressModule,
     MediaModule,
     SpikeModule,
+    MailModule,
   ],
   controllers: [HealthController],
 })

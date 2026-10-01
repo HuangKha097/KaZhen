@@ -1,0 +1,43 @@
+# Render Blueprint specification for KaZhen Backend API - Production Environment
+# Ticket: P6-01 (Domain riêng, hosting tier, Clerk production, production DB)
+# Region: Singapore (per Plan §7.1 Quyết định 5A)
+# Runtime: Node.js 24.21.0 LTS
+# Recommended Tier: Starter ($7/month, 0.5-1 dedicated vCPU, always-on, 512MB-1GB RAM)
+# Alternative Tier: Free (0 USD/month, cold start 15-50s per Plan §7.1 Quyết định 4A)
+
+services:
+  - type: web
+    name: kazhen-api-prod
+    runtime: node
+    region: singapore
+    plan: starter
+    branch: main
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @kazhen/api build
+    startCommand: pnpm --filter @kazhen/api start
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 24.21.0
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_DB_NAME
+        value: kazhen_prod
+      - key: PORT
+        value: 10000
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_WEBHOOK_SIGNING_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
