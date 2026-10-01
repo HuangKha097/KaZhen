@@ -42,7 +42,7 @@ Tham chiếu: [kanban.md](../kanban.md) Phase 5, [plan.md](../plan.md) §7.1, §
    - **Branch:** `main`.
    - **Root Directory:** (để trống - chạy từ repo root).
    - **Runtime:** `Node`.
-   - **Build Command:** `corepack enable && pnpm install --frozen-lockfile && pnpm --filter @kazhen/api build`
+   - **Build Command:** `pnpm install --frozen-lockfile && pnpm --filter @kazhen/api build`
    - **Start Command:** `pnpm --filter @kazhen/api start`
    - **Instance Type:** `Free` (0 USD/tháng theo Quyết định 4A).
    - **Health Check Path:** `/api/v1/health`

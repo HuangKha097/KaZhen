@@ -10,7 +10,7 @@ services:
     region: singapore
     plan: free
     branch: main
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @kazhen/api build
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @kazhen/api build
     startCommand: pnpm --filter @kazhen/api start
     healthCheckPath: /api/v1/health
     autoDeploy: true
