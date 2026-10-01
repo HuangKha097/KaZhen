@@ -1,10 +1,10 @@
 {
   "ticket": "V2-P0-01",
   "title": "Xác minh baseline V1 và đầu vào V2",
-  "timestamp": "2026-10-01T15:13:35.341Z",
+  "timestamp": "2026-10-01T15:29:51.959Z",
   "git": {
-    "commitHash": "4e23b9a36ddbee1aebb2bd9a07b7e6055e46a789",
-    "commitShort": "4e23b9a",
+    "commitHash": "359b832553cadd817552fa8b9e59f052cb60c63e",
+    "commitShort": "359b832",
     "branch": "main",
     "cleanWorkingTree": false,
     "checks": [
@@ -12,7 +12,7 @@
         "name": "Git Working Tree Cleanliness & Baseline Commit Tracking",
         "passed": true,
         "details": {
-          "commit": "4e23b9a",
+          "commit": "359b832",
           "branch": "main"
         }
       }
@@ -195,7 +195,7 @@
     "contentRange": "bytes 0-1024/1508877",
     "contentType": "audio/mpeg",
     "contentLength": "1025",
-    "durationMs": 1413,
+    "durationMs": 1257,
     "strict206Met": true,
     "checks": [
       {
@@ -206,7 +206,7 @@
           "acceptRanges": "bytes",
           "contentRange": "bytes 0-1024/1508877",
           "contentLength": "1025",
-          "durationMs": 1413
+          "durationMs": 1257
         }
       }
     ]
