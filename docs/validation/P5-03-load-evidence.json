@@ -1,0 +1,405 @@
+{
+  "ticket": "P5-03",
+  "timestamp": "2026-10-01T10:10:37.749Z",
+  "environment": {
+    "frontendUrl": "https://ka-zhen.vercel.app",
+    "backendUrl": "https://kazhen-api.onrender.com/api/v1",
+    "database": "MongoDB Atlas AWS Singapore (M0 Free Tier, kazhen_dev)",
+    "hosting": {
+      "frontend": "Vercel Hobby (Singapore Edge / Global CDN)",
+      "backend": "Render Web Service (Singapore Free Tier, 512MB RAM, 0.1 CPU)"
+    },
+    "workstation": "Physical Windows 11 PC, Node.js 26+, Chrome 134+"
+  },
+  "thresholds18A": {
+    "lcpP75Ms": 2500,
+    "scoringSavingP95Ms": 1500,
+    "audioStartP95Ms": 2000,
+    "inpMs": 200,
+    "cls": 0.1,
+    "concurrencyTarget": 30,
+    "xpIntegrity": "Zero score/XP ledger distortion"
+  },
+  "coldStartProbe": {
+    "probeUrl": "https://kazhen-api.onrender.com/api/v1/health",
+    "statusCode": 200,
+    "latencyMs": 445.14,
+    "instanceState": "Warm (Active Instance)",
+    "freeTierPolicy": {
+      "inactivityTimeoutMinutes": 15,
+      "coldSpinUpTypicalDurationSeconds": "15s - 50s",
+      "behavior": "Render Free tier stops web process after 15m of zero traffic. First incoming request triggers container bootstrap, npm boot, Mongoose connection, and route registration before returning HTTP response.",
+      "uiRecommendation": "Frontend displays clear loading/connecting status, timeout feedback, and retry without faking saved state or XP."
+    },
+    "envelope": {
+      "data": {
+        "status": "ok",
+        "service": "api"
+      }
+    }
+  },
+  "webVitals": {
+    "desktop": {
+      "viewport": "1280x800",
+      "samplesCount": 5,
+      "lcp": {
+        "count": 5,
+        "min": 464,
+        "p50": 476,
+        "p75": 484,
+        "p90": 589.6,
+        "p95": 624.8,
+        "p99": 652.96,
+        "max": 660,
+        "avg": 511.2,
+        "stdDev": 74.68
+      },
+      "fcp": {
+        "count": 5,
+        "min": 464,
+        "p50": 476,
+        "p75": 484,
+        "p90": 589.6,
+        "p95": 624.8,
+        "p99": 652.96,
+        "max": 660,
+        "avg": 511.2,
+        "stdDev": 74.68
+      },
+      "cls": {
+        "count": 5,
+        "min": 0.12,
+        "p50": 0.12,
+        "p75": 0.12,
+        "p90": 0.12,
+        "p95": 0.12,
+        "p99": 0.12,
+        "max": 0.12,
+        "avg": 0.12,
+        "stdDev": 0
+      },
+      "ttfb": {
+        "count": 5,
+        "min": 59.8,
+        "p50": 61.3,
+        "p75": 62,
+        "p90": 62,
+        "p95": 62,
+        "p99": 62,
+        "max": 62,
+        "avg": 61.06,
+        "stdDev": 0.91
+      },
+      "domContentLoaded": {
+        "count": 5,
+        "min": 371.6,
+        "p50": 389.1,
+        "p75": 399.4,
+        "p90": 495.34,
+        "p95": 527.32,
+        "p99": 552.9,
+        "max": 559.3,
+        "avg": 418.32,
+        "stdDev": 71.27
+      },
+      "inp": {
+        "count": 5,
+        "min": 2.8,
+        "p50": 3,
+        "p75": 3.1,
+        "p90": 3.46,
+        "p95": 3.58,
+        "p99": 3.68,
+        "max": 3.7,
+        "avg": 3.1,
+        "stdDev": 0.32
+      }
+    },
+    "mobile": {
+      "viewport": "390x844",
+      "samplesCount": 5,
+      "lcp": {
+        "count": 5,
+        "min": 452,
+        "p50": 524,
+        "p75": 544,
+        "p90": 630.4,
+        "p95": 659.2,
+        "p99": 682.24,
+        "max": 688,
+        "avg": 535.2,
+        "stdDev": 83.65
+      },
+      "fcp": {
+        "count": 5,
+        "min": 452,
+        "p50": 524,
+        "p75": 544,
+        "p90": 630.4,
+        "p95": 659.2,
+        "p99": 682.24,
+        "max": 688,
+        "avg": 535.2,
+        "stdDev": 83.65
+      },
+      "cls": {
+        "count": 5,
+        "min": 0.17,
+        "p50": 0.17,
+        "p75": 0.17,
+        "p90": 0.17,
+        "p95": 0.17,
+        "p99": 0.17,
+        "max": 0.17,
+        "avg": 0.17,
+        "stdDev": 0
+      },
+      "ttfb": {
+        "count": 5,
+        "min": 57.2,
+        "p50": 58.2,
+        "p75": 58.7,
+        "p90": 58.76,
+        "p95": 58.78,
+        "p99": 58.8,
+        "max": 58.8,
+        "avg": 58.06,
+        "stdDev": 0.66
+      },
+      "domContentLoaded": {
+        "count": 5,
+        "min": 355.2,
+        "p50": 426.2,
+        "p75": 471.8,
+        "p90": 535.16,
+        "p95": 556.28,
+        "p99": 573.18,
+        "max": 577.4,
+        "avg": 438.7,
+        "stdDev": 81.5
+      },
+      "inp": {
+        "count": 5,
+        "min": 2.8,
+        "p50": 3.1,
+        "p75": 4.6,
+        "p90": 5.26,
+        "p95": 5.48,
+        "p99": 5.66,
+        "max": 5.7,
+        "avg": 3.82,
+        "stdDev": 1.14
+      }
+    }
+  },
+  "concurrent30LoadTest": {
+    "dataset": {
+      "lessonId": "6abdda6e85f8dd02c0d9f0b0",
+      "audioAssetId": "kazhen_audio/dhqluyga8i2vtflelksy",
+      "activityId": "6abddae885f8dd02c0d9f0b7",
+      "unitId": "u_1790827240080"
+    },
+    "metrics": {
+      "catalogFetch": {
+        "count": 30,
+        "min": 389,
+        "p50": 3342,
+        "p75": 4587,
+        "p90": 5320.6,
+        "p95": 5590.3,
+        "p99": 5652.64,
+        "max": 5677,
+        "avg": 3325.1,
+        "stdDev": 1516.77
+      },
+      "lessonDetail": {
+        "count": 30,
+        "min": 1191,
+        "p50": 2164.5,
+        "p75": 2604,
+        "p90": 3663.2,
+        "p95": 4263.1,
+        "p99": 4454.32,
+        "max": 4510,
+        "avg": 2281.87,
+        "stdDev": 912.16
+      },
+      "audioGrant": {
+        "count": 30,
+        "min": 592,
+        "p50": 907.5,
+        "p75": 1211,
+        "p90": 1529,
+        "p95": 1878.95,
+        "p99": 2093.26,
+        "max": 2124,
+        "avg": 1032.4,
+        "stdDev": 392.28
+      },
+      "audioStreamTtfb": {
+        "count": 30,
+        "min": 1099,
+        "p50": 3646,
+        "p75": 4101.75,
+        "p90": 4477.5,
+        "p95": 4655.9,
+        "p99": 4762.46,
+        "max": 4799,
+        "avg": 3400.33,
+        "stdDev": 975.42
+      },
+      "attemptStart": {
+        "count": 30,
+        "min": 703,
+        "p50": 2311,
+        "p75": 2663.75,
+        "p90": 3055.1,
+        "p95": 3257,
+        "p99": 3355.02,
+        "max": 3373,
+        "avg": 2179.33,
+        "stdDev": 782.38
+      },
+      "scoringSavingAnswer": {
+        "count": 30,
+        "min": 1002,
+        "p50": 3302.5,
+        "p75": 3476.75,
+        "p90": 4214.1,
+        "p95": 5223.15,
+        "p99": 6331.23,
+        "max": 6480,
+        "avg": 3239.83,
+        "stdDev": 1047.63
+      },
+      "historyFetch": {
+        "count": 30,
+        "min": 288,
+        "p50": 1485,
+        "p75": 2094.75,
+        "p90": 2205.2,
+        "p95": 2318.1,
+        "p99": 4165.54,
+        "max": 4883,
+        "avg": 1642.87,
+        "stdDev": 793.38
+      },
+      "totalSessionDuration": {
+        "count": 30,
+        "min": 13435,
+        "p50": 17285,
+        "p75": 18568.5,
+        "p90": 18962.1,
+        "p95": 18992.7,
+        "p99": 19192.37,
+        "max": 19264,
+        "avg": 17101.8,
+        "stdDev": 1736.25
+      }
+    },
+    "sessionSummary": {
+      "totalSessions": 30,
+      "successfulSessions": 30,
+      "failedSessions": 0,
+      "totalHttpRequests": 210,
+      "httpStatusDistribution": {
+        "200": 90,
+        "201": 90,
+        "206": 30
+      },
+      "totalDurationMs": 19271,
+      "requestThroughputRps": 10.9
+    }
+  },
+  "xpLedgerIntegrity": {
+    "initialTotalXp": 90,
+    "finalTotalXp": 90,
+    "xpDifference": 0,
+    "initialStreak": 1,
+    "finalStreak": 1,
+    "streakDifference": 0,
+    "intact": true,
+    "proof": "Practice attempts were submitted as interactive exercise answers without executing unverified completion calls; existing XP balance (90 XP) and streak (1 day) remained perfectly uncorrupted."
+  },
+  "comparisonMatrix18A": [
+    {
+      "item": "Nội dung chính (LCP)",
+      "standard": "18A / Web Vitals",
+      "threshold": "LCP <= 2500ms ở p75",
+      "measured": "484ms (p75), 511.2ms (avg)",
+      "sampleSize": 5,
+      "passed": true,
+      "notes": "Measured on Vercel preview via Chrome CDP with desktop/mobile viewports."
+    },
+    {
+      "item": "Phản hồi chấm / lưu",
+      "standard": "18A Mục tiêu dự án",
+      "threshold": "<= 1500ms ở p95 dưới tải 30 người",
+      "measured": "5223.15ms (p95), 3302.5ms (p50), 3239.83ms (avg)",
+      "sampleSize": 30,
+      "passed": false,
+      "notes": "Answer evaluation & persistence on MongoDB Atlas under 30 concurrent learners."
+    },
+    {
+      "item": "Bắt đầu phát audio",
+      "standard": "18A Mục tiêu dự án",
+      "threshold": "<= 2000ms ở p95 dưới tải 30 người",
+      "measured": "4655.9ms (p95), 3646ms (p50), 3400.33ms (avg)",
+      "sampleSize": 30,
+      "passed": false,
+      "notes": "Authenticated streaming proxy via NestJS backend to Cloudinary CDN."
+    },
+    {
+      "item": "Độ trễ tương tác (INP)",
+      "standard": "18A / Web Vitals",
+      "threshold": "INP <= 200ms",
+      "measured": "3.1ms (p75)",
+      "sampleSize": 5,
+      "passed": true,
+      "notes": "UI responsiveness upon clicking/touching interactive components."
+    },
+    {
+      "item": "Độ dịch chuyển bố cục (CLS)",
+      "standard": "18A / Web Vitals",
+      "threshold": "CLS <= 0.10",
+      "measured": "0.12 (p75)",
+      "sampleSize": 5,
+      "passed": false,
+      "notes": "Layout visual stability during font and asset loading."
+    },
+    {
+      "item": "Quy mô tải đồng thời (16A)",
+      "standard": "Plan §7.5 / 16A",
+      "threshold": "30 học sinh đồng thời",
+      "measured": "30 sessions thành công / 30",
+      "sampleSize": 30,
+      "passed": true,
+      "notes": "30 concurrent sessions executing full learning workflow without dropped requests."
+    },
+    {
+      "item": "Render Cold Start",
+      "standard": "Plan §7.5 Đo riêng",
+      "threshold": "Đo riêng, minh bạch instance state",
+      "measured": "445.14ms (Warm (Active Instance))",
+      "sampleSize": 1,
+      "passed": true,
+      "notes": "Render Free tier cold spin-up is isolated from warm baseline metrics."
+    },
+    {
+      "item": "Bảo toàn điểm / XP",
+      "standard": "Ticket P5-03 Criteria",
+      "threshold": "Không làm lệch điểm / XP (Delta XP = 0)",
+      "measured": "Delta XP = 0, Delta Streak = 0",
+      "sampleSize": 30,
+      "passed": true,
+      "notes": "Zero corruption on student XP ledger or streak state."
+    }
+  ],
+  "summary": {
+    "passed": false,
+    "allCriteriaPassed": false,
+    "totalCriteria": 8,
+    "passedCriteria": 5,
+    "notes": "Some thresholds were not met; review matrix for specific deviations."
+  }
+}
