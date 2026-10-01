@@ -75,7 +75,9 @@ async function runProbe() {
       const isColdStart = durationMs > 5000;
       const json = await res.json().catch(() => null);
 
-      const passed = res.status === 200 && json?.status === "ok" && json?.service === "api";
+      const statusOk = json?.status === "ok" || json?.data?.status === "ok";
+      const serviceOk = json?.service === "api" || json?.data?.service === "api";
+      const passed = res.status === 200 && statusOk && serviceOk;
       results.tests.push({
         name: "API Health Check",
         endpoint: healthUrl,
@@ -110,7 +112,9 @@ async function runProbe() {
         headers: { Origin: options.webUrl },
       });
       const allowOrigin = res.headers.get("access-control-allow-origin");
-      const passed = res.status === 200 && allowOrigin === options.webUrl;
+      const normalizedExpected = options.webUrl.replace(/\/+$/, "");
+      const normalizedActual = (allowOrigin ?? "").replace(/\/+$/, "");
+      const passed = res.status === 200 && normalizedActual === normalizedExpected;
       results.tests.push({
         name: "CORS Allowlist Check",
         origin: options.webUrl,
@@ -148,7 +152,9 @@ async function runProbe() {
       });
       const allowOrigin = res.headers.get("access-control-allow-origin");
       const allowMethods = res.headers.get("access-control-allow-methods");
-      const passed = (res.status === 204 || res.status === 200) && allowOrigin === options.webUrl;
+      const normalizedExpected = options.webUrl.replace(/\/+$/, "");
+      const normalizedActual = (allowOrigin ?? "").replace(/\/+$/, "");
+      const passed = (res.status === 204 || res.status === 200) && normalizedActual === normalizedExpected;
       results.tests.push({
         name: "CORS Preflight OPTIONS",
         status: res.status,

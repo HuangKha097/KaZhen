@@ -50,13 +50,13 @@ export class AuthGuard implements CanActivate {
       // Check authorizedParties if azp claim is present in the token
       if (verified.azp) {
         const rawParties =
-          process.env.AUTHORIZED_PARTIES ??
-          process.env.ALLOWED_ORIGINS ??
-          process.env.FRONTEND_ORIGIN ??
+          (process.env.AUTHORIZED_PARTIES && process.env.AUTHORIZED_PARTIES.trim()) ||
+          (process.env.ALLOWED_ORIGINS && process.env.ALLOWED_ORIGINS.trim()) ||
+          (process.env.FRONTEND_ORIGIN && process.env.FRONTEND_ORIGIN.trim()) ||
           "http://localhost:3000";
         const allowedParties = rawParties
           .split(",")
-          .map((o) => o.trim())
+          .map((o) => o.trim().replace(/\/+$/, ""))
           .filter((o) => o.length > 0);
 
         // Disallow wildcard patterns in authorized parties per plan §7.3
@@ -66,7 +66,8 @@ export class AuthGuard implements CanActivate {
           }
         }
 
-        if (allowedParties.length > 0 && !allowedParties.includes(verified.azp)) {
+        const normalizedAzp = (typeof verified.azp === "string" ? verified.azp : "").trim().replace(/\/+$/, "");
+        if (allowedParties.length > 0 && !allowedParties.includes(normalizedAzp)) {
           throw new UnauthorizedException(
             `Authorized party ${verified.azp} not allowed`
           );

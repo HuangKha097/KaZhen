@@ -21,13 +21,13 @@ async function bootstrap() {
   }
 
   const rawOrigins =
-    process.env.AUTHORIZED_PARTIES ??
-    process.env.ALLOWED_ORIGINS ??
-    process.env.FRONTEND_ORIGIN ??
+    (process.env.AUTHORIZED_PARTIES && process.env.AUTHORIZED_PARTIES.trim()) ||
+    (process.env.ALLOWED_ORIGINS && process.env.ALLOWED_ORIGINS.trim()) ||
+    (process.env.FRONTEND_ORIGIN && process.env.FRONTEND_ORIGIN.trim()) ||
     "http://localhost:3000";
   const allowedOrigins = rawOrigins
     .split(",")
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ""))
     .filter((o) => o.length > 0);
 
   // Strictly disallow wildcard origins like *.vercel.app per plan §7.3
@@ -54,7 +54,12 @@ async function bootstrap() {
       callback: (err: Error | null, allow?: boolean) => void
     ) => {
       // Allow requests with no origin (e.g. mobile apps, curl, server-to-server, health check probes)
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      const normalizedOrigin = origin.trim().replace(/\/+$/, "");
+      if (allowedOrigins.includes(normalizedOrigin)) {
         callback(null, true);
       } else {
         callback(null, false);
