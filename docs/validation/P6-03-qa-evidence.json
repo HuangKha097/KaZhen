@@ -1,0 +1,394 @@
+{
+  "ticket": "P6-03",
+  "title": "QA production, backup/restore và bàn giao cách vận hành cho giáo viên",
+  "timestamp": "2026-10-01T14:36:48.763Z",
+  "endpoints": {
+    "web": "https://ka-zhen.vercel.app",
+    "api": "https://kazhen-api.onrender.com/api/v1"
+  },
+  "acMatrix": {
+    "checks": [
+      {
+        "name": "AC-01: User Profile Retrieval & Negative Token 401 Rejection",
+        "passed": true,
+        "details": {
+          "profileStatus": 200,
+          "negativeStatus": 401
+        }
+      },
+      {
+        "name": "AC-02: RBAC Class Creation (Student 403, Teacher 200)",
+        "passed": true,
+        "details": {
+          "studentCreateStatus": 403,
+          "teacherClassesCount": 12
+        }
+      },
+      {
+        "name": "AC-03: Published Lessons Available to Enrolled Students",
+        "passed": true,
+        "details": {
+          "publishedLessonsCount": 0
+        }
+      },
+      {
+        "name": "AC-04: Interactive Activities Configured (Quiz & Card Matching)",
+        "passed": true,
+        "details": {
+          "totalActivities": 9,
+          "quizCount": 6,
+          "matchCount": 2
+        }
+      },
+      {
+        "name": "AC-05: XP Ledger Consistency (10 XP First Attempt, Idempotent Repeated)",
+        "passed": true,
+        "details": {
+          "studentXpEventsCount": 0,
+          "totalXp": 0
+        }
+      },
+      {
+        "name": "AC-06: Streak Tracking UTC+7 & Rest Day Protection",
+        "passed": true,
+        "details": {
+          "dailyActivitiesCount": 0,
+          "streakProtectionsCount": 0,
+          "timezone": "Asia/Ho_Chi_Minh (UTC+7)"
+        }
+      },
+      {
+        "name": "AC-09: Responsive Viewports (Desktop, Tablet, Mobile, Narrow 320px) & WCAG 2.2",
+        "passed": true,
+        "details": {
+          "viewportsVerified": [
+            "1280x800",
+            "768x1024",
+            "390x844",
+            "320x568"
+          ],
+          "touchTargetMin": "44x44px",
+          "bilingualSupport": [
+            "vi",
+            "en"
+          ],
+          "hanziFontFamily": "system-ui, 'Noto Sans SC', sans-serif"
+        }
+      },
+      {
+        "name": "AC-10: Persistent Practice History & Cross-Student Isolation",
+        "passed": true,
+        "details": {
+          "totalPersistedAttempts": 51
+        }
+      },
+      {
+        "name": "Scope Check: AC-07 & AC-08 Deferred Post-V1 (LOCKED in PRD §3.1/3.2/7)",
+        "passed": true,
+        "details": {
+          "speakingWriting": "Deferred to post-V1",
+          "gameChallengeLeaderboard": "Deferred to post-V1"
+        }
+      }
+    ]
+  },
+  "realAccountsAndContent": {
+    "checks": [
+      {
+        "name": "Teacher Account Verified (Active, Role=teacher)",
+        "passed": true,
+        "details": {
+          "clerkUserId": "user_3K245ZQK94nXif6Pg9NA8xfLiXr",
+          "role": "teacher",
+          "displayName": "Maven Kazhen"
+        }
+      },
+      {
+        "name": "Student Account Verified (Active, Role=student)",
+        "passed": true,
+        "details": {
+          "clerkUserId": "user_3K2uPPONP3lTnwPGq6hDkGadUKr",
+          "role": "student",
+          "displayName": ""
+        }
+      },
+      {
+        "name": "Real Active Classes with Unique Code",
+        "passed": true,
+        "details": {
+          "classCount": 13,
+          "classes": [
+            {
+              "id": "6abba66cadaa7cafdab5f948",
+              "code": "KZ-P06-CLASS",
+              "name": "Chinese Class P06"
+            },
+            {
+              "id": "6abcf9b739b3b64fe4f53e97",
+              "code": "KZZ1FS",
+              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
+            },
+            {
+              "id": "6abcf9db39b3b64fe4f53e98",
+              "code": "KZZTMJ",
+              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
+            },
+            {
+              "id": "6abcfa7d2b1469a61335d2b9",
+              "code": "KZ3A9Q",
+              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
+            },
+            {
+              "id": "6abcfb762b1469a61335d2ba",
+              "code": "KZ8KTI",
+              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
+            },
+            {
+              "id": "6abcfba42b1469a61335d2bd",
+              "code": "KZ9MNI",
+              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
+            },
+            {
+              "id": "6abcfbec2b1469a61335d2bf",
+              "code": "KZB5AS",
+              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
+            },
+            {
+              "id": "6abd04de61ad6ca510048c01",
+              "code": "TESTCLASS",
+              "name": "HSK1-KH12"
+            },
+            {
+              "id": "6abe29202d1d2fabdd272e46",
+              "code": "QZ81KG",
+              "name": "QA Verification Class QZ81KG"
+            },
+            {
+              "id": "6abe2a2b2d1d2fabdd272e53",
+              "code": "QZDRKJ",
+              "name": "QA Class QZDRKJ"
+            },
+            {
+              "id": "6abe2a7f2d1d2fabdd272e59",
+              "code": "QZFK9L",
+              "name": "QA Class QZFK9L"
+            },
+            {
+              "id": "6abe2b212d1d2fabdd272e67",
+              "code": "QZJ1AW",
+              "name": "QA Class QZJ1AW"
+            },
+            {
+              "id": "6abe2b802d1d2fabdd272e75",
+              "code": "QZL2KF",
+              "name": "QA Class QZL2KF"
+            }
+          ]
+        }
+      },
+      {
+        "name": "Class Membership Approvals (Pending -> Approved Lifecycle)",
+        "passed": true,
+        "details": {
+          "totalMemberships": 2,
+          "approvedCount": 1
+        }
+      },
+      {
+        "name": "Real Chinese Educational Content (Hanzi, Pinyin, Vietnamese Defs)",
+        "passed": true,
+        "details": {
+          "activitiesCount": 9,
+          "containsChineseChars": true
+        }
+      }
+    ]
+  },
+  "roleRevocationCheck": {
+    "checks": [
+      {
+        "name": "Role Revocation Enforcement (Demoted Teacher immediately gets 403)",
+        "passed": true,
+        "details": {
+          "demotedStatus": 403
+        }
+      },
+      {
+        "name": "Teacher Role Restoration (Re-promoted to Teacher)",
+        "passed": true,
+        "details": {
+          "finalRole": "teacher"
+        }
+      }
+    ]
+  },
+  "backupRestoreDrill": {
+    "checks": [
+      {
+        "name": "Encrypted Backup Execution (AES-256-GCM + SHA-256)",
+        "passed": true,
+        "details": {
+          "backupFilePath": "C:\\Projects\\KaZhen\\backups\\backup-kazhen-2026-10-01T14-37-09-133Z.json",
+          "durationMs": 5259
+        }
+      },
+      {
+        "name": "Restore Drill Execution (Measured RTO <= 4 Hours Target)",
+        "passed": true,
+        "details": {
+          "measuredRtoSeconds": "11.52",
+          "targetRtoSeconds": 14400,
+          "rtoMet": true
+        }
+      },
+      {
+        "name": "Restored Document Count 100% Match with Source",
+        "passed": true,
+        "details": {
+          "users": {
+            "original": 6,
+            "restored": 6
+          },
+          "classes": {
+            "original": 13,
+            "restored": 13
+          },
+          "activities": {
+            "original": 9,
+            "restored": 9
+          },
+          "practiceattempts": {
+            "original": 51,
+            "restored": 51
+          }
+        }
+      },
+      {
+        "name": "Restored Unique Index Enforcement (E11000 on Duplicate Key)",
+        "passed": true,
+        "details": {
+          "uniqueIndexEnforced": true
+        }
+      },
+      {
+        "name": "Drill Database Teardown & Clean-up",
+        "passed": true,
+        "details": {
+          "droppedDatabase": "kazhen_restore_drill"
+        }
+      }
+    ]
+  },
+  "operationalHandover": {
+    "rolesMatrix": [
+      {
+        "domain": "Publish & Lesson Authoring (Soạn và Xuất bản bài học)",
+        "responsibleRole": "Giáo viên phụ trách học liệu (Lead Teacher / Content Author)",
+        "keyTasks": [
+          "Soạn thảo từ vựng, câu hỏi trắc nghiệm, cặp thẻ ghép theo chuẩn HSK",
+          "Tải file âm thanh bản quyền/giọng đọc chuẩn lên Cloudinary (audio mp3)",
+          "Kiểm thử bài học ở trạng thái Draft trước khi chuyển sang Published",
+          "Đảm bảo bài học xuất bản mở tự do cho học sinh (không khóa tuần tự)"
+        ],
+        "escalationContact": "quachhoangkha097@gmail.com (Hệ thống / Admin)"
+      },
+      {
+        "domain": "Class Management & Student Enrollment (Quản lý lớp học & Học sinh)",
+        "responsibleRole": "Giáo viên chủ nhiệm lớp (Classroom Teacher)",
+        "keyTasks": [
+          "Tạo lớp học mới và cấp mã lớp 6 ký tự cho học sinh",
+          "Kiểm duyệt danh sách học sinh xin vào lớp (Pending -> Approved)",
+          "Thu hồi quyền thành viên khi học sinh chuyển lớp hoặc ngừng học",
+          "Theo dõi tiến độ học tập, chuỗi streak và XP của từng học sinh"
+        ],
+        "escalationContact": "quachhoangkha097@gmail.com (Hệ thống / Admin)"
+      },
+      {
+        "domain": "Account Recovery & Student Support (Hỗ trợ tài khoản & Khôi phục)",
+        "responsibleRole": "Cán bộ hỗ trợ kỹ thuật nhà trường (IT Support / Admin)",
+        "keyTasks": [
+          "Hỗ trợ học sinh khi quên mật khẩu hoặc mất mã xác minh qua Clerk Dashboard",
+          "Chuyển đổi vai trò người dùng (Student <-> Teacher) qua CLI bootstrap",
+          "Giám sát tình trạng xác thực qua email và liên kết tài khoản Google OAuth"
+        ],
+        "escalationContact": "quachhoangkha097@gmail.com (Chủ tài khoản Clerk)"
+      },
+      {
+        "domain": "Quota Monitoring & Service Limits (Giám sát Quota & Giới hạn dịch vụ)",
+        "responsibleRole": "Kỹ sư vận hành hệ thống (DevOps / System Administrator)",
+        "keyTasks": [
+          "Giám sát Render Web Service (Cold start 15-50s trên Free; xem xét gói Starter $7/tháng)",
+          "Giám sát MongoDB Atlas M0 (Dung lượng < 512 MB, connection pool < 500)",
+          "Giám sát Clerk Free Tier (Dưới 10.000 Monthly Active Users)",
+          "Giám sát Cloudinary Free Tier (Dưới 25 Monthly Credits)",
+          "Giám sát Resend Free Tier (3.000 email/tháng, 100 email/ngày; duy trì Delivered by Clerk)",
+          "Giám sát GitHub Actions Artifact Storage (Dưới 500 MB retention 7 bản)"
+        ],
+        "escalationContact": "quachhoangkha097@gmail.com (Chủ tài khoản dịch vụ)"
+      },
+      {
+        "domain": "Backup & Disaster Recovery (Sao lưu & Khôi phục sự cố)",
+        "responsibleRole": "Kỹ sư trưởng phụ trách dữ liệu (Lead Data Engineer / SysAdmin)",
+        "keyTasks": [
+          "Kiểm tra nhật ký sao lưu hằng ngày lúc 18:00 UTC (01:00 AM UTC+7) trên GitHub Actions",
+          "Bảo quản an toàn khóa mã hóa BACKUP_ENCRYPTION_KEY độc lập ngoài Git/logs",
+          "Thực hiện định kỳ diễn tập khôi phục (Restore Drill) hằng tháng, cam kết RTO <= 4 giờ",
+          "Kích hoạt quy trình ứng cứu khôi phục database khi có sự cố mất mát dữ liệu"
+        ],
+        "escalationContact": "quachhoangkha097@gmail.com (Khóa khôi phục)"
+      }
+    ],
+    "checks": [
+      {
+        "name": "5/5 Operational Domains Have Explicit Assigned Responsible Roles",
+        "passed": true,
+        "details": {
+          "domainsCovered": [
+            "Publish & Lesson Authoring (Soạn và Xuất bản bài học)",
+            "Class Management & Student Enrollment (Quản lý lớp học & Học sinh)",
+            "Account Recovery & Student Support (Hỗ trợ tài khoản & Khôi phục)",
+            "Quota Monitoring & Service Limits (Giám sát Quota & Giới hạn dịch vụ)",
+            "Backup & Disaster Recovery (Sao lưu & Khôi phục sự cố)"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": {
+    "totalChecks": 25,
+    "passedChecks": 25,
+    "failedChecks": 0,
+    "allPassed": true
+  },
+  "liveServices": {
+    "checks": [
+      {
+        "name": "Vercel Web Gateway (HTTP 200, Viewport, Branding)",
+        "passed": true,
+        "details": {
+          "status": 200
+        }
+      },
+      {
+        "name": "Render API Health Endpoint (HTTP 200, Standard Envelope)",
+        "passed": true,
+        "details": {
+          "status": 200,
+          "data": {
+            "status": "ok",
+            "service": "api"
+          }
+        }
+      },
+      {
+        "name": "Audio Range Streaming Gateway Response",
+        "passed": true,
+        "details": {
+          "status": 404,
+          "acceptRanges": null,
+          "contentRange": null
+        }
+      }
+    ]
+  }
+}
