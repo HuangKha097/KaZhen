@@ -4,7 +4,7 @@ Phiên bản: 1.1. Ngày: 2026-10-01.
 
 **Phạm vi:** người dùng xác nhận Weekly Challenge + Leaderboard trong lớp ngày 2026-10-01. Nguồn WHAT: [PRD](./prd.md) §3.2, BR-01 → BR-08, FR-11 và AC-07/08 được giữ cho sau V1. Nguồn HOW: [plan](./plan.md), phần V2 chi tiết cần chốt ở V2-P0-02.
 
-**Trạng thái:** đã lập 17 ticket; 2 ticket triển khai Done. V2-P0-01 và V2-P0-02 **Done**; V2-P0-03 **Ready**; 14 ticket còn lại **Backlog**. [Kanban V1](./kanban.md) giữ lịch sử V1; [review trước V2](./validation/v2-document-review.md) ghi mâu thuẫn/bằng chứng còn thiếu.
+**Trạng thái:** đã lập 17 ticket; 3 ticket triển khai Done (Phase 0 hoàn thành). V2-P0-01, V2-P0-02, V2-P0-03 **Done**; V2-P1-01 **Ready**; 13 ticket còn lại **Backlog**. [Kanban V1](./kanban.md) giữ lịch sử V1; [review trước V2](./validation/v2-document-review.md) ghi mâu thuẫn/bằng chứng còn thiếu.
 
 ## 1. Cách thực hiện
 
@@ -31,7 +31,7 @@ Mỗi ticket phase sau phụ thuộc **toàn bộ exit gate phase trước**, c�
 
 ## 3. Phase 0 — baseline và thiết kế
 
-V2-P0-01: **Done** (xem [nghiệm thu V2-P0-01](./validation/V2-P0-01-progress.md)). V2-P0-02: **Done** (xem [nghiệm thu V2-P0-02](./validation/V2-P0-02-progress.md)). V2-P0-03: **Ready**.
+V2-P0-01: **Done** (xem [nghiệm thu V2-P0-01](./validation/V2-P0-01-progress.md)). V2-P0-02: **Done** (xem [nghiệm thu V2-P0-02](./validation/V2-P0-02-progress.md)). V2-P0-03: **Done** (xem [nghiệm thu V2-P0-03](./validation/V2-P0-03-progress.md)).
 
 ### V2-P0-01 — Xác minh baseline V1 và đầu vào V2
 
@@ -63,7 +63,7 @@ Thiết kế phải xác định: WeeklyChallenge/câu hỏi riêng và version;
 
 ### V2-P0-03 — Review thiết kế và exit gate V2-P0
 
-**Trạng thái:** Ready. **Dependency:** V2-P0-01, V2-P0-02.
+**Trạng thái:** Done (xem [nghiệm thu V2-P0-03](./validation/V2-P0-03-progress.md)). **Dependency:** V2-P0-01, V2-P0-02.
 
 **Phạm vi:** đối chiếu thiết kế với BR-07/08, bảo mật lớp, thời gian Việt Nam, contract/reward V1 và mâu thuẫn baseline. Kiểm tra dependency/đầu vào của các ticket V2 còn lại.
 
@@ -71,15 +71,15 @@ Thiết kế phải xác định: WeeklyChallenge/câu hỏi riêng và version;
 
 **Kiểm tra/evidence:** báo cáo `V2-P0-03-progress.md` ghi đạt/chưa đạt từng gate và ticket đủ điều kiện Ready. Không tự triển khai V2-P1.
 
-**Exit gate Phase 0:** Chưa đạt. V2-P0-03 thông qua phạm vi, plan V2, đầu vào và xử lý/ghi quyết định cho mâu thuẫn liên quan.
+**Exit gate Phase 0:** **ĐẠT** ngày 2026-10-01 (xem [nghiệm thu V2-P0-03](./validation/V2-P0-03-progress.md)). V2-P0-03 thông qua phạm vi, plan V2, đầu vào và xử lý/ghi quyết định cho mâu thuẫn liên quan.
 
 ## 4. Phase 1 — Backend thử thách và nộp
 
-V2-P1-01 → V2-P1-04: **Backlog**.
+V2-P1-01: **Ready**. V2-P1-02 → V2-P1-04: **Backlog**.
 
 | Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
 | --- | --- | --- | --- | :---: |
-| V2-P1-01 | **Schema/index và API soạn/xuất bản thử thách.** schema/repository/index và teacher API cho đề riêng của lớp, câu chọn đáp án/giải thích/audio nếu có, lịch mở/hạn cùng tuần Việt Nam và xuất bản. Bảo đảm một thử thách tính hạng/lớp/tuần, cùng đề/thang điểm; không lấy nguyên câu luyện đã công khai lời giải. Học sinh không đọc nháp hoặc trường đáp án trước công bố.<br>**Nguồn:** BR-04/05/07; plan V2 sau V2-P0-02. | không có | index thật chặn race tạo hai kỳ cùng lớp/tuần; không xuất bản đề rỗng/thiếu đáp án/giải thích/audio bắt buộc/lịch sai; chỉ giáo viên sở hữu có quyền sửa. Version/khóa đề được chuẩn bị đúng thiết kế cho lượt đầu ở V2-P1-03. | **Backlog** |
+| V2-P1-01 | **Schema/index và API soạn/xuất bản thử thách.** schema/repository/index và teacher API cho đề riêng của lớp, câu chọn đáp án/giải thích/audio nếu có, lịch mở/hạn cùng tuần Việt Nam và xuất bản. Bảo đảm một thử thách tính hạng/lớp/tuần, cùng đề/thang điểm; không lấy nguyên câu luyện đã công khai lời giải. Học sinh không đọc nháp hoặc trường đáp án trước công bố.<br>**Nguồn:** BR-04/05/07; plan V2 sau V2-P0-02. | không có | index thật chặn race tạo hai kỳ cùng lớp/tuần; không xuất bản đề rỗng/thiếu đáp án/giải thích/audio bắt buộc/lịch sai; chỉ giáo viên sở hữu có quyền sửa. Version/khóa đề được chuẩn bị đúng thiết kế cho lượt đầu ở V2-P1-03. | **Ready** |
 | V2-P1-02 | **UI giáo viên soạn, xem trước và lên lịch.** trong không gian giáo viên chọn lớp/tuần, soạn đề riêng, audio theo khả năng plan V2, xem trước, đặt giờ mở/hạn và xuất bản. Hiển thị một kỳ đã có và trạng thái đề bị khóa sau người đầu tiên bắt đầu.<br>**Nguồn:** FR-11, FR-14, BR-05/07, AC-09. | V2-P1-01 | thao tác lưu/xuất bản thật, dữ liệu sai/lịch trùng có lỗi rõ; UI VI/EN, loading/empty/saving/error đúng; không báo thành công nếu API chưa ghi nhận. Trạng thái khóa server được UI phản ánh, không chỉ disable nút. | **Backlog** |
 | V2-P1-03 | **Start/resume một lượt và lưu lựa chọn trước nộp.** API start/read/save cho ChallengeAttempt riêng. Một lượt/học sinh/thử thách kể cả key mới, hai tab hoặc hai thiết bị. Lựa chọn sửa được trước nộp; lưu/resume không đổi thời điểm bắt đầu; thời gian tính cả mất mạng. Start đầu tiên khóa nguyên tử đề/đáp án/luật theo thiết kế.<br>**Nguồn:** BR-04/06/07; AC-07. | V2-P1-01 | chỉ approved member đúng lớp bắt đầu đúng cửa sổ; ownership kiểm tra server; không reset đồng hồ/tạo lượt hai; save đồng thời không overwrite lựa chọn mới bằng retry cũ. Trước hạn không trả correctAnswer/isCorrect/score/rank/giải thích qua bất kỳ DTO/SSR/cache/endpoint nào. | **Backlog** |
 | V2-P1-04 | **Nộp, chấm bộ cuối và thưởng trong transaction.** kiểm tra đủ mọi câu, quyền hiện tại, thời hạn server và chấm câu trả lời cuối theo đề khóa. Ghi kết quả/time/submitted và đúng một XP event 10 + daily activity/streak trong transaction. Trước hạn response chỉ báo đã nộp/thời điểm công bố và trạng thái ghi nhận thưởng; không score/rank/đáp án.<br>**Nguồn:** BR-01/02/03/06/07/08; AC-05/06/07/10. | V2-P1-03 | trước hạn hợp lệ nhận thưởng ngay; đúng/sau hạn chưa nộp thì không score/rank/XP, không lượt thứ hai và không tự nộp. Replay lượt đã ghi nhận hợp lệ trả trạng thái cũ kể cả response đầu mất hoặc retry sau hạn, không sửa thời gian/đáp án/thưởng. Không tin time/score/XP client; rollback không để thưởng hoặc trạng thái nộp dở dang. | **Backlog** |
@@ -163,7 +163,7 @@ V2-P4-01 → V2-P4-02: **Backlog**.
 | FR-14; AC-09: VI/EN, phone/desktop, lỗi/chạm/bàn phím | V2-P1-02, V2-P2-02/03, V2-P3-02 | Browser/device matrix có giới hạn thật/giả lập |
 | V1 regression và plan 18A/15A/19A | V2-P3-01/02/03/04, V2-P4-01/02 | Suites, load percentiles, online artifact/restore và production manifest |
 
-AC-07/08 giữ nguyên mã của PRD; mô tả trong board là chia nhỏ BR đã đồng ý để kiểm chứng, không tự tạo AC thay thế. **Bước có thể giao tiếp theo: V2-P0-02.**
+AC-07/08 giữ nguyên mã của PRD; mô tả trong board là chia nhỏ BR đã đồng ý để kiểm chứng, không tự tạo AC thay thế. **Bước có thể giao tiếp theo: V2-P1-01.**
 
 ## 9. Quy tắc nghiệm thu ticket
 
