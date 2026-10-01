@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { SignOutButton } from "@clerk/nextjs";
-import { useState, type ReactNode } from "react";
+import { SignOutButton, useAuth } from "@clerk/nextjs";
+import { useEffect, useState, type ReactNode } from "react";
 import { useUi } from "./ui-provider";
+import { fetchStudentProgress, type StudentProgress } from "./practice-api";
 import { StudentClassesSection } from "./student-classes";
 import { StudentLessonsSection } from "./student-lessons";
 import { TeacherClassesSection } from "./teacher-classes";
@@ -85,6 +86,68 @@ function Unavailable({ title, description }: { title: string; description: strin
   </div>;
 }
 
+function StudentProgressSummary() {
+  const { isLoaded, isSignedIn, getToken, userId } = useAuth();
+  const { t } = useUi();
+  const [progress, setProgress] = useState<StudentProgress | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [refreshCounter, setRefreshCounter] = useState(0);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      setProgress(null);
+      setStatus("ready");
+      return;
+    }
+    let active = true;
+    setStatus("loading");
+    void (async () => {
+      try {
+        const token = await getToken();
+        if (!token) throw new Error("Session expired");
+        const saved = await fetchStudentProgress(token);
+        if (active) {
+          setProgress(saved);
+          setStatus("ready");
+        }
+      } catch {
+        if (active) setStatus("error");
+      }
+    })();
+    return () => { active = false; };
+  }, [getToken, isLoaded, isSignedIn, userId, refreshCounter]);
+
+  useEffect(() => {
+    const refresh = () => setRefreshCounter((value) => value + 1);
+    window.addEventListener("kazhen:practice-completed", refresh);
+    return () => window.removeEventListener("kazhen:practice-completed", refresh);
+  }, []);
+
+  return <div className="grid shrink-0 grid-cols-2 gap-4 xl:w-[344px]">
+    {(["streak", "xp"] as const).map((metric) => {
+      const value = status === "ready" && progress
+        ? metric === "streak" ? String(progress.currentStreak) : progress.totalXp === undefined ? "—" : String(progress.totalXp)
+        : "—";
+      const detail = !isSignedIn
+        ? t("Đăng nhập để xem tiến độ.", "Sign in to see progress.")
+        : status === "loading"
+          ? t("Đang tải tiến độ…", "Loading progress…")
+          : status === "error" || !progress
+            ? t("Không tải được tiến độ.", "Could not load progress.")
+            : metric === "streak"
+              ? t("ngày liên tiếp", "consecutive days")
+              : t("XP đã ghi nhận", "XP earned");
+      return <div key={metric} className="rounded-xl bg-lavender/70 p-4">
+        <div className="flex items-center justify-between gap-2"><h2 className="text-[11px] font-bold uppercase tracking-wide">{metric === "streak" ? t("Chuỗi streak", "Study streak") : t("Kinh nghiệm", "Experience")}</h2><span className={`grid size-8 shrink-0 place-items-center rounded-full ${metric === "streak" ? "bg-[#ffddb8]" : "bg-mint"}`}><Icon name={metric} /></span></div>
+        <p className="my-3 text-[40px] font-bold leading-12 text-forest">{value}</p>
+        <p className="text-xs leading-5 text-ink-muted">{detail}</p>
+        {status === "error" && isSignedIn && <button type="button" className="mt-2 text-xs font-semibold text-forest underline" onClick={() => setRefreshCounter((count) => count + 1)}>{t("Thử lại", "Retry")}</button>}
+      </div>;
+    })}
+  </div>;
+}
+
 export function LearningHome() {
   const { t, profile, state } = useUi();
   return <Shell><ProfileState />
@@ -98,13 +161,7 @@ export function LearningHome() {
           <p className="mt-3 text-sm leading-6 text-ink-muted">{t("Tự do chọn bài học phù hợp với bạn. Luyện từ vựng, nghe và đọc hiểu theo nhịp học của riêng mình.", "Choose the lessons that suit you. Practise vocabulary, listening and reading at your own pace.")}</p>
           <a href="#lessons" className="primary mt-5 inline-flex">{t("Khám phá bài học", "Explore lessons")} <span aria-hidden="true">↓</span></a>
         </div>
-        <div className="grid shrink-0 grid-cols-2 gap-4 xl:w-[344px]">
-          {(["streak", "xp"] as const).map((metric, index) => <div key={metric} className="rounded-xl bg-lavender/70 p-4">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-[11px] font-bold uppercase tracking-wide">{index === 0 ? t("Chuỗi streak", "Study streak") : t("Kinh nghiệm", "Experience")}</h2><span className={`grid size-8 shrink-0 place-items-center rounded-full ${index === 0 ? "bg-[#ffddb8]" : "bg-mint"}`}><Icon name={metric} /></span></div>
-            <p className="my-3 text-[40px] font-bold leading-12 text-forest" aria-label={t("Chưa có dữ liệu", "No data available")}>—</p>
-            <p className="text-xs leading-5 text-ink-muted">{t("Tiến độ học chưa khả dụng.", "Learning progress is not available yet.")}</p>
-          </div>)}
-        </div>
+        <StudentProgressSummary />
       </div>
     </section>
     <StudentClassesSection />
@@ -134,7 +191,7 @@ export function LearningHome() {
         </Panel>
       </section>
       <aside className="space-y-6" aria-label={t("Thông tin học tập", "Learning information")}>
-        <Panel><div className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-full bg-mint"><Icon name="shield" /></span><h2 className="font-semibold">{t("Nhịp học của bạn", "Your learning rhythm")}</h2></div><p className="mt-4 text-sm leading-6 text-ink-muted">{t("Luyện tập đều đặn để củng cố kiến thức. Dữ liệu chuỗi học sẽ hiển thị khi tiến độ khả dụng.", "Regular practice builds understanding. Your study streak will appear when progress is available.")}</p></Panel>
+        <Panel><div className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-full bg-mint"><Icon name="shield" /></span><h2 className="font-semibold">{t("Nhịp học của bạn", "Your learning rhythm")}</h2></div><p className="mt-4 text-sm leading-6 text-ink-muted">{t("Luyện tập đều đặn để củng cố kiến thức và duy trì chuỗi học.", "Practice regularly to build understanding and keep your streak going.")}</p></Panel>
         <Panel><p className="text-[11px] font-bold uppercase tracking-wider text-forest">{t("Tiếng Trung mỗi ngày", "Everyday Chinese")}</p><h2 className="mt-1 font-semibold">{t("Hán tự · Pinyin · Ý nghĩa", "Hanzi · Pinyin · Meaning")}</h2><div className="mt-5 space-y-4 rounded-xl bg-lavender/70 p-5"><p className="text-3xl leading-relaxed text-forest" lang="zh-Hans">你好！</p><p lang="zh-Latn" className="text-lg">Nǐ hǎo!</p><p className="text-sm text-ink-muted">{t("Xin chào!", "Hello!")}</p></div></Panel>
         <Panel><h2 className="font-semibold">{t("Tài khoản của bạn", "Your account")}</h2><p className="mt-3 text-sm leading-6 text-ink-muted">{profile ? t("Ngôn ngữ giao diện được lưu cùng hồ sơ của bạn.", "Your interface language is saved to your profile.") : t("Đăng nhập để truy cập hồ sơ học tập của bạn.", "Sign in to access your learning profile.")}</p>{!profile && state === "ready" && <Link className="primary mt-4 inline-flex" href="/sign-up">{t("Tạo tài khoản", "Create account")}</Link>}</Panel>
       </aside>

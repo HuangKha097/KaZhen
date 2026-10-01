@@ -1,0 +1,41 @@
+{
+  "ticket": "P4-04",
+  "timestamp": "2026-10-01T06:19:33.307Z",
+  "status": "PASS",
+  "surface": "local NestJS HTTP + isolated MongoDB Atlas development database; simulated independent sessions and injected faults",
+  "fixtureCleaned": true,
+  "steps": [
+    {
+      "case": "lost_start_response_retry",
+      "attempts": 1
+    },
+    {
+      "case": "lost_answer_response_and_independent_session",
+      "answers": 2
+    },
+    {
+      "case": "non_owner_read_and_write_denied",
+      "statuses": [
+        403,
+        403,
+        403
+      ]
+    },
+    {
+      "case": "db_failure_rolls_back_without_false_success",
+      "status": 500,
+      "answersRetained": 2
+    },
+    {
+      "case": "lost_completion_response_retry",
+      "xpEvents": 1,
+      "totalXp": 10
+    },
+    {
+      "case": "simultaneous_start_and_complete",
+      "attempts": 2,
+      "xpEvents": 2,
+      "score": "50.00"
+    }
+  ]
+}

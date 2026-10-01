@@ -8,6 +8,8 @@ import { UsersModule } from "./users/users.module.js";
 import { WebhooksModule } from "./webhooks/webhooks.module.js";
 import { ClassesModule } from "./classes/classes.module.js";
 import { LessonsModule } from "./lessons/lessons.module.js";
+import { PracticeModule } from "./practice/practice.module.js";
+import { ProgressModule } from "./progress/progress.module.js";
 import { databaseConfig } from "./database/database-config.js";
 import { FoundationsModule } from "./database/foundations.module.js";
 
@@ -20,6 +22,8 @@ import { FoundationsModule } from "./database/foundations.module.js";
     WebhooksModule,
     ClassesModule,
     LessonsModule,
+    PracticeModule,
+    ProgressModule,
     MediaModule,
     SpikeModule,
   ],

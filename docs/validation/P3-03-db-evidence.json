@@ -1,0 +1,96 @@
+{
+  "ticket": "P3-03",
+  "timestamp": "2026-10-01T02:59:08.284Z",
+  "database": "kazhen_test_p303_muoy3l66_96935b",
+  "passed": true,
+  "recordedSteps": [
+    {
+      "step": "1_START_ATTEMPT",
+      "attemptId": "6abdcc7ab14f544ec87fc197",
+      "status": "in_progress",
+      "score": null
+    },
+    {
+      "step": "2_ANSWER_VOCAB_CORRECT",
+      "unitId": "unit_vocab_1",
+      "isCorrect": true,
+      "scoreUnits": 1,
+      "scoreFormatted": "33.33",
+      "feedback": {
+        "isCorrect": true,
+        "correctAnswer": "Chào buổi sáng",
+        "explanation": "早上好 (zǎoshang hǎo) có nghĩa là chào buổi sáng.",
+        "submittedAnswer": "Chào buổi sáng"
+      }
+    },
+    {
+      "step": "3_ANSWER_READING_INCORRECT",
+      "unitId": "unit_reading_2",
+      "isCorrect": false,
+      "scoreUnits": 0,
+      "scoreFormatted": "33.33",
+      "feedback": {
+        "isCorrect": false,
+        "correctAnswer": "Hỏi đường đến thư viện",
+        "explanation": "在哪儿 (zài nǎr) là câu hỏi vị trí ở đâu.",
+        "submittedAnswer": "Mua sắm sách"
+      }
+    },
+    {
+      "step": "4_RETRY_READING_LEARNING",
+      "unitId": "unit_reading_2",
+      "isFirstAnswer": false,
+      "firstAnswerLocked": "Mua sắm sách",
+      "scorePreserved": "33.33",
+      "retryFeedback": {
+        "isCorrect": true,
+        "correctAnswer": "Hỏi đường đến thư viện",
+        "explanation": "在哪儿 (zài nǎr) là câu hỏi vị trí ở đâu.",
+        "submittedAnswer": "Hỏi đường đến thư viện"
+      }
+    },
+    {
+      "step": "5_ANSWER_LISTENING_CORRECT",
+      "unitId": "unit_listening_3",
+      "isCorrect": true,
+      "scoreUnits": 1,
+      "scoreFormatted": "66.67",
+      "isComplete": true
+    },
+    {
+      "step": "6_RESUME_RELOAD_STATE",
+      "attempt": {
+        "id": "6abdcc7ab14f544ec87fc197",
+        "userId": "clerk_student_p303",
+        "activityId": "6abdcc7ab14f544ec87fc196",
+        "lessonId": "6abdcc7ab14f544ec87fc194",
+        "lessonVersionId": "6abdcc7ab14f544ec87fc195",
+        "version": 1,
+        "status": "in_progress",
+        "score": 66.67,
+        "scoreFormatted": "66.67",
+        "rawScore": 66.67,
+        "completedAt": null,
+        "createdAt": "2026-10-01T02:59:06.471Z",
+        "updatedAt": "2026-10-01T02:59:07.963Z"
+      },
+      "progress": {
+        "totalUnits": 3,
+        "answeredUnits": 3,
+        "correctUnits": 2,
+        "incorrectUnits": 1,
+        "isComplete": true,
+        "score": 66.67,
+        "scoreFormatted": "66.67",
+        "rawScore": 66.66666666666667
+      },
+      "answersCount": 3
+    },
+    {
+      "step": "7_ATLAS_DIRECT_VERIFICATION",
+      "dbAttemptScore": 66.67,
+      "readingFirstAnswer": "Mua sắm sách",
+      "readingIsCorrect": false
+    }
+  ]
+}

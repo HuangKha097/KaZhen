@@ -204,38 +204,53 @@ P2-01 → P2-06: **Done** (Exit gate Phase 2 ĐẠT, xem [nghiệm thu P2-06](./
 
 **Nghiệm thu P2-06 2026-09-30:** [Báo cáo P2-06](./validation/P2-06-progress.md) và [evidence DB Atlas & Cloudinary](./validation/P2-06-reader-evidence.json). Đã cấu hình và kiểm chứng toàn diện màn hình khám phá, danh sách và đọc/nghe bài học của học sinh và khách vãng lai: Tự do chọn bài học (FR-03: không áp đặt mở khóa tuần tự); bộ lọc kỹ năng (tất cả, đọc hiểu, nghe, từ vựng) và bộ lọc phạm vi (tất cả, công khai, lớp của tôi); phân quyền nghiêm ngặt theo phạm vi bài học (BR-04: khách chỉ thấy bài công khai; học sinh trong lớp thấy cả bài công khai và bài lớp riêng; học sinh ngoài lớp/chờ duyệt/thu hồi bị từ chối với HTTP 403); màn hình đọc chữ Hán (Hanzi 24px), Pinyin có thanh điệu, dịch nghĩa tiếng Việt kèm các nút bật/tắt tiện lợi; trình phát âm thanh bảo mật kết nối Backend Streaming Proxy HTTP 206 Partial Content (cho phép khách nghe audio công khai không cần đăng nhập); tổng quan hoạt động luyện tập trắc nghiệm và ghép cặp; và kiểm soát chặt chẽ bài học đã lưu trữ (BR-05: loại khỏi danh sách bài mới, giữ nội dung đọc ôn tập, khóa mở lượt luyện tập mới). Typecheck workspace, build API/web đạt 100%; 11/11 tests tự động pass; probe kiểm chứng exit gate trên cụm Atlas và Cloudinary thật đạt 100%. P2-06 chính thức hoàn thành; exit gate Phase 2 ĐẠT. P3-01 đủ dependency và chuyển sang Ready; chưa thực thi P3-01.
 
+**Nghiệm thu P3-01 2026-10-01:** [Báo cáo P3-01](./validation/P3-01-progress.md) và [evidence DB Atlas](./validation/P3-01-db-evidence.json). Cấu hình và kiểm chứng toàn diện attempt/answer schemas, API start/answer/read, snapshot version, ownership, và operation keys: unique compound indexes trên Atlas (`userId_1_creationKey_1`, `attemptId_1_unitId_1`, `attemptId_1_operationKey_1`), bắt đầu lượt luyện tập và snapshot phiên bản đã xuất bản (chặn bài draft và bài archived BR-05, kiểm tra quyền lớp BR-04), nộp câu trả lời khóa câu trả lời đầu tiên (BR-01 first-answer locking, sửa sau feedback không đổi điểm/firstAnswer), replay idempotent và phát hiện xung đột 409 theo operationKey (BR-06), chống race condition đồng thời qua Atlas index, và API đọc chi tiết phục vụ reload/resume (BR-06) ẩn đáp án chưa làm. Typecheck workspace, build API/web đạt 100%; toàn bộ 24/24 contract tests và 1/1 live Atlas integration suite pass. P3-01 chính thức hoàn thành; P3-02 đủ dependency và chuyển sang Ready; chưa thực thi P3-02.
+
+**Nghiệm thu P3-02 2026-10-01:** [Báo cáo P3-02](./validation/P3-02-progress.md) và [evidence DB Atlas](./validation/P3-02-db-evidence.json). Cấu hình và kiểm chứng toàn diện chấm từng đơn vị và feedback từ đáp án tin cậy; điểm thang 100: đúng nhận 1 đơn vị, sai nhận 0 không điểm từng phần (`sai = 0, không partial`); điểm tính chuẩn theo BR-01 (17/20 = 85.00); sửa sau feedback không đổi điểm lượt học hiện tại (first-answer locking bảo toàn điểm và firstAnswer trên Atlas); hiển thị 2 số thập phân (`scoreFormatted`) và lưu giữ rawScore; feedback tức thì từ đáp án tin cậy của snapshot. Typecheck workspace, build API/web đạt 100%; toàn bộ 10/10 contract tests và 1/1 live Atlas integration suite pass. P3-02 chính thức hoàn thành; P3-03 đủ dependency và chuyển sang Ready; chưa thực thi P3-03.
+
+**Nghiệm thu P3-03 2026-10-01:** [Báo cáo P3-03](./validation/P3-03-progress.md) và [evidence DB Atlas](./validation/P3-03-db-evidence.json). Cấu hình và kiểm chứng toàn diện UI câu chọn một đáp án cho từ vựng/đọc/nghe: Client `practice-api.ts` và component `QuizPracticeView` tích hợp vào màn hình học sinh (`student-lessons.tsx`); hỗ trợ câu hỏi từ vựng, đọc hiểu và nghe phát âm (tích hợp `AudioPlayer` bảo mật kết nối Backend Streaming Proxy HTTP 206); phản hồi tức thì sau mỗi câu nộp gồm nhãn đúng/sai, icon `✓`/`✕`, màu sắc rõ ràng (AC-09/FR-14 không chỉ dùng màu), đáp án đúng tin cậy và giải thích chi tiết; tính năng retry ôn tập bảo toàn câu trả lời đầu tiên và điểm số theo BR-01 (`isFirstAnswer: false`, điểm không đổi); điểm số thang 100 hiển thị đúng 2 chữ số thập phân (`scoreFormatted`); trạng thái lưu trữ chính xác với `operationKey` duy nhất, hỗ trợ reload/resume và màn hình tổng kết hoàn thành. Typecheck workspace, build API/web đạt 100%; 8/8 contract tests và 1/1 live Atlas integration suite pass. P3-03 chính thức hoàn thành; P3-04 đủ dependency và chuyển sang Ready; chưa thực thi P3-04.
+
 **Exit gate Phase 2:** ĐẠT ngày 2026-09-30. P2-01 → P2-06 hoàn thành toàn bộ với đầy đủ bằng chứng thực tế tại `docs/validation/`. Một bài public và một bài private đã được tạo, xuất bản, đọc và nghe audio qua luồng thật trên Atlas và Cloudinary CDN; kích hoạt mở Phase 3.
 
 ## 6. Phase 3 — luyện tập và một game
 
-P3-01: **Ready**; P3-02 → P3-05: **Backlog**, chờ P3-01.
+P3-01 → P3-05: **Done** (Exit gate Phase 3 ĐẠT, xem [nghiệm thu P3-05](./validation/P3-05-progress.md)).
 
 | Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
 | --- | --- | --- | --- | :---: |
-| P3-01 | Attempt/answer schemas và API start/answer/read; snapshot version, ownership, operation keys. | — | Reload/resume giữ lượt; câu trả lời đầu tiên được lưu một lần; key lặp không overwrite hoặc tạo lượt mới. BR-01/06. | **Ready** |
-| P3-02 | Chấm từng đơn vị và feedback từ đáp án tin cậy; điểm thang 100. | P3-01 | 17/20 = 85; sai = 0, không partial; sửa sau feedback không đổi điểm; hiển thị 2 số thập phân. FR-04/09, BR-01. | Backlog |
-| P3-03 | UI câu chọn một đáp án cho từ vựng/đọc/nghe. | P3-01, P3-02 | Sau mỗi câu có đúng/sai/đáp án/giải thích; trạng thái lưu đúng, retry giữ câu trả lời đầu tiên. | Backlog |
-| P3-04 | Game ghép Hanzi → nghĩa/pinyin, hướng dẫn và feedback từng cặp. | P3-01, P3-02 | Chạm/bàn phím dùng được; chấm lựa chọn đầu; không timer/giới hạn lỗi; reload giữ tiến trình. FR-05, AC-04. | Backlog |
-| P3-05 | Resume và API lịch sử cá nhân, bảo vệ dữ liệu snapshot/nội dung riêng. | P3-01, P3-02 | Chỉ chủ sở hữu đọc lượt; giữ kết quả của mình khi rời lớp nhưng không lộ học liệu riêng đã mất quyền. BR-04/05/06. | Backlog |
+| P3-01 | Attempt/answer schemas và API start/answer/read; snapshot version, ownership, operation keys. | — | Reload/resume giữ lượt; câu trả lời đầu tiên được lưu một lần; key lặp không overwrite hoặc tạo lượt mới. BR-01/06. | **Done** |
+| P3-02 | Chấm từng đơn vị và feedback từ đáp án tin cậy; điểm thang 100. | P3-01 | 17/20 = 85; sai = 0, không partial; sửa sau feedback không đổi điểm; hiển thị 2 số thập phân. FR-04/09, BR-01. | **Done** |
+| P3-03 | UI câu chọn một đáp án cho từ vựng/đọc/nghe. | P3-01, P3-02 | Sau mỗi câu có đúng/sai/đáp án/giải thích; trạng thái lưu đúng, retry giữ câu trả lời đầu tiên. | **Done** |
+| P3-04 | Game ghép Hanzi → nghĩa/pinyin, hướng dẫn và feedback từng cặp. | P3-01, P3-02 | Chạm/bàn phím dùng được; chấm lựa chọn đầu; không timer/giới hạn lỗi; reload giữ tiến trình. FR-05, AC-04. | **Done** |
+| P3-05 | Resume và API lịch sử cá nhân, bảo vệ dữ liệu snapshot/nội dung riêng. | P3-01, P3-02 | Chỉ chủ sở hữu đọc lượt; giữ kết quả của mình khi rời lớp nhưng không lộ học liệu riêng đã mất quyền. BR-04/05/06. | **Done** |
 
-**Exit gate:** P3-01 → P3-05 Done; tiến trình/feedback/điểm đúng và lưu thật. Hoàn thành lượt có thưởng cần Phase 4; không hiển thị thưởng đã ghi nhận trước giao dịch đó.
+**Nghiệm thu P3-04 2026-10-01:** [Báo cáo P3-04](./validation/P3-04-progress.md) và [evidence DB Atlas](./validation/P3-04-db-evidence.json). Xây dựng và kiểm chứng toàn diện Game ghép cặp Hanzi → nghĩa/pinyin (FR-05, AC-04, BR-01, BR-06): Component `MatchingPracticeView` tích hợp vào màn hình học sinh (`student-lessons.tsx`); hỗ trợ điều khiển chạm (touch target $\ge 56\text{px}$) và bàn phím thuận tiện (phím số [1-9] cho thẻ Hanzi bên trái, phím chữ cái [A-I] cho thẻ nghĩa/pinyin bên phải); phản hồi tức thì sau mỗi lần ghép thẻ (thẻ đúng có viền xanh + tick `✓` và tự động đánh dấu đã giải; thẻ sai rung lắc + đỏ gạch + `✕` và tự hủy chọn); không có countdown timer và không giới hạn số lần thử ghép sai (FR-05); chấm điểm neo theo lựa chọn đầu tiên (BR-01 first-choice locking: ghép sai lần đầu nhận 0 đơn vị và điểm số cố định, ghép lại đúng để xóa thẻ nhận feedback học tập nhưng không tăng điểm); tải lại trang (`GET /practice-attempts/:attemptId`) khôi phục nguyên vẹn các cặp thẻ đã giải và điểm số thang 100 hiển thị 2 số thập phân (`scoreFormatted`); màn hình tổng kết đầy đủ huy hiệu chiến thắng, điểm số, số cặp đúng lần đầu, bảng từ vựng và nút chơi lại tạo attempt mới. Typecheck workspace và build API/web thành công 100%; 8/8 contract tests và live Atlas database probe pass 100%. P3-04 chính thức hoàn thành; P3-05 đủ dependency và chuyển sang Ready; chưa thực thi P3-05.
+
+**Nghiệm thu P3-05 2026-10-01:** [Báo cáo P3-05](./validation/P3-05-progress.md) và [evidence DB Atlas](./validation/P3-05-db-evidence.json). Cấu hình và kiểm chứng toàn diện API lịch sử cá nhân, resume và bảo vệ học liệu riêng (BR-04, BR-05, BR-06): Endpoints `GET /practice-attempts` và `GET /me/practice-attempts` hỗ trợ phân trang, sắp xếp và lọc theo `activityId`, `lessonId`, `status`; quyền sở hữu nghiêm ngặt chặn người khác đọc lượt (HTTP 403); bảo lưu kết quả học tập của cá nhân khi rời lớp nhưng bảo vệ chặt chẽ học liệu riêng (ẩn câu hỏi `units: []`, cờ `contentRestricted: true` và chặn nộp đáp án mới với HTTP 403); giao diện học sinh tích hợp nút và modal "Lịch sử luyện tập" hỗ trợ tiếp tục lượt dở dang (Resume) và hiển thị huy hiệu bảo lưu. Typecheck workspace và build API/web thành công 100%; 8/8 contract tests và live Atlas database probe pass 100%. P3-05 chính thức hoàn thành.
+
+**Exit gate Phase 3:** ĐẠT ngày 2026-10-01. P3-01 → P3-05 hoàn thành toàn bộ với đầy đủ bằng chứng thực tế tại `docs/validation/`. Tiến trình luyện tập trắc nghiệm, game ghép thẻ, chấm điểm thang 100, phục hồi tiến trình, lịch sử cá nhân và bảo vệ học liệu riêng đã hoạt động chính xác và lưu thật trên MongoDB Atlas; kích hoạt mở Phase 4.
 
 ## 7. Phase 4 — hoàn thành, XP, streak và kết quả
 
-Tất cả ticket: **Backlog**, chờ exit gate Phase 3.
+P4-01 → P4-04: **Done** (Exit gate Phase 4 ĐẠT, xem [nghiệm thu P4-04](./validation/P4-04-progress.md)).
 
-| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
-| --- | --- | --- | --- |
-| P4-01 | DailyActivity/streakProtection schemas và dịch vụ tính ngày/tuần Việt Nam, một ngày bảo vệ/tuần. | — | Các ví dụ BR-03, qua 00:00, Chủ nhật/thứ Hai và nhiều lượt/ngày đúng; không cần cron midnight để giữ tính đúng. AC-06. |
-| P4-02 | Completion transaction: đủ đơn vị → score/completed → một XP event 10 → daily activity/protection. | P4-01 | Lượt mới nhận 10 XP kể cả lặp; retry/race không trùng; lỗi/rollback không completed hoặc thưởng một phần. BR-01/02/06, AC-05. |
-| P4-03 | Kết quả, lịch sử, XP/streak và hành động luyện lại trong UI học sinh. | P4-01, P4-02 | Chỉ báo thành công khi ghi thật; lượt mới dùng ID/key mới; dữ liệu còn khi reload/đăng nhập thiết bị khác. FR-09/10, AC-10. |
-| P4-04 | Kiểm thử tích hợp lỗi mạng/DB, retry, nộp đồng thời và lưu qua thiết bị. | P4-02, P4-03 | Không thưởng/lượt trùng, không mất câu đã lưu hoặc báo thành công giả; request người khác không đọc/sửa được. |
+| Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
+| --- | --- | --- | --- | :---: |
+| P4-01 | DailyActivity/streakProtection schemas và dịch vụ tính ngày/tuần Việt Nam, một ngày bảo vệ/tuần. | — | Các ví dụ BR-03, qua 00:00, Chủ nhật/thứ Hai và nhiều lượt/ngày đúng; không cần cron midnight để giữ tính đúng. AC-06. | **Done** |
+| P4-02 | Completion transaction: đủ đơn vị → score/completed → một XP event 10 → daily activity/protection. | P4-01 | Lượt mới nhận 10 XP kể cả lặp; retry/race không trùng; lỗi/rollback không completed hoặc thưởng một phần. BR-01/02/06, AC-05. | **Done** |
+| P4-03 | Kết quả, lịch sử, XP/streak và hành động luyện lại trong UI học sinh. | P4-01, P4-02 | Chỉ báo thành công khi ghi thật; lượt mới dùng ID/key mới; dữ liệu còn khi reload/đăng nhập thiết bị khác. FR-09/10, AC-10. | **Done** |
+| P4-04 | Kiểm thử tích hợp lỗi mạng/DB, retry, nộp đồng thời và lưu qua thiết bị. | P4-02, P4-03 | Không thưởng/lượt trùng, không mất câu đã lưu hoặc báo thành công giả; request người khác không đọc/sửa được. | **Done** |
 
-**Exit gate:** P4-01 → P4-04 Done; vòng chọn bài → đọc/nghe → luyện/game → điểm/XP/streak → luyện lại hoạt động với dữ liệu thật.
+**Nghiệm thu P4-03 2026-10-01:** [Báo cáo P4-03](./validation/P4-03-progress.md). UI hoàn thành/XP/streak, lịch sử phân trang và luyện lại đã kiểm chứng với Clerk development, Atlas development và hai phiên Chromium đăng nhập độc lập. Ba lượt có ID/key khác nhau, tổng 30 XP còn sau reload; request hoàn thành bị chặn không báo thành công, thử lại mới ghi nhận. Build và contract tests đạt. Chưa thử trên hai thiết bị vật lý; phần đó thuộc ma trận QA P5-02.
+
+**Nghiệm thu P4-04 2026-10-01:** [Báo cáo P4-04](./validation/P4-04-progress.md) và [evidence Atlas](./validation/P4-04-db-evidence.json). HTTP local + Atlas development trên database riêng đã kiểm chứng retry sau mất phản hồi start/answer/complete, rollback khi lỗi ghi XP, request đồng thời, lịch sử qua hai phiên độc lập và từ chối 403 với tài khoản khác. Hai attempt hoàn thành chỉ có hai XP event; câu đã lưu còn sau lỗi; không có payload thành công giả khi DB lỗi. Fixture P4-03 còn sót đã dọn khỏi Clerk/Atlas và file tạm. Hai thiết bị vật lý chưa kiểm chứng, thuộc P5-02.
+
+
+**Exit gate Phase 4:** ĐẠT ngày 2026-10-01. P4-01 → P4-04 Done; vòng chọn bài → đọc/nghe → luyện/game → điểm/XP/streak → luyện lại hoạt động với dữ liệu thật theo bằng chứng của các ticket Phase 4. Ma trận thiết bị vật lý còn thuộc P5-02.
 
 ## 8. Phase 5 — preview online và QA V1
 
-Tất cả ticket: **Backlog**, chờ exit gate Phase 4.
+Tất cả ticket: **Backlog**; exit gate Phase 4 đã đạt, Phase 5 chưa bắt đầu.
 
 | Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành |
 | --- | --- | --- | --- |

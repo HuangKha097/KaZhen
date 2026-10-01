@@ -1,0 +1,31 @@
+{
+  "scope": "P3-02 MongoDB Atlas Replica Set live validation for scoring on 100-point scale, trusted feedback, unit grading, and 2-decimal display (BR-01, FR-04, FR-09)",
+  "recordedAt": "2026-10-01T02:42:05.778Z",
+  "database": "kazhen_test_p302_muoxhhez_73a34e",
+  "passed": true,
+  "steps": [
+    {
+      "step": "atlas_start_attempt",
+      "attemptId": "6abdc873ecb7e603353dfd95"
+    },
+    {
+      "step": "atlas_20_units_17_correct_verified",
+      "scoreInDb": 85,
+      "expectedScore": 85
+    },
+    {
+      "step": "atlas_resume_progress_and_formatting_verified",
+      "scoreFormatted": "85.00"
+    },
+    {
+      "step": "atlas_retries_preserve_score_verified",
+      "scoreAfterRetries": 85
+    },
+    {
+      "step": "atlas_non_integer_2_decimals_verified",
+      "score": 33.33,
+      "scoreFormatted": "33.33",
+      "rawScore": 33.333333333333336
+    }
+  ]
+}

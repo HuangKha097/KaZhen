@@ -4,6 +4,9 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AudioPlayer } from "./audio-player";
+import { QuizPracticeView } from "./quiz-practice";
+import { MatchingPracticeView } from "./matching-practice";
+import { fetchStudentProgress, listPracticeAttempts, type PracticeAttemptSummary, type StudentProgress } from "./practice-api";
 import {
   fetchAvailableLessons,
   fetchStudentLessonDetail,
@@ -35,7 +38,54 @@ export function StudentLessonsSection({ initialClassId }: StudentLessonsProps) {
   // Reader state
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
 
+  // History and resume state (P3-05)
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [historyList, setHistoryList] = useState<PracticeAttemptSummary[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyTotalPages, setHistoryTotalPages] = useState(1);
+  const [studentProgress, setStudentProgress] = useState<StudentProgress | null>(null);
+  const [progressError, setProgressError] = useState(false);
+  const [resumeActivity, setResumeActivity] = useState<{
+    attemptId: string;
+    activityId: string;
+    type: "quiz" | "matching" | string;
+    lessonTitle: string;
+  } | null>(null);
+
+  const loadHistory = useCallback(async (page = 1) => {
+    if (!userId) return;
+    setLoadingHistory(true);
+    setHistoryError(null);
+    if (page === 1) {
+      setStudentProgress(null);
+      setProgressError(false);
+    }
+    try {
+      const token = await getToken();
+      if (!token) throw new Error(t("Phiên đăng nhập đã hết hạn", "Session expired"));
+      const res = await listPracticeAttempts(token, { page, limit: 20 });
+      setHistoryList((previous) => page === 1 ? res.data : [...previous, ...res.data]);
+      setHistoryPage(page);
+      setHistoryTotalPages(res.meta.totalPages);
+      if (page === 1) {
+        try {
+          setStudentProgress(await fetchStudentProgress(token));
+          setProgressError(false);
+        } catch {
+          setProgressError(true);
+        }
+      }
+    } catch (err: any) {
+      setHistoryError(err?.message || "Không thể tải lịch sử luyện tập");
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, [getToken, t, userId]);
+
   const loadLessons = useCallback(async () => {
+
     setLoading(true);
     setError(null);
     try {
@@ -102,6 +152,29 @@ export function StudentLessonsSection({ initialClassId }: StudentLessonsProps) {
     );
   }
 
+  // If resuming an attempt directly from history (P3-05)
+  if (resumeActivity) {
+    if (resumeActivity.type === "matching") {
+      return (
+        <MatchingPracticeView
+          activityId={resumeActivity.activityId}
+          attemptId={resumeActivity.attemptId}
+          lessonTitle={resumeActivity.lessonTitle}
+          onExit={() => setResumeActivity(null)}
+        />
+      );
+    }
+    return (
+      <QuizPracticeView
+        activityId={resumeActivity.activityId}
+        attemptId={resumeActivity.attemptId}
+        lessonTitle={resumeActivity.lessonTitle}
+        onExit={() => setResumeActivity(null)}
+      />
+    );
+  }
+
+
   return (
     <div className="space-y-6" id="student-lessons-container">
       {/* Scope and Skill Filter Controls */}
@@ -153,6 +226,20 @@ export function StudentLessonsSection({ initialClassId }: StudentLessonsProps) {
               </button>
             )}
           </div>
+
+          {userId && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowHistoryModal(true);
+                void loadHistory(1);
+              }}
+              className="rounded-xl border border-lavender bg-lavender/40 px-3 py-1.5 text-xs font-semibold text-forest hover:bg-lavender/80 transition-all inline-flex items-center gap-1.5 min-h-9"
+            >
+              <span aria-hidden="true">📜</span>
+              {t("Lịch sử luyện tập", "Practice history")}
+            </button>
+          )}
 
           <span className="badge bg-mint/40 text-forest" title={t("Không giới hạn thứ tự", "No sequential locking")}>
             <span aria-hidden="true">🔓</span>
@@ -337,9 +424,146 @@ export function StudentLessonsSection({ initialClassId }: StudentLessonsProps) {
           ))}
         </div>
       )}
+
+      {/* Practice History Modal (P3-05) */}
+      {showHistoryModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="history-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <div className="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-lavender pb-4">
+              <div className="flex items-center gap-2">
+                <span className="grid size-8 place-items-center rounded-full bg-mint text-forest font-bold text-sm">
+                  📜
+                </span>
+                <h3 id="history-modal-title" className="text-lg font-bold">
+                  {t("Lịch sử luyện tập cá nhân", "Personal Practice History")}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(false)}
+                className="secondary text-xs px-2.5 py-1"
+                aria-label={t("Đóng", "Close")}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {studentProgress && !progressError && (
+                <div className="grid gap-3 rounded-xl bg-mint/20 p-4 text-sm sm:grid-cols-3" aria-label={t("Tiến độ của tôi", "My progress")}>
+                  <div><span className="block text-xs text-ink-muted">{t("Tổng XP", "Total XP")}</span><strong>{studentProgress.totalXp === undefined ? "—" : `${studentProgress.totalXp} XP`}</strong></div>
+                  <div><span className="block text-xs text-ink-muted">{t("Streak hiện tại", "Current streak")}</span><strong>{studentProgress.currentStreak} {t("ngày", "days")}</strong></div>
+                  <div><span className="block text-xs text-ink-muted">{t("Hôm nay", "Today")}</span><strong>{studentProgress.hasCompletedToday ? t("Đã luyện", "Completed") : t("Cần luyện", "Practice needed")}</strong></div>
+                  <p className="text-xs text-ink-muted sm:col-span-3">{studentProgress.weekProtectionUsed ? t(`Đã bảo vệ ngày ${studentProgress.weekProtectedDate} trong tuần này`, `Protected ${studentProgress.weekProtectedDate} this week`) : t("Chưa dùng ngày bảo vệ tuần này", "Weekly protection unused")}</p>
+                </div>
+              )}
+              {progressError && <p className="text-xs text-amber-700">{t("Chưa tải được XP/streak. Mở lại lịch sử để thử lại.", "XP/streak unavailable. Reopen history to retry.")}</p>}
+              {loadingHistory ? (
+                <div className="py-8 text-center text-sm text-ink-muted">
+                  {t("Đang tải lịch sử luyện tập…", "Loading practice history…")}
+                </div>
+              ) : historyError ? (
+                <div className="rounded-xl bg-rose-50 p-4 text-xs text-rose-700">
+                  {historyError}
+                </div>
+              ) : historyList.length === 0 ? (
+                <div className="py-8 text-center text-sm text-ink-muted">
+                  {t("Bạn chưa có lượt luyện tập nào.", "You have no practice attempts yet.")}
+                </div>
+              ) : (
+                historyList.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lavender p-3 transition-colors hover:border-mint"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm text-ink">
+                          {item.lessonTitle}
+                        </span>
+                        <span className="badge bg-lavender/60 text-[11px]">
+                          {item.activityType === "matching"
+                            ? t("Ghép thẻ", "Matching")
+                            : t("Trắc nghiệm", "Quiz")}
+                        </span>
+                        {item.scope === "class" && (
+                          <span className="badge bg-mint/50 text-forest text-[11px]">
+                            {t("Lớp học", "Class")}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-ink-muted">
+                        {item.activityTitle} · {new Date(item.createdAt).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <span className="block font-bold text-sm text-forest">
+                          {item.scoreFormatted ? `${item.scoreFormatted} / 100` : t("Chưa có điểm", "No score")}
+                        </span>
+                        <span className={`text-[11px] font-medium ${item.status === "completed" ? "text-emerald-700" : "text-amber-700"}`}>
+                          {item.status === "completed" ? t("Đã hoàn thành", "Completed") : item.status === "abandoned" ? t("Đã bỏ dở", "Abandoned") : t("Đang làm", "In progress")}
+                        </span>
+                      </div>
+
+                      {item.contentRestricted ? (
+                        <span
+                          className="badge bg-lavender text-ink-muted text-xs cursor-not-allowed"
+                          title={t(
+                            "Học liệu riêng của lớp học đã rời. Điểm số được bảo lưu an toàn nhưng không thể xem lại đề bài (BR-04).",
+                            "Private material from a class you left. Score is retained safely but questions are not shown (BR-04)."
+                          )}
+                        >
+                          🔒 {t("Lớp đã rời", "Left class")}
+                        </span>
+                      ) : item.status !== "abandoned" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowHistoryModal(false);
+                            setResumeActivity({
+                              attemptId: item.id,
+                              activityId: item.activityId,
+                              type: item.activityType,
+                              lessonTitle: item.lessonTitle,
+                            });
+                          }}
+                          className="primary text-xs py-1.5 px-3"
+                        >
+                          {item.status === "in_progress"
+                            ? t("Tiếp tục", "Resume")
+                            : t("Xem kết quả", "View result")}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ))
+              )}
+              {!loadingHistory && !historyError && historyPage < historyTotalPages && <button type="button" className="secondary w-full text-xs" onClick={() => void loadHistory(historyPage + 1)}>{t("Xem thêm lượt", "Load more attempts")}</button>}
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(false)}
+                className="secondary text-xs"
+              >
+                {t("Đóng", "Close")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
 
 // ----------------------------------------------------------------------------
 // Lesson Reader View: Reading, Listening stream, Practice Overview (FR-03, BR-05)
@@ -361,6 +585,12 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
   // Toggles for reading assist
   const [showPinyin, setShowPinyin] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
+
+  // Active quiz practice activity (P3-03)
+  const [activeQuizActivityId, setActiveQuizActivityId] = useState<string | null>(null);
+
+  // Active matching game activity (P3-04)
+  const [activeMatchingActivityId, setActiveMatchingActivityId] = useState<string | null>(null);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -421,6 +651,26 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
   const version = lesson.version;
   const content = version?.content;
   const activities = lesson.activities || [];
+
+  if (activeQuizActivityId) {
+    return (
+      <QuizPracticeView
+        activityId={activeQuizActivityId}
+        lessonTitle={lesson.title}
+        onExit={() => setActiveQuizActivityId(null)}
+      />
+    );
+  }
+
+  if (activeMatchingActivityId) {
+    return (
+      <MatchingPracticeView
+        activityId={activeMatchingActivityId}
+        lessonTitle={lesson.title}
+        onExit={() => setActiveMatchingActivityId(null)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6" id="lesson-reader-root">
@@ -693,6 +943,50 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
                       {t("Có câu hỏi nghe phát âm", "Includes listening questions")}
                     </span>
                   )}
+
+                  {/* Launch Quiz Practice (P3-03) */}
+                  {act.type === "quiz" && !isArchived && (
+                    <div className="pt-2">
+                      {!userId ? (
+                        <Link
+                          href="/sign-in"
+                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                        >
+                          🔒 {t("Đăng nhập để luyện tập", "Sign in to practice")}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveQuizActivityId(act.id)}
+                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                        >
+                          ✍️ {t("Luyện tập trắc nghiệm", "Practice Quiz")}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Launch Matching Game (P3-04) */}
+                  {act.type === "matching" && !isArchived && (
+                    <div className="pt-2">
+                      {!userId ? (
+                        <Link
+                          href="/sign-in"
+                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                        >
+                          🔒 {t("Đăng nhập để chơi game ghép cặp", "Sign in to play matching game")}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setActiveMatchingActivityId(act.id)}
+                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                        >
+                          🧩 {t("Chơi game ghép cặp", "Play Matching Game")}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -709,19 +1003,61 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
                 {t("Bài học đã lưu trữ (Không mở lượt mới - BR-05)", "Lesson archived (No new attempts - BR-05)")}
               </button>
             ) : (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  disabled
-                  className="w-full rounded-xl bg-forest/80 py-3 text-center text-xs font-bold text-white shadow-xs cursor-default"
-                  title={t("Luyện tập sẽ mở ở Phase 3", "Practice unlocks in Phase 3")}
-                >
-                  {t("Hoạt động sẵn sàng cho luyện tập (Phase 3)", "Activities ready for practice (Phase 3)")}
-                </button>
+              <div className="space-y-3">
+                {(() => {
+                  const firstQuiz = activities.find((a) => a.type === "quiz");
+                  const firstMatching = activities.find((a) => a.type === "matching");
+
+                  if (!firstQuiz && !firstMatching) {
+                    return (
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full rounded-xl bg-lavender py-3 text-center text-xs font-bold text-ink-muted cursor-not-allowed opacity-75"
+                      >
+                        {t("Bài học chưa có hoạt động luyện tập nào", "No practice activities in this lesson")}
+                      </button>
+                    );
+                  }
+
+                  if (!userId) {
+                    return (
+                      <Link
+                        href="/sign-in"
+                        className="primary w-full py-3 text-center text-xs font-bold shadow-xs block"
+                      >
+                        🔒 {t("Đăng nhập để bắt đầu luyện tập & chơi game", "Sign in to practice & play games")}
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {firstQuiz && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveQuizActivityId(firstQuiz.id)}
+                          className="primary w-full py-3 text-center text-xs font-bold shadow-xs"
+                        >
+                          ✍️ {t("Luyện tập trắc nghiệm", "Start Quiz Practice")}
+                        </button>
+                      )}
+                      {firstMatching && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveMatchingActivityId(firstMatching.id)}
+                          className="secondary border border-forest/30 text-forest w-full py-3 text-center text-xs font-bold shadow-xs hover:bg-mint/20"
+                        >
+                          🧩 {t("Chơi game ghép cặp", "Play Matching Game")}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
                 <p className="text-[11px] text-ink-muted text-center leading-4">
                   {t(
-                    "Tính năng làm bài tự chấm, game ghép cặp và ghi nhận 10 XP/streak sẽ kích hoạt trong Phase 3.",
-                    "Practice attempts, matching game and 10 XP / streak tracking unlock in Phase 3."
+                    "Luyện tập trắc nghiệm & game ghép cặp tự chấm thang điểm 100, phản hồi tức thì và không giới hạn lượt thử (BR-01, FR-04, FR-05).",
+                    "Quiz practice & matching game with 100-point scale, instant feedback, and no retry limits (BR-01, FR-04, FR-05)."
                   )}
                 </p>
               </div>

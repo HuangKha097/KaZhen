@@ -1,0 +1,76 @@
+{
+  "ticket": "P4-02",
+  "description": "Atlas live cluster completion transaction, XP ledger (10 XP), retry/race idempotency & rollback integrity",
+  "timestamp": "2026-10-01T06:20:07.263Z",
+  "status": "PASS",
+  "passedSteps": [
+    {
+      "step": "indexes_verified",
+      "xpIndexes": [
+        {
+          "key": {
+            "_id": 1
+          },
+          "unique": false
+        },
+        {
+          "key": {
+            "userId": 1
+          },
+          "unique": false
+        },
+        {
+          "key": {
+            "attemptId": 1
+          },
+          "unique": false
+        },
+        {
+          "key": {
+            "userId": 1,
+            "attemptId": 1,
+            "eventType": 1
+          },
+          "unique": true
+        },
+        {
+          "key": {
+            "userId": 1,
+            "createdAt": -1
+          },
+          "unique": false
+        }
+      ]
+    },
+    {
+      "step": "valid_completion_transaction",
+      "attempt1Id": "6abdfb90d33bc6bcbb2f8cea",
+      "score": 50,
+      "xpAwarded": 10,
+      "totalXp": 10
+    },
+    {
+      "step": "repeat_practice_xp_awarded",
+      "attempt2Id": "6abdfb92d33bc6bcbb2f8cef",
+      "score": 100,
+      "xpAwarded": 10,
+      "totalXp": 20
+    },
+    {
+      "step": "idempotency_and_no_duplicate_xp",
+      "replayXpAwarded": 0,
+      "reCallXpAwarded": 0,
+      "totalXp": 20
+    },
+    {
+      "step": "rollback_integrity_verified",
+      "attempt3Status": "in_progress",
+      "attempt3Score": 100,
+      "xpEventAwarded": false
+    },
+    {
+      "step": "concurrent_race_prevented",
+      "attempt3XpCount": 1
+    }
+  ]
+}

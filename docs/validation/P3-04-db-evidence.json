@@ -1,0 +1,100 @@
+{
+  "ticket": "P3-04",
+  "timestamp": "2026-10-01T03:07:13.862Z",
+  "database": "kazhen_test_p304_muoydzah_5c6f88",
+  "passed": true,
+  "recordedSteps": [
+    {
+      "step": "1_START_MATCHING_ATTEMPT",
+      "attemptId": "6abdce5fbe133a9fd3eb0330",
+      "status": "in_progress",
+      "score": null
+    },
+    {
+      "step": "2_PAIR_1_CORRECT_FIRST_CHOICE",
+      "unitId": "pair_1_ni",
+      "isCorrect": true,
+      "scoreUnits": 1,
+      "scoreFormatted": "25.00",
+      "feedback": {
+        "isCorrect": true,
+        "correctAnswer": "bạn / anh / chị",
+        "explanation": "",
+        "submittedAnswer": "bạn / anh / chị"
+      }
+    },
+    {
+      "step": "3_PAIR_2_INCORRECT_FIRST_CHOICE",
+      "unitId": "pair_2_hao",
+      "isCorrect": false,
+      "scoreUnits": 0,
+      "scoreFormatted": "25.00",
+      "feedback": {
+        "isCorrect": false,
+        "correctAnswer": "tốt / khỏe / đẹp",
+        "explanation": "",
+        "submittedAnswer": "cảm ơn"
+      }
+    },
+    {
+      "step": "4_PAIR_2_RETRY_LOCKING_PRESERVED",
+      "unitId": "pair_2_hao",
+      "isFirstAnswer": false,
+      "firstAnswerLocked": "cảm ơn",
+      "scorePreserved": "25.00",
+      "feedbackIsCorrect": true
+    },
+    {
+      "step": "5_PAIR_3_CORRECT_FIRST_CHOICE",
+      "unitId": "pair_3_xiexie",
+      "isCorrect": true,
+      "scoreUnits": 1,
+      "scoreFormatted": "50.00"
+    },
+    {
+      "step": "6_PAIR_4_COMPLETION",
+      "unitId": "pair_4_zaijian",
+      "isCorrect": true,
+      "scoreUnits": 1,
+      "scoreFormatted": "75.00",
+      "isComplete": true,
+      "correctUnits": 3,
+      "totalUnits": 4
+    },
+    {
+      "step": "7_RESUME_RELOAD_STATE",
+      "attempt": {
+        "id": "6abdce5fbe133a9fd3eb0330",
+        "userId": "clerk_student_p304",
+        "activityId": "6abdce5fbe133a9fd3eb032f",
+        "lessonId": "6abdce5fbe133a9fd3eb032d",
+        "lessonVersionId": "6abdce5fbe133a9fd3eb032e",
+        "version": 1,
+        "status": "in_progress",
+        "score": 75,
+        "scoreFormatted": "75.00",
+        "rawScore": 75,
+        "completedAt": null,
+        "createdAt": "2026-10-01T03:07:11.653Z",
+        "updatedAt": "2026-10-01T03:07:13.530Z"
+      },
+      "progress": {
+        "totalUnits": 4,
+        "answeredUnits": 4,
+        "correctUnits": 3,
+        "incorrectUnits": 1,
+        "isComplete": true,
+        "score": 75,
+        "scoreFormatted": "75.00",
+        "rawScore": 75
+      },
+      "answersCount": 4
+    },
+    {
+      "step": "8_ATLAS_DIRECT_VERIFICATION",
+      "dbAttemptScore": 75,
+      "haoFirstAnswer": "cảm ơn",
+      "haoIsCorrect": false
+    }
+  ]
+}

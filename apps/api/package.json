@@ -22,6 +22,10 @@
     "test:media-db": "node --test test/media-db.test.mjs",
     "test:teacher-authoring": "node --test test/teacher-authoring.test.mjs",
     "test:student-lessons": "node --test test/student-lessons.test.mjs",
+    "test:practice": "node --test test/practice-contract.test.mjs",
+    "test:practice-db": "node --test test/practice-db.test.mjs",
+    "test:scoring": "node --test test/scoring-contract.test.mjs",
+    "test:scoring-db": "node --test test/scoring-db.test.mjs",
     "assign-role": "node scripts/assign-role.mjs",
     "openapi:generate": "node test/generate-openapi.mjs"
   },

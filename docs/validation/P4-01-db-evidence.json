@@ -1,0 +1,155 @@
+{
+  "ticket": "P4-01",
+  "description": "Atlas live cluster streak calculation, protection schemas, unique compound indexes, and BR-03/AC-06 verification",
+  "timestamp": "2026-10-01T06:19:59.809Z",
+  "status": "PASS",
+  "passedSteps": [
+    {
+      "step": "indexes_verified",
+      "dailyIndexes": [
+        {
+          "key": {
+            "_id": 1
+          },
+          "unique": false
+        },
+        {
+          "key": {
+            "userId": 1
+          },
+          "unique": false
+        },
+        {
+          "key": {
+            "userId": 1,
+            "localDate": 1
+          },
+          "unique": true
+        }
+      ],
+      "protectionIndexes": [
+        {
+          "key": {
+            "_id": 1
+          },
+          "unique": false
+        },
+        {
+          "key": {
+            "userId": 1
+          },
+          "unique": false
+        },
+        {
+          "key": {
+            "userId": 1,
+            "weekStartLocalDate": 1
+          },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "step": "multiple_completions_same_day",
+      "date": "2026-10-05",
+      "firstRecord": {
+        "localDate": "2026-10-05",
+        "isNewDay": true
+      },
+      "subsequentDuplicateBlocked": true,
+      "summary": {
+        "currentStreak": 1,
+        "longestStreak": 1,
+        "hasCompletedToday": true,
+        "todayLocalDate": "2026-10-05",
+        "todayStatus": "completed",
+        "weekStartLocalDate": "2026-10-05",
+        "weekProtectionUsed": false,
+        "weekProtectedDate": null,
+        "canProtectToday": true,
+        "activeDaysCount": 1,
+        "protectedDaysCount": 0,
+        "totalXp": 0
+      }
+    },
+    {
+      "step": "br03_standard_walkthrough",
+      "wednesdaySummary": {
+        "currentStreak": 2,
+        "longestStreak": 2,
+        "hasCompletedToday": true,
+        "todayLocalDate": "2026-10-07",
+        "todayStatus": "completed",
+        "weekStartLocalDate": "2026-10-05",
+        "weekProtectionUsed": true,
+        "weekProtectedDate": "2026-10-06",
+        "canProtectToday": false,
+        "activeDaysCount": 2,
+        "protectedDaysCount": 1,
+        "totalXp": 0
+      },
+      "fridaySummary": {
+        "currentStreak": 1,
+        "longestStreak": 2,
+        "hasCompletedToday": true,
+        "todayLocalDate": "2026-10-09",
+        "todayStatus": "completed",
+        "weekStartLocalDate": "2026-10-05",
+        "weekProtectionUsed": true,
+        "weekProtectedDate": "2026-10-06",
+        "canProtectToday": false,
+        "activeDaysCount": 3,
+        "protectedDaysCount": 1,
+        "totalXp": 0
+      },
+      "persistedProtection": {
+        "_id": "6abdfb8e3e41c7232a08e6bd",
+        "userId": "user_streak_atlas_f1844b99",
+        "weekStartLocalDate": "2026-10-05",
+        "protectedDate": "2026-10-06",
+        "createdAt": "2026-10-01T06:19:58.549Z",
+        "__v": 0
+      }
+    },
+    {
+      "step": "sunday_monday_boundary",
+      "userId": "user_boundary_atlas_28ff10a3",
+      "summary": {
+        "currentStreak": 7,
+        "longestStreak": 7,
+        "hasCompletedToday": true,
+        "todayLocalDate": "2026-10-06",
+        "todayStatus": "completed",
+        "weekStartLocalDate": "2026-10-05",
+        "weekProtectionUsed": true,
+        "weekProtectedDate": "2026-10-05",
+        "canProtectToday": false,
+        "activeDaysCount": 7,
+        "protectedDaysCount": 2,
+        "totalXp": 0
+      },
+      "protections": [
+        {
+          "_id": "6abdfb8f3e41c7232a08e6c6",
+          "userId": "user_boundary_atlas_28ff10a3",
+          "weekStartLocalDate": "2026-09-28",
+          "protectedDate": "2026-10-04",
+          "createdAt": "2026-10-01T06:19:59.412Z",
+          "__v": 0
+        },
+        {
+          "_id": "6abdfb8f3e41c7232a08e6c7",
+          "userId": "user_boundary_atlas_28ff10a3",
+          "weekStartLocalDate": "2026-10-05",
+          "protectedDate": "2026-10-05",
+          "createdAt": "2026-10-01T06:19:59.522Z",
+          "__v": 0
+        }
+      ]
+    },
+    {
+      "step": "db_unique_enforcement",
+      "duplicateProtectionBlocked": true
+    }
+  ]
+}

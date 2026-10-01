@@ -1,0 +1,106 @@
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
+import { AuthGuard } from "../auth/auth.guard.js";
+import { RolesGuard } from "../auth/roles.guard.js";
+import { CurrentUser } from "../auth/current-user.decorator.js";
+import { PracticeService } from "./practice.service.js";
+import {
+  AttemptParamDto,
+  CompleteAttemptDto,
+  ListAttemptsQueryDto,
+  StartAttemptDto,
+  SubmitAnswerDto,
+} from "./practice.dto.js";
+
+@ApiTags("practice-attempts")
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@Controller("practice-attempts")
+export class PracticeAttemptsController {
+  constructor(private readonly practiceService: PracticeService) {}
+
+  @Get()
+  @ApiOperation({ summary: "List personal practice attempts history" })
+  @ApiResponse({ status: 200, description: "Paginated list of personal practice attempts" })
+  async listAttempts(
+    @CurrentUser("clerkUserId") userId: string,
+    @Query() query: ListAttemptsQueryDto
+  ) {
+    return this.practiceService.listUserAttempts(userId, query);
+  }
+
+  @Post()
+  @ApiOperation({ summary: "Start a practice attempt on an activity" })
+  @ApiResponse({ status: 201, description: "Practice attempt started or replayed" })
+  @ApiResponse({ status: 400, description: "Validation error or invalid lesson state" })
+  @ApiResponse({ status: 403, description: "Forbidden - no access to lesson/class" })
+  @ApiResponse({ status: 404, description: "Activity or lesson not found" })
+  @ApiResponse({ status: 409, description: "Operation key conflict with different payload" })
+  async startAttempt(
+    @CurrentUser("clerkUserId") userId: string,
+    @Body() dto: StartAttemptDto
+  ) {
+    return this.practiceService.startAttempt(userId, dto);
+  }
+
+  @Post(":attemptId/answers")
+  @ApiOperation({ summary: "Submit an answer to a unit within a practice attempt" })
+  @ApiResponse({ status: 201, description: "Answer recorded or replayed" })
+  @ApiResponse({ status: 400, description: "Validation error or attempt not in progress" })
+  @ApiResponse({ status: 403, description: "Forbidden - not owner of attempt" })
+  @ApiResponse({ status: 404, description: "Attempt or activity not found" })
+  @ApiResponse({ status: 409, description: "Operation key conflict with different payload" })
+  async submitAnswer(
+    @CurrentUser("clerkUserId") userId: string,
+    @Param("attemptId") attemptId: string,
+    @Body() dto: SubmitAnswerDto
+  ) {
+    return this.practiceService.submitAnswer(userId, attemptId, dto);
+  }
+
+  @Post(":attemptId/complete")
+  @ApiOperation({ summary: "Complete a practice attempt with atomic score, XP and daily streak transaction" })
+  @ApiResponse({ status: 201, description: "Practice attempt completed and XP awarded" })
+  @ApiResponse({ status: 400, description: "Validation error or attempt incomplete" })
+  @ApiResponse({ status: 403, description: "Forbidden - not owner of attempt" })
+  @ApiResponse({ status: 404, description: "Attempt not found" })
+  @ApiResponse({ status: 409, description: "Operation key conflict with different payload" })
+  async completeAttempt(
+    @CurrentUser("clerkUserId") userId: string,
+    @Param("attemptId") attemptId: string,
+    @Body() dto: CompleteAttemptDto
+  ) {
+    return this.practiceService.completeAttempt(userId, attemptId, dto);
+  }
+
+  @Get(":attemptId")
+  @ApiOperation({ summary: "Read practice attempt details for reload and resume" })
+  @ApiResponse({ status: 200, description: "Practice attempt details and progress" })
+  @ApiResponse({ status: 403, description: "Forbidden - not owner of attempt" })
+  @ApiResponse({ status: 404, description: "Attempt not found" })
+  async getAttempt(
+    @CurrentUser("clerkUserId") userId: string,
+    @Param("attemptId") attemptId: string
+  ) {
+    return this.practiceService.getAttempt(userId, attemptId);
+  }
+}
+
+@ApiTags("me")
+@ApiBearerAuth()
+@UseGuards(AuthGuard, RolesGuard)
+@Controller("me/practice-attempts")
+export class MePracticeAttemptsController {
+  constructor(private readonly practiceService: PracticeService) {}
+
+  @Get()
+  @ApiOperation({ summary: "List personal practice attempts history via /me/practice-attempts" })
+  @ApiResponse({ status: 200, description: "Paginated list of personal practice attempts" })
+  async listMeAttempts(
+    @CurrentUser("clerkUserId") userId: string,
+    @Query() query: ListAttemptsQueryDto
+  ) {
+    return this.practiceService.listUserAttempts(userId, query);
+  }
+}
+
