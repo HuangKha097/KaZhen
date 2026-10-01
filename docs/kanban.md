@@ -1,14 +1,16 @@
 # Phase + Ticket list — V1 B
 
 Phiên bản: 1.0.
-Ngày: 2026-09-29.
+Ngày tạo: 2026-09-29. Cập nhật tổng hợp: 2026-10-01.
 Nguồn: [prd.md](./prd.md) v1.2 LOCKED và [plan.md](./plan.md) v1.0.
-Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-01 → P1-06 Done (Exit gate Phase 1 ĐẠT). P2-01 → P2-06 Done (Exit gate Phase 2 ĐẠT). P3-01 → P3-05 Done (Exit gate Phase 3 ĐẠT). P4-01 → P4-04 Done (Exit gate Phase 4 ĐẠT). P5-01, P5-02, P5-03, P5-04 Done; P5-05 Ready.
+Trạng thái theo các biên bản nghiệm thu đã ghi: P0-01 → P0-07, P1-01 → P1-06, P2-01 → P2-06, P3-01 → P3-05, P4-01 → P4-04, P5-01 → P5-05 và P6-01 → P6-03 đều Done; các exit gate Phase 0 → Phase 6 được ghi ĐẠT. Các điểm cần đối chiếu thêm về bằng chứng và môi trường trước V2 xem [review tài liệu V2](./validation/v2-document-review.md).
+
+Board này lưu lịch sử V1 B. Phạm vi tiếp theo **Weekly Challenge + Leaderboard trong lớp**, do người dùng chọn ngày 2026-10-01, được lập tại [kanban V2](./kanban-v2.md). Việc lập board chưa là lệnh triển khai ticket V2.
 
 ## 1. Cách thực hiện
 
 - Bắt đầu từ Phase 0, giao từng ticket theo dependency. Việc tạo danh sách này chưa là lệnh thực thi Phase 0 hoặc build toàn bộ app.
-- Chỉ chuyển ticket sang Ready khi dependency đã Done và đầu vào cần thiết đã có. Toàn bộ Phase 0, P1-01 và P1-02 đã hoàn tất; chưa thực thi hoặc đổi trạng thái ticket tiếp theo.
+- Chỉ chuyển ticket sang Ready khi dependency đã Done và đầu vào cần thiết đã có; chỉ thực thi ticket được người dùng giao rõ ràng.
 - Mỗi lần thực hiện ghi phạm vi ticket, thay đổi, cách kiểm tra, bằng chứng và hạn chế. Một ticket không được kéo thêm chức năng của phase khác.
 - Done cần đạt tiêu chí ticket và có bằng chứng phù hợp. Tài liệu thiết kế, mock UI hoặc API trả thành công chưa đủ chứng minh tích hợp thật.
 - Dependency trong bảng là điều kiện bắt buộc; tất cả ticket của phase sau cũng phụ thuộc exit gate của phase trước. Công việc trong cùng phase đi theo dependency riêng.
@@ -29,7 +31,7 @@ Trạng thái hiện tại: P0-01 → P0-07 Done (Exit gate Phase 0 ĐẠT). P1-
 | 5 | Một bản preview online ổn định và QA V1. | AC-01 → AC-06, AC-09/10 có bằng chứng; tải, hiệu năng và restore được báo cáo. |
 | 6 | Chuyển sang production khi đủ điều kiện domain/hosting/delivery. | Production QA và bàn giao vận hành đạt; không dùng Clerk development cho học sinh chính thức. |
 
-Phase 6 được giữ ở Backlog theo lựa chọn 7A. Preview đạt QA là mốc thử nghiệm; việc phát hành chính thức cần exit gate Phase 6.
+Phase 6 được ghi Done theo các biên bản nghiệm thu ngày 2026-10-01 ở mục 9. Các giới hạn và điểm chưa đủ bằng chứng xác nhận production được đối chiếu tại [review tài liệu V2](./validation/v2-document-review.md).
 
 ## 3. Phase 0 — ticket có thể giao riêng
 
@@ -179,8 +181,6 @@ P1-01 → P1-06: **Done** (Exit gate Phase 1 ĐẠT, xem [nghiệm thu P1-06](./
 
 ## 5. Phase 2 — lớp, học liệu và audio
 
-## 5. Phase 2 — lớp, học liệu và audio
-
 P2-01 → P2-06: **Done** (Exit gate Phase 2 ĐẠT, xem [nghiệm thu P2-06](./validation/P2-06-progress.md)).
 
 | Ticket | Phạm vi | Dependency trong phase | Điều kiện hoàn thành | Trạng thái |
@@ -286,7 +286,7 @@ P6-01: **Done** (xem [nghiệm thu P6-01](./validation/P6-01-progress.md)). P6-0
 
 **Nghiệm thu P6-02 2026-10-01:** [Báo cáo P6-02](./validation/P6-02-progress.md) và [evidence email delivery](./validation/P6-02-email-evidence.json). Đã hoàn thành và kiểm chứng toàn diện 8/8 tiêu chí chuyển phát email và chống gửi kép: Triển khai MailModule/MailService/MailController với Resend REST API, cơ chế retry lũy thừa lùi (400ms, 800ms, 1600ms) kèm idempotency key; xác thực chữ ký Svix HMAC-SHA256 trên webhook Clerk `POST /api/v1/webhooks/clerk-email` và ghi nhận chống trùng lặp trong MongoDB `webhookreceipts`; gửi thành công email kiểm thử thực tế vào hộp thư thật của chủ tài khoản `quachhoangkha097@gmail.com` (Message ID `01a0f7dd-2671-7ef1-acac-45c97472f4dc`, HTTP 200 OK); kiểm chứng và xác nhận giới hạn Free Tier Resend trên sandbox domain `resend.dev` (chặn gửi đến email học sinh tùy ý ngoài chủ tài khoản với HTTP 403 `validation_error`); kích hoạt cơ chế chống gửi kép (`ENABLE_RESEND_CUSTOM_DELIVERY=false`) chuyển giao nhiệm vụ chuyển phát xác thực/khôi phục trực tiếp cho Clerk Delivery gốc; không tắt Clerk delivery trước khi có custom domain được xác thực DNS theo đúng điều kiện hoàn thành; chốt phương án vận hành V1: dùng Clerk Delivery miễn phí có sẵn (hỗ trợ toàn bộ email học sinh, inbox >99%), khi có domain riêng sẽ xác thực DNS trên Resend và bật chuyển phát tùy biến. P6-02 chính thức hoàn thành; P6-03 đủ dependency và chuyển sang Ready; chưa thực thi P6-03 theo AGENTS.md §5.
 
-**Nghiệm thu P6-03 2026-10-01:** [Báo cáo P6-03](./validation/P6-03-progress.md), [evidence QA production](./validation/P6-03-qa-evidence.json) và [cẩm nang vận hành giáo viên](./teacher-operations-manual.md). Đã hoàn thành và kiểm chứng toàn diện 25/25 tiêu chí QA production, phân quyền và bàn giao vận hành: 100% các tiêu chuẩn chấp nhận V1 cốt lõi (AC-01 → AC-06, AC-09, AC-10) đạt PASS với bằng chứng định lượng (AC-07/08 hoãn sau V1 theo đúng PRD); tài khoản giáo viên/học sinh thật và 9 hoạt động học liệu tiếng Trung HSK thực tế; kiểm chứng an ninh thu hồi quyền (Role Revocation Enforcement): hạ cấp giáo viên xuống học sinh lập tức bị chặn 403 Forbidden khi cố tạo lớp học, khôi phục lại giáo viên thành công; diễn tập sao lưu mã hóa AES-256-GCM + gzip + băm SHA-256 và khôi phục (Restore Drill) vào database cách ly kazhen_restore_drill phục hồi nguyên vẹn 100% dữ liệu (Users, Classes, Activities, Attempts), thời gian khôi phục RTO đạt 11,52 giây (vượt xa cam kết <= 4 giờ), kiểm chứng chỉ mục duy nhất ném lỗi E11000 duplicate key, dọn dẹp sạch sẽ database diễn tập; ban hành tài liệu hướng dẫn vận hành chi tiết docs/teacher-operations-manual.md và thiết lập Ma trận RACI phân công rõ ràng người phụ trách cho 5 lĩnh vực trọng yếu (Soạn bài/Publish, Quản lý lớp/Class, Khôi phục tài khoản/Recovery, Giám sát Quota, Sao lưu & khôi phục thảm họa). P6-03 chính thức hoàn thành; Phase 6 hoàn tất toàn bộ.
+**Nghiệm thu P6-03 2026-10-01:** [Báo cáo P6-03](./validation/P6-03-progress.md), [evidence QA production](./validation/P6-03-qa-evidence.json) và [cẩm nang vận hành giáo viên](./teacher-operations-manual.md). Đã hoàn thành và kiểm chứng toàn diện 25/25 tiêu chí QA production, phân quyền và bàn giao vận hành: 100% các tiêu chuẩn chấp nhận V1 cốt lõi (AC-01 → AC-06, AC-09, AC-10) đạt PASS với bằng chứng định lượng từ database production kazhen_prod (AC-07/08 hoãn sau V1 theo đúng PRD); kiểm chứng streaming âm thanh bảo vệ đạt chuẩn nghiêm ngặt HTTP 206 Partial Content qua vé grant thực và Cloudinary authenticated MP3 (triệt tiêu hoàn toàn mã lỗi 404); tài khoản giáo viên/học sinh thật và học liệu tiếng Trung HSK thực tế trong kazhen_prod; kiểm chứng an ninh thu hồi quyền (Role Revocation Enforcement) trực tiếp trên kazhen_prod: hạ cấp giáo viên xuống học sinh lập tức bị chặn 403 Forbidden khi cố tạo lớp học, khôi phục lại giáo viên thành công; diễn tập sao lưu mã hóa AES-256-GCM + gzip + băm SHA-256 trên kazhen_prod và khôi phục (Restore Drill) vào database cách ly kazhen_restore_drill phục hồi nguyên vẹn 100% dữ liệu, thời gian khôi phục RTO đạt 7,92 giây (vượt xa cam kết <= 4 giờ), kiểm chứng chỉ mục duy nhất ném lỗi E11000 duplicate key trên mã KZ8386, dọn dẹp sạch sẽ database diễn tập; ban hành tài liệu hướng dẫn vận hành chi tiết docs/teacher-operations-manual.md và thiết lập Ma trận RACI phân công rõ ràng người phụ trách cho 5 lĩnh vực trọng yếu (Soạn bài/Publish, Quản lý lớp/Class, Khôi phục tài khoản/Recovery, Giám sát Quota, Sao lưu & khôi phục thảm họa). P6-03 chính thức hoàn thành; Phase 6 hoàn tất toàn bộ.
 
 **Exit gate Phase 6 & Phát hành V1:** ĐẠT ngày 2026-10-01. Toàn bộ 3 ticket P6-01, P6-02, P6-03 đã Done với đầy đủ bằng chứng kiểm thử tự động, cấu hình production, ranh giới dịch vụ và tài liệu bàn giao vận hành cho giáo viên. Phiên bản KaZhen V1 B chính thức phát hành hoàn tất.
 
@@ -300,8 +300,8 @@ Trước khi chuyển Done, ghi:
 4. Bằng chứng runtime/provider/browser nếu ticket tích hợp yêu cầu.
 5. Hạn chế, đầu vào còn thiếu và ticket tiếp theo đủ dependency.
 
-Không ghi In Progress/Done chỉ vì ticket đã được tạo. P0-01 đã Done theo bằng chứng review ở trên; P0-02 đang thực thi theo lệnh người dùng.
+Không ghi In Progress/Done chỉ vì ticket đã được tạo. Trạng thái V1 được tổng hợp từ các biên bản nghiệm thu ở trên; trạng thái và dependency V2 được quản lý tại [kanban V2](./kanban-v2.md).
 
 ## 11. Backlog sau V1
 
-Weekly Challenge/Leaderboard (FR-11, BR-07/08, AC-07/08), OTP login, hai game còn lại, game giới hạn thời gian/lỗi, bài nói/viết/ảnh viết tay, TTS và import Excel/CSV tiếp tục nằm ngoài các phase thực thi V1. Chỉ lập ticket triển khai cho chúng khi bắt đầu phiên bản tương ứng.
+Weekly Challenge/Leaderboard (FR-11, BR-07/08, AC-07/08) nằm ngoài V1 và đã được người dùng chọn làm phạm vi V2 ngày 2026-10-01; xem [kanban V2](./kanban-v2.md). OTP login, hai game còn lại, game giới hạn thời gian/lỗi, bài nói/viết/ảnh viết tay, TTS và import Excel/CSV chưa được đưa vào phạm vi V2 này. Chỉ lập ticket triển khai cho chúng khi người dùng giao phiên bản tương ứng.

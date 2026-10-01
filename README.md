@@ -1,6 +1,8 @@
-# Kazhen — scaffold P0-02
+# KaZhen — nền tảng học và luyện tập tiếng Trung
 
-pnpm workspace gồm `apps/web` (Next.js/Tailwind) và `apps/api` (NestJS). Đây là nền chạy tối thiểu; chưa tích hợp auth, database hoặc media.
+pnpm workspace gồm `apps/web` (Next.js/Tailwind) và `apps/api` (NestJS), với các module xác thực, dữ liệu, media, lớp học, học liệu và luyện tập. Theo các biên bản nghiệm thu trong [kanban V1](docs/kanban.md), toàn bộ ticket V1 B đã được ghi nhận Done ngày 2026-10-01. Những điểm cần đối chiếu thêm về bằng chứng và môi trường được ghi tại [review tài liệu V2](docs/validation/v2-document-review.md).
+
+[Kanban V2](docs/kanban-v2.md) lập phạm vi **Weekly Challenge + Leaderboard trong lớp**, theo lựa chọn người dùng ngày 2026-10-01 và BR-07/08, AC-07/08. Việc lập board chưa là lệnh triển khai ticket.
 
 ## Chạy local
 

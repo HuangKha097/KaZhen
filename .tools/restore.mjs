@@ -144,6 +144,12 @@ async function runRestore() {
       // ignore
     }
 
+    try {
+      await conn.createCollection(collName);
+    } catch {
+      // ignore
+    }
+
     // Insert documents
     if (collData.docs && collData.docs.length > 0) {
       await coll.insertMany(collData.docs);

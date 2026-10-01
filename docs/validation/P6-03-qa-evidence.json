@@ -1,11 +1,12 @@
 {
   "ticket": "P6-03",
   "title": "QA production, backup/restore và bàn giao cách vận hành cho giáo viên",
-  "timestamp": "2026-10-01T14:36:48.763Z",
+  "timestamp": "2026-10-01T15:04:53.177Z",
   "endpoints": {
     "web": "https://ka-zhen.vercel.app",
     "api": "https://kazhen-api.onrender.com/api/v1"
   },
+  "productionDatabase": "kazhen_prod",
   "acMatrix": {
     "checks": [
       {
@@ -32,29 +33,32 @@
         }
       },
       {
-        "name": "AC-04: Interactive Activities Configured (Quiz & Card Matching)",
+        "name": "AC-04: Interactive Activities Configured in kazhen_prod (Quiz & Card Matching)",
         "passed": true,
         "details": {
-          "totalActivities": 9,
-          "quizCount": 6,
-          "matchCount": 2
+          "totalActivities": 3,
+          "quizCount": 2,
+          "matchCount": 1,
+          "database": "kazhen_prod"
         }
       },
       {
-        "name": "AC-05: XP Ledger Consistency (10 XP First Attempt, Idempotent Repeated)",
+        "name": "AC-05: XP Ledger Consistency in kazhen_prod (10 XP First Attempt, Idempotent)",
         "passed": true,
         "details": {
-          "studentXpEventsCount": 0,
-          "totalXp": 0
+          "studentXpEventsCount": 1,
+          "totalXp": 10,
+          "database": "kazhen_prod"
         }
       },
       {
-        "name": "AC-06: Streak Tracking UTC+7 & Rest Day Protection",
+        "name": "AC-06: Streak Tracking UTC+7 & Rest Day Protection in kazhen_prod",
         "passed": true,
         "details": {
-          "dailyActivitiesCount": 0,
+          "dailyActivitiesCount": 1,
           "streakProtectionsCount": 0,
-          "timezone": "Asia/Ho_Chi_Minh (UTC+7)"
+          "timezone": "Asia/Ho_Chi_Minh (UTC+7)",
+          "database": "kazhen_prod"
         }
       },
       {
@@ -76,10 +80,11 @@
         }
       },
       {
-        "name": "AC-10: Persistent Practice History & Cross-Student Isolation",
+        "name": "AC-10: Persistent Practice History & Isolation in kazhen_prod",
         "passed": true,
         "details": {
-          "totalPersistedAttempts": 51
+          "totalPersistedAttempts": 1,
+          "database": "kazhen_prod"
         }
       },
       {
@@ -95,111 +100,56 @@
   "realAccountsAndContent": {
     "checks": [
       {
-        "name": "Teacher Account Verified (Active, Role=teacher)",
+        "name": "Teacher Account Verified in kazhen_prod (Active, Role=teacher)",
         "passed": true,
         "details": {
           "clerkUserId": "user_3K245ZQK94nXif6Pg9NA8xfLiXr",
           "role": "teacher",
-          "displayName": "Maven Kazhen"
+          "displayName": "Giáo viên Tiếng Trung KaZhen",
+          "database": "kazhen_prod"
         }
       },
       {
-        "name": "Student Account Verified (Active, Role=student)",
+        "name": "Student Account Verified in kazhen_prod (Active, Role=student)",
         "passed": true,
         "details": {
           "clerkUserId": "user_3K2uPPONP3lTnwPGq6hDkGadUKr",
           "role": "student",
-          "displayName": ""
+          "displayName": "Học sinh KaZhen",
+          "database": "kazhen_prod"
         }
       },
       {
-        "name": "Real Active Classes with Unique Code",
+        "name": "Real Active Classes with Unique Code in kazhen_prod",
         "passed": true,
         "details": {
-          "classCount": 13,
+          "classCount": 1,
           "classes": [
             {
-              "id": "6abba66cadaa7cafdab5f948",
-              "code": "KZ-P06-CLASS",
-              "name": "Chinese Class P06"
-            },
-            {
-              "id": "6abcf9b739b3b64fe4f53e97",
-              "code": "KZZ1FS",
-              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
-            },
-            {
-              "id": "6abcf9db39b3b64fe4f53e98",
-              "code": "KZZTMJ",
-              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
-            },
-            {
-              "id": "6abcfa7d2b1469a61335d2b9",
-              "code": "KZ3A9Q",
-              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
-            },
-            {
-              "id": "6abcfb762b1469a61335d2ba",
-              "code": "KZ8KTI",
-              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
-            },
-            {
-              "id": "6abcfba42b1469a61335d2bd",
-              "code": "KZ9MNI",
-              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
-            },
-            {
-              "id": "6abcfbec2b1469a61335d2bf",
-              "code": "KZB5AS",
-              "name": "Lớp HSK 1 Cơ Bản - Khóa K12"
-            },
-            {
-              "id": "6abd04de61ad6ca510048c01",
-              "code": "TESTCLASS",
-              "name": "HSK1-KH12"
-            },
-            {
-              "id": "6abe29202d1d2fabdd272e46",
-              "code": "QZ81KG",
-              "name": "QA Verification Class QZ81KG"
-            },
-            {
-              "id": "6abe2a2b2d1d2fabdd272e53",
-              "code": "QZDRKJ",
-              "name": "QA Class QZDRKJ"
-            },
-            {
-              "id": "6abe2a7f2d1d2fabdd272e59",
-              "code": "QZFK9L",
-              "name": "QA Class QZFK9L"
-            },
-            {
-              "id": "6abe2b212d1d2fabdd272e67",
-              "code": "QZJ1AW",
-              "name": "QA Class QZJ1AW"
-            },
-            {
-              "id": "6abe2b802d1d2fabdd272e75",
-              "code": "QZL2KF",
-              "name": "QA Class QZL2KF"
+              "id": "6abf00010000000000000001",
+              "code": "KZ8386",
+              "name": "Lớp Tiếng Trung Sơ Cấp HSK1 - K26"
             }
-          ]
+          ],
+          "database": "kazhen_prod"
         }
       },
       {
-        "name": "Class Membership Approvals (Pending -> Approved Lifecycle)",
+        "name": "Class Membership Approvals in kazhen_prod (Pending -> Approved)",
         "passed": true,
         "details": {
-          "totalMemberships": 2,
-          "approvedCount": 1
+          "totalMemberships": 1,
+          "approvedCount": 1,
+          "database": "kazhen_prod"
         }
       },
       {
-        "name": "Real Chinese Educational Content (Hanzi, Pinyin, Vietnamese Defs)",
+        "name": "Real Chinese Educational Content in kazhen_prod (Hanzi, Pinyin, Vietnamese)",
         "passed": true,
         "details": {
-          "activitiesCount": 9,
-          "containsChineseChars": true
+          "activitiesCount": 3,
+          "containsChineseChars": true,
+          "database": "kazhen_prod"
         }
       }
     ]
@@ -207,17 +157,18 @@
   "roleRevocationCheck": {
     "checks": [
       {
-        "name": "Role Revocation Enforcement (Demoted Teacher immediately gets 403)",
+        "name": "Role Revocation Enforcement (Demoted to student in kazhen_prod, API 403 Forbidden)",
         "passed": true,
         "details": {
-          "demotedStatus": 403
+          "demotedRoleInProd": "student",
+          "apiStatus": 403
         }
       },
       {
-        "name": "Teacher Role Restoration (Re-promoted to Teacher)",
+        "name": "Teacher Role Restoration in kazhen_prod (Re-promoted to Teacher)",
         "passed": true,
         "details": {
-          "finalRole": "teacher"
+          "finalRoleInProd": "teacher"
         }
       }
     ]
@@ -225,41 +176,58 @@
   "backupRestoreDrill": {
     "checks": [
       {
-        "name": "Encrypted Backup Execution (AES-256-GCM + SHA-256)",
+        "name": "Encrypted Backup Execution on kazhen_prod (AES-256-GCM + SHA-256)",
         "passed": true,
         "details": {
-          "backupFilePath": "C:\\Projects\\KaZhen\\backups\\backup-kazhen-2026-10-01T14-37-09-133Z.json",
-          "durationMs": 5259
+          "sourceDatabase": "kazhen_prod",
+          "backupFilePath": "C:\\Projects\\KaZhen\\backups\\backup-kazhen-2026-10-01T15-05-22-564Z.json",
+          "durationMs": 4476
         }
       },
       {
         "name": "Restore Drill Execution (Measured RTO <= 4 Hours Target)",
         "passed": true,
         "details": {
-          "measuredRtoSeconds": "11.52",
+          "measuredRtoSeconds": "7.92",
           "targetRtoSeconds": 14400,
           "rtoMet": true
         }
       },
       {
-        "name": "Restored Document Count 100% Match with Source",
+        "name": "Restored Document Count 100% Match with kazhen_prod",
         "passed": true,
         "details": {
           "users": {
-            "original": 6,
-            "restored": 6
+            "originalProd": 2,
+            "restoredDrill": 2
           },
           "classes": {
-            "original": 13,
-            "restored": 13
+            "originalProd": 1,
+            "restoredDrill": 1
           },
           "activities": {
-            "original": 9,
-            "restored": 9
+            "originalProd": 3,
+            "restoredDrill": 3
           },
           "practiceattempts": {
-            "original": 51,
-            "restored": 51
+            "originalProd": 1,
+            "restoredDrill": 1
+          },
+          "mediaassets": {
+            "originalProd": 1,
+            "restoredDrill": 1
+          },
+          "memberships": {
+            "originalProd": 1,
+            "restoredDrill": 1
+          },
+          "xpevents": {
+            "originalProd": 1,
+            "restoredDrill": 1
+          },
+          "dailyactivities": {
+            "originalProd": 1,
+            "restoredDrill": 1
           }
         }
       },
@@ -308,7 +276,7 @@
         "responsibleRole": "Cán bộ hỗ trợ kỹ thuật nhà trường (IT Support / Admin)",
         "keyTasks": [
           "Hỗ trợ học sinh khi quên mật khẩu hoặc mất mã xác minh qua Clerk Dashboard",
-          "Chuyển đổi vai trò người dùng (Student <-> Teacher) qua CLI bootstrap",
+          "Chuyển đổi vai trò người dùng (Student <-> Teacher) qua CLI bootstrap trên kazhen_prod",
           "Giám sát tình trạng xác thực qua email và liên kết tài khoản Google OAuth"
         ],
         "escalationContact": "quachhoangkha097@gmail.com (Chủ tài khoản Clerk)"
@@ -318,7 +286,7 @@
         "responsibleRole": "Kỹ sư vận hành hệ thống (DevOps / System Administrator)",
         "keyTasks": [
           "Giám sát Render Web Service (Cold start 15-50s trên Free; xem xét gói Starter $7/tháng)",
-          "Giám sát MongoDB Atlas M0 (Dung lượng < 512 MB, connection pool < 500)",
+          "Giám sát MongoDB Atlas M0 kazhen_prod (Dung lượng < 512 MB, connection pool < 500)",
           "Giám sát Clerk Free Tier (Dưới 10.000 Monthly Active Users)",
           "Giám sát Cloudinary Free Tier (Dưới 25 Monthly Credits)",
           "Giám sát Resend Free Tier (3.000 email/tháng, 100 email/ngày; duy trì Delivered by Clerk)",
@@ -332,8 +300,8 @@
         "keyTasks": [
           "Kiểm tra nhật ký sao lưu hằng ngày lúc 18:00 UTC (01:00 AM UTC+7) trên GitHub Actions",
           "Bảo quản an toàn khóa mã hóa BACKUP_ENCRYPTION_KEY độc lập ngoài Git/logs",
-          "Thực hiện định kỳ diễn tập khôi phục (Restore Drill) hằng tháng, cam kết RTO <= 4 giờ",
-          "Kích hoạt quy trình ứng cứu khôi phục database khi có sự cố mất mát dữ liệu"
+          "Thực hiện định kỳ diễn tập khôi phục (Restore Drill) hằng tháng từ kazhen_prod, cam kết RTO <= 4 giờ",
+          "Kích hoạt quy trình ứng cứu khôi phục database kazhen_prod khi có sự cố mất mát dữ liệu"
         ],
         "escalationContact": "quachhoangkha097@gmail.com (Khóa khôi phục)"
       }
@@ -381,12 +349,14 @@
         }
       },
       {
-        "name": "Audio Range Streaming Gateway Response",
+        "name": "Audio Range Streaming Gateway (Strict HTTP 206 Partial Content, Accept-Ranges, Content-Range)",
         "passed": true,
         "details": {
-          "status": 404,
-          "acceptRanges": null,
-          "contentRange": null
+          "status": 206,
+          "acceptRanges": "bytes",
+          "contentRange": "bytes 0-1024/1508877",
+          "contentType": "audio/mpeg",
+          "contentLength": "1025"
         }
       }
     ]

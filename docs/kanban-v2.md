@@ -1,0 +1,256 @@
+# Kanban V2 — Weekly Challenge và Leaderboard trong lớp
+
+Phiên bản: 1.0. Ngày: 2026-10-01.
+
+**Phạm vi:** người dùng xác nhận Weekly Challenge + Leaderboard trong lớp ngày 2026-10-01. Nguồn WHAT: [PRD](./prd.md) §3.2, BR-01 → BR-08, FR-11 và AC-07/08 được giữ cho sau V1. Nguồn HOW: [plan](./plan.md), phần V2 chi tiết cần chốt ở V2-P0-02.
+
+**Trạng thái:** đã lập 17 ticket; 0 ticket triển khai Done. V2-P0-01 **Ready** để người dùng giao; 16 ticket còn lại **Backlog**. Việc lập board chưa là lệnh thực thi ticket. [Kanban V1](./kanban.md) giữ lịch sử V1; [review trước V2](./validation/v2-document-review.md) ghi mâu thuẫn/bằng chứng còn thiếu.
+
+## 1. Quy tắc thực thi và phạm vi
+
+- Chỉ thực hiện ticket được người dùng giao; không tự mở ticket tiếp theo. Dependency Done, exit gate phase trước đạt và đầu vào đủ mới chuyển Ready.
+- Trạng thái: Backlog → Ready → In Progress → In Review → Done; Blocked phải có blocker cụ thể. Tạo ticket chưa là triển khai.
+- Không thay BR/AC V1 đã LOCKED. Weekly Challenge áp dụng BR-07/08 đã đồng ý; luyện tập V1 vẫn áp dụng lựa chọn đầu tiên/feedback ngay, độc lập với câu trả lời cuối của thử thách.
+- Giữ stack và phiên bản baseline trong plan; không thêm provider/dependency hoặc kích hoạt tier trả phí vì board này.
+- Ngoài V2 này: OTP login, game nghe/chọn đáp án mới, game sắp xếp câu, chế độ game thời gian/lỗi, nói/viết/ghi âm/ảnh viết tay, TTS, Excel/CSV import. Bảng hạng toàn nền tảng và nhiều giáo viên độc lập vẫn ngoài phạm vi sản phẩm hiện tại.
+- Không bổ sung thông báo/email thi đua, anti-cheat mới, random đề/câu, thưởng thứ hạng, XP bảng hạng, tự nộp khi hết hạn hoặc lượt thi lại.
+- Evidence mới tại `docs/validation/V2-Px-yy-progress.md` và artifacts liên quan; ghi nguồn FR/BR/AC, file sửa, môi trường, kiểm tra thực, phần chưa kiểm chứng, blocker và bước tiếp theo. Không lưu secret/token/đáp án riêng trong báo cáo công khai.
+- Các nghi vấn V1 trong review là dependency kiểm chứng. Giữ trạng thái nghiệm thu lịch sử; không suy rằng P6 Done chứng minh domain/Clerk production/hiệu năng/backup production đã đạt.
+
+## 2. Phase và exit gates
+
+| Phase | Mục tiêu | Exit gate |
+| --- | --- | --- |
+| V2-P0 | Xác minh baseline, thiết kế V2 và nguồn tài liệu. | V2-P0-03 thông qua phạm vi, plan V2, đầu vào và xử lý/ghi quyết định cho mâu thuẫn liên quan. |
+| V2-P1 | Backend soạn đề, lượt duy nhất và nộp có thưởng nguyên tử. | 4 ticket Done; Atlas chứng minh khóa đề, một lượt, sửa trước nộp, deadline, không lộ kết quả và thưởng 10 XP đúng một lần. |
+| V2-P2 | Công bố/xếp hạng và luồng giáo viên/học sinh hoàn chỉnh. | 4 ticket Done; một lớp chạy từ soạn đề → bắt đầu/resume → nộp → công bố/bảng hạng theo BR-07/08. |
+| V2-P3 | QA, tải, browser/device và backup trên preview đã xác minh. | V2-P3-04 thông qua AC-07/08, regression V1, 18A, quyền dữ liệu và restore V2; không bỏ qua fail hoặc evidence thiếu. |
+| V2-P4 | Phát hành và bàn giao trên production đã xác minh. | V2-P4-02 đạt QA production, tài khoản/nội dung thật, backup đúng nguồn và hướng dẫn có người phụ trách. |
+
+Mỗi ticket phase sau phụ thuộc **toàn bộ exit gate phase trước**, cộng dependency riêng dưới đây. Có thể làm local/preview khi baseline xác minh tương ứng; phát hành chính thức luôn cần điều kiện production của plan §7.2/7.3. Không dùng dữ liệu Clerk development để kết luận học sinh production đã hoạt động.
+
+## 3. V2-P0 — Baseline và thiết kế
+
+### V2-P0-01 — Xác minh baseline V1 và đầu vào V2
+
+**Trạng thái:** Ready. **Dependency:** review tài liệu này; nghiệm thu V1 đã ghi, gồm P5-05 và P6-01 → P6-03, phải đọc evidence gốc.
+
+**Nguồn:** PRD BR-02/03/04/06; plan §7.2 → §7.5; review D-03 → D-07.
+
+**Phạm vi:** xác định deployment/commit, DB namespace, Clerk issuer/environment, domain/tier thực và luồng mail đang dùng. Đối chiếu bằng chứng P5/P6; kiểm chứng lại phần mà assertion cũ chưa đủ: bài xuất bản thật, audio Range, hoàn thành/thưởng/streak, privacy, browser coverage và backup runner/artifact. Tách môi trường đã chạy thật khỏi cấu hình/hướng dẫn dự kiến.
+
+**Hoàn thành khi:** có manifest không chứa secrets; có evidence đủ để chọn môi trường local/preview V2; các mâu thuẫn với plan đã được báo và có quyết định khi ảnh hưởng thiết kế. Điều kiện production/tải/device/backup còn thiếu phải ghi thành đầu vào gate cụ thể, không dùng PASS giả. Không tự nâng tier hoặc thay architecture để giải quyết.
+
+**Kiểm tra/evidence:** probe đúng namespace/account; audio thực trả 206 và Range headers; đo delta XP/streak của lượt mới + replay thay vì đếm ≥0; nguồn/lần chạy backup thực. Ghi giới hạn và phần chờ quyết định tại `V2-P0-01-progress.md`.
+
+### V2-P0-02 — Chốt HOW V2 và liên kết tài liệu
+
+**Trạng thái:** Backlog. **Dependency:** V2-P0-01.
+
+**Nguồn:** PRD §3.2, BR-01 → BR-08, AC-07/08; plan §2.3/4/10; review D-02.
+
+**Phạm vi:** bổ sung phần kỹ thuật V2 trong plan, cập nhật trạng thái mô tả đã lỗi thời có dẫn evidence; liên kết phạm vi V2/FR-11/AC-07/08 mà không thay nội dung V1 khóa. Cập nhật AGENTS về board V1/V2 và điều kiện giao ticket để agent sau đọc đúng nguồn.
+
+Thiết kế phải xác định: WeeklyChallenge/câu hỏi riêng và version; ChallengeAttempt/lựa chọn sửa được; unique class + tuần Việt Nam và user + challenge; schedule trong cùng tuần; khóa đề/luật sau lượt bắt đầu đầu tiên; contract teacher/student tách trường bí mật; mutation operation keys/fingerprints/revisions cho race; server timestamps/deadline và thời điểm nộp được ghi nhận; transaction nộp + XP + daily activity; công bố sau hạn; score chưa làm tròn/time/rank trước phân trang; media privacy; index/migration/backup và rollback tương thích V1.
+
+**Hoàn thành khi:** HOW đủ để triển khai ticket sau, không còn quyết định thiết kế quan trọng bị để agent tự đoán; ma trận endpoint/schema → BR/AC và trạng thái kiểm chứng rõ. Những hành vi chưa được BR xác định (ví dụ sửa lịch trước lượt đầu, xử lý save đồng thời) phải được giải quyết ở thiết kế; nếu ảnh hưởng nghiệp vụ cần người dùng quyết định.
+
+**Kiểm tra/evidence:** review contract không nhận score/XP/time/rank từ client; mô tả response trước/sau hạn không lộ đáp án; phân biệt kế hoạch với kết quả runtime. Không viết tính năng trong ticket tài liệu này.
+
+### V2-P0-03 — Review thiết kế và exit gate V2-P0
+
+**Trạng thái:** Backlog. **Dependency:** V2-P0-01, V2-P0-02.
+
+**Phạm vi:** đối chiếu thiết kế với BR-07/08, bảo mật lớp, thời gian Việt Nam, contract/reward V1 và mâu thuẫn baseline. Kiểm tra dependency/đầu vào của các ticket V2 còn lại.
+
+**Hoàn thành khi:** phạm vi V2/stack rõ; thiết kế đủ; không còn mâu thuẫn ảnh hưởng implementation chưa có quyết định. Điều kiện chỉ dành production còn thiếu được giữ thành gate V2-P4, không giả định đã đạt.
+
+**Kiểm tra/evidence:** báo cáo `V2-P0-03-progress.md` ghi đạt/chưa đạt từng gate và ticket đủ điều kiện Ready. Không tự triển khai V2-P1.
+
+## 4. V2-P1 — Backend thử thách và nộp
+
+### V2-P1-01 — Schema/index và API soạn/xuất bản thử thách
+
+**Trạng thái:** Backlog. **Dependency trong phase:** không có.
+
+**Nguồn:** BR-04/05/07; plan V2 sau V2-P0-02.
+
+**Phạm vi:** schema/repository/index và teacher API cho đề riêng của lớp, câu chọn đáp án/giải thích/audio nếu có, lịch mở/hạn cùng tuần Việt Nam và xuất bản. Bảo đảm một thử thách tính hạng/lớp/tuần, cùng đề/thang điểm; không lấy nguyên câu luyện đã công khai lời giải. Học sinh không đọc nháp hoặc trường đáp án trước công bố.
+
+**Hoàn thành khi:** index thật chặn race tạo hai kỳ cùng lớp/tuần; không xuất bản đề rỗng/thiếu đáp án/giải thích/audio bắt buộc/lịch sai; chỉ giáo viên sở hữu có quyền sửa. Version/khóa đề được chuẩn bị đúng thiết kế cho lượt đầu ở V2-P1-03.
+
+**Kiểm tra/evidence:** Atlas index/unique race; payload/role/class sai; tuần Chủ nhật/thứ Hai và lịch ngoài tuần; projection đề riêng không đi qua API public/luyện tập.
+
+### V2-P1-02 — UI giáo viên soạn, xem trước và lên lịch
+
+**Trạng thái:** Backlog. **Dependency:** V2-P1-01.
+
+**Nguồn:** FR-11, FR-14, BR-05/07, AC-09.
+
+**Phạm vi:** trong không gian giáo viên chọn lớp/tuần, soạn đề riêng, audio theo khả năng plan V2, xem trước, đặt giờ mở/hạn và xuất bản. Hiển thị một kỳ đã có và trạng thái đề bị khóa sau người đầu tiên bắt đầu.
+
+**Hoàn thành khi:** thao tác lưu/xuất bản thật, dữ liệu sai/lịch trùng có lỗi rõ; UI VI/EN, loading/empty/saving/error đúng; không báo thành công nếu API chưa ghi nhận. Trạng thái khóa server được UI phản ánh, không chỉ disable nút.
+
+**Kiểm tra/evidence:** browser teacher trên phone/desktop, bàn phím/chạm; publish đề thực; reload giữ dữ liệu; khóa sau lượt đầu nghiệm thu tích hợp ở V2-P2-04.
+
+### V2-P1-03 — Start/resume một lượt và lưu lựa chọn trước nộp
+
+**Trạng thái:** Backlog. **Dependency:** V2-P1-01.
+
+**Nguồn:** BR-04/06/07; AC-07.
+
+**Phạm vi:** API start/read/save cho ChallengeAttempt riêng. Một lượt/học sinh/thử thách kể cả key mới, hai tab hoặc hai thiết bị. Lựa chọn sửa được trước nộp; lưu/resume không đổi thời điểm bắt đầu; thời gian tính cả mất mạng. Start đầu tiên khóa nguyên tử đề/đáp án/luật theo thiết kế.
+
+**Hoàn thành khi:** chỉ approved member đúng lớp bắt đầu đúng cửa sổ; ownership kiểm tra server; không reset đồng hồ/tạo lượt hai; save đồng thời không overwrite lựa chọn mới bằng retry cũ. Trước hạn không trả correctAnswer/isCorrect/score/rank/giải thích qua bất kỳ DTO/SSR/cache/endpoint nào.
+
+**Kiểm tra/evidence:** unique race start/start, start/sửa đề, save/save và key/payload conflict; resume qua reload/thiết bị; member pending/revoked/outside bị chặn; payload không có trường chấm bí mật.
+
+### V2-P1-04 — Nộp, chấm bộ cuối và thưởng trong transaction
+
+**Trạng thái:** Backlog. **Dependency:** V2-P1-03.
+
+**Nguồn:** BR-01/02/03/06/07/08; AC-05/06/07/10.
+
+**Phạm vi:** kiểm tra đủ mọi câu, quyền hiện tại, thời hạn server và chấm câu trả lời cuối theo đề khóa. Ghi kết quả/time/submitted và đúng một XP event 10 + daily activity/streak trong transaction. Trước hạn response chỉ báo đã nộp/thời điểm công bố và trạng thái ghi nhận thưởng; không score/rank/đáp án.
+
+**Hoàn thành khi:** trước hạn hợp lệ nhận thưởng ngay; đúng/sau hạn chưa nộp thì không score/rank/XP, không lượt thứ hai và không tự nộp. Replay lượt đã ghi nhận hợp lệ trả trạng thái cũ kể cả response đầu mất hoặc retry sau hạn, không sửa thời gian/đáp án/thưởng. Không tin time/score/XP client; rollback không để thưởng hoặc trạng thái nộp dở dang.
+
+**Kiểm tra/evidence:** deadline −1 ms/đúng hạn/+1 ms với clock kiểm soát; commit/rollback theo HOW đã chốt; submit/submit, save/submit, revoke/submit, sửa đề/submit; 17/20 = 85.00, sửa trước nộp tính bộ cuối; delta XP = 10 rồi 0, streak đúng ngày Việt Nam.
+
+## 5. V2-P2 — Công bố, bảng hạng và UI học sinh
+
+### V2-P2-01 — API công bố kết quả và xếp hạng lớp
+
+**Trạng thái:** Backlog. **Dependency trong phase:** không có (kế thừa exit gate V2-P1).
+
+**Nguồn:** BR-01/04/07/08; AC-08.
+
+**Phạm vi:** công bố theo deadline server, bảng hạng chỉ lượt nộp hợp lệ của thành viên hiện approved. Điểm chưa làm tròn giảm dần; thời gian từ start đến submit tăng dần; bằng cả hai đồng hạng 1, 1, 3. Xếp hạng toàn tập trước phân trang; tie order cho phân trang không thay đồng hạng.
+
+**Hoàn thành khi:** trước hạn không kết quả/đáp án qua API/history/export/cache; đến sau hạn đúng BR-08 mới hiện score và giải thích cho lớp có quyền. Không tính XP/streak/luyện tập vào hạng; không có email/credentials/đáp án học sinh khác trên bảng hạng; người rời/bị loại bị loại khỏi tập xếp hạng và mất quyền đề.
+
+**Kiểm tra/evidence:** 1,1,3; cùng điểm thời gian khác; hai điểm hiển thị làm tròn bằng nhau nhưng điểm thật khác; page boundary qua nhóm đồng hạng; revoke/reapprove, lớp khác, guest, cache trước/sau hạn. Không phụ thuộc job chạy đúng hạn trên backend ngủ.
+
+### V2-P2-02 — UI học sinh xem luật, làm bài, resume và nộp
+
+**Trạng thái:** Backlog. **Dependency:** V2-P2-01.
+
+**Nguồn:** FR-11/14, BR-06/07/08; AC-07/09/10.
+
+**Phạm vi:** tìm thử thách lớp, đọc luật một lượt/hạn/thời gian cả mất mạng trước start; chọn/sửa đáp án, chỉ báo saved khi lưu thật; resume; nộp đủ câu; trạng thái đã nộp chờ công bố hoặc hết hạn chưa nộp. Giữ trang học ưu tiên nội dung học như PRD.
+
+**Hoàn thành khi:** không feedback đúng/sai trước công bố; không reset đồng hồ khi reload; retry giữ cùng lượt; lỗi mạng phân biệt đã/chưa lưu/nộp; UI không tuyên bố deadline dựa riêng clock client. Audio đề thi nếu có chỉ phát cho người có quyền, không lộ nội dung riêng qua URL public.
+
+**Kiểm tra/evidence:** hai tab/thiết bị, mạng lỗi lúc save/submit, retry sau hạn, VI/EN, touch/keyboard, reload ở trạng thái đang làm/đã nộp/hết hạn.
+
+### V2-P2-03 — UI kết quả, đáp án và bảng hạng lớp
+
+**Trạng thái:** Backlog. **Dependency:** V2-P2-01, V2-P2-02.
+
+**Nguồn:** FR-11/14, BR-04/08; AC-08/09.
+
+**Phạm vi:** trước hạn hiện chờ công bố; sau hạn hiện điểm hai chữ số, thời gian/hạng, lời giải và bảng lớp theo quyền. Học sinh biết kết quả của mình; giáo viên xem bảng lớp phụ trách. Empty chưa có bài nộp hoặc mất quyền hiển thị trung thực.
+
+**Hoàn thành khi:** UI theo rank server, không sort điểm đã làm tròn, không đưa XP/email vào bảng; tên hiển thị được escape; đổi locale không đổi đề/điểm; revoked member không xem tiếp nội dung từ response/cache mới.
+
+**Kiểm tra/evidence:** browser trước/sau hạn, đồng hạng/phân trang, không nộp hợp lệ, lớp không có bài nộp, trạng thái quyền thay đổi, VI/EN và keyboard.
+
+### V2-P2-04 — Kiểm chứng luồng lớp và quyền xuyên suốt
+
+**Trạng thái:** Backlog. **Dependency:** V2-P2-01, V2-P2-02, V2-P2-03.
+
+**Nguồn:** BR-04/05/06/07/08; AC-02/07/08/10.
+
+**Phạm vi:** một lớp/đề riêng chạy thật từ teacher authoring đến deadline/công bố. Kiểm tra thu hồi quyền trong lúc làm/sau nộp/sau công bố; draft/version/đáp án/audio/history và teacher role. Không thêm trang quản trị ngoài yêu cầu.
+
+**Hoàn thành khi:** approved được thi; pending/rejected/revoked/ngoài lớp/guest không vượt quyền; đề giữ nguyên sau start; XP/lịch sử cá nhân đã hợp lệ được giữ nhưng không lộ đề riêng khi mất quyền. Quyền bảng hạng dựa membership hiện tại, không chỉ snapshot lúc nộp.
+
+**Kiểm tra/evidence:** fixture nhiều tài khoản/lớp cách ly; API và browser cùng kiểm tra; delta nộp/XP/streak và ảnh trước/sau công bố; kết luận exit gate V2-P2 theo dữ liệu đã lưu thật.
+
+## 6. V2-P3 — QA preview và vận hành
+
+### V2-P3-01 — Regression V1 và kiểm thử thời gian/race/privacy V2
+
+**Trạng thái:** Backlog. **Dependency trong phase:** không có.
+
+**Nguồn:** AC-01 → AC-06, AC-07/08/09/10; BR-01 → BR-08.
+
+**Phạm vi:** tests có assertion hành vi thực cho một lượt, khóa đề, sửa lựa chọn, nộp đủ/trễ, replay, clock/tuần Việt Nam, publication, rank và thu hồi quyền. Regression luyện tập vẫn first-answer/feedback ngay, hai lượt thật nhận 20 XP; auth/lớp/audio/version/history giữ đúng V1.
+
+**Hoàn thành khi:** ma trận AC có test/evidence gắn đúng yêu cầu; không true hằng, đếm ≥0 hoặc 404 để PASS audio; crash/rollback/race chứng minh không mất lượt/trùng thưởng/lộ kết quả. Tests transaction/index tích hợp chạy trên replica set, không suy từ mock.
+
+**Kiểm tra/evidence:** frozen install/typecheck/build và suites phù hợp baseline; Atlas assertions với namespace test dọn an toàn; kết quả/fail/coverage và giới hạn ghi riêng.
+
+### V2-P3-02 — QA preview, tải 30 session và browser/device
+
+**Trạng thái:** Backlog. **Dependency:** V2-P3-01.
+
+**Nguồn:** FR-14, AC-07/08/09/10; plan §7.4/7.5 (16A/18A), review D-05/06.
+
+**Phạm vi:** triển khai preview V2 được xác minh theo plan, QA hành trình thật và burst 30 học sinh start/save/submit/retry gần hạn; audio/leaderboard nếu có. Ma trận Chrome/Edge desktop, Chrome Android/Safari iPhone theo plan; ghi phiên bản/OS/device/emulation và cold start riêng.
+
+**Hoàn thành khi:** báo dataset, tài khoản/session thật, network, sample counts, phân vị, error/quota; không duplicate lượt/XP. So với 18A: LCP p75 ≤2,5s, chấm/lưu p95 ≤1,5s, audio p95 ≤2s, INP ≤200ms, CLS ≤0,1 dưới điều kiện plan. Nếu thiếu device hoặc vượt ngưỡng, ghi chưa đạt và quyết định/khắc phục trong phạm vi trước gate; không coi giả lập là thiết bị thật hay nâng tier đã thực hiện.
+
+**Kiểm tra/evidence:** browser artifacts/AC matrix và raw measurements đủ truy vết; kiểm tra deadline khi backend warm/cold, network mất và retry; kiểm tra response không cache lộ score trước hạn.
+
+### V2-P3-03 — Backup/restore dữ liệu V2 từ runner tái lập được
+
+**Trạng thái:** Backlog. **Dependency:** V2-P3-01.
+
+**Nguồn:** plan §7.4/7.5 (15A/19A); review D-07.
+
+**Phạm vi:** theo HOW đã chốt, bảo đảm công cụ backup/restore có trong checkout sạch hoặc nguồn tái lập rõ; workflow nguồn DB đúng môi trường. Bổ sung collections/index V2, đáp án riêng/attempt/reward vào artifact mã hóa; kiểm chứng runner, retention 7 bản thành công và độ mới ≤24h; restore namespace cách ly.
+
+**Hoàn thành khi:** GitHub Actions tạo artifact thực từ checkout sạch, restore đủ records/types/indexes và quan hệ challenge → attempt → XP, kết quả xếp hạng khôi phục đúng. RPO mục tiêu ≤24h, RTO ≤4h theo phép đo; backup không công khai đáp án/token. Không suy `retention-days: 7` tương đương 7 bản thành công; metadata Atlas không thay backup binary Cloudinary hoặc danh tính Clerk.
+
+**Kiểm tra/evidence:** job/run/artifact IDs, source namespace, timestamps, size/quota, restore counts/hashes/index/unique race; nộp retry sau restore không trùng XP; không chạy drill vào DB hoạt động. Nguồn/binary audio và identity có ranh giới riêng.
+
+### V2-P3-04 — Nghiệm thu preview V2 và gate phát hành
+
+**Trạng thái:** Backlog. **Dependency:** V2-P3-01, V2-P3-02, V2-P3-03.
+
+**Phạm vi:** tổng hợp từng AC-07/08 và regression V1; review privacy, race/time, UI/device, ngưỡng 18A và backup/restore; checklist production với deployment/domain/Clerk/DB/email/tier được xác minh.
+
+**Hoàn thành khi:** gate preview đạt với evidence phù hợp; không có fail về lượt/điểm/thưởng/hạn/quyền hoặc mục tiêu được bỏ qua. Chỉ cập nhật kế hoạch/ngoại lệ khi người dùng chấp thuận và ghi nguồn quyết định; không tự sửa ngưỡng. Thiếu điều kiện production vẫn chặn V2-P4-01, không coi QA preview là phát hành.
+
+**Kiểm tra/evidence:** `V2-P3-04-progress.md` ghi pass/fail/chưa kiểm chứng theo từng AC/gate, lỗi còn lại, điều kiện rollback và ticket có thể giao; không chạy lại mọi suite đã đủ bằng chứng.
+
+## 7. V2-P4 — Production và bàn giao
+
+### V2-P4-01 — Phát hành và QA production V2
+
+**Trạng thái:** Backlog. **Dependency trong phase:** điều kiện production V2-P3-04 đầy đủ.
+
+**Nguồn:** AC-01 → AC-10 theo phạm vi V2; plan §7.2 → §7.5; review D-03 → D-07.
+
+**Phạm vi:** deploy bản đã nghiệm thu, đúng domain/keys/issuer/DB/tier production được xác nhận; additive migration/index và rollback theo plan V2. QA vòng thử thách đầy đủ trên tài khoản/học liệu thật, regression V1 và artifact backup đúng nguồn production.
+
+**Hoàn thành khi:** deployment commit và môi trường thực có evidence; giáo viên soạn lớp/đề, học sinh start/resume/nộp nhận 10 XP một lần, sau hạn score/rank đúng; thu hồi quyền đúng. Production conditions trong plan được đáp ứng; không dùng domain mẫu, keys hướng dẫn hoặc dữ liệu `kazhen_dev` để PASS. Backup/restore production được xác minh với namespace drill an toàn; có rollback không làm mất bài nộp.
+
+**Kiểm tra/evidence:** smoke/QA có assertion thực, manifest không chứa secrets, deploy và artifact IDs, AC matrix; mọi hạn chế/đầu vào chưa đủ ghi blocker. Không tự mua domain/nâng gói nếu chưa được cho phép.
+
+### V2-P4-02 — Hướng dẫn thi đua và nghiệm thu V2
+
+**Trạng thái:** Backlog. **Dependency:** V2-P4-01.
+
+**Nguồn:** FR-11, BR-04/07/08, AC-07/08; plan vận hành/backup.
+
+**Phạm vi:** bổ sung cẩm nang giáo viên: soạn đề riêng, lịch tuần Việt Nam, kiểm tra trước publish, luật khóa đề/một lượt, nộp/mất mạng, công bố/đồng hạng, membership, hỗ trợ lỗi và backup/restore. Cập nhật điều hướng/trạng thái docs theo evidence; bàn giao người phụ trách từ ma trận vận hành hiện có sau xác nhận.
+
+**Hoàn thành khi:** giáo viên thực hiện được luồng V2 qua hướng dẫn; AC-07/08 và regression V1 có kết luận kiểm chứng, production/backup đúng môi trường; không còn blocker phát hành. Board mới chuyển các ticket tương ứng Done theo evidence và tuyên bố exit gate V2 có ngày thực tế, không ghi sẵn.
+
+**Kiểm tra/evidence:** biên bản bàn giao và `V2-P4-02-progress.md`, liên kết các artifacts trước; chưa nghiệm thu thì ghi phần thiếu/handoff. Không bắt đầu phiên bản hoặc backlog tiếp theo.
+
+## 8. Ma trận truy vết yêu cầu
+
+| Yêu cầu | Ticket chính | Bằng chứng nghiệm thu |
+| --- | --- | --- |
+| FR-11; BR-07: lớp/tuần, đề riêng, cùng thang, khóa sau start | V2-P1-01/02/03, V2-P2-04 | Authoring UI/API, unique/index/race và version |
+| BR-07; AC-07: một lượt, sửa trước nộp, resume, deadline/thời gian | V2-P1-03/04, V2-P2-02, V2-P3-01 | Clock boundaries, dual device/tab, rollback/retry |
+| BR-01/08; AC-08: công bố, điểm thật/time, đồng hạng | V2-P2-01/03, V2-P3-01 | Response trước/sau hạn, ranking toàn tập/phân trang |
+| BR-02/03/06; AC-05/06/10: XP/streak/ghi nhận đúng một lần | V2-P1-04, V2-P3-01/03 | Transaction/delta XP + daily activity, replay/restore |
+| BR-04/05; AC-02/03/10: lớp/role/draft/audio/đáp án riêng | V2-P1-01/03, V2-P2-01/04, V2-P3-01 | Membership hiện tại, leak probes, media và cache |
+| FR-14; AC-09: VI/EN, phone/desktop, lỗi/chạm/bàn phím | V2-P1-02, V2-P2-02/03, V2-P3-02 | Browser/device matrix có giới hạn thật/giả lập |
+| V1 regression và plan 18A/15A/19A | V2-P3-01/02/03/04, V2-P4-01/02 | Suites, load percentiles, online artifact/restore và production manifest |
+
+AC-07/08 giữ nguyên mã của PRD; mô tả trong board là chia nhỏ BR đã đồng ý để kiểm chứng, không tự tạo AC thay thế. **Bước có thể giao tiếp theo: V2-P0-01.**
