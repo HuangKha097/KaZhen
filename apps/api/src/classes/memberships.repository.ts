@@ -41,6 +41,13 @@ export class MembershipsRepository {
       .exec();
   }
 
+  findApprovedByClassId(classId: string, session?: ClientSession) {
+    return this.model
+      .find({ classId, status: "approved" })
+      .session(session ?? null)
+      .exec();
+  }
+
   findByUserId(userId: string, session?: ClientSession) {
     return this.model
       .find({ userId })

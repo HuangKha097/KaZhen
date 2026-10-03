@@ -20,6 +20,18 @@ export class UsersRepository {
     return query.exec();
   }
 
+  async findByClerkIds(
+    clerkUserIds: string[],
+    session?: ClientSession
+  ): Promise<UserDocument[]> {
+    if (clerkUserIds.length === 0) return [];
+    const query = this.userModel.find({ clerkUserId: { $in: clerkUserIds } });
+    if (session) {
+      query.session(session);
+    }
+    return query.exec();
+  }
+
   async findOrCreateFromClerk(
     clerkUserId: string,
     session?: ClientSession

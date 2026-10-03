@@ -1,0 +1,63 @@
+{
+  "scope": "Local production build, isolated Chrome, guest",
+  "checks": [
+    {
+      "name": "Lesson actions use shared primary",
+      "result": {
+        "allPrimary": true,
+        "background": "rgb(183, 80, 34)",
+        "color": "rgb(255, 255, 255)",
+        "count": 5,
+        "cursor": "url(\"http://localhost:3000/images/cursors/hand.svg\") 10 4, pointer",
+        "height": 44,
+        "href": "/lessons/6abe2b852d1d2fabdd272e77",
+        "label": "Mở bài học: QA Draft Lesson 1790847877818",
+        "minHeight": "44px",
+        "overflow": false,
+        "radius": "12px",
+        "spanDisplay": "block",
+        "width": 110.625
+      }
+    },
+    {
+      "name": "Hover inherits primary styling",
+      "result": {
+        "allPrimary": true,
+        "background": "rgb(183, 80, 34)",
+        "color": "rgb(255, 255, 255)",
+        "count": 5,
+        "cursor": "url(\"http://localhost:3000/images/cursors/hand.svg\") 10 4, pointer",
+        "height": 44,
+        "href": "/lessons/6abe2b852d1d2fabdd272e77",
+        "label": "Mở bài học: QA Draft Lesson 1790847877818",
+        "minHeight": "44px",
+        "overflow": false,
+        "radius": "12px",
+        "spanDisplay": "block",
+        "width": 110.625
+      }
+    },
+    {
+      "name": "Mobile primary action",
+      "result": {
+        "allPrimary": true,
+        "background": "rgb(183, 80, 34)",
+        "color": "rgb(255, 255, 255)",
+        "count": 5,
+        "cursor": "url(\"http://localhost:3000/images/cursors/hand.svg\") 10 4, pointer",
+        "height": 44,
+        "href": "/lessons/6abe2b852d1d2fabdd272e77",
+        "label": "Mở bài học: QA Draft Lesson 1790847877818",
+        "minHeight": "44px",
+        "overflow": false,
+        "radius": "12px",
+        "spanDisplay": "none",
+        "width": 44
+      }
+    },
+    {
+      "name": "Open lesson still navigates",
+      "result": true
+    }
+  ]
+}

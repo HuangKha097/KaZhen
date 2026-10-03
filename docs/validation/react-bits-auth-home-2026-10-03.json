@@ -1,0 +1,380 @@
+{
+  "scope": "Production local, Chrome headless, guest, existing available lesson data",
+  "checks": [
+    {
+      "name": "Full width WebGL banner with no text/buttons",
+      "result": {
+        "buttons": 0,
+        "canvas": true,
+        "contentWidth": 972,
+        "fallback": false,
+        "headings": 0,
+        "height": 320,
+        "links": 0,
+        "overflow": false,
+        "selected": 0,
+        "width": 972
+      }
+    },
+    {
+      "name": "Keyboard changes banner",
+      "result": {
+        "buttons": 0,
+        "canvas": true,
+        "contentWidth": 972,
+        "fallback": false,
+        "headings": 0,
+        "height": 320,
+        "links": 0,
+        "overflow": false,
+        "selected": 1,
+        "width": 972
+      }
+    },
+    {
+      "name": "Focus pauses autoplay",
+      "result": {
+        "buttons": 0,
+        "canvas": true,
+        "contentWidth": 972,
+        "fallback": false,
+        "headings": 0,
+        "height": 320,
+        "links": 0,
+        "overflow": false,
+        "selected": 1,
+        "width": 972
+      }
+    },
+    {
+      "name": "Autoplay resumes outside banner",
+      "result": {
+        "buttons": 0,
+        "canvas": true,
+        "contentWidth": 972,
+        "fallback": false,
+        "headings": 0,
+        "height": 320,
+        "links": 0,
+        "overflow": false,
+        "selected": 2,
+        "width": 972
+      }
+    },
+    {
+      "name": "Mobile full banner",
+      "result": {
+        "buttons": 0,
+        "canvas": true,
+        "contentWidth": 288,
+        "fallback": false,
+        "headings": 0,
+        "height": 180,
+        "links": 0,
+        "overflow": false,
+        "selected": 2,
+        "width": 288
+      }
+    },
+    {
+      "name": "Home accessibility",
+      "result": {
+        "axeVersion": "4.12.1",
+        "counts": {
+          "inapplicable": 45,
+          "incomplete": 0,
+          "passes": 44,
+          "violations": 0
+        },
+        "incomplete": [],
+        "lifecycle": {
+          "effectiveLaunch": {
+            "browserLaunched": true,
+            "engine": "chrome",
+            "launchHash": 11677035664275012000
+          },
+          "launched": false,
+          "relaunchedBrowser": false,
+          "restartedBackground": false,
+          "restoreStatus": "not_configured",
+          "reused": true,
+          "saveStatus": "not_attempted"
+        },
+        "url": "http://localhost:3000/",
+        "violations": []
+      }
+    },
+    {
+      "name": "/sign-in 1280 cream ShapeGrid",
+      "result": {
+        "backgroundPointerEvents": "none",
+        "canvasHeight": 900,
+        "canvasWidth": 1280,
+        "edgePixel": [
+          254,
+          253,
+          252,
+          255
+        ],
+        "formControls": 2,
+        "mainCount": 1,
+        "overflow": false
+      }
+    },
+    {
+      "name": "/sign-in 390 cream ShapeGrid",
+      "result": {
+        "backgroundPointerEvents": "none",
+        "canvasHeight": 900,
+        "canvasWidth": 390,
+        "edgePixel": [
+          254,
+          253,
+          252,
+          255
+        ],
+        "formControls": 2,
+        "mainCount": 1,
+        "overflow": false
+      }
+    },
+    {
+      "name": "/sign-in 320 cream ShapeGrid",
+      "result": {
+        "backgroundPointerEvents": "none",
+        "canvasHeight": 900,
+        "canvasWidth": 320,
+        "edgePixel": [
+          254,
+          253,
+          252,
+          255
+        ],
+        "formControls": 2,
+        "mainCount": 1,
+        "overflow": false
+      }
+    },
+    {
+      "name": "/sign-up 1280 cream ShapeGrid",
+      "result": {
+        "backgroundPointerEvents": "none",
+        "canvasHeight": 900,
+        "canvasWidth": 1280,
+        "edgePixel": [
+          254,
+          253,
+          252,
+          255
+        ],
+        "formControls": 3,
+        "mainCount": 1,
+        "overflow": false
+      }
+    },
+    {
+      "name": "/sign-up 390 cream ShapeGrid",
+      "result": {
+        "backgroundPointerEvents": "none",
+        "canvasHeight": 900,
+        "canvasWidth": 390,
+        "edgePixel": [
+          254,
+          253,
+          252,
+          255
+        ],
+        "formControls": 3,
+        "mainCount": 1,
+        "overflow": false
+      }
+    },
+    {
+      "name": "/sign-up 320 cream ShapeGrid",
+      "result": {
+        "backgroundPointerEvents": "none",
+        "canvasHeight": 900,
+        "canvasWidth": 320,
+        "edgePixel": [
+          254,
+          253,
+          252,
+          255
+        ],
+        "formControls": 3,
+        "mainCount": 1,
+        "overflow": false
+      }
+    },
+    {
+      "name": "Auth accessibility",
+      "result": {
+        "axeVersion": "4.12.1",
+        "counts": {
+          "inapplicable": 54,
+          "incomplete": 1,
+          "passes": 35,
+          "violations": 0
+        },
+        "incomplete": [
+          {
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodeCount": 8,
+            "nodes": [
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+                "html": "<span>KaZhen</span>",
+                "target": [
+                  ".workspace-brand > span"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+                "html": "<a class=\"workspace-back\" href=\"/\">← <!-- -->Về bài học</a>",
+                "target": [
+                  ".workspace-back"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node",
+                "html": "<p data-subtitle=\"0\" style=\"opacity:1;transform:none\">Mỗi ngày một chút, tiến bộ từng bước.</p>",
+                "target": [
+                  "p[data-subtitle=\"0\"]"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element",
+                "html": "<span class=\"cl-internal-2iusy0\">",
+                "target": [
+                  ".cl-internal-2iusy0"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
+                "html": "<span class=\"cl-footerActionText 🔒️ cl-internal-166blu7\" data-localization-key=\"signUp.start.actionText\" data-variant=\"body\" data-color=\"secondary\">Đã có tài khoản?</span>",
+                "target": [
+                  ".cl-footerActionText"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
+                "html": "<a class=\"cl-footerActionLink 🔒️ cl-internal-1pi6urk\" data-localization-key=\"signUp.start.actionLink\" href=\"http://localhost:3000/sign-in\">Đăng nhập</a>",
+                "target": [
+                  ".cl-footerActionLink"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+                "html": "<p class=\"cl-internal-560t1i\" data-variant=\"buttonSmall\" data-color=\"inherit\">Secured by</p>",
+                "target": [
+                  ".cl-internal-560t1i"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+                "html": "<p data-clerk-dev-mode-notice=\"\" class=\"cl-internal-7or2pm\" data-variant=\"buttonSmall\" data-color=\"inherit\">Development mode</p>",
+                "target": [
+                  ".cl-internal-7or2pm"
+                ]
+              }
+            ],
+            "tags": [
+              "cat.color",
+              "wcag2aa",
+              "wcag143",
+              "TTv5",
+              "TT13.c",
+              "EN-301-549",
+              "EN-9.1.4.3",
+              "ACT",
+              "RGAAv4",
+              "RGAA-3.2.1"
+            ]
+          }
+        ],
+        "lifecycle": {
+          "effectiveLaunch": {
+            "browserLaunched": true,
+            "engine": "chrome",
+            "launchHash": 11677035664275012000
+          },
+          "launched": false,
+          "relaunchedBrowser": false,
+          "restartedBackground": false,
+          "restoreStatus": "not_configured",
+          "reused": true,
+          "saveStatus": "not_attempted"
+        },
+        "url": "http://localhost:3000/sign-up",
+        "violations": []
+      }
+    },
+    {
+      "name": "Reduced motion uses static illustration",
+      "result": {
+        "buttons": 0,
+        "canvas": false,
+        "contentWidth": 288,
+        "fallback": true,
+        "headings": 0,
+        "height": 180,
+        "links": 0,
+        "overflow": false,
+        "selected": 0,
+        "width": 288
+      }
+    },
+    {
+      "name": "Static banner keyboard still changes image",
+      "result": {
+        "buttons": 0,
+        "canvas": false,
+        "contentWidth": 288,
+        "fallback": true,
+        "headings": 0,
+        "height": 180,
+        "links": 0,
+        "overflow": false,
+        "selected": 1,
+        "width": 288
+      }
+    },
+    {
+      "name": "Reduced motion ShapeGrid stays static",
+      "result": 0
+    },
+    {
+      "name": "Unavailable WebGL has usable fallback",
+      "result": {
+        "buttons": 0,
+        "canvas": false,
+        "contentWidth": 288,
+        "fallback": true,
+        "headings": 0,
+        "height": 180,
+        "links": 0,
+        "overflow": false,
+        "selected": 0,
+        "width": 288
+      }
+    },
+    {
+      "name": "Unavailable WebGL keyboard changes image",
+      "result": {
+        "buttons": 0,
+        "canvas": false,
+        "contentWidth": 288,
+        "fallback": true,
+        "headings": 0,
+        "height": 180,
+        "links": 0,
+        "overflow": false,
+        "selected": 1,
+        "width": 288
+      }
+    }
+  ]
+}

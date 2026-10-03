@@ -14,6 +14,8 @@ V1 cần hoàn thành một vòng học thực tế: chọn bài → đọc/nghe
 
 Trải nghiệm chính là học và thực hành. Chức năng giáo viên chỉ phục vụ nội dung và lớp; trang đầu của học sinh ưu tiên bài học và thao tác bắt đầu luyện.
 
+Quyết định thị giác ngày 2026-10-03: người dùng chọn **Mơ & Kem**, chấp nhận cách tổ chức dạng dashboard với sidebar desktop và điều hướng đáy mobile. Cách tổ chức này vẫn phục vụ vòng học và các chức năng hiện có; không mở rộng thành sản phẩm quản trị hoặc bổ sung quyền/tính năng. Chi tiết tại [định hướng giao diện](./design-guidelines.md); triển khai và kiểm tra local được ghi riêng tại [bằng chứng UI](./validation/mo-kem-ui-2026-10-03.md), không thay FR/BR/AC.
+
 ## 2. Người dùng và ràng buộc
 
 | Nội dung | Yêu cầu |
@@ -23,7 +25,7 @@ Trải nghiệm chính là học và thực hành. Chức năng giáo viên ch�
 | Giáo trình | Bài/chủ đề riêng của giáo viên, không bắt buộc theo HSK. |
 | Giáo viên | Một giáo viên, nhiều lớp; 51–200 học sinh tổng cộng ban đầu. |
 | Thiết bị | Điện thoại và máy tính có đầy đủ các luồng học thuộc V1. |
-| Giao diện | Việt/Anh, xanh lá chủ đạo, bo tròn, Poppins; hiển thị đúng chữ Hán và dấu pinyin/tiếng Việt. |
+| Giao diện | Việt/Anh, hướng Mơ & Kem: cam đào/nền kem, bo tròn có tiết chế; Nunito Sans cho Việt/Anh/pinyin, Noto Sans SC cho chữ Hán. Sidebar desktop và điều hướng đáy mobile theo [định hướng đã chọn](./design-guidelines.md). Hiển thị đúng chữ Hán và dấu pinyin/tiếng Việt; phạm vi kiểm tra font/glyph/tương phản local tại [bằng chứng UI](./validation/mo-kem-ui-2026-10-03.md). |
 | Chi phí | Miễn phí cho học sinh; ưu tiên hạ tầng miễn phí. |
 | Ràng buộc đã yêu cầu | Next.js và Tailwind CSS. Cách sử dụng chúng thuộc plan.md. |
 

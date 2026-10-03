@@ -413,15 +413,15 @@ export function QuizPracticeView({
           </div>
 
           {/* Official 100-point score card (BR-01) */}
-          <div className="mx-auto max-w-sm rounded-2xl border-2 border-forest/30 bg-[#faf8ff] p-6 space-y-2 shadow-xs">
-            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
+          <div className="mx-auto max-w-sm rounded-2xl border border-forest/20 bg-canvas p-6 space-y-2 shadow-xs">
+            <span className="text-[11px] font-bold text-ink-muted uppercase tracking-wider">
               {t("Điểm số chính thức (Thang 100)", "Official score (100-point scale)")}
             </span>
-            <div className="text-4xl font-extrabold text-forest tracking-tight">
+            <div className="text-4xl font-extrabold text-forest tracking-tight tabular-nums">
               {completion.scoreFormatted}{" "}
               <span className="text-xl font-normal text-ink-muted">/ 100</span>
             </div>
-            <p className="text-xs text-ink-muted pt-1">
+            <p className="text-xs text-ink-muted pt-1 leading-relaxed">
               {t(
                 `Trả lời đúng ${completion.progress.correctUnits} / ${totalUnits} câu (tính theo câu trả lời đầu tiên - BR-01)`,
                 `Answered ${completion.progress.correctUnits} / ${totalUnits} correct (based on first answer - BR-01)`
@@ -430,13 +430,13 @@ export function QuizPracticeView({
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={handlePracticeAgain}
-              className="primary"
+              className="primary active:scale-[0.98]"
             >
-              <span aria-hidden="true"><AppIcon name="refresh" size={20} /></span>
+              <span aria-hidden="true"><AppIcon name="refresh" size={18} /></span>
               {t("Luyện tập lại (Lượt mới)", "Practice again (New attempt)")}
             </button>
             <button
@@ -445,14 +445,14 @@ export function QuizPracticeView({
                 setViewCompletedScreen(false);
                 setCurrentIndex(0);
               }}
-              className="secondary"
+              className="secondary active:scale-[0.98]"
             >
               {t("Xem lại các câu đã làm", "Review questions")}
             </button>
             <button
               type="button"
               onClick={onExit}
-              className="secondary"
+              className="secondary active:scale-[0.98]"
             >
               {t("Quay lại bài học", "Back to lesson")}
             </button>
@@ -484,7 +484,7 @@ export function QuizPracticeView({
                       }`}
                     >
                       <span aria-hidden="true"><AppIcon name={isCorrect ? "check" : "close"} size={20} /></span>
-                      {isCorrect ? t("Đúng (+1 đơn vị)", "Correct (+1 unit)") : t("Sai (0 đơn vị)", "Incorrect (0 units)")}
+                      {isCorrect ? t("Đúng", "Correct") : t("Sai", "Incorrect")}
                     </span>
                   </summary>
 
@@ -536,42 +536,60 @@ export function QuizPracticeView({
   return (
     <div className="space-y-5">
       {/* Top Header: Progress & Score */}
-      <div className="rounded-2xl bg-white p-4 shadow-card sm:p-5 space-y-5">
+      <div className="rounded-2xl bg-white p-4 shadow-card sm:p-5 space-y-5 border border-line">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-lavender/60 px-3 text-xs font-semibold text-ink transition-colors hover:bg-lavender"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-canvas border border-line px-3 text-xs font-semibold text-ink transition-all hover:bg-lavender/50 active:scale-[0.98]"
               title={t("Thoát về bài học", "Exit to lesson")}
             >
-              <AppIcon name="close" size={24} />
+              <AppIcon name="close" size={20} />
               {t("Tạm dừng", "Pause")}
             </button>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2"><span className="badge bg-mint text-forest">{t("QUIZ PRACTICE", "QUIZ PRACTICE")}</span><span className="text-[11px] text-ink-muted">{activityTitle}</span></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="badge bg-mint/50 text-forest font-bold">{t("QUIZ PRACTICE", "QUIZ PRACTICE")}</span>
+                <span className="text-[11px] text-ink-muted">{activityTitle}</span>
+              </div>
               <h1 className="truncate text-base font-bold text-ink sm:text-lg">{lessonTitle}</h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-          {currentStreak !== null && currentStreak !== undefined && <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-2 text-xs font-bold text-amber-700"><AppIcon name="streak" size={24} />{t(`${currentStreak} ngày`, `${currentStreak} days`)}</span>}
-          <div className="rounded-xl bg-mint px-4 py-2 text-right">
-            <span className="block text-[10px] font-bold uppercase tracking-wider text-forest">{t("Điểm số", "Score")}</span>
-            <span className="text-lg font-extrabold text-forest">{currentScoreDisplay}</span><span className="ml-1 text-xs text-ink-muted">/100.00</span>
-          </div>
+          <div className="flex items-center gap-2.5">
+            {currentStreak !== null && currentStreak !== undefined && (
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-xs">
+                <AppIcon name="streak" size={20} />
+                {t(`${currentStreak} ngày`, `${currentStreak} days`)}
+              </span>
+            )}
+            <div className="rounded-xl bg-canvas border border-line px-3.5 py-1.5 text-right shadow-xs">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">{t("Điểm số", "Score")}</span>
+              <span className="text-lg font-extrabold text-forest tabular-nums">{currentScoreDisplay}</span>
+              <span className="ml-1 text-xs text-ink-muted">/ 100.00</span>
+            </div>
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex flex-wrap justify-between gap-2 text-xs text-ink-muted">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-forest"><AppIcon name="progress" size={24} />{t(`Tiến độ câu hỏi: ${answeredCount}/${totalCount}`, `Question progress: ${answeredCount}/${totalCount}`)}</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold text-forest">
+              {t(`Tiến độ câu hỏi: ${answeredCount}/${totalCount}`, `Question progress: ${answeredCount}/${totalCount}`)}
+            </span>
             <span>{t(`Hoàn thành ${progressPercent}%`, `${progressPercent}% complete`)}</span>
           </div>
           <div className="flex gap-1.5" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={totalCount} aria-label={t("Tiến độ hoàn thành", "Completion progress")}>
             {units.map((unit, idx) => {
               const answer = answersMap.get(unit.id);
-              return <span key={unit.id} className={`h-2 min-w-0 flex-1 rounded-full ${answer ? (answer.isCorrect ? "bg-emerald-500" : "bg-rose-600") : "bg-[#dae2fd]"} ${idx === currentIndex ? "ring-2 ring-forest ring-offset-1" : ""}`} />;
+              return (
+                <span
+                  key={unit.id}
+                  className={`h-2 min-w-0 flex-1 rounded-full transition-colors duration-300 ${
+                    answer ? (answer.isCorrect ? "bg-emerald-500" : "bg-rose-500") : "bg-lavender"
+                  } ${idx === currentIndex ? "ring-2 ring-forest ring-offset-1" : ""}`}
+                />
+              );
             })}
           </div>
         </div>
@@ -580,12 +598,12 @@ export function QuizPracticeView({
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
       <div className="min-w-0 space-y-4">
       {/* Main Question Card */}
-      <div key={currentUnit.id} className="practice-question rounded-2xl bg-white p-5 shadow-card sm:p-6 space-y-5">
+      <div key={currentUnit.id} className="practice-question rounded-2xl bg-white p-5 shadow-card sm:p-6 space-y-5 border border-line">
         {/* Unit header / audio if listening */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-forest">
-              <AppIcon name="headphones" size={24} />
+              <AppIcon name="headphones" size={18} />
               {t(`Câu hỏi ${currentIndex + 1} / ${units.length}`, `Question ${currentIndex + 1} of ${units.length}`)}
             </span>
 
@@ -593,22 +611,22 @@ export function QuizPracticeView({
             <div className="text-[11px] flex items-center gap-1.5">
               {saveStatus === "saving" && (
                 <span className="text-amber-700 font-medium animate-pulse">
-                  <AppIcon name="clock" size={20} /> {t("Đang ghi nhận...", "Saving answer...")}
+                  <AppIcon name="clock" size={16} /> {t("Đang ghi nhận...", "Saving answer...")}
                 </span>
               )}
               {saveStatus === "saved" && (
                 <span className="text-emerald-700 font-medium">
-                  <AppIcon name="check" size={20} /> {t("Đã lưu trên hệ thống", "Saved on server")}
+                  <AppIcon name="check" size={16} /> {t("Đã lưu trên hệ thống", "Saved on server")}
                 </span>
               )}
               {saveStatus === "error" && (
                 <span className="text-rose-700 font-medium">
-                  <AppIcon name="close" size={20} /> {t("Lưu thất bại", "Save failed")}
+                  <AppIcon name="close" size={16} /> {t("Lưu thất bại", "Save failed")}
                 </span>
               )}
               {isAnswered && saveStatus === "idle" && (
                 <span className="text-ink-muted">
-                  <AppIcon name="check" size={20} /> {t("Đã ghi nhận", "Recorded")}
+                  <AppIcon name="check" size={16} /> {t("Đã ghi nhận", "Recorded")}
                 </span>
               )}
             </div>
@@ -616,9 +634,9 @@ export function QuizPracticeView({
 
           {/* Audio Player for listening questions */}
           {(currentUnit.requiresAudio || currentUnit.audioAssetId) && (
-            <div className="rounded-xl bg-lavender/70 p-4 space-y-2">
+            <div className="rounded-2xl bg-canvas border border-line/80 p-4 space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-forest">
-                <span aria-hidden="true"><AppIcon name="speaker" size={20} /></span>
+                <span aria-hidden="true"><AppIcon name="speaker" size={18} /></span>
                 <span>{t("Phát âm mẫu câu hỏi (Luyện nghe)", "Listening question audio")}</span>
               </div>
               {currentUnit.audioAssetId ? (
@@ -637,19 +655,19 @@ export function QuizPracticeView({
           {/* Question Prompt */}
           <div className="space-y-1.5 pt-2">
             <h2
-              className="text-xl font-bold leading-relaxed text-ink sm:text-2xl"
+              className="text-2xl font-extrabold leading-relaxed text-ink sm:text-3xl"
             >
               {currentUnit.prompt}
             </h2>
 
             {currentUnit.pinyin && (
-              <p className="text-sm font-medium text-forest/90" lang="zh-Latn">
+              <p className="text-sm font-semibold text-forest/90" lang="zh-Latn">
                 {currentUnit.pinyin}
               </p>
             )}
 
             {currentUnit.translation && (
-              <p className="text-xs text-ink-muted leading-5">
+              <p className="text-xs text-ink-muted leading-relaxed">
                 {currentUnit.translation}
               </p>
             )}
@@ -659,7 +677,10 @@ export function QuizPracticeView({
 
         {/* Options List */}
         <div className="space-y-2" role="radiogroup" aria-label={t("Lựa chọn trả lời", "Answer options")}>
-          <div className="flex flex-wrap justify-between gap-2 px-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted"><span>{t("Các phương án lựa chọn", "Answer choices")}</span><span>{t("Phím tắt: [1–4] / [A–D]", "Keys: [1–4] / [A–D]")}</span></div>
+          <div className="flex flex-wrap justify-between gap-2 px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+            <span>{t("Các phương án lựa chọn", "Answer choices")}</span>
+            <span>{t("Phím tắt: [1–4] / [A–D]", "Keys: [1–4] / [A–D]")}</span>
+          </div>
           {currentUnit.options?.map((opt, idx) => {
             const numKey = idx + 1;
             const isCurrentlySelected = isRetrying
@@ -670,7 +691,7 @@ export function QuizPracticeView({
 
             // Feedback styling (AC-09: Not color-only, includes text and badges)
             let optionStyle =
-              "border-transparent bg-white hover:border-forest/50 hover:bg-canvas text-ink";
+              "border-line bg-white hover:border-forest/50 hover:bg-canvas text-ink shadow-xs";
             let indicator = null;
 
             if (isAnswered && !isRetrying && currentFeedback) {
@@ -678,30 +699,30 @@ export function QuizPracticeView({
               const isUserFirstChoice = opt === currentRecordedAnswer?.firstAnswer;
 
               if (isCorrectOpt) {
-                optionStyle = "border-emerald-600 bg-lavender/70 text-emerald-900 font-semibold";
+                optionStyle = "border-emerald-500 bg-emerald-50/70 text-emerald-950 font-semibold shadow-xs";
                 indicator = (
-                  <span className="badge bg-emerald-100 text-emerald-800 shrink-0 ml-auto">
-                    <span aria-hidden="true"><AppIcon name="check" size={20} /></span> {t("Đáp án đúng", "Correct")}
+                  <span className="badge bg-emerald-100 text-emerald-800 shrink-0 ml-auto font-bold">
+                    <span aria-hidden="true"><AppIcon name="check" size={16} /></span> {t("Đáp án đúng", "Correct")}
                   </span>
                 );
               } else if (isUserFirstChoice && !currentRecordedAnswer?.isCorrect) {
-                optionStyle = "border-rose-500 bg-rose-50 text-rose-900";
+                optionStyle = "border-rose-400 bg-rose-50 text-rose-950";
                 indicator = (
-                  <span className="badge bg-rose-100 text-rose-800 shrink-0 ml-auto">
-                    <span aria-hidden="true"><AppIcon name="close" size={20} /></span> {t("Bạn đã chọn", "Your choice")}
+                  <span className="badge bg-rose-100 text-rose-800 shrink-0 ml-auto font-bold">
+                    <span aria-hidden="true"><AppIcon name="close" size={16} /></span> {t("Bạn đã chọn", "Your choice")}
                   </span>
                 );
               } else {
-                optionStyle = "border-transparent bg-white text-ink-muted";
+                optionStyle = "border-line/60 bg-white text-ink-muted opacity-80";
               }
             } else if (isRetrying) {
               if (retryAnswer === opt) {
-                optionStyle = "border-forest bg-mint/20 text-forest font-bold ring-2 ring-forest/20";
+                optionStyle = "border-forest bg-mint/20 text-forest font-bold ring-2 ring-forest/20 shadow-xs";
               } else {
-                optionStyle = "border-lavender/80 bg-white hover:border-forest/50 text-ink";
+                optionStyle = "border-line bg-white hover:border-forest/50 text-ink shadow-xs";
               }
             } else if (isCurrentlySelected) {
-              optionStyle = "border-forest bg-mint/25 text-forest font-bold ring-2 ring-forest/20";
+              optionStyle = "border-forest bg-mint/20 text-forest font-bold ring-2 ring-forest/20 shadow-xs";
             }
 
             const canSelect = !isAnswered || isRetrying;
@@ -721,12 +742,14 @@ export function QuizPracticeView({
                     setSelectedAnswer(opt);
                   }
                 }}
-                className={`practice-option w-full min-h-[56px] rounded-xl border-2 p-3 text-left shadow-sm transition-all sm:p-4 flex flex-wrap items-center justify-between gap-3 text-sm focus-visible:outline-forest ${optionStyle} ${
+                className={`practice-option w-full min-h-[56px] rounded-2xl border-2 p-3.5 text-left shadow-xs transition-all sm:p-4 flex flex-wrap items-center justify-between gap-3 text-sm focus-visible:outline-forest active:scale-[0.98] ${optionStyle} ${
                   canSelect ? "cursor-pointer" : "cursor-default"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={`grid size-8 place-items-center rounded-lg text-xs font-bold shrink-0 ${isCurrentlySelected ? "bg-forest text-white" : "bg-lavender text-ink"}`}>
+                  <span className={`grid size-8 place-items-center rounded-xl text-xs font-bold shrink-0 transition-colors ${
+                    isCurrentlySelected ? "bg-forest text-white" : "bg-lavender/70 text-ink"
+                  }`}>
                     {String.fromCharCode(64 + numKey)}
                   </span>
                   <span className="leading-snug">{opt}</span>
@@ -737,50 +760,58 @@ export function QuizPracticeView({
           })}
         </div>
 
-<div className="flex flex-wrap items-center justify-end gap-3" aria-busy={isSubmitting}>
-            {/* If NOT answered yet: Submit Answer Button */}
-            {!isAnswered && (
-              <AnimatedButton
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1" aria-busy={isSubmitting}>
+          {/* If NOT answered yet: Submit Answer Button */}
+          {!isAnswered && (
+            <AnimatedButton
+              type="button"
+              disabled={!selectedAnswer || isSubmitting}
+              onClick={handleSubmit}
+              className="primary text-xs py-2.5 px-4 active:scale-[0.98]"
+            >
+              {isSubmitting ? (
+                <span className="flex items-center gap-2">
+                  <span className="loading-spinner size-3.5" aria-hidden="true" />
+                  <span>{t("Đang chấm điểm…", "Grading…")}</span>
+                </span>
+              ) : (
+                <>
+                  {t("Kiểm tra câu trả lời", "Check answer")}
+                  <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
+                </>
+              )}
+            </AnimatedButton>
+          )}
+
+          {/* If in Retrying mode: Show "Check Retry" and "Back to results" */}
+          {isRetrying && (
+            <>
+              <button
                 type="button"
-                disabled={!selectedAnswer || isSubmitting}
+                onClick={() => setIsRetrying(false)}
+                className="secondary text-xs py-2 px-3.5 active:scale-[0.98]"
+              >
+                {t("Hủy thử lại", "Cancel retry")}
+              </button>
+
+              <button
+                type="button"
+                disabled={!retryAnswer || isSubmitting}
                 onClick={handleSubmit}
-                className="primary text-xs"
+                className="primary text-xs py-2.5 px-4 active:scale-[0.98]"
               >
                 {isSubmitting ? (
-                  <LoadingState scope="action" label={t("Đang chấm điểm…", "Grading…")} />
+                  <span className="flex items-center gap-2">
+                    <span className="loading-spinner size-3.5" aria-hidden="true" />
+                    <span>{t("Đang kiểm tra...", "Checking...")}</span>
+                  </span>
                 ) : (
-                  <>
-                    {t("Kiểm tra câu trả lời", "Check answer")}
-                    <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
-                  </>
+                  t("Kiểm tra lại", "Check again")
                 )}
-              </AnimatedButton>
-            )}
-
-            {/* If in Retrying mode: Show "Check Retry" and "Back to results" */}
-            {isRetrying && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsRetrying(false)}
-                  className="secondary text-xs"
-                >
-                  {t("Hủy thử lại", "Cancel retry")}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!retryAnswer || isSubmitting}
-                  onClick={handleSubmit}
-                  className="primary text-xs"
-                >
-                  {isSubmitting
-                    ? t("Đang kiểm tra...", "Checking...")
-                    : t("Kiểm tra lại", "Check again")}
-                </button>
-              </>
-            )}
-</div>
+              </button>
+            </>
+          )}
+        </div>
         {/* Submit Error */}
         {submitError && (
           <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800">
@@ -821,8 +852,8 @@ export function QuizPracticeView({
                   }`}
                 >
                   {currentRecordedAnswer?.isCorrect
-                    ? t("Chính xác! (+1 đơn vị)", "Correct! (+1 unit)")
-                    : t("Chưa chính xác (0 đơn vị)", "Incorrect (0 units)")}
+                    ? t("Chính xác!", "Correct!")
+                    : t("Chưa chính xác", "Incorrect")}
                 </h3>
                 {!currentRecordedAnswer?.isCorrect && (
                   <p className="text-xs text-rose-800 font-medium">
@@ -838,7 +869,7 @@ export function QuizPracticeView({
 
         {isAnswered && currentFeedback && <div className="space-y-4 border-t border-lavender pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xs font-bold uppercase tracking-wide text-ink-muted">{t("Phân tích & ghi nhớ chi tiết", "Detailed review")}</h2><span className="badge bg-mint text-forest">{t("Đáp án đã xác nhận", "Verified answer")}</span></div>
-          <div className="flex items-center gap-4 rounded-xl bg-[#faf8ff] p-4">
+          <div className="flex items-center gap-4 rounded-xl bg-canvas p-4">
             <span className="min-w-0 break-words rounded-xl bg-white px-3 py-2 text-center text-3xl font-bold text-forest" lang="zh-Hans">{currentFeedback.correctAnswer}</span>
             <div className="min-w-0"><p className="text-[11px] font-bold uppercase text-ink-muted">{t("Đáp án đúng", "Correct answer")}</p><p className="break-words text-sm font-semibold text-ink">{currentFeedback.correctAnswer}</p></div>
           </div>
@@ -895,19 +926,19 @@ export function QuizPracticeView({
       </div>
 
         {/* Bottom Actions Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card border border-line">
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={currentIndex === 0 || isSubmitting}
               onClick={handlePrevious}
-              className="secondary text-xs"
+              className="secondary text-xs active:scale-[0.98]"
             >
               ← {t("Câu trước", "Previous")}
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* If answered and NOT retrying: Show "Retry question" & "Next" */}
             {isAnswered && !isRetrying && (
               <>
@@ -918,28 +949,26 @@ export function QuizPracticeView({
                     setRetryAnswer("");
                     setRetryFeedback(null);
                   }}
-                  className="secondary text-xs"
+                  className="secondary text-xs active:scale-[0.98]"
                   title={t("Chọn lại để ôn tập kiến thức (BR-01)", "Retry to practice understanding (BR-01)")}
                 >
-                  <span aria-hidden="true"><AppIcon name="refresh" size={20} /></span>
+                  <span aria-hidden="true"><AppIcon name="refresh" size={16} /></span>
                   {t("Thử chọn lại câu này", "Retry question")}
                 </button>
 
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="primary text-xs"
+                  className="primary text-xs active:scale-[0.98]"
                 >
                   {currentIndex === units.length - 1
                     ? t("Xem kết quả bài luyện →", "View results →")
                     : t("Câu tiếp theo →", "Next question →")}
-                  <AppIcon name="next" size={24} />
+                  <AppIcon name="next" size={18} />
                   <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
                 </button>
               </>
             )}
-
-
           </div>
         </div>
     </div>

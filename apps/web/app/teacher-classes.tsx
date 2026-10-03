@@ -419,211 +419,225 @@ export function TeacherClassesSection() {
                         : t("Quản lý học sinh", "Manage members")}
                     </button>
                   </div>
+
+                  {/* Inline member management block */}
+                  {isSelected && (
+                    <div
+                      aria-labelledby={`class-members-title-${cls.id}`}
+                      className="mt-5 border-t border-forest/20 pt-5 space-y-4"
+                    >
+                      <div className="flex flex-col justify-between gap-4 border-b border-forest/10 pb-4 sm:flex-row sm:items-center">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="badge bg-mint text-forest font-semibold">{t("Quản lý học sinh", "Manage Members")}</span>
+                            <span className="badge bg-lavender font-mono text-forest font-bold">{cls.code}</span>
+                          </div>
+                          <h4 id={`class-members-title-${cls.id}`} className="mt-1.5 text-lg font-bold tracking-tight text-ink">
+                            {cls.name}
+                          </h4>
+                          <p className="text-xs text-ink-muted mt-0.5">
+                            {t(
+                              "Phê duyệt học sinh để cấp quyền truy cập bài học và audio riêng của lớp. Có thể thu hồi hoặc phê duyệt lại bất kỳ lúc nào.",
+                              "Approve students to grant access to class lessons and audio. You can revoke or re-approve anytime."
+                            )}
+                          </p>
+                        </div>
+
+                        {/* Filter buttons & Close */}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div
+                            role="group"
+                            aria-label={t("Lọc danh sách học sinh", "Filter members list")}
+                            className="flex flex-wrap gap-1 rounded-xl bg-lavender/60 p-1 shrink-0"
+                          >
+                            {(
+                              [
+                                ["all", t("Tất cả", "All"), members.length],
+                                [
+                                  "pending",
+                                  t("Chờ duyệt", "Pending"),
+                                  members.filter((m) => m.status === "pending").length,
+                                ],
+                                [
+                                  "approved",
+                                  t("Đã duyệt", "Approved"),
+                                  members.filter((m) => m.status === "approved").length,
+                                ],
+                              ] as const
+                            ).map(([filterKey, label, count]) => (
+                              <button
+                                key={filterKey}
+                                type="button"
+                                onClick={() => setMemberFilter(filterKey)}
+                                aria-pressed={memberFilter === filterKey}
+                                className={`min-h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors ${
+                                  memberFilter === filterKey
+                                    ? "bg-white text-forest shadow-xs"
+                                    : "text-ink-muted hover:text-ink"
+                                }`}
+                              >
+                                {label} ({count})
+                              </button>
+                            ))}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedClassId(null);
+                              setMembers([]);
+                            }}
+                            className="secondary min-h-8 px-2.5 rounded-lg text-xs font-semibold text-ink-muted hover:text-ink hover:bg-white inline-flex items-center gap-1 active:scale-[0.98]"
+                            aria-label={t("Đóng danh sách học sinh", "Close student list")}
+                          >
+                            ✕ {t("Đóng", "Close")}
+                          </button>
+                        </div>
+                      </div>
+
+                      {actionError && (
+                        <div role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                          <p className="font-semibold">{t("Thao tác thất bại", "Action failed")}</p>
+                          <p className="mt-0.5">{actionError}</p>
+                        </div>
+                      )}
+
+                      <div>
+                        {membersLoading ? (
+                          <LoadingState label={t("Đang tải thành viên…", "Loading members…")} />
+                        ) : membersError ? (
+                          <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
+                            <p className="font-semibold">{t("Không thể tải danh sách học sinh", "Could not load member list")}</p>
+                            <p className="mt-1">{membersError}</p>
+                            <button
+                              type="button"
+                              onClick={() => void loadMembers(cls.id)}
+                              className="mt-3 secondary text-xs"
+                            >
+                              {t("Thử lại", "Try again")}
+                            </button>
+                          </div>
+                        ) : filteredMembers.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-6 text-center border border-dashed border-gray-200">
+                            <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="users" size={36} /></span>
+                            <p className="font-semibold text-sm">
+                              {memberFilter === "pending"
+                                ? t("Không có học sinh nào chờ duyệt", "No pending requests")
+                                : memberFilter === "approved"
+                                ? t("Chưa có học sinh nào được duyệt", "No approved members yet")
+                                : t("Lớp này chưa có yêu cầu tham gia nào", "No student requests for this class yet")}
+                            </p>
+                            <p className="mt-1 text-xs text-ink-muted max-w-sm">
+                              {t(
+                                `Hãy chia sẻ mã lớp ${cls.code} cho học sinh để các em nhập mã và tham gia lớp học.`,
+                                `Share invite code ${cls.code} with your students so they can join.`
+                              )}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3" role="list">
+                            {filteredMembers.map((member) => (
+                              <div
+                                key={member.id}
+                                role="listitem"
+                                className="flex flex-col justify-between gap-3 rounded-xl border border-gray-100 bg-white p-3.5 transition-all hover:shadow-xs sm:flex-row sm:items-center"
+                              >
+                                <div className="space-y-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-bold text-sm text-ink">
+                                      {member.displayName || member.userId}
+                                    </span>
+                                    <span className="badge bg-lavender text-xs uppercase font-mono text-ink-muted">
+                                      {member.locale}
+                                    </span>
+                                    <MemberStatusBadge status={member.status} />
+                                  </div>
+                                  <p className="text-xs text-ink-muted">
+                                    ID: <code className="font-mono text-[11px]">{member.userId}</code>
+                                    {member.statusHistory?.length > 0 && (
+                                      <span className="ml-2">
+                                        · {t("Cập nhật lần cuối:", "Last updated:")}{" "}
+                                        {new Date(
+                                          member.statusHistory[member.statusHistory.length - 1]!.changedAt
+                                        ).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
+                                      </span>
+                                    )}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                  {member.status === "pending" && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={updatingMemberId === member.id}
+                                        onClick={() => void handleDecide(member.id, "approved")}
+                                        className="primary min-h-9 text-xs px-3"
+                                      >
+                                        {updatingMemberId !== member.id && <AppIcon name="check" size={20} />}
+                                        {updatingMemberId === member.id
+                                          ? t("Đang xử lý…", "Processing…")
+                                          : t("Phê duyệt", "Approve")}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={updatingMemberId === member.id}
+                                        onClick={() => void handleDecide(member.id, "rejected")}
+                                        className="secondary min-h-9 text-xs px-3 text-red-700 hover:bg-red-50"
+                                      >
+                                        {updatingMemberId !== member.id && <AppIcon name="close" size={20} />}
+                                        {updatingMemberId === member.id
+                                          ? t("Đang xử lý…", "Processing…")
+                                          : t("Từ chối", "Reject")}
+                                      </button>
+                                    </>
+                                  )}
+
+                                  {member.status === "approved" && (
+                                    <button
+                                      type="button"
+                                      disabled={updatingMemberId === member.id}
+                                      onClick={() => void handleDecide(member.id, "revoked")}
+                                      className="secondary min-h-9 text-xs px-3 text-red-700 hover:bg-red-50"
+                                    >
+                                      {updatingMemberId === member.id
+                                        ? t("Đang xử lý…", "Processing…")
+                                        : t("Thu hồi quyền", "Revoke access")}
+                                    </button>
+                                  )}
+
+                                  {(member.status === "rejected" || member.status === "revoked") && (
+                                    <button
+                                      type="button"
+                                      disabled={updatingMemberId === member.id}
+                                      onClick={() => void handleDecide(member.id, "approved")}
+                                      className="primary min-h-9 text-xs px-3"
+                                    >
+                                      {updatingMemberId === member.id
+                                        ? t("Đang xử lý…", "Processing…")
+                                        : t("Phê duyệt lại", "Re-approve")}
+                                    </button>
+                                  )}
+
+                                  {member.status === "left" && (
+                                    <span className="text-xs text-ink-muted italic">
+                                      {t("Học sinh đã rời lớp", "Student left the class")}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
       </section>
-
-      {/* Selected class members management */}
-      {selectedClass && (
-        <section
-          aria-labelledby="class-members-title"
-          className="surface p-4 sm:p-6 border-2 border-forest/30"
-        >
-          <div className="flex flex-col justify-between gap-4 border-b border-gray-100 pb-5 sm:flex-row sm:items-center">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="badge bg-mint text-forest">{t("Quản lý học sinh", "Manage Members")}</span>
-                <span className="badge bg-lavender font-mono text-forest font-bold">{selectedClass.code}</span>
-              </div>
-              <h2 id="class-members-title" className="mt-2 text-2xl font-bold tracking-tight">
-                {selectedClass.name}
-              </h2>
-              <p className="text-sm text-ink-muted mt-1">
-                {t(
-                  "Phê duyệt học sinh để cấp quyền truy cập bài học và audio riêng của lớp. Có thể thu hồi hoặc phê duyệt lại bất kỳ lúc nào.",
-                  "Approve students to grant access to class lessons and audio. You can revoke or re-approve anytime."
-                )}
-              </p>
-            </div>
-
-            {/* Filter buttons */}
-            <div
-              role="group"
-              aria-label={t("Lọc danh sách học sinh", "Filter members list")}
-              className="flex flex-wrap gap-1.5 rounded-xl bg-lavender p-1 shrink-0"
-            >
-              {(
-                [
-                  ["all", t("Tất cả", "All"), members.length],
-                  [
-                    "pending",
-                    t("Chờ duyệt", "Pending"),
-                    members.filter((m) => m.status === "pending").length,
-                  ],
-                  [
-                    "approved",
-                    t("Đã duyệt", "Approved"),
-                    members.filter((m) => m.status === "approved").length,
-                  ],
-                ] as const
-              ).map(([filterKey, label, count]) => (
-                <button
-                  key={filterKey}
-                  type="button"
-                  onClick={() => setMemberFilter(filterKey)}
-                  aria-pressed={memberFilter === filterKey}
-                  className={`min-h-9 px-3 rounded-lg text-xs font-semibold transition-colors ${
-                    memberFilter === filterKey
-                      ? "bg-white text-forest shadow-sm"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {label} ({count})
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {actionError && (
-            <div role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-              <p className="font-semibold">{t("Thao tác thất bại", "Action failed")}</p>
-              <p className="mt-0.5">{actionError}</p>
-            </div>
-          )}
-
-          <div className="mt-6">
-            {membersLoading ? (
-              <LoadingState label={t("Đang tải thành viên…", "Loading members…")} />
-            ) : membersError ? (
-              <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
-                <p className="font-semibold">{t("Không thể tải danh sách học sinh", "Could not load member list")}</p>
-                <p className="mt-1">{membersError}</p>
-                <button
-                  type="button"
-                  onClick={() => void loadMembers(selectedClass.id)}
-                  className="mt-3 secondary text-xs"
-                >
-                  {t("Thử lại", "Try again")}
-                </button>
-              </div>
-            ) : filteredMembers.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-8 text-center border border-dashed border-gray-200">
-                <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="users" size={40} /></span>
-                <p className="font-semibold text-sm">
-                  {memberFilter === "pending"
-                    ? t("Không có học sinh nào chờ duyệt", "No pending requests")
-                    : memberFilter === "approved"
-                    ? t("Chưa có học sinh nào được duyệt", "No approved members yet")
-                    : t("Lớp này chưa có yêu cầu tham gia nào", "No student requests for this class yet")}
-                </p>
-                <p className="mt-1 text-xs text-ink-muted max-w-sm">
-                  {t(
-                    `Hãy chia sẻ mã lớp ${selectedClass.code} cho học sinh để các em nhập mã và tham gia lớp học.`,
-                    `Share invite code ${selectedClass.code} with your students so they can join.`
-                  )}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3" role="list">
-                {filteredMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    role="listitem"
-                    className="flex flex-col justify-between gap-4 rounded-xl border border-gray-100 bg-canvas p-4 transition-all hover:shadow-sm sm:flex-row sm:items-center"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-ink">
-                          {member.displayName || member.userId}
-                        </span>
-                        <span className="badge bg-lavender text-xs uppercase font-mono text-ink-muted">
-                          {member.locale}
-                        </span>
-                        <MemberStatusBadge status={member.status} />
-                      </div>
-                      <p className="text-xs text-ink-muted">
-                        ID: <code className="font-mono text-[11px]">{member.userId}</code>
-                        {member.statusHistory?.length > 0 && (
-                          <span className="ml-2">
-                            · {t("Cập nhật lần cuối:", "Last updated:")}{" "}
-                            {new Date(
-                              member.statusHistory[member.statusHistory.length - 1]!.changedAt
-                            ).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {member.status === "pending" && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={updatingMemberId === member.id}
-                            onClick={() => void handleDecide(member.id, "approved")}
-                            className="primary min-h-10 text-xs px-3"
-                          >
-                            {updatingMemberId !== member.id && <AppIcon name="check" size={24} />}
-                            {updatingMemberId === member.id
-                              ? t("Đang xử lý…", "Processing…")
-                              : t("Phê duyệt", "Approve")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={updatingMemberId === member.id}
-                            onClick={() => void handleDecide(member.id, "rejected")}
-                            className="secondary min-h-10 text-xs px-3 text-red-700 hover:bg-red-50"
-                          >
-                            {updatingMemberId !== member.id && <AppIcon name="close" size={24} />}
-                            {updatingMemberId === member.id
-                              ? t("Đang xử lý…", "Processing…")
-                              : t("Từ chối", "Reject")}
-                          </button>
-                        </>
-                      )}
-
-                      {member.status === "approved" && (
-                        <button
-                          type="button"
-                          disabled={updatingMemberId === member.id}
-                          onClick={() => void handleDecide(member.id, "revoked")}
-                          className="secondary min-h-10 text-xs px-3 text-red-700 hover:bg-red-50"
-                        >
-                          {updatingMemberId === member.id
-                            ? t("Đang xử lý…", "Processing…")
-                            : t("Thu hồi quyền", "Revoke access")}
-                        </button>
-                      )}
-
-                      {(member.status === "rejected" || member.status === "revoked") && (
-                        <button
-                          type="button"
-                          disabled={updatingMemberId === member.id}
-                          onClick={() => void handleDecide(member.id, "approved")}
-                          className="primary min-h-10 text-xs px-3"
-                        >
-                          {updatingMemberId === member.id
-                            ? t("Đang xử lý…", "Processing…")
-                            : t("Phê duyệt lại", "Re-approve")}
-                        </button>
-                      )}
-
-                      {member.status === "left" && (
-                        <span className="text-xs text-ink-muted italic">
-                          {t("Học sinh đã rời lớp", "Student left the class")}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

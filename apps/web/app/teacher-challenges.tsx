@@ -21,6 +21,7 @@ import {
   type ChallengeQuestion,
   type TeacherChallenge,
 } from "./challenges-api";
+import { ChallengeLeaderboardModal } from "./challenge-leaderboard";
 import { AudioPlayer } from "./audio-player";
 
 function StatusBadge({
@@ -100,6 +101,7 @@ export function TeacherChallengesSection() {
   const [operationError, setOperationError] = useState("");
   const [operationSuccess, setOperationSuccess] = useState("");
   const [confirmPublish, setConfirmPublish] = useState(false);
+  const [leaderboardChallenge, setLeaderboardChallenge] = useState<TeacherChallenge | null>(null);
 
   // Load classes owned by teacher
   const loadClasses = useCallback(async () => {
@@ -661,6 +663,16 @@ export function TeacherChallengesSection() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
+                    {c.status !== "draft" && (
+                      <button
+                        type="button"
+                        onClick={() => setLeaderboardChallenge(c)}
+                        className="secondary min-h-11 px-3 text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <AppIcon name="trophy" size={16} />
+                        <span>{t("Bảng xếp hạng", "Leaderboard")}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleSelectChallenge(c)}
@@ -716,32 +728,45 @@ export function TeacherChallengesSection() {
               </div>
             </div>
 
-            {/* View Mode Toggle: Edit vs Preview */}
-            <div className="flex items-center gap-1 rounded-xl bg-lavender p-1" role="group">
-              <button
-                type="button"
-                onClick={() => setViewMode("edit")}
-                className={`min-h-10 rounded-lg px-4 text-xs font-semibold transition-colors ${
-                  viewMode === "edit"
-                    ? "bg-white text-forest shadow-sm"
-                    : "text-ink-muted hover:text-forest"
-                }`}
-                aria-pressed={viewMode === "edit"}
-              >
-                <AppIcon name="edit" size={20} /> {t("Soạn thảo", "Authoring")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("preview")}
-                className={`min-h-10 rounded-lg px-4 text-xs font-semibold transition-colors ${
-                  viewMode === "preview"
-                    ? "bg-white text-forest shadow-sm"
-                    : "text-ink-muted hover:text-forest"
-                }`}
-                aria-pressed={viewMode === "preview"}
-              >
-                <AppIcon name="eye" size={20} /> {t("Xem trước", "Preview")}
-              </button>
+            <div className="flex items-center gap-2">
+              {activeChallenge && activeChallenge.status !== "draft" && (
+                <button
+                  type="button"
+                  onClick={() => setLeaderboardChallenge(activeChallenge)}
+                  className="secondary min-h-10 rounded-xl px-3 text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <AppIcon name="trophy" size={16} />
+                  <span>{t("Bảng xếp hạng", "Leaderboard")}</span>
+                </button>
+              )}
+
+              {/* View Mode Toggle: Edit vs Preview */}
+              <div className="flex items-center gap-1 rounded-xl bg-lavender p-1" role="group">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("edit")}
+                  className={`min-h-10 rounded-lg px-4 text-xs font-semibold transition-colors ${
+                    viewMode === "edit"
+                      ? "bg-white text-forest shadow-sm"
+                      : "text-ink-muted hover:text-forest"
+                  }`}
+                  aria-pressed={viewMode === "edit"}
+                >
+                  <AppIcon name="edit" size={20} /> {t("Soạn thảo", "Authoring")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("preview")}
+                  className={`min-h-10 rounded-lg px-4 text-xs font-semibold transition-colors ${
+                    viewMode === "preview"
+                      ? "bg-white text-forest shadow-sm"
+                      : "text-ink-muted hover:text-forest"
+                  }`}
+                  aria-pressed={viewMode === "preview"}
+                >
+                  <AppIcon name="eye" size={20} /> {t("Xem trước", "Preview")}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1316,6 +1341,21 @@ export function TeacherChallengesSection() {
             </div>
           )}
         </section>
+      )}
+
+      {leaderboardChallenge && (
+        <ChallengeLeaderboardModal
+          open={Boolean(leaderboardChallenge)}
+          onOpenChange={(open) => {
+            if (!open) setLeaderboardChallenge(null);
+          }}
+          challengeId={leaderboardChallenge.id}
+          challengeTitle={leaderboardChallenge.title}
+          weekNumber={leaderboardChallenge.weekNumber}
+          year={leaderboardChallenge.year}
+          deadline={leaderboardChallenge.deadline}
+          isTeacher={true}
+        />
       )}
     </div>
   );

@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -27,6 +28,8 @@ import { Roles } from "../auth/roles.decorator.js";
 import { ChallengesService } from "./challenges.service.js";
 import {
   CreateChallengeDto,
+  LeaderboardQueryDto,
+  LeaderboardResponseDto,
   SaveAnswersDto,
   SubmitChallengeDto,
   SubmitChallengeResponseDto,
@@ -197,9 +200,40 @@ export class ChallengesController {
     @Req() req: HttpRequest,
     @Param("id") id: string
   ) {
+    const asOfHeader = req.headers["x-test-as-of-date"];
+    const asOfDate =
+      process.env.NODE_ENV !== "production" &&
+      typeof asOfHeader === "string" &&
+      !isNaN(Date.parse(asOfHeader))
+        ? new Date(asOfHeader)
+        : undefined;
     return this.challengesService.getAttempt(
       req.user!.clerkUserId,
-      id
+      id,
+      asOfDate
+    );
+  }
+
+  @Get(":id/leaderboard")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Xem bảng xếp hạng thử thách tuần qua class route alias" })
+  async getLeaderboard(
+    @Req() req: HttpRequest,
+    @Param("id") id: string,
+    @Query() query: LeaderboardQueryDto
+  ): Promise<LeaderboardResponseDto> {
+    const asOfHeader = req.headers["x-test-as-of-date"];
+    const asOfDate =
+      process.env.NODE_ENV !== "production" &&
+      typeof asOfHeader === "string" &&
+      !isNaN(Date.parse(asOfHeader))
+        ? new Date(asOfHeader)
+        : undefined;
+    return this.challengesService.getLeaderboard(
+      req.user!.clerkUserId,
+      id,
+      query,
+      asOfDate
     );
   }
 

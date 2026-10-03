@@ -111,5 +111,17 @@ export class ChallengeAttemptsRepository {
       )
       .exec();
   }
+
+  async findSubmittedByChallenge(
+    challengeId: string,
+    session?: ClientSession
+  ): Promise<ChallengeAttemptDocument[]> {
+    if (!Types.ObjectId.isValid(challengeId)) return [];
+    return this.attemptModel
+      .find({ challengeId, status: "submitted" })
+      .sort({ score: -1, durationSeconds: 1 })
+      .session(session ?? null)
+      .exec();
+  }
 }
 

@@ -9,6 +9,8 @@ Board này lưu lịch sử V1 B. Phạm vi tiếp theo **Weekly Challenge + Lea
 
 ## 1. Cách thực hiện
 
+**Ghi chú thiết kế 2026-10-03:** người dùng chọn [Mơ & Kem](./design-guidelines.md), sau đó giao triển khai sidebar desktop/điều hướng đáy mobile theo cách tổ chức dashboard. [Bằng chứng UI local](./validation/mo-kem-ui-2026-10-03.md) lưu riêng. Màu xanh/Poppins và bố cục trong nghiệm thu V1 là lịch sử của bản đã kiểm tra; ghi chú không đổi trạng thái ticket, bằng chứng hoặc điều kiện nghiệm thu lịch sử.
+
 - Bắt đầu từ Phase 0, giao từng ticket theo dependency. Việc tạo danh sách này chưa là lệnh thực thi Phase 0 hoặc build toàn bộ app.
 - Chỉ chuyển ticket sang Ready khi dependency đã Done và đầu vào cần thiết đã có; chỉ thực thi ticket được người dùng giao rõ ràng.
 - Mỗi lần thực hiện ghi phạm vi ticket, thay đổi, cách kiểm tra, bằng chứng và hạn chế. Một ticket không được kéo thêm chức năng của phase khác.

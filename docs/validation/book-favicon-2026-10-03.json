@@ -1,0 +1,27 @@
+{
+  "scope": "Local production HTTP metadata and SVG validation",
+  "pages": [
+    {
+      "page": "/",
+      "status": 200,
+      "icon": "<link rel=\"icon\" href=\"/icon.svg?icon.1ifzk0ggap528.svg\" sizes=\"any\" type=\"image/svg+xml\"/>"
+    },
+    {
+      "page": "/classes",
+      "status": 200,
+      "icon": "<link rel=\"icon\" href=\"/icon.svg?icon.1ifzk0ggap528.svg\" sizes=\"any\" type=\"image/svg+xml\"/>"
+    },
+    {
+      "page": "/sign-in",
+      "status": 200,
+      "icon": "<link rel=\"icon\" href=\"/icon.svg?icon.1ifzk0ggap528.svg\" sizes=\"any\" type=\"image/svg+xml\"/>"
+    }
+  ],
+  "asset": {
+    "status": 200,
+    "type": "image/svg+xml",
+    "width": "32",
+    "height": "32",
+    "paths": 3
+  }
+}

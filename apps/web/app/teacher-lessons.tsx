@@ -451,6 +451,18 @@ export function TeacherLessonsSection() {
   // Filtered lessons
   const filteredLessons = lessons.filter((l) => (filter === "all" ? true : l.status === filter));
 
+  // Pagination for teacher lessons
+  const PAGE_SIZE = 6;
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLessons.length / PAGE_SIZE));
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginatedLessons = filteredLessons.slice(startIndex, startIndex + PAGE_SIZE);
+
   // Current publish checklist
   const checklist: PrePublishChecklist = lessonDetail
     ? evaluatePublishChecklist(
@@ -549,8 +561,9 @@ export function TeacherLessonsSection() {
             </p>
           </div>
         ) : (
+        <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredLessons.map((item) => {
+            {paginatedLessons.map((item) => {
               const assignedClass = classes.find((c) => c.id === item.classId);
               return (
                 <div
@@ -603,7 +616,63 @@ export function TeacherLessonsSection() {
               );
             })}
           </div>
-        )}
+
+          {/* Teacher lesson pagination */}
+          {totalPages > 1 && (
+            <nav
+              aria-label={t("Phân trang bài học", "Lessons pagination")}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-3 shadow-xs"
+            >
+              <div className="text-xs text-ink-muted font-medium">
+                {t(
+                  `Hiển thị ${startIndex + 1}–${Math.min(startIndex + PAGE_SIZE, filteredLessons.length)} trong ${filteredLessons.length} bài học`,
+                  `Showing ${startIndex + 1}–${Math.min(startIndex + PAGE_SIZE, filteredLessons.length)} of ${filteredLessons.length} lessons`
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex min-h-8 items-center justify-center rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
+                  aria-label={t("Trang trước", "Previous page")}
+                >
+                  ‹ {t("Trước", "Prev")}
+                </button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setCurrentPage(p)}
+                      aria-current={currentPage === p ? "page" : undefined}
+                      className={`inline-flex size-8 items-center justify-center rounded-lg text-xs font-bold transition-all active:scale-[0.98] ${
+                        currentPage === p
+                          ? "bg-forest text-white shadow-xs"
+                          : "border border-line bg-white text-ink hover:border-forest hover:text-forest"
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex min-h-8 items-center justify-center rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
+                  aria-label={t("Trang tiếp", "Next page")}
+                >
+                  {t("Sau", "Next")} ›
+                </button>
+              </div>
+            </nav>
+          )}
+        </div>
+      )}
 
         {/* Create Lesson Modal */}
 <Modal open={showCreateModal} onOpenChange={setShowCreateModal} title={t("Tạo bài học mới", "Create a lesson")} closeLabel={t("Đóng", "Close")}>

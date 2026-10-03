@@ -1,0 +1,49 @@
+{
+  "scope": "Local production build, isolated Chrome headless, CSS computed styles and native SVG image decoding; actual OS cursor pixels not captured",
+  "checks": [
+    {
+      "name": "Native SVG cursor states on home",
+      "result": {
+        "banner": "grab",
+        "body": "url(\"http://localhost:3000/images/cursors/arrow.svg\") 4 4, default",
+        "disabled": "not-allowed",
+        "filter": "url(\"http://localhost:3000/images/cursors/hand.svg\") 10 4, pointer",
+        "fine": true,
+        "lesson": "url(\"http://localhost:3000/images/cursors/hand.svg\") 10 4, pointer",
+        "navigation": "url(\"http://localhost:3000/images/cursors/hand.svg\") 10 4, pointer",
+        "overflow": false,
+        "search": "text"
+      }
+    },
+    {
+      "name": "SVGs load and decode at 32px",
+      "result": [
+        {
+          "externalResources": 0,
+          "file": "arrow",
+          "height": 32,
+          "status": 200,
+          "type": "image/svg+xml",
+          "width": 32,
+          "xmlError": false
+        },
+        {
+          "externalResources": 0,
+          "file": "hand",
+          "height": 32,
+          "status": 200,
+          "type": "image/svg+xml",
+          "width": 32,
+          "xmlError": false
+        }
+      ]
+    },
+    {
+      "name": "Clerk controls inherit intended cursors",
+      "result": {
+        "button": "url(\"http://localhost:3000/images/cursors/hand.svg\") 10 4, pointer",
+        "field": "text"
+      }
+    }
+  ]
+}

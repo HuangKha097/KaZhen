@@ -1,0 +1,48 @@
+{
+  "scope": "Local production Chrome, existing QA student/lesson/completed quiz; no practice attempt creation, submission or score mutation",
+  "checks": [
+    {
+      "name": "One practice action for the quiz activity",
+      "result": {
+        "footerLinks": 0,
+        "handwriting": false,
+        "internalRefs": false,
+        "overflow": false,
+        "practiceLinks": [
+          {
+            "href": "/practice?activityId=6abe2b882d1d2fabdd272e7a&lessonId=6abe2b852d1d2fabdd272e77",
+            "primary": true,
+            "text": "Luyện tập trắc nghiệm"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mobile single action",
+      "result": {
+        "links": 1,
+        "overflow": false
+      }
+    },
+    {
+      "name": "Completed feedback uses plain labels",
+      "result": {
+        "hasUnits": false,
+        "overflow": false,
+        "score100": true
+      }
+    },
+    {
+      "name": "Question progress has no icon or unit jargon",
+      "result": {
+        "feedback": [
+          "Chưa chính xác"
+        ],
+        "hasUnits": false,
+        "overflow": false,
+        "progress": "Tiến độ câu hỏi: 1/1",
+        "progressIcons": 0
+      }
+    }
+  ]
+}

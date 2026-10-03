@@ -1,0 +1,29 @@
+{
+  "created": "2026-10-03",
+  "generator": "image_gen",
+  "transparent_background": true,
+  "reference": "docs/design/orange-redesign-2026-10-03/01-mo-kem.png",
+  "assets": [
+    {
+      "file": "study-book.png",
+      "bytes": 1174881,
+      "width": 1774,
+      "height": 887,
+      "sha256": "2aecb7a4c4c0e831a5c127a0741e5aed76b2ca89a1802f7f5e59fc1e26914531"
+    },
+    {
+      "file": "coffee.png",
+      "bytes": 1158319,
+      "width": 1254,
+      "height": 1254,
+      "sha256": "f07157e0ecdb34dbe6dc9e8db03b6219c15dfca3b6ec3748cd04e927a0fd8254"
+    },
+    {
+      "file": "conversation.png",
+      "bytes": 1187206,
+      "width": 1254,
+      "height": 1254,
+      "sha256": "a6090227c6c5c17831f19f1b7e04146cd3a8e6d11d7f8d4af2c6349760c678a7"
+    }
+  ]
+}

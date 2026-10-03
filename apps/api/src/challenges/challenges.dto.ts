@@ -209,6 +209,8 @@ export class StudentAttemptDto {
   revision!: number;
   answers!: StudentAttemptAnswerDto[];
   totalQuestions!: number;
+  score?: number | null;
+  correctCount?: number | null;
 }
 
 export class SubmitChallengeDto {
@@ -247,5 +249,95 @@ export class SubmitChallengeResponseDto {
   submittedAt!: Date;
   publishAt!: Date;
   reward!: SubmitChallengeRewardDto;
+}
+
+export class LeaderboardItemDto {
+  @ApiProperty({ description: "Thứ hạng đồng hạng (1, 1, 3)", example: 1 })
+  rank!: number;
+
+  @ApiProperty({ description: "Tên hiển thị công khai (bảo mật email/danh tính)", example: "Nguyễn Văn A" })
+  displayName!: string;
+
+  @ApiProperty({ description: "Điểm số thi đua (chưa làm tròn)", example: 85.0 })
+  score!: number;
+
+  @ApiProperty({ description: "Tổng thời gian làm bài tính bằng giây (kể cả mất mạng)", example: 125 })
+  durationSeconds!: number;
+
+  @ApiProperty({ description: "Thời điểm nộp bài", example: "2026-10-04T10:00:00.000Z" })
+  submittedAt!: Date;
+
+  @ApiPropertyOptional({ description: "Đánh dấu bài làm của chính học sinh đang xem", example: true })
+  isMe?: boolean;
+}
+
+export class MyLeaderboardAnswerDto {
+  questionId!: string;
+  selectedIndex!: number;
+  isCorrect!: boolean;
+}
+
+export class MyLeaderboardResultDto {
+  rank!: number;
+  displayName!: string;
+  score!: number;
+  durationSeconds!: number;
+  submittedAt!: Date;
+  correctCount!: number | null;
+  totalQuestions!: number | null;
+  answers!: MyLeaderboardAnswerDto[];
+}
+
+export class LeaderboardQuestionDto {
+  questionId!: string;
+  prompt!: string;
+  audioAssetId?: string | null;
+  options!: string[];
+  correctIndex!: number;
+  explanation!: string;
+}
+
+export class LeaderboardPaginationDto {
+  page!: number;
+  limit!: number;
+  total!: number;
+  totalPages!: number;
+}
+
+export class LeaderboardResponseDto {
+  @ApiProperty({
+    description: "Trạng thái công bố: 'pending_deadline' trước hạn, 'published' sau hạn",
+    example: "published",
+  })
+  status!: "pending_deadline" | "published";
+
+  challengeId!: string;
+  classId!: string;
+  title!: string;
+  deadline!: Date;
+  publishAt!: Date;
+  isPublished!: boolean;
+  totalSubmissions!: number;
+  items!: LeaderboardItemDto[];
+  pagination!: LeaderboardPaginationDto;
+  myResult?: MyLeaderboardResultDto | null;
+  questions?: LeaderboardQuestionDto[];
+}
+
+export class LeaderboardQueryDto {
+  @ApiPropertyOptional({ description: "Số trang (1-indexed)", example: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ description: "Số lượng phần tử trên mỗi trang (1-100)", example: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
 

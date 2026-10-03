@@ -300,7 +300,9 @@ test('V2-P1-04 Challenge Submissions: Grading, Transaction Rewards, Clock Bounda
     req.dbUser = user;
     return true;
   };
-  t.after(() => { AuthGuard.prototype.canActivate = originalGuard; });
+  t.after(() => {
+    AuthGuard.prototype.canActivate = originalGuard;
+  });
 
   class SubmissionsTestModule {}
   Module({
@@ -323,7 +325,8 @@ test('V2-P1-04 Challenge Submissions: Grading, Transaction Rewards, Clock Bounda
   const app = await NestFactory.create(SubmissionsTestModule, { logger: false });
   configureHttpContract(app);
 
-  await app.listen(0);
+  await app.listen(0, '127.0.0.1');
+  t.after(() => app.close());
   const serverUrl = await app.getUrl();
 
   const req = async (path, options = {}) => {

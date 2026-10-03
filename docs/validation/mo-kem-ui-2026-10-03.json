@@ -1,0 +1,2619 @@
+{
+  "scope": "Local production build, Chrome on Windows, emulated viewports, existing development QA accounts",
+  "checks": [
+    {
+      "name": "Guest home 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": {
+          "bottom": 425.953125,
+          "height": 54,
+          "top": 371.953125,
+          "width": 170.34375
+        },
+        "featured": {
+          "bottom": 471.453125,
+          "height": 283.921875,
+          "top": 187.53125,
+          "width": 972
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:20:14.411Z"
+    },
+    {
+      "name": "Guest home 768",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 768
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 406.984375,
+          "height": 54,
+          "top": 352.984375,
+          "width": 170.34375
+        },
+        "featured": {
+          "bottom": 463.1875,
+          "height": 280,
+          "top": 183.1875,
+          "width": 720
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 768
+      },
+      "at": "2026-10-03T12:20:15.229Z"
+    },
+    {
+      "name": "Guest home 390",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 390
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 551.6875,
+          "height": 48,
+          "top": 503.6875,
+          "width": 314
+        },
+        "featured": {
+          "bottom": 571.6875,
+          "height": 350.1875,
+          "top": 221.5,
+          "width": 350
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 390
+      },
+      "at": "2026-10-03T12:20:16.175Z"
+    },
+    {
+      "name": "Guest home 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 511.875,
+          "height": 48,
+          "top": 463.875,
+          "width": 252
+        },
+        "featured": {
+          "bottom": 531.875,
+          "height": 317.375,
+          "top": 214.5,
+          "width": 288
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:20:16.813Z"
+    },
+    {
+      "name": "Guest accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 46,
+            "incomplete": 0,
+            "passes": 43,
+            "violations": 1
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/",
+          "violations": [
+            {
+              "help": "ARIA role should be appropriate for the element",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/aria-allowed-role?application=axeAPI",
+              "id": "aria-allowed-role",
+              "impact": "minor",
+              "nodeCount": 5,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element",
+                  "html": "<article role=\"listitem\" class=\"lesson-card\" aria-labelledby=\"lesson-title-6abe2b852d1d2fabdd272e77\">",
+                  "target": [
+                    "article:nth-child(1)"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element",
+                  "html": "<article role=\"listitem\" class=\"lesson-card\" aria-labelledby=\"lesson-title-6abe2b272d1d2fabdd272e69\">",
+                  "target": [
+                    "article:nth-child(2)"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element",
+                  "html": "<article role=\"listitem\" class=\"lesson-card\" aria-labelledby=\"lesson-title-6abe2a832d1d2fabdd272e5b\">",
+                  "target": [
+                    "article:nth-child(3)"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element",
+                  "html": "<article role=\"listitem\" class=\"lesson-card\" aria-labelledby=\"lesson-title-6abe2a2f2d1d2fabdd272e55\">",
+                  "target": [
+                    "article:nth-child(4)"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element",
+                  "html": "<article role=\"listitem\" class=\"lesson-card\" aria-labelledby=\"lesson-title-6abdda6e85f8dd02c0d9f0b0\">",
+                  "target": [
+                    "article:nth-child(5)"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.aria",
+                "best-practice"
+              ]
+            }
+          ]
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:20:18.542Z"
+    },
+    {
+      "name": "auth-teacher",
+      "result": {
+        "signedIn": true,
+        "roleUnchanged": true
+      },
+      "at": "2026-10-03T12:22:03.103Z"
+    },
+    {
+      "name": "teacher-1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:22:37.394Z"
+    },
+    {
+      "name": "Teacher audio desktop",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:25:04.452Z"
+    },
+    {
+      "name": "Teacher unsaved editor retained across sidebar sections",
+      "result": {
+        "retained": true,
+        "serverWrite": false
+      },
+      "at": "2026-10-03T12:25:04.599Z"
+    },
+    {
+      "name": "Teacher editor 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 94,
+          "top": 806,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:25:04.832Z"
+    },
+    {
+      "name": "Teacher editor accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 44,
+            "incomplete": 1,
+            "passes": 45,
+            "violations": 0
+          },
+          "incomplete": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 1,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters",
+                  "html": "<span aria-hidden=\"true\">←</span>",
+                  "target": [
+                    ".rounded-2xl > .gap-1\\.5.secondary.inline-flex > span[aria-hidden=\"true\"]"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/teacher?tab=lessons",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:25:05.344Z"
+    },
+    {
+      "name": "Teacher classes 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 94,
+          "top": 806,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:25:05.999Z"
+    },
+    {
+      "name": "Teacher challenges 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 94,
+          "top": 806,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:25:06.702Z"
+    },
+    {
+      "name": "auth-student",
+      "result": {
+        "signedIn": true,
+        "roleUnchanged": true
+      },
+      "at": "2026-10-03T12:26:32.950Z"
+    },
+    {
+      "name": "history-320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 537.0625,
+          "height": 48,
+          "top": 489.0625,
+          "width": 252
+        },
+        "featured": {
+          "bottom": 557.0625,
+          "height": 342.5625,
+          "top": 214.5,
+          "width": 288
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:27:16.472Z"
+    },
+    {
+      "name": "History dialog focus",
+      "result": {
+        "trapped": true
+      },
+      "at": "2026-10-03T12:28:57.001Z"
+    },
+    {
+      "name": "History returns focus",
+      "result": {
+        "returned": false
+      },
+      "at": "2026-10-03T12:28:57.128Z"
+    },
+    {
+      "name": "Practice completed 1280",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:29:00.512Z"
+    },
+    {
+      "name": "Practice completed 320",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:29:00.819Z"
+    },
+    {
+      "name": "Practice completed accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 56,
+            "incomplete": 0,
+            "passes": 33,
+            "violations": 1
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/practice?activityId=6abe2b882d1d2fabdd272e7a&lessonId=6abe2b852d1d2fabdd272e77&attemptId=6abf6e62dc610847dcaee695",
+          "violations": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 1,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.14 (foreground color: #b75022, background color: #ffe5cf, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                  "html": "<span class=\"badge bg-mint text-forest text-xs font-semibold\">Hoàn thành bài luyện</span>",
+                  "target": [
+                    ".bg-mint"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ]
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:29:01.284Z"
+    },
+    {
+      "name": "Practice resume 1280",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:29:04.081Z"
+    },
+    {
+      "name": "Practice resume 320",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:29:04.391Z"
+    },
+    {
+      "name": "Practice resume accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 56,
+            "incomplete": 0,
+            "passes": 33,
+            "violations": 1
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/practice?activityId=6abddae885f8dd02c0d9f0b7&lessonId=6abdda6e85f8dd02c0d9f0b0&attemptId=6abe31cfff479cf5e2fef838",
+          "violations": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 1,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.14 (foreground color: #b75022, background color: #ffe5cf, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+                  "html": "<span class=\"badge bg-mint text-forest text-xs font-semibold\">Hoàn thành bài luyện</span>",
+                  "target": [
+                    ".bg-mint"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ]
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:29:04.731Z"
+    },
+    {
+      "name": "Student classes 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/classes",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:29:05.821Z"
+    },
+    {
+      "name": "Student classes 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/classes",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:29:06.226Z"
+    },
+    {
+      "name": "Student classes accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 43,
+            "incomplete": 0,
+            "passes": 46,
+            "violations": 1
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/classes",
+          "violations": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 1,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.14 (foreground color: #b75022, background color: #ffe5cf, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1",
+                  "html": "<span class=\"badge bg-mint text-forest\">Lớp học của bạn</span>",
+                  "target": [
+                    ".bg-mint"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ]
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:29:06.628Z"
+    },
+    {
+      "name": "Student profile 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/profile",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:29:07.489Z"
+    },
+    {
+      "name": "Student profile 390",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 390
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/profile",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 390
+      },
+      "at": "2026-10-03T12:29:07.953Z"
+    },
+    {
+      "name": "Student profile 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/profile",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:29:08.298Z"
+    },
+    {
+      "name": "Student profile accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 46,
+            "incomplete": 1,
+            "passes": 43,
+            "violations": 1
+          },
+          "incomplete": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 2,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content",
+                  "html": "<div class=\"pointer-events-none absolute -right-4 -top-6 select-none text-9xl font-black text-forest/[0.04]\" lang=\"zh-Hans\">学</div>",
+                  "target": [
+                    ".pointer-events-none"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters",
+                  "html": "<span aria-hidden=\"true\">→</span>",
+                  "target": [
+                    "span[aria-hidden=\"true\"]"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/profile",
+          "violations": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 2,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.27 (foreground color: #b75022, background color: #ffe9d7, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1",
+                  "html": "<span class=\"badge font-bold border border-mint/80 bg-mint/50 text-forest\">Học viên</span>",
+                  "target": [
+                    ".border-mint\\/80"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.14 (foreground color: #b75022, background color: #ffe5cf, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+                  "html": "<button type=\"button\" lang=\"vi\" aria-label=\"Tiếng Việt\" aria-pressed=\"true\">VI</button>",
+                  "target": [
+                    ".mt-2 > .locale-switch[role=\"group\"][aria-label=\"Ngôn ngữ giao diện\"] > button[aria-label=\"Tiếng Việt\"][lang=\"vi\"]"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ]
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:29:08.855Z"
+    },
+    {
+      "name": "profile-final-320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/profile",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:37:11.811Z"
+    },
+    {
+      "name": "Final history",
+      "result": {
+        "focusTrapped": true,
+        "practiceLinksSeparateTabs": true
+      },
+      "at": "2026-10-03T12:40:21.980Z"
+    },
+    {
+      "name": "Final history focus return",
+      "result": true,
+      "at": "2026-10-03T12:40:22.357Z"
+    },
+    {
+      "name": "Final home accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 46,
+            "incomplete": 0,
+            "passes": 43,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:40:22.670Z"
+    },
+    {
+      "name": "Final student home 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": {
+          "bottom": 425.953125,
+          "height": 54,
+          "top": 371.953125,
+          "width": 181.28125
+        },
+        "featured": {
+          "bottom": 471.453125,
+          "height": 283.921875,
+          "top": 187.53125,
+          "width": 972
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:40:22.898Z"
+    },
+    {
+      "name": "Final student home 768",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 768
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 406.984375,
+          "height": 54,
+          "top": 352.984375,
+          "width": 181.28125
+        },
+        "featured": {
+          "bottom": 463.1875,
+          "height": 280,
+          "top": 183.1875,
+          "width": 720
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 768
+      },
+      "at": "2026-10-03T12:40:23.282Z"
+    },
+    {
+      "name": "Final student home 390",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 390
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 551.6875,
+          "height": 48,
+          "top": 503.6875,
+          "width": 314
+        },
+        "featured": {
+          "bottom": 571.6875,
+          "height": 350.1875,
+          "top": 221.5,
+          "width": 350
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 390
+      },
+      "at": "2026-10-03T12:40:23.704Z"
+    },
+    {
+      "name": "Final student home 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 537.0625,
+          "height": 48,
+          "top": 489.0625,
+          "width": 252
+        },
+        "featured": {
+          "bottom": 557.0625,
+          "height": 342.5625,
+          "top": 214.5,
+          "width": 288
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:40:24.048Z"
+    },
+    {
+      "name": "Final student home 320x568",
+      "result": {
+        "bottomBar": {
+          "bottom": 568,
+          "height": 76,
+          "top": 492,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 473.375,
+          "height": 48,
+          "top": 425.375,
+          "width": 252
+        },
+        "featured": {
+          "bottom": 493.375,
+          "height": 306.5625,
+          "top": 186.8125,
+          "width": 288
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:40:24.409Z"
+    },
+    {
+      "name": "CTA above bottom navigation",
+      "result": true,
+      "at": "2026-10-03T12:40:24.411Z"
+    },
+    {
+      "name": "Final completed 1280",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:40:27.806Z"
+    },
+    {
+      "name": "Final completed 320",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:40:28.278Z"
+    },
+    {
+      "name": "Final completed accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 56,
+            "incomplete": 0,
+            "passes": 33,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/practice?activityId=6abe2b882d1d2fabdd272e7a&lessonId=6abe2b852d1d2fabdd272e77&attemptId=6abf6e62dc610847dcaee695",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:40:28.652Z"
+    },
+    {
+      "name": "Final reader 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/lessons/6abe2b852d1d2fabdd272e77",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:40:30.941Z"
+    },
+    {
+      "name": "Final reader 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/lessons/6abe2b852d1d2fabdd272e77",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:40:31.295Z"
+    },
+    {
+      "name": "Final reader accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 48,
+            "incomplete": 1,
+            "passes": 41,
+            "violations": 0
+          },
+          "incomplete": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 1,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters",
+                  "html": "<span aria-hidden=\"true\">←</span>",
+                  "target": [
+                    ".secondary > span[aria-hidden=\"true\"]"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/lessons/6abe2b852d1d2fabdd272e77",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:40:31.714Z"
+    },
+    {
+      "name": "Final resume 1280",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:40:35.373Z"
+    },
+    {
+      "name": "Final resume 320",
+      "result": {
+        "bottomBar": null,
+        "bottomNav": null,
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/practice",
+        "sidebar": "block",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:40:35.702Z"
+    },
+    {
+      "name": "Final resume accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 56,
+            "incomplete": 0,
+            "passes": 33,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/practice?activityId=6abddae885f8dd02c0d9f0b7&lessonId=6abdda6e85f8dd02c0d9f0b0&attemptId=6abe31cfff479cf5e2fef833",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:40:36.089Z"
+    },
+    {
+      "name": "Final classes 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/classes",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:40:37.508Z"
+    },
+    {
+      "name": "Final classes 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC Fallback"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/classes",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:40:37.799Z"
+    },
+    {
+      "name": "Final classes accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 43,
+            "incomplete": 0,
+            "passes": 46,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/classes",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:40:38.210Z"
+    },
+    {
+      "name": "Final profile 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/profile",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:40:38.815Z"
+    },
+    {
+      "name": "Final profile 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/profile",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:40:39.188Z"
+    },
+    {
+      "name": "Final profile accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 46,
+            "incomplete": 1,
+            "passes": 43,
+            "violations": 0
+          },
+          "incomplete": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 2,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content",
+                  "html": "<div aria-hidden=\"true\" class=\"pointer-events-none absolute -right-4 -top-6 select-none text-9xl font-black text-forest/[0.04]\" lang=\"zh-Hans\">学</div>",
+                  "target": [
+                    ".pointer-events-none"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters",
+                  "html": "<span aria-hidden=\"true\">→</span>",
+                  "target": [
+                    "span[aria-hidden=\"true\"]"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/profile",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:40:39.693Z"
+    },
+    {
+      "name": "Final guest English 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": {
+          "bottom": 425.953125,
+          "height": 54,
+          "top": 371.953125,
+          "width": 183.953125
+        },
+        "featured": {
+          "bottom": 471.453125,
+          "height": 283.921875,
+          "top": 187.53125,
+          "width": 972
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:43:18.297Z"
+    },
+    {
+      "name": "Final guest English 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 76,
+          "top": 824,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": {
+          "bottom": 511.875,
+          "height": 48,
+          "top": 463.875,
+          "width": 252
+        },
+        "featured": {
+          "bottom": 531.875,
+          "height": 317.375,
+          "top": 214.5,
+          "width": 288
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:43:18.657Z"
+    },
+    {
+      "name": "Final guest English accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 46,
+            "incomplete": 0,
+            "passes": 43,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:43:19.139Z"
+    },
+    {
+      "name": "CSS zoom 200 percent English home",
+      "result": {
+        "overflow": false,
+        "zoom": "2"
+      },
+      "at": "2026-10-03T12:43:19.375Z"
+    },
+    {
+      "name": "Reduced motion",
+      "result": {
+        "duration": "0s",
+        "enabled": true
+      },
+      "at": "2026-10-03T12:43:19.634Z"
+    },
+    {
+      "name": "Final sign in",
+      "result": {
+        "overflow": false
+      },
+      "at": "2026-10-03T12:43:21.775Z"
+    },
+    {
+      "name": "Final sign in accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 55,
+            "incomplete": 1,
+            "passes": 34,
+            "violations": 0
+          },
+          "incomplete": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 5,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element",
+                  "html": "<span class=\"cl-internal-2iusy0\">",
+                  "target": [
+                    ".cl-internal-2iusy0"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
+                  "html": "<span class=\"cl-footerActionText 🔒️ cl-internal-166blu7\" data-localization-key=\"signIn.start.actionText\" data-variant=\"body\" data-color=\"secondary\">Không có tài khoản?</span>",
+                  "target": [
+                    ".cl-footerActionText"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient",
+                  "html": "<a class=\"cl-footerActionLink 🔒️ cl-internal-1pi6urk\" data-localization-key=\"signIn.start.actionLink\" href=\"http://localhost:3000/sign-up\">Đăng ký</a>",
+                  "target": [
+                    ".cl-footerActionLink"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+                  "html": "<p class=\"cl-internal-560t1i\" data-variant=\"buttonSmall\" data-color=\"inherit\">Secured by</p>",
+                  "target": [
+                    ".cl-internal-560t1i"
+                  ]
+                },
+                {
+                  "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element",
+                  "html": "<p data-clerk-dev-mode-notice=\"\" class=\"cl-internal-7or2pm\" data-variant=\"buttonSmall\" data-color=\"inherit\">Development mode</p>",
+                  "target": [
+                    ".cl-internal-7or2pm"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/sign-in",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:43:22.208Z"
+    },
+    {
+      "name": "auth-teacher",
+      "result": {
+        "signedIn": true,
+        "roleUnchanged": true
+      },
+      "at": "2026-10-03T12:43:57.830Z"
+    },
+    {
+      "name": "Final teacher lessons 1280",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:45:29.310Z"
+    },
+    {
+      "name": "Final teacher lessons 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 94,
+          "top": 806,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:45:29.624Z"
+    },
+    {
+      "name": "Final teacher lessons accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 48,
+            "incomplete": 1,
+            "passes": 41,
+            "violations": 0
+          },
+          "incomplete": [
+            {
+              "help": "Elements must meet minimum color contrast ratio thresholds",
+              "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodeCount": 1,
+              "nodes": [
+                {
+                  "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it partially overlaps other elements",
+                  "html": "<span>Thử thách tuần</span>",
+                  "target": [
+                    ".workspace-bottom-nav > .workspace-nav-item:nth-child(4) > span"
+                  ]
+                }
+              ],
+              "tags": [
+                "cat.color",
+                "wcag2aa",
+                "wcag143",
+                "TTv5",
+                "TT13.c",
+                "EN-301-549",
+                "EN-9.1.4.3",
+                "ACT",
+                "RGAAv4",
+                "RGAA-3.2.1"
+              ]
+            }
+          ],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/teacher",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:45:30.149Z"
+    },
+    {
+      "name": "Final teacher Lớp học 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 94,
+          "top": 806,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:45:31.011Z"
+    },
+    {
+      "name": "Final teacher Lớp học accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 43,
+            "incomplete": 0,
+            "passes": 46,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/teacher?tab=classes",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:45:31.520Z"
+    },
+    {
+      "name": "Final teacher Audio 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 94,
+          "top": 806,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:45:32.414Z"
+    },
+    {
+      "name": "Final teacher Audio accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 44,
+            "incomplete": 0,
+            "passes": 45,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/teacher?tab=audio",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:45:32.784Z"
+    },
+    {
+      "name": "Final teacher Thử thách tuần 320",
+      "result": {
+        "bottomBar": {
+          "bottom": 900,
+          "height": 94,
+          "top": 806,
+          "width": 320
+        },
+        "bottomNav": "grid",
+        "cta": null,
+        "featured": null,
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 0,
+        "overflow": false,
+        "page": "/teacher",
+        "sidebar": "none",
+        "smallControls": [],
+        "width": 320
+      },
+      "at": "2026-10-03T12:45:33.658Z"
+    },
+    {
+      "name": "Final teacher Thử thách tuần accessibility",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 45,
+            "incomplete": 0,
+            "passes": 44,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/teacher?tab=challenges",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:45:34.001Z"
+    },
+    {
+      "name": "Browser version",
+      "result": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/154.0.0.0 Safari/537.36",
+      "at": "2026-10-03T12:45:35.687Z"
+    },
+    {
+      "name": "Final asset and pagination build",
+      "result": {
+        "bottomBar": {
+          "bottom": 0,
+          "height": 0,
+          "top": 0,
+          "width": 0
+        },
+        "bottomNav": "none",
+        "cta": {
+          "bottom": 425.953125,
+          "height": 54,
+          "top": 371.953125,
+          "width": 170.34375
+        },
+        "featured": {
+          "bottom": 471.453125,
+          "height": 283.921875,
+          "top": 187.53125,
+          "width": 972
+        },
+        "font": "nunito, \"nunito Fallback\", \"Noto Sans SC\", \"Noto Sans SC Fallback\", sans-serif",
+        "fontFaces": [
+          "nunito",
+          "nunito Fallback",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC",
+          "Noto Sans SC"
+        ],
+        "lessonCount": 5,
+        "overflow": false,
+        "page": "/",
+        "sidebar": "flex",
+        "smallControls": [],
+        "width": 1280
+      },
+      "at": "2026-10-03T12:53:55.564Z"
+    },
+    {
+      "name": "Final desktop home axe",
+      "result": {
+        "success": true,
+        "data": {
+          "axeVersion": "4.12.1",
+          "counts": {
+            "inapplicable": 43,
+            "incomplete": 0,
+            "passes": 46,
+            "violations": 0
+          },
+          "incomplete": [],
+          "lifecycle": {
+            "effectiveLaunch": {
+              "browserLaunched": true,
+              "engine": "chrome",
+              "launchHash": 11677035664275012000
+            },
+            "launched": false,
+            "relaunchedBrowser": false,
+            "restartedBackground": false,
+            "restoreStatus": "not_configured",
+            "reused": true,
+            "saveStatus": "not_attempted"
+          },
+          "url": "http://localhost:3000/",
+          "violations": []
+        },
+        "error": null
+      },
+      "at": "2026-10-03T12:53:57.417Z"
+    },
+    {
+      "name": "Coffee asset on caffe lesson",
+      "result": true,
+      "at": "2026-10-03T12:53:57.592Z"
+    }
+  ]
+}

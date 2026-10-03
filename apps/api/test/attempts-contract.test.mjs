@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Module, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { getConnectionToken } from '@nestjs/mongoose';
+import { XpEventsRepository } from '../dist/progress/xp-events.repository.js';
+import { StreakService } from '../dist/progress/streak.service.js';
 import { ChallengesController } from '../dist/challenges/challenges.controller.js';
 import { ChallengeAttemptsController } from '../dist/challenges/challenge-attempts.controller.js';
 import { ChallengesService } from '../dist/challenges/challenges.service.js';
@@ -371,6 +374,17 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
       { provide: MembershipsRepository, useValue: mockMembershipsRepo },
       { provide: ActivitiesRepository, useValue: mockActivitiesRepo },
       { provide: UsersRepository, useValue: mockUsersRepo },
+      { provide: XpEventsRepository, useValue: {} },
+      { provide: StreakService, useValue: {} },
+      {
+        provide: getConnectionToken(),
+        useValue: {
+          startSession: async () => ({
+            withTransaction: async (cb) => cb(),
+            endSession: async () => {},
+          }),
+        },
+      },
     ],
   })(AttemptsTestModule);
 

@@ -1,0 +1,280 @@
+{
+  "scope": "Local production build, Chrome headless, existing QA accounts",
+  "checks": [
+    {
+      "name": "Student classes client navigation",
+      "result": {
+        "active": [
+          "/classes"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 0,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "About client navigation",
+      "result": {
+        "active": [],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 0,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "Upgrade plans client navigation",
+      "result": {
+        "active": [],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 0,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "Reader client navigation",
+      "result": {
+        "active": [
+          "/"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 0,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "Mobile classes client navigation",
+      "result": {
+        "active": [
+          "/classes"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 0,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "No header progress requests from navigation",
+      "result": true
+    },
+    {
+      "name": "Profile client navigation (profile has its own progress fetch)",
+      "result": {
+        "active": [
+          "/profile"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 1,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "Student accessibility",
+      "result": {
+        "axeVersion": "4.12.1",
+        "counts": {
+          "inapplicable": 45,
+          "incomplete": 1,
+          "passes": 44,
+          "violations": 0
+        },
+        "incomplete": [
+          {
+            "help": "Elements must meet minimum color contrast ratio thresholds",
+            "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=axeAPI",
+            "id": "color-contrast",
+            "impact": "serious",
+            "nodeCount": 2,
+            "nodes": [
+              {
+                "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content",
+                "html": "<div aria-hidden=\"true\" class=\"pointer-events-none absolute -right-4 -top-6 select-none text-9xl font-black text-forest/[0.04]\" lang=\"zh-Hans\">学</div>",
+                "target": [
+                  ".pointer-events-none"
+                ]
+              },
+              {
+                "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters",
+                "html": "<span aria-hidden=\"true\">→</span>",
+                "target": [
+                  "span[aria-hidden=\"true\"]"
+                ]
+              }
+            ],
+            "tags": [
+              "cat.color",
+              "wcag2aa",
+              "wcag143",
+              "TTv5",
+              "TT13.c",
+              "EN-301-549",
+              "EN-9.1.4.3",
+              "ACT",
+              "RGAAv4",
+              "RGAA-3.2.1"
+            ]
+          }
+        ],
+        "lifecycle": {
+          "effectiveLaunch": {
+            "browserLaunched": true,
+            "engine": "chrome",
+            "launchHash": 11677035664275012000
+          },
+          "launched": false,
+          "relaunchedBrowser": false,
+          "restartedBackground": false,
+          "restoreStatus": "not_configured",
+          "reused": true,
+          "saveStatus": "not_attempted"
+        },
+        "url": "http://localhost:3000/profile",
+        "violations": []
+      }
+    },
+    {
+      "name": "Teacher query navigation preserves shell and unsaved editor",
+      "result": {
+        "mainCount": 1,
+        "sameNodes": true,
+        "unsavedTitlePreserved": true
+      }
+    },
+    {
+      "name": "Shared shell remains mounted after Motion addition",
+      "result": {
+        "active": [
+          "/classes"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 0,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "Earlier QA scroll observation (superseded by coordinate click and captured baseline)",
+      "result": {
+        "opened": 140,
+        "escaped": 140
+      },
+      "note": "Selector click scrolls the sticky target before clicking; a second observation stayed at 625 px after async content changed page height. Final coordinate-click check compares captured baseline and verifies no scroll jump."
+    },
+    {
+      "name": "Earlier QA scroll observation (superseded by coordinate click and captured baseline)",
+      "result": {
+        "opened": 625,
+        "escaped": 625
+      },
+      "note": "Selector click scrolls the sticky target before clicking; a second observation stayed at 625 px after async content changed page height. Final coordinate-click check compares captured baseline and verifies no scroll jump."
+    },
+    {
+      "name": "Sticky dropdown keeps scroll on open and Escape (coordinate click)",
+      "result": {
+        "baseline": 600,
+        "opened": 600,
+        "escaped": 600
+      }
+    },
+    {
+      "name": "Full width header with constrained inner 1920",
+      "result": {
+        "bodyLeft": 250,
+        "bodyRight": 1920,
+        "headerLeft": 250,
+        "headerRight": 1920,
+        "innerLeft": 505,
+        "innerWidth": 1160,
+        "mainLeft": 505,
+        "overflow": false,
+        "top": 0
+      }
+    },
+    {
+      "name": "Full width header with constrained inner 1280",
+      "result": {
+        "bodyLeft": 224,
+        "bodyRight": 1280,
+        "headerLeft": 224,
+        "headerRight": 1280,
+        "innerLeft": 224,
+        "innerWidth": 1056,
+        "mainLeft": 224,
+        "overflow": false,
+        "top": 0
+      }
+    },
+    {
+      "name": "Full width header with constrained inner 320",
+      "result": {
+        "bodyLeft": 0,
+        "bodyRight": 320,
+        "headerLeft": 0,
+        "headerRight": 320,
+        "innerLeft": 0,
+        "innerWidth": 320,
+        "mainLeft": 0,
+        "overflow": false,
+        "top": 0
+      }
+    },
+    {
+      "name": "Teacher editor and shell preserved with Motion",
+      "result": {
+        "sameNodes": true,
+        "titlePreserved": true
+      }
+    },
+    {
+      "name": "New curved profile tab preserves root",
+      "result": {
+        "active": [
+          "/profile"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 1,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "New curved profile tab preserves root",
+      "result": {
+        "active": [
+          "/profile"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 1,
+        "sameNodes": true
+      }
+    },
+    {
+      "name": "New curved profile tab preserves root",
+      "result": {
+        "active": [
+          "/profile"
+        ],
+        "dashTransitions": 0,
+        "mainCount": 1,
+        "overflow": false,
+        "progressRequests": 1,
+        "sameNodes": true
+      }
+    }
+  ]
+}

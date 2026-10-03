@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -24,6 +25,8 @@ import {
 import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
 import { ChallengesService } from "./challenges.service.js";
 import {
+  LeaderboardQueryDto,
+  LeaderboardResponseDto,
   SaveAnswersDto,
   SubmitChallengeDto,
   SubmitChallengeResponseDto,
@@ -73,9 +76,46 @@ export class ChallengeAttemptsController {
     @Req() req: HttpRequest,
     @Param("id") id: string
   ) {
+    const asOfHeader = req.headers["x-test-as-of-date"];
+    const asOfDate =
+      process.env.NODE_ENV !== "production" &&
+      typeof asOfHeader === "string" &&
+      !isNaN(Date.parse(asOfHeader))
+        ? new Date(asOfHeader)
+        : undefined;
     return this.challengesService.getAttempt(
       req.user!.clerkUserId,
-      id
+      id,
+      asOfDate
+    );
+  }
+
+  @Get("leaderboard")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary:
+      "Bảng xếp hạng lớp và kết quả thử thách tuần (Chỉ công bố sau hạn chót deadline)",
+  })
+  @ApiResponse({ status: 200, description: "Bảng xếp hạng lớp hoặc trạng thái chờ công bố" })
+  @ApiResponse({ status: 403, description: "Chưa được duyệt vào lớp hoặc không có quyền" })
+  @ApiResponse({ status: 404, description: "Không tìm thấy thử thách hoặc lớp học" })
+  async getLeaderboard(
+    @Req() req: HttpRequest,
+    @Param("id") id: string,
+    @Query() query: LeaderboardQueryDto
+  ): Promise<LeaderboardResponseDto> {
+    const asOfHeader = req.headers["x-test-as-of-date"];
+    const asOfDate =
+      process.env.NODE_ENV !== "production" &&
+      typeof asOfHeader === "string" &&
+      !isNaN(Date.parse(asOfHeader))
+        ? new Date(asOfHeader)
+        : undefined;
+    return this.challengesService.getLeaderboard(
+      req.user!.clerkUserId,
+      id,
+      query,
+      asOfDate
     );
   }
 

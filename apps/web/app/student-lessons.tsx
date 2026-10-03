@@ -4,7 +4,10 @@ import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import { NavigationIcon } from "./ui/navigation-icon";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./audio-player";
 import { fetchStudentProgress, listPracticeAttempts, type PracticeAttemptSummary, type StudentProgress } from "./practice-api";
 import { practiceHref } from "./practice-route";
@@ -19,6 +22,7 @@ import {
 import { Modal } from "./ui/modal";
 import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
+import { FeaturedLessonSlider } from "./featured-lesson-slider";
 
 interface StudentLessonsProps {
   initialClassId?: string | null;
@@ -33,11 +37,20 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const lessonRequest = useRef(0);
+
+  useEffect(() => {
+    lessonRequest.current += 1;
+    setLessons([]);
+    setScopeFilter("all");
+  }, [userId]);
 
   // Filters
   const [skillFilter, setSkillFilter] = useState<"all" | "vocab" | "listening" | "reading">("all");
   const [scopeFilter, setScopeFilter] = useState<"all" | "public" | "class">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // Reader state
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
@@ -53,10 +66,14 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   const [studentProgress, setStudentProgress] = useState<StudentProgress | null>(null);
   const [progressError, setProgressError] = useState(false);
 
+  const router = useRouter();
+
   useEffect(() => {
     const lessonId = new URLSearchParams(window.location.search).get("lessonId");
-    if (lessonId) setActiveLessonId(lessonId);
-  }, []);
+    if (lessonId) {
+      router.replace(`/lessons/${encodeURIComponent(lessonId)}`);
+    }
+  }, [router]);
 
   const loadHistory = useCallback(async (page = 1) => {
     if (!userId) return;
@@ -89,23 +106,23 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   }, [getToken, t, userId]);
 
   const loadLessons = useCallback(async () => {
-
+    const request = ++lessonRequest.current;
     setLoading(true);
     setError(null);
     try {
       const token = await getToken();
       const data = await fetchAvailableLessons(token, initialClassId || undefined);
-      setLessons(data);
+      if (request === lessonRequest.current) setLessons(data);
     } catch (err: any) {
-      setError(formatLessonError(err?.code || "FETCH_FAILED", err?.message, locale));
+      if (request === lessonRequest.current) setError(formatLessonError(err?.code || "FETCH_FAILED", err?.message, locale));
     } finally {
-      setLoading(false);
+      if (request === lessonRequest.current) setLoading(false);
     }
-  }, [getToken, initialClassId, locale]);
+  }, [getToken, initialClassId, locale, userId]);
 
   useEffect(() => {
-    loadLessons();
-  }, [loadLessons]);
+    if (authState === "ready") void loadLessons();
+  }, [authState, loadLessons]);
 
   // Skill tabs
   const skillTabs: { key: "all" | "vocab" | "listening" | "reading"; vi: string; en: string }[] = [
@@ -146,6 +163,28 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
     return true;
   });
 
+  // Pagination state & calculations
+  const LESSONS_PER_PAGE = 6;
+  const [currentPage, setCurrentPage] = useState(1);
+  const lessonListRef = useRef<HTMLDivElement>(null);
+
+  // Reset to first page when search query or filters change
+  useEffect(() => {
+    setCurrentPage(1);
+    if (lessonListRef.current) lessonListRef.current.scrollTop = 0;
+  }, [skillFilter, scopeFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLessons.length / LESSONS_PER_PAGE));
+  const visiblePage = Math.min(currentPage, totalPages);
+  const startIndex = (visiblePage - 1) * LESSONS_PER_PAGE;
+  const pageNumbers = Array.from(new Set([1, totalPages, visiblePage - 1, visiblePage, visiblePage + 1])).filter(page => page >= 1 && page <= totalPages).sort((a, b) => a - b);
+  const selectPage = (page: number) => {
+    setCurrentPage(page);
+    if (lessonListRef.current) lessonListRef.current.scrollTop = 0;
+  };
+  const paginatedLessons = filteredLessons.slice(startIndex, startIndex + LESSONS_PER_PAGE);
+  const illustrationFor = (lesson: Lesson) => /cà phê|cafe|caffe|coffee|咖啡/i.test(lesson.title) ? "coffee" : /giới thiệu|chào hỏi|conversation|greeting|你好/i.test(lesson.title) ? "conversation" : "study-book";
+
   // If viewing a lesson reader
   if (activeLessonId) {
     return (
@@ -166,241 +205,111 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
 
   return (
     <div className="space-y-6" id="student-lessons-container">
-      {/* Scope and Skill Filter Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Kỹ năng", "Skills")}>
-          {skillTabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              className={skillFilter === tab.key ? "primary" : "secondary"}
-              aria-pressed={skillFilter === tab.key}
-              onClick={() => setSkillFilter(tab.key)}
-            >
-              {t(tab.vi, tab.en)}
-            </button>
-          ))}
-        </div>
+      <FeaturedLessonSlider />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Scope selector */}
-          <div className="flex rounded-xl bg-lavender/60 p-1" role="group" aria-label={t("Phạm vi", "Scope")}>
-            <button
-              type="button"
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                scopeFilter === "all" ? "bg-white text-forest shadow-xs" : "text-ink-muted hover:text-forest"
-              }`}
-              aria-pressed={scopeFilter === "all"}
-              onClick={() => setScopeFilter("all")}
-            >
-              {t("Tất cả", "All")}
-            </button>
-            <button
-              type="button"
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                scopeFilter === "public" ? "bg-white text-forest shadow-xs" : "text-ink-muted hover:text-forest"
-              }`}
-              aria-pressed={scopeFilter === "public"}
-              onClick={() => setScopeFilter("public")}
-            >
-              {t("Công khai", "Public")}
-            </button>
-            {userId && (
+      <div id="lessons" className="lesson-library-heading scroll-mt-6">
+        <h2 id="lessons-title">{t("Chọn bài học", "Choose a lesson")}</h2>
+        <div className="lesson-library-controls">
+          <button type="button" className="library-icon-button library-search-toggle" onClick={() => setSearchOpen(value => !value)} aria-expanded={searchOpen} aria-controls="lesson-search" aria-label={t("Tìm bài học", "Search lessons")}><NavigationIcon name="search" /></button>
+          <button type="button" className="library-icon-button" onClick={() => setFiltersOpen(value => !value)} aria-expanded={filtersOpen} aria-controls="lesson-filters" aria-label={t("Bộ lọc bài học", "Lesson filters")}><NavigationIcon name="filter" /></button>
+          {userId && <button type="button" className="library-icon-button" onClick={() => { setShowHistoryModal(true); void loadHistory(1); }} aria-label={t("Lịch sử luyện tập", "Practice history")}><AppIcon name="scroll" size={22} /></button>}
+        </div>
+        <div id="lesson-search" className={`lesson-search${searchOpen ? " is-open" : ""}`}>
+          <NavigationIcon name="search" />
+          <input type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder={t("Tìm bài học…", "Find a lesson…")} aria-label={t("Tìm kiếm bài học", "Search lessons")} />
+        </div>
+      </div>
+      {filtersOpen && <div id="lesson-filters" className="lesson-filter-panel">
+        <label>{t("Kỹ năng", "Skills")}<select value={skillFilter} onChange={event => setSkillFilter(event.target.value as typeof skillFilter)}>{skillTabs.map(tab => <option key={tab.key} value={tab.key}>{t(tab.vi, tab.en)}</option>)}</select></label>
+        <label>{t("Phạm vi", "Scope")}<select value={scopeFilter} onChange={event => setScopeFilter(event.target.value as typeof scopeFilter)}><option value="all">{t("Tất cả", "All")}</option><option value="public">{t("Công khai", "Public")}</option>{userId && <option value="class">{t("Lớp học của tôi", "My classes")}</option>}</select></label>
+        <button type="button" className="secondary" onClick={() => { setSearchQuery(""); setScopeFilter("all"); setSkillFilter("all"); }}>{t("Đặt lại", "Reset")}</button>
+      </div>}
+
+      <section className="lesson-list-box" aria-label={t("Danh sách và phân trang bài học", "Lesson feed and pagination")} aria-busy={loading}>
+        <div className="lesson-list-content" ref={lessonListRef} tabIndex={0} role="region" aria-label={t("Danh sách bài học", "Lesson feed")}>
+          {loading ? (
+            <LoadingState scope="cards" label={t("Đang tải danh sách bài học…", "Loading lesson feed…")} />
+          ) : error ? (
+            <div className="rounded-2xl border border-[#fee2e2] bg-[#fef2f2] p-6 text-center shadow-xs">
+              <p className="text-sm font-semibold text-[#991b1b]">{error}</p>
               <button
                 type="button"
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  scopeFilter === "class" ? "bg-white text-forest shadow-xs" : "text-ink-muted hover:text-forest"
-                }`}
-                aria-pressed={scopeFilter === "class"}
-              onClick={() => setScopeFilter("class")}
+                onClick={loadLessons}
+                className="secondary mt-4 inline-flex text-xs"
               >
-                {t("Lớp học của tôi", "My Classes")}
+                {t("Thử lại", "Try again")}
               </button>
-            )}
-          </div>
-
-          {userId && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowHistoryModal(true);
-                void loadHistory(1);
-              }}
-              className="rounded-xl border border-lavender bg-lavender/40 px-3 py-1.5 text-xs font-semibold text-forest hover:bg-lavender/80 transition-all inline-flex items-center gap-1.5 min-h-9"
-            >
-              <span aria-hidden="true"><AppIcon name="scroll" size={20} /></span>
-              {t("Lịch sử luyện tập", "Practice history")}
-            </button>
-          )}
-
-        </div>
-      </div>
-
-      {/* Search Input */}
-      <div className="relative">
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={t("Tìm kiếm bài học theo tiêu đề hoặc mô tả...", "Search lessons by title or description...")}
-          aria-label={t("Tìm kiếm bài học", "Search lessons")}
-          className="w-full rounded-xl border border-mint/70 bg-white pl-4 pr-14 py-3 text-sm placeholder:text-ink-muted/70 focus:border-forest focus:outline-hidden focus:ring-2 focus:ring-forest/20"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery("")}
-            className="absolute min-h-11 min-w-11 right-1 top-1/2 -translate-y-1/2 text-xs font-bold text-ink-muted hover:text-forest"
-            aria-label={t("Xóa tìm kiếm", "Clear search")}
-          >
-            <AppIcon name="close" size={20} />
-          </button>
-        )}
-      </div>
-
-      {/* Lessons List States */}
-      {loading ? (
-        <LoadingState label={t("Đang tải bài học…", "Loading lessons…")} />
-      ) : error ? (
-        <div className="rounded-2xl border border-[#fee2e2] bg-[#fef2f2] p-6 text-center">
-          <p className="text-sm font-semibold text-[#991b1b]">{error}</p>
-          <button
-            type="button"
-            onClick={loadLessons}
-            className="secondary mt-4 inline-flex text-xs"
-          >
-            {t("Thử lại", "Try again")}
-          </button>
-        </div>
-      ) : filteredLessons.length === 0 ? (
-        <div className="rounded-2xl border border-mint/40 bg-white p-8 text-center">
-          <span aria-hidden="true" className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-mint/50 text-2xl text-forest">
-            <AppIcon name="book" size={40} />
-          </span>
-          <h3 className="font-semibold text-lg">
-            {lessons.length === 0
-              ? t("Chưa có bài học nào được xuất bản", "No lessons published yet")
-              : t("Không tìm thấy bài học phù hợp", "No matching lessons found")}
-          </h3>
-          <p className="mt-2 text-sm text-ink-muted max-w-md mx-auto">
-            {lessons.length === 0
-              ? t(
-                  "Giáo viên chưa xuất bản bài học công khai hoặc bài học trong lớp của bạn. Vui lòng quay lại sau.",
-                  "No public lessons or class lessons have been published yet. Please check back later."
-                )
-              : t(
-                  "Hãy thử thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc kỹ năng khác.",
-                  "Try changing your search terms or selecting a different skill filter."
-                )}
-          </p>
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("");
-                setSkillFilter("all");
-                setScopeFilter("all");
-              }}
-              className="secondary mt-4 inline-flex text-xs"
-            >
-              {t("Đặt lại bộ lọc", "Reset filters")}
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" role="list" aria-label={t("Danh sách bài học", "Lesson feed")}>
-          {filteredLessons.map((lesson) => (
-            <div
-              key={lesson.id}
-              role="listitem"
-              className="lesson-card min-w-0 flex flex-col justify-between rounded-2xl border border-mint/50 bg-white p-5 shadow-xs transition-shadow hover:shadow-card focus-within:ring-2 focus-within:ring-forest/20"
-              aria-labelledby={`lesson-title-${lesson.id}`}
-            >
-              <div>
-                {/* Header tags */}
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {lesson.scope === "public" ? (
-                      <span className="badge bg-mint text-forest font-medium">
-                        <span aria-hidden="true"><AppIcon name="globe" size={20} /></span>
-                        {t("Công khai", "Public")}
-                      </span>
-                    ) : (
-                      <span className="badge bg-lavender text-forest font-medium">
-                        <span aria-hidden="true"><AppIcon name="academy" size={20} /></span>
-                        {t("Lớp học", "Class lesson")}
-                      </span>
+            </div>
+          ) : filteredLessons.length === 0 ? (
+            <div className="lesson-list-empty rounded-2xl bg-white p-8 text-center">
+              <span aria-hidden="true" className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-mint/40 text-forest">
+                <AppIcon name="book" size={32} />
+              </span>
+              <h3 className="font-bold text-base sm:text-lg text-ink">
+                {lessons.length === 0
+                  ? t("Chưa có bài học nào được xuất bản", "No lessons published yet")
+                  : t("Không tìm thấy bài học phù hợp", "No matching lessons found")}
+              </h3>
+              <p className="mt-2 text-sm text-ink-muted max-w-md mx-auto leading-relaxed">
+                {lessons.length === 0
+                  ? t(
+                      "Giáo viên chưa xuất bản bài học công khai hoặc bài học trong lớp của bạn. Vui lòng quay lại sau.",
+                      "No public lessons or class lessons have been published yet. Please check back later."
+                    )
+                  : t(
+                      "Hãy thử thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc kỹ năng khác.",
+                      "Try changing your search terms or selecting a different skill filter."
                     )}
-                    {lesson.publishedVersion && (
-                      <span className="badge bg-lavender/50 text-ink-muted text-[11px]">
-                        v{lesson.publishedVersion}
-                      </span>
-                    )}
-                    {lesson.status === "archived" && (
-                      <span className="badge bg-[#ffedd5] text-[#9a3412] font-semibold text-[11px]">
-                        {t("Đã lưu trữ", "Archived")}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] font-medium text-forest" title={t("Tự do chọn bài", "Choose freely")}>
-                    {t("Mở tự do", "Open access")}
-                  </span>
-                </div>
-
-                {/* Lesson title and description */}
-                <h3
-                  id={`lesson-title-${lesson.id}`}
-                  className="text-lg font-bold tracking-tight text-[#191c1e] line-clamp-2"
-                >
-                  {lesson.title}
-                </h3>
-                {lesson.description && (
-                  <p className="mt-2 text-sm text-ink-muted line-clamp-3 leading-6">
-                    {lesson.description}
-                  </p>
-                )}
-              </div>
-
-              {/* Action footer */}
-              <div className="mt-5 pt-4 border-t border-mint/30 flex items-center justify-between gap-3">
-                <span className="text-xs text-ink-muted">
-                  {lesson.status === "archived"
-                    ? t("Không mở lượt mới", "No new attempts")
-                    : t("Sẵn sàng học", "Ready to learn")}
-                </span>
+              </p>
+              {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setActiveLessonId(lesson.id)}
-                  className="primary text-xs py-2 px-4 font-semibold"
-                  aria-label={t(`Mở bài học: ${lesson.title}`, `Open lesson: ${lesson.title}`)}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSkillFilter("all");
+                    setScopeFilter("all");
+                  }}
+                  className="secondary mt-4 inline-flex text-xs"
                 >
-                  {t("Mở bài học", "Open lesson")} <span aria-hidden="true">→</span>
+                  {t("Đặt lại bộ lọc", "Reset filters")}
                 </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Guest notice banner (FR-03) */}
-      {!userId && authState === "ready" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-mint/70 bg-mint/20 p-4">
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-mint text-forest font-bold">
-              ℹ
-            </span>
-            <p className="text-sm text-forest leading-5">
-              {t(
-                "Bạn đang duyệt với tư cách Khách. Bạn có thể tự do mở đọc và nghe tất cả các bài học công khai. Đăng nhập để tham gia lớp và lưu kết quả học tập.",
-                "You are browsing as a Guest. You can freely read and listen to all public lessons. Sign in to join classes and save study progress."
               )}
-            </p>
-          </div>
-          <Link href="/sign-in" className="primary shrink-0 text-xs py-2 px-4">
-            {t("Đăng nhập ngay", "Sign in now")}
-          </Link>
+            </div>
+          ) : (
+            <div className="lesson-feed" role="list" aria-label={t("Danh sách bài học", "Lesson feed")}>
+              {paginatedLessons.map(lesson => <div key={lesson.id} role="listitem" className="lesson-card" aria-labelledby={`lesson-title-${lesson.id}`}>
+                <div className="lesson-thumbnail"><Image src={`/images/mo-kem/${illustrationFor(lesson)}.png`} width={160} height={160} alt="" /></div>
+                <div className="lesson-card-copy">
+                  <div><h3 id={`lesson-title-${lesson.id}`}><Link href={`/lessons/${lesson.id}`}>{lesson.title}</Link></h3>
+                    <p className="lesson-card-meta">{lesson.scope === "public" ? t("Bài học công khai", "Public lesson") : t("Bài học trong lớp", "Class lesson")}{lesson.status === "archived" && ` · ${t("Đã lưu trữ · không mở lượt mới", "Archived · no new attempts")}`}</p>
+                  </div>
+                  <Link href={`/lessons/${lesson.id}`} className="primary lesson-open" aria-label={t(`Mở bài học: ${lesson.title}`, `Open lesson: ${lesson.title}`)}><span>{t("Mở bài", "Open lesson")}</span><NavigationIcon name="arrow" /></Link>
+                </div>
+              </div>)}
+            </div>
+          )}
         </div>
-      )}
+        <nav aria-label={t("Phân trang bài học", "Lessons pagination")} className="lesson-pagination">
+          <p className="lesson-pagination-summary">
+            {loading ? t("Đang tải bài học…", "Loading lessons…") : error ? t("Không tải được danh sách", "Lesson feed unavailable") : filteredLessons.length === 0 ? t("0 bài học", "0 lessons") : t(
+              `Hiển thị ${startIndex + 1}–${Math.min(startIndex + LESSONS_PER_PAGE, filteredLessons.length)} trong ${filteredLessons.length} bài học`,
+              `Showing ${startIndex + 1}–${Math.min(startIndex + LESSONS_PER_PAGE, filteredLessons.length)} of ${filteredLessons.length} lessons`
+            )}
+          </p>
+          <div className="lesson-pagination-controls">
+            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === 1} onClick={() => selectPage(visiblePage - 1)} aria-label={t("Trang trước", "Previous page")}>‹ {t("Trước", "Prev")}</button>
+            <div className="lesson-page-numbers">
+              {pageNumbers.map((page, index) => <span key={page} className="lesson-page-slot">
+                {index > 0 && page - pageNumbers[index - 1] > 1 && <span className="lesson-page-ellipsis" aria-hidden="true">…</span>}
+                <button type="button" disabled={loading || Boolean(error) || filteredLessons.length === 0} aria-label={t(`Trang ${page}`, `Page ${page}`)} aria-current={visiblePage === page ? "page" : undefined} onClick={() => selectPage(page)} className="lesson-page-button">{page}</button>
+              </span>)}
+            </div>
+            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === totalPages} onClick={() => selectPage(visiblePage + 1)} aria-label={t("Trang tiếp", "Next page")}>{t("Sau", "Next")} ›</button>
+          </div>
+        </nav>
+      </section>
+
+      {!userId && authState === "ready" && <div className="guest-learning-note"><p>{t("Bạn có thể đọc và nghe các bài công khai. Đăng nhập để tham gia lớp và lưu kết quả luyện tập.", "Read and listen to public lessons. Sign in to join a class and save your practice results.")}</p><Link href="/sign-in">{t("Đăng nhập", "Sign in")} ↗</Link></div>}
 
       {/* Practice History Modal (P3-05) */}
 <Modal open={showHistoryModal} onOpenChange={setShowHistoryModal} title={t("Lịch sử luyện tập cá nhân", "Personal practice history")} closeLabel={t("Đóng", "Close")}>
@@ -425,67 +334,73 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                   {t("Bạn chưa có lượt luyện tập nào.", "You have no practice attempts yet.")}
                 </div>
               ) : (
-                historyList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lavender p-3 transition-colors hover:border-mint"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-ink">
-                          {item.lessonTitle}
-                        </span>
-                        <span className="badge bg-lavender/60 text-[11px]">
-                          {item.activityType === "matching"
-                            ? t("Ghép thẻ", "Matching")
-                            : t("Trắc nghiệm", "Quiz")}
-                        </span>
-                        {item.scope === "class" && (
-                          <span className="badge bg-mint/50 text-forest text-[11px]">
-                            {t("Lớp học", "Class")}
+                <div className="max-h-[50vh] overflow-y-auto space-y-2.5 pr-1">
+                  {historyList.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lavender p-3 transition-colors hover:border-mint"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/lessons/${item.lessonId}`}
+                            onClick={() => setShowHistoryModal(false)}
+                            className="font-semibold text-sm text-ink hover:text-forest hover:underline"
+                          >
+                            {item.lessonTitle}
+                          </Link>
+                          <span className="badge bg-lavender/60 text-[11px]">
+                            {item.activityType === "matching"
+                              ? t("Ghép thẻ", "Matching")
+                              : t("Trắc nghiệm", "Quiz")}
                           </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-ink-muted">
-                        {item.activityTitle} · {new Date(item.createdAt).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <span className="block font-bold text-sm text-forest">
-                          {item.scoreFormatted ? `${item.scoreFormatted} / 100` : t("Chưa có điểm", "No score")}
-                        </span>
-                        <span className={`text-[11px] font-medium ${item.status === "completed" ? "text-emerald-700" : "text-amber-700"}`}>
-                          {item.status === "completed" ? t("Đã hoàn thành", "Completed") : item.status === "abandoned" ? t("Đã bỏ dở", "Abandoned") : t("Đang làm", "In progress")}
-                        </span>
-                      </div>
-
-                      {item.contentRestricted ? (
-                        <span
-                          className="badge bg-lavender text-ink-muted text-xs cursor-not-allowed"
-                          title={t(
-                            "Học liệu riêng của lớp học đã rời. Điểm số được bảo lưu an toàn nhưng không thể xem lại đề bài (BR-04).",
-                            "Private material from a class you left. Score is retained safely but questions are not shown (BR-04)."
+                          {item.scope === "class" && (
+                            <span className="badge bg-mint/50 text-forest text-[11px]">
+                              {t("Lớp học", "Class")}
+                            </span>
                           )}
-                        >
-                          <AppIcon name="lock" size={20} /> {t("Lớp đã rời", "Left class")}
-                        </span>
-                      ) : item.status !== "abandoned" ? (
-                        <a
-                          href={practiceHref(item.activityId, item.lessonId, item.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="primary text-xs py-1.5 px-3"
-                        >
-                          {item.status === "in_progress"
-                            ? t("Tiếp tục", "Resume")
-                            : t("Xem kết quả", "View result")} ↗
-                        </a>
-                      ) : null}
+                        </div>
+                        <p className="text-xs text-ink-muted">
+                          {item.activityTitle} · {new Date(item.createdAt).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <span className="block font-bold text-sm text-forest">
+                            {item.scoreFormatted ? `${item.scoreFormatted} / 100` : t("Chưa có điểm", "No score")}
+                          </span>
+                          <span className={`text-[11px] font-medium ${item.status === "completed" ? "text-emerald-700" : "text-amber-700"}`}>
+                            {item.status === "completed" ? t("Đã hoàn thành", "Completed") : item.status === "abandoned" ? t("Đã bỏ dở", "Abandoned") : t("Đang làm", "In progress")}
+                          </span>
+                        </div>
+
+                        {item.contentRestricted ? (
+                          <span
+                            className="badge bg-lavender text-ink-muted text-xs cursor-not-allowed"
+                            title={t(
+                              "Học liệu riêng của lớp học đã rời. Điểm số được bảo lưu an toàn nhưng không thể xem lại đề bài (BR-04).",
+                              "Private material from a class you left. Score is retained safely but questions are not shown (BR-04)."
+                            )}
+                          >
+                            <AppIcon name="lock" size={20} /> {t("Lớp đã rời", "Left class")}
+                          </span>
+                        ) : item.status !== "abandoned" ? (
+                          <Link
+                            href={practiceHref(item.activityId, item.lessonId, item.id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="primary text-xs py-1.5 px-3"
+                          >
+                            {item.status === "in_progress"
+                              ? t("Tiếp tục", "Resume")
+                              : t("Xem kết quả", "View result")} →
+                          </Link>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
               {!loadingHistory && !historyError && historyPage < historyTotalPages && <button type="button" className="secondary w-full text-xs" onClick={() => void loadHistory(historyPage + 1)}>{t("Xem thêm lượt", "Load more attempts")}</button>}
             </div>
@@ -679,12 +594,12 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
           className="rounded-2xl bg-white p-6 shadow-card space-y-6"
           aria-labelledby="reading-section-title"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-mint/30 pb-4">
-            <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-full bg-mint text-forest font-bold text-sm" lang="zh-Hans">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-8 place-items-center rounded-xl bg-forest text-white font-bold text-sm" lang="zh-Hans">
                 文
               </span>
-              <h2 id="reading-section-title" className="text-lg font-bold tracking-tight">
+              <h2 id="reading-section-title" className="text-lg font-bold tracking-tight text-ink">
                 {t("Bài đọc · Hội thoại", "Reading & Dialogue")}
               </h2>
             </div>
@@ -694,37 +609,39 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
               <button
                 type="button"
                 onClick={() => setShowPinyin(!showPinyin)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                  showPinyin ? "bg-mint text-forest" : "bg-lavender/60 text-ink-muted"
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all inline-flex items-center gap-1.5 active:scale-[0.98] ${
+                  showPinyin ? "bg-mint/80 text-forest shadow-xs font-bold" : "bg-lavender/50 text-ink-muted hover:text-forest"
                 }`}
                 aria-pressed={showPinyin}
               >
-                Pinyin <AppIcon name={showPinyin ? "check" : "close"} size={20} />
+                <span>Pinyin</span>
+                <AppIcon name={showPinyin ? "check" : "close"} size={16} />
               </button>
               <button
                 type="button"
                 onClick={() => setShowTranslation(!showTranslation)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                  showTranslation ? "bg-mint text-forest" : "bg-lavender/60 text-ink-muted"
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all inline-flex items-center gap-1.5 active:scale-[0.98] ${
+                  showTranslation ? "bg-mint/80 text-forest shadow-xs font-bold" : "bg-lavender/50 text-ink-muted hover:text-forest"
                 }`}
                 aria-pressed={showTranslation}
               >
-                {t("Nghĩa Việt", "Translation")} <AppIcon name={showTranslation ? "check" : "close"} size={20} />
+                <span>{t("Nghĩa Việt", "Translation")}</span>
+                <AppIcon name={showTranslation ? "check" : "close"} size={16} />
               </button>
             </div>
           </div>
 
           {/* Reading Text Display */}
           {content?.text ? (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {/* Hanzi Text */}
-              <div className="rounded-xl bg-lavender/30 p-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-forest mb-2">
+              <div className="rounded-2xl bg-canvas border border-line/80 p-5 sm:p-6">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-forest mb-2.5">
                   {t("Chữ Hán (Hanzi)", "Chinese Characters")}
                 </p>
                 <div
                   lang="zh-Hans"
-                  className="reader-copy text-xl sm:text-2xl leading-relaxed text-[#191c1e] whitespace-pre-wrap selection:bg-mint/80 selection:text-forest"
+                  className="reader-copy text-xl sm:text-2xl leading-loose text-ink whitespace-pre-wrap selection:bg-mint/80 selection:text-forest"
                 >
                   {content.text}
                 </div>
@@ -732,13 +649,13 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
 
               {/* Pinyin */}
               {showPinyin && content.pinyin && (
-                <div className="rounded-xl bg-mint/10 border border-mint/40 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-forest mb-1.5">
+                <div className="rounded-2xl bg-mint/15 border border-forest/20 p-4 sm:p-5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-forest mb-1.5">
                     {t("Phiên âm (Pinyin)", "Romanization (Pinyin)")}
                   </p>
                   <p
                     lang="zh-Latn"
-                    className="reader-copy text-base text-[#006c49] font-medium leading-relaxed whitespace-pre-wrap"
+                    className="reader-copy text-base text-forest font-medium leading-relaxed whitespace-pre-wrap"
                   >
                     {content.pinyin}
                   </p>
@@ -747,8 +664,8 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
 
               {/* Translation */}
               {showTranslation && content.translation && (
-                <div className="rounded-xl bg-white border border-mint/60 p-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-ink-muted mb-1.5">
+                <div className="rounded-2xl bg-white border border-line p-4 sm:p-5 shadow-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted mb-1.5">
                     {t("Bản dịch tiếng Việt", "Vietnamese translation")}
                   </p>
                   <p className="reader-copy text-sm text-ink leading-relaxed whitespace-pre-wrap">
@@ -758,23 +675,25 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
               )}
             </div>
           ) : (
-            <div className="rounded-xl bg-lavender/20 p-8 text-center text-ink-muted text-sm">
+            <div className="rounded-2xl bg-canvas border border-line/80 p-8 text-center text-ink-muted text-sm">
               {t("Bài học này chưa có nội dung văn bản đọc.", "This lesson has no reading text content.")}
             </div>
           )}
 
           {/* Audio Player for Lesson Content (FR-13, P0-05 Backend Stream) */}
-          <div className="pt-4 border-t border-mint/30 space-y-3">
-            <h3 className="text-sm font-bold text-[#191c1e] flex items-center gap-2">
-              <span aria-hidden="true"><AppIcon name="headphones" size={20} /></span>
+          <div className="pt-4 border-t border-line/60 space-y-3">
+            <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+              <span aria-hidden="true" className="text-forest"><AppIcon name="headphones" size={18} /></span>
               {t("Phát âm thanh bài đọc", "Dialogue audio playback")}
             </h3>
             {content?.audioAssetId ? (
-              <AudioPlayer
-                assetId={content.audioAssetId}
-                title={lesson.title}
-                className="mt-2"
-              />
+              <div className="rounded-2xl bg-canvas border border-line/80 p-4">
+                <AudioPlayer
+                  assetId={content.audioAssetId}
+                  title={lesson.title}
+                  className="w-full"
+                />
+              </div>
             ) : (
               <p className="text-xs text-ink-muted italic">
                 {t(
@@ -791,12 +710,12 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
           className="rounded-2xl bg-white p-6 shadow-card space-y-5"
           aria-labelledby="activities-overview-title"
         >
-          <div className="flex items-center gap-2 border-b border-mint/30 pb-4">
-            <span className="grid size-8 place-items-center rounded-full bg-lavender text-forest font-bold text-sm">
-              <AppIcon name="target" size={28} />
+          <div className="flex items-center gap-2.5 border-b border-line/60 pb-4">
+            <span className="grid size-8 place-items-center rounded-xl bg-lavender text-forest font-bold text-sm">
+              <AppIcon name="target" size={20} />
             </span>
             <div>
-              <h2 id="activities-overview-title" className="text-lg font-bold tracking-tight">
+              <h2 id="activities-overview-title" className="text-lg font-bold tracking-tight text-ink">
                 {t("Nội dung luyện tập", "Practice activities")}
               </h2>
               <p className="text-xs text-ink-muted">
@@ -809,7 +728,7 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
           </div>
 
           {activities.length === 0 ? (
-            <div className="rounded-xl bg-lavender/20 p-6 text-center text-sm text-ink-muted">
+            <div className="rounded-2xl bg-canvas border border-line/80 p-6 text-center text-sm text-ink-muted">
               {t("Chưa có hoạt động luyện tập nào.", "No practice activities available.")}
             </div>
           ) : (
@@ -817,16 +736,16 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
               {activities.map((act, idx) => (
                 <div
                   key={act.id || idx}
-                  className="rounded-xl border border-mint/50 bg-[#faf8ff] p-4 space-y-2.5"
+                  className="rounded-2xl border border-line bg-canvas/60 p-4 space-y-3 transition-all hover:bg-white hover:shadow-card hover:border-forest/40"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="badge bg-mint text-forest font-semibold text-xs">
-                      <AppIcon name={act.type === "quiz" ? "target" : "puzzle"} size={24} />
+                    <span className="badge bg-mint/50 text-forest font-semibold text-xs">
+                      <AppIcon name={act.type === "quiz" ? "target" : "puzzle"} size={16} />
                       {act.type === "quiz"
                         ? t("Trắc nghiệm", "Quiz")
                         : t("Ghép cặp", "Matching")}
                     </span>
-                    <span className="text-xs text-ink-muted">
+                    <span className="text-xs font-medium text-ink-muted">
                       {act.units?.length || 0}{" "}
                       {act.type === "quiz"
                         ? t("câu hỏi", "questions")
@@ -834,63 +753,59 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-sm text-[#191c1e]">{act.title}</h3>
+                  <h3 className="font-bold text-sm text-ink">{act.title}</h3>
                   {act.instructions && (
-                    <p className="text-xs text-ink-muted leading-5">
+                    <p className="text-xs text-ink-muted leading-relaxed line-clamp-2">
                       {act.instructions}
                     </p>
                   )}
 
                   {/* Indicators for questions */}
                   {act.type === "quiz" && act.units?.some((u) => u.requiresAudio) && (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#006c49] font-medium">
-                      <span aria-hidden="true"><AppIcon name="speaker" size={20} /></span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-forest font-medium">
+                      <span aria-hidden="true"><AppIcon name="speaker" size={16} /></span>
                       {t("Có câu hỏi nghe phát âm", "Includes listening questions")}
                     </span>
                   )}
 
                   {/* Launch Quiz Practice (P3-03) */}
                   {act.type === "quiz" && !isArchived && (
-                    <div className="pt-2">
+                    <div className="pt-1">
                       {!userId ? (
                         <Link
                           href="/sign-in"
-                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
                         >
-                          <AppIcon name="lock" size={20} /> {t("Đăng nhập để luyện tập", "Sign in to practice")}
+                          <AppIcon name="lock" size={16} /> {t("Đăng nhập để luyện tập", "Sign in to practice")}
                         </Link>
                       ) : (
-                        <a
+                        <Link
                           href={practiceHref(act.id, lesson.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
                         >
-                          ✍️ {t("Luyện tập trắc nghiệm", "Practice Quiz")} ↗
-                        </a>
+                          {t("Luyện tập trắc nghiệm", "Practice Quiz")}
+                        </Link>
                       )}
                     </div>
                   )}
 
                   {/* Launch Matching Game (P3-04) */}
                   {act.type === "matching" && !isArchived && (
-                    <div className="pt-2">
+                    <div className="pt-1">
                       {!userId ? (
                         <Link
                           href="/sign-in"
-                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
                         >
-                          <AppIcon name="lock" size={20} /> {t("Đăng nhập để chơi game ghép cặp", "Sign in to play matching game")}
+                          <AppIcon name="lock" size={16} /> {t("Đăng nhập để chơi game ghép cặp", "Sign in to play matching game")}
                         </Link>
                       ) : (
-                        <a
+                        <Link
                           href={practiceHref(act.id, lesson.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="primary inline-flex text-xs py-2 px-3 font-semibold"
+                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
                         >
-                          <AppIcon name="puzzle" size={20} /> {t("Chơi game ghép cặp", "Play Matching Game")} ↗
-                        </a>
+                          <AppIcon name="puzzle" size={16} /> {t("Chơi game ghép cặp", "Play Matching Game")}
+                        </Link>
                       )}
                     </div>
                   )}
@@ -899,78 +814,17 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
             </div>
           )}
 
-          {/* Practice Action */}
-          <div className="pt-4 border-t border-mint/30 space-y-3">
-            {isArchived ? (
-              <button
-                type="button"
-                disabled
-                className="w-full rounded-xl bg-lavender py-3 text-center text-xs font-bold text-ink-muted cursor-not-allowed opacity-75"
-              >
-                {t("Bài học đã lưu trữ (Không mở lượt mới - BR-05)", "Lesson archived (No new attempts - BR-05)")}
-              </button>
-            ) : (
-              <div className="space-y-3">
-                {(() => {
-                  const firstQuiz = activities.find((a) => a.type === "quiz");
-                  const firstMatching = activities.find((a) => a.type === "matching");
-
-                  if (!firstQuiz && !firstMatching) {
-                    return (
-                      <button
-                        type="button"
-                        disabled
-                        className="w-full rounded-xl bg-lavender py-3 text-center text-xs font-bold text-ink-muted cursor-not-allowed opacity-75"
-                      >
-                        {t("Bài học chưa có hoạt động luyện tập nào", "No practice activities in this lesson")}
-                      </button>
-                    );
-                  }
-
-                  if (!userId) {
-                    return (
-                      <Link
-                        href="/sign-in"
-                        className="primary w-full py-3 text-center text-xs font-bold shadow-xs block"
-                      >
-                        <AppIcon name="lock" size={20} /> {t("Đăng nhập để bắt đầu luyện tập & chơi game", "Sign in to practice & play games")}
-                      </Link>
-                    );
-                  }
-
-                  return (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {firstQuiz && (
-                        <a
-                          href={practiceHref(firstQuiz.id, lesson.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="primary w-full py-3 text-center text-xs font-bold shadow-xs"
-                        >
-                          ✍️ {t("Luyện tập trắc nghiệm", "Start Quiz Practice")} ↗
-                        </a>
-                      )}
-                      {firstMatching && (
-                        <a
-                          href={practiceHref(firstMatching.id, lesson.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="secondary border border-forest/30 text-forest w-full py-3 text-center text-xs font-bold shadow-xs hover:bg-mint/20"
-                        >
-                          <AppIcon name="puzzle" size={20} /> {t("Chơi game ghép cặp", "Play Matching Game")} ↗
-                        </a>
-                      )}
-                    </div>
-                  );
-                })()}
-                <p className="text-[11px] text-ink-muted text-center leading-4">
-                  {t(
-                    "Luyện tập trắc nghiệm & game ghép cặp tự chấm thang điểm 100, phản hồi tức thì và không giới hạn lượt thử (BR-01, FR-04, FR-05).",
-                    "Quiz practice & matching game with 100-point scale, instant feedback, and no retry limits (BR-01, FR-04, FR-05)."
-                  )}
-                </p>
-              </div>
-            )}
+          {/* Practice status; launch actions live in each activity card. */}
+          <div className="pt-4 border-t border-line/60 space-y-3">
+            {isArchived && <p className="text-xs text-ink-muted">
+              {t("Bài học đã lưu trữ. Không thể bắt đầu lượt luyện tập mới.", "This lesson is archived. New practice attempts are unavailable.")}
+            </p>}
+            <p className="text-[11px] text-ink-muted text-center leading-4">
+              {t(
+                "Luyện tập trắc nghiệm và ghép cặp được chấm theo thang điểm 100, có phản hồi tức thì và có thể luyện lại.",
+                "Quiz and matching practice use a 100-point scale, with instant feedback and repeat practice."
+              )}
+            </p>
           </div>
         </section>
       </div>

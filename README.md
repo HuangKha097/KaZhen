@@ -4,6 +4,8 @@ pnpm workspace gồm `apps/web` (Next.js/Tailwind) và `apps/api` (NestJS), vớ
 
 [Kanban V2](docs/kanban-v2.md) lập phạm vi **Weekly Challenge + Leaderboard trong lớp**, theo lựa chọn người dùng ngày 2026-10-01 và BR-07/08, AC-07/08. Việc lập board chưa là lệnh triển khai ticket.
 
+**Giao diện Mơ & Kem ngày 2026-10-03:** [định hướng hiện hành](docs/design-guidelines.md), tone cam đào/nền kem, Nunito Sans và Noto Sans SC; sidebar desktop và điều hướng đáy mobile. Đã triển khai theo yêu cầu người dùng và kiểm tra build/browser local; [bằng chứng và giới hạn QA](docs/validation/mo-kem-ui-2026-10-03.md). Chưa deploy hoặc nghiệm thu thiết bị thật.
+
 ## Chạy local
 
 Cần Node **24.21.0** và pnpm **12.6.0** trên PATH. Cài dependencies bằng lockfile chung:

@@ -5,5 +5,5 @@ export function practiceHref(activityId: string, lessonId: string, attemptId?: s
 }
 
 export function lessonHref(lessonId: string): string {
-  return `/?${new URLSearchParams({ lessonId }).toString()}`;
+  return `/lessons/${encodeURIComponent(lessonId)}`;
 }

@@ -28,6 +28,13 @@
     "test:scoring-db": "node --test test/scoring-db.test.mjs",
     "test:challenges": "node --test test/challenges-contract.test.mjs",
     "test:challenges-db": "node --test test/challenges-db.test.mjs",
+    "test:attempts": "node --test test/attempts-contract.test.mjs",
+    "test:attempts-db": "node --test test/attempts-db.test.mjs",
+    "test:submission": "node --test test/submission-contract.test.mjs",
+    "test:submission-db": "node --test test/submission-db.test.mjs",
+    "test:leaderboard": "node --test test/leaderboard-contract.test.mjs",
+    "test:leaderboard-db": "node --test test/leaderboard-db.test.mjs",
+    "test:class-permissions": "node --test test/v2-p2-04-class-permissions-flow.test.mjs",
     "assign-role": "node scripts/assign-role.mjs",
     "openapi:generate": "node test/generate-openapi.mjs"
   },

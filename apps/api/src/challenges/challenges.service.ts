@@ -21,9 +21,17 @@ import {
   getVietnamIsoWeekAndYear,
   getVietnamWeekDateRange,
 } from "../progress/vietnam-time.js";
+import { UsersRepository } from "../users/users.repository.js";
 import type {
   ChallengeQuestionDto,
   CreateChallengeDto,
+  LeaderboardItemDto,
+  LeaderboardPaginationDto,
+  LeaderboardQueryDto,
+  LeaderboardQuestionDto,
+  LeaderboardResponseDto,
+  MyLeaderboardAnswerDto,
+  MyLeaderboardResultDto,
   SaveAnswersDto,
   StudentAttemptDto,
   StudentChallengeDto,
@@ -48,7 +56,8 @@ export class ChallengesService {
     private readonly activitiesRepository: ActivitiesRepository,
     private readonly xpEventsRepository: XpEventsRepository,
     private readonly streakService: StreakService,
-    @InjectConnection() private readonly connection: Connection
+    @InjectConnection() private readonly connection: Connection,
+    @Optional() private readonly usersRepository?: UsersRepository
   ) {}
 
   private validateSchedule(
@@ -626,8 +635,11 @@ export class ChallengesService {
     };
   }
 
-  private formatStudentAttempt(doc: ChallengeAttemptDocument): StudentAttemptDto {
-    return {
+  private formatStudentAttempt(
+    doc: ChallengeAttemptDocument,
+    isPastDeadline = false
+  ): StudentAttemptDto {
+    const dto: StudentAttemptDto = {
       id: doc._id.toString(),
       challengeId: doc.challengeId.toString(),
       classId: doc.classId.toString(),
@@ -646,6 +658,11 @@ export class ChallengesService {
         : [],
       totalQuestions: doc.totalQuestions || 0,
     };
+    if (isPastDeadline && doc.status === "submitted") {
+      dto.score = doc.score ?? null;
+      dto.correctCount = doc.correctCount ?? null;
+    }
+    return dto;
   }
 
   async startChallenge(
@@ -755,7 +772,8 @@ export class ChallengesService {
 
   async getAttempt(
     userClerkUserId: string,
-    challengeId: string
+    challengeId: string,
+    asOfDate?: Date
   ): Promise<StudentAttemptDto> {
     const challenge = await this.weeklyChallengesRepository.findById(challengeId);
     if (!challenge) {
@@ -795,7 +813,221 @@ export class ChallengesService {
       });
     }
 
-    return this.formatStudentAttempt(attempt);
+    const now = asOfDate ?? new Date();
+    const isPastDeadline = now >= new Date(challenge.deadline);
+    return this.formatStudentAttempt(attempt, isPastDeadline);
+  }
+
+  async getLeaderboard(
+    userClerkUserId: string,
+    challengeId: string,
+    query?: LeaderboardQueryDto,
+    asOfDate?: Date
+  ): Promise<LeaderboardResponseDto> {
+    const challenge = await this.weeklyChallengesRepository.findById(challengeId);
+    if (!challenge) {
+      throw new NotFoundException({
+        code: "CHALLENGE_NOT_FOUND",
+        message: `Thử thách với id '${challengeId}' không tồn tại.`,
+      });
+    }
+
+    const cls = await this.classesRepository.findById(challenge.classId.toString());
+    if (!cls || cls.status !== "active") {
+      throw new NotFoundException({
+        code: "CLASS_NOT_FOUND",
+        message: "Lớp học không tồn tại hoặc đã ngừng hoạt động.",
+      });
+    }
+
+    const isTeacher = cls.teacherId === userClerkUserId;
+    if (!isTeacher) {
+      const membership = await this.membershipsRepository.find(
+        userClerkUserId,
+        challenge.classId.toString()
+      );
+      if (!membership || membership.status !== "approved") {
+        throw new ForbiddenException({
+          code: "FORBIDDEN_CLASS_ACCESS",
+          message: "Chỉ thành viên đã được duyệt vào lớp mới có quyền xem bảng xếp hạng.",
+        });
+      }
+    }
+
+    const page = Math.max(1, query?.page ?? 1);
+    const limit = Math.min(100, Math.max(1, query?.limit ?? 20));
+
+    const now = asOfDate ?? new Date();
+    const isPastDeadline = now >= new Date(challenge.deadline);
+
+    if (!isPastDeadline) {
+      return {
+        status: "pending_deadline",
+        challengeId: challenge._id.toString(),
+        classId: challenge.classId.toString(),
+        title: challenge.title,
+        deadline: challenge.deadline,
+        publishAt: challenge.deadline,
+        isPublished: false,
+        totalSubmissions: 0,
+        items: [],
+        pagination: {
+          page,
+          limit,
+          total: 0,
+          totalPages: 0,
+        },
+        myResult: null,
+      };
+    }
+
+    // Dynamic membership filtering: ONLY approved members of the class
+    const approvedMemberships = await this.membershipsRepository.findApprovedByClassId(
+      challenge.classId.toString()
+    );
+    const approvedUserIds = new Set(approvedMemberships.map((m) => m.userId));
+
+    // Fetch all submitted attempts for this challenge
+    const submittedAttempts = await this.challengeAttemptsRepository.findSubmittedByChallenge(
+      challengeId
+    );
+
+    // Keep only submitted attempts belonging to currently approved members
+    const validAttempts = submittedAttempts.filter((a) =>
+      approvedUserIds.has(a.userId)
+    );
+
+    // Sort valid attempts:
+    // 1. Raw score descending (highest score first)
+    // 2. Duration seconds ascending (fastest completion first)
+    // 3. Stable tie-breaker by userId ascending
+    validAttempts.sort((a, b) => {
+      const scoreA = a.score ?? 0;
+      const scoreB = b.score ?? 0;
+      if (scoreB !== scoreA) {
+        return scoreB - scoreA;
+      }
+      const durA = a.durationSeconds ?? 0;
+      const durB = b.durationSeconds ?? 0;
+      if (durA !== durB) {
+        return durA - durB;
+      }
+      return a.userId.localeCompare(b.userId);
+    });
+
+    // Compute Standard Competition Ranking ("1224", e.g. 1, 1, 3) over entire valid dataset
+    interface RankedAttempt {
+      rank: number;
+      attempt: (typeof validAttempts)[number];
+    }
+    const ranked: RankedAttempt[] = [];
+    let currentRank = 1;
+    for (let i = 0; i < validAttempts.length; i++) {
+      const current = validAttempts[i]!;
+      if (i > 0) {
+        const prev = validAttempts[i - 1]!;
+        const currentScore = current.score ?? 0;
+        const prevScore = prev.score ?? 0;
+        const currentDur = current.durationSeconds ?? 0;
+        const prevDur = prev.durationSeconds ?? 0;
+        if (currentScore === prevScore && currentDur === prevDur) {
+          ranked.push({ rank: currentRank, attempt: current });
+          continue;
+        }
+      }
+      currentRank = i + 1;
+      ranked.push({ rank: currentRank, attempt: current });
+    }
+
+    // Lookup user display names
+    const clerkUserIds = validAttempts.map((a) => a.userId);
+    const userMap = new Map<string, { displayName?: string; fullName?: string }>();
+    if (this.usersRepository && clerkUserIds.length > 0) {
+      const userDocs = await this.usersRepository.findByClerkIds(clerkUserIds);
+      for (const u of userDocs) {
+        userMap.set(u.clerkUserId, u);
+      }
+    }
+
+    // Pagination over ranked attempts
+    const total = ranked.length;
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+    const startIndex = (page - 1) * limit;
+    const pagedRanked = ranked.slice(startIndex, startIndex + limit);
+
+    const items: LeaderboardItemDto[] = pagedRanked.map(({ rank, attempt }) => {
+      const u = userMap.get(attempt.userId);
+      const displayName = u?.displayName?.trim() || u?.fullName?.trim() || "Học sinh";
+      return {
+        rank,
+        displayName,
+        score: attempt.score ?? 0,
+        durationSeconds: attempt.durationSeconds ?? 0,
+        submittedAt: attempt.submittedAt ?? attempt.startedAt,
+        isMe: attempt.userId === userClerkUserId,
+      };
+    });
+
+    // Determine caller's personal result (only if caller has submitted and is approved)
+    const myRanked = ranked.find((r) => r.attempt.userId === userClerkUserId);
+    let myResult: MyLeaderboardResultDto | null = null;
+
+    if (myRanked) {
+      const myAttempt = myRanked.attempt;
+      const myUser = userMap.get(userClerkUserId);
+      const myDisplayName = myUser?.displayName?.trim() || myUser?.fullName?.trim() || "Học sinh";
+      const questionMap = new Map(challenge.questions.map((q) => [q.questionId, q]));
+      const myAnswers: MyLeaderboardAnswerDto[] = (myAttempt.answers || []).map((ans) => {
+        const q = questionMap.get(ans.questionId);
+        const isCorrect = q ? ans.selectedIndex === q.correctIndex : false;
+        return {
+          questionId: ans.questionId,
+          selectedIndex: ans.selectedIndex,
+          isCorrect,
+        };
+      });
+
+      myResult = {
+        rank: myRanked.rank,
+        displayName: myDisplayName,
+        score: myAttempt.score ?? 0,
+        durationSeconds: myAttempt.durationSeconds ?? 0,
+        submittedAt: myAttempt.submittedAt ?? myAttempt.startedAt,
+        correctCount: myAttempt.correctCount ?? null,
+        totalQuestions: myAttempt.totalQuestions ?? challenge.questions.length,
+        answers: myAnswers,
+      };
+    }
+
+    // Questions and explanations are revealed after deadline
+    const questions: LeaderboardQuestionDto[] = challenge.questions.map((q) => ({
+      questionId: q.questionId,
+      prompt: q.prompt,
+      audioAssetId: q.audioAssetId || null,
+      options: q.options,
+      correctIndex: q.correctIndex,
+      explanation: q.explanation,
+    }));
+
+    return {
+      status: "published",
+      challengeId: challenge._id.toString(),
+      classId: challenge.classId.toString(),
+      title: challenge.title,
+      deadline: challenge.deadline,
+      publishAt: challenge.deadline,
+      isPublished: true,
+      totalSubmissions: total,
+      items,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+      },
+      myResult,
+      questions,
+    };
   }
 
   async saveAnswers(

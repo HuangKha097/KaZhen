@@ -20,7 +20,7 @@ function remember(locale: Locale) {
 
 export function AppProviders({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
   const [locale, setLocale] = useState(initialLocale);
-  return <ClerkProvider appearance={{ variables: { colorPrimary: "#006c49", colorBackground: "#ffffff", borderRadius: "0.75rem", fontFamily: "var(--font-sans)" } }} localization={locale === "vi" ? viVN : enUS} signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/profile" signUpFallbackRedirectUrl="/profile">
+  return <ClerkProvider appearance={{ variables: { colorPrimary: "#B75022", colorBackground: "#ffffff", borderRadius: "1rem", fontFamily: "var(--font-sans)" } }} localization={locale === "vi" ? viVN : enUS} signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/profile" signUpFallbackRedirectUrl="/profile">
     <MotionConfig reducedMotion="user"><UiProvider initialLocale={initialLocale} onLocaleChange={setLocale}>{children}</UiProvider></MotionConfig>
   </ClerkProvider>;
 }

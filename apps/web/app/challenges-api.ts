@@ -57,6 +57,26 @@ export interface UpdateChallengePayload {
   questions?: ChallengeQuestion[];
 }
 
+export interface StudentChallengeQuestion {
+  questionId: string;
+  prompt: string;
+  audioAssetId?: string | null;
+  options: string[];
+}
+
+export interface StudentChallenge {
+  id: string;
+  classId: string;
+  weekNumber: number;
+  year: number;
+  title: string;
+  status: "draft" | "published" | "closed";
+  startAt: string;
+  deadline: string;
+  totalQuestions: number;
+  questions: StudentChallengeQuestion[];
+}
+
 export interface StudentAttemptAnswer {
   questionId: string;
   selectedIndex: number;
@@ -75,6 +95,8 @@ export interface StudentAttempt {
   revision: number;
   answers: StudentAttemptAnswer[];
   totalQuestions: number;
+  score?: number | null;
+  correctCount?: number | null;
 }
 
 export interface SubmitChallengeReward {
@@ -525,6 +547,20 @@ export async function publishChallenge(
 }
 
 /**
+ * Fetches the current published challenge for a class (student role).
+ * Returns questions without correct answers or explanations.
+ */
+export async function fetchCurrentChallenge(
+  token: string,
+  classId: string
+): Promise<StudentChallenge | null> {
+  return apiRequest<StudentChallenge | null>(
+    `/classes/${classId}/challenges/current`,
+    token
+  );
+}
+
+/**
  * Starts or resumes a single challenge attempt (atomic find-or-create).
  */
 export async function startChallengeAttempt(
@@ -583,5 +619,88 @@ export async function submitChallengeAttempt(
     }
   );
 }
+
+export interface LeaderboardItem {
+  rank: number;
+  displayName: string;
+  score: number;
+  durationSeconds: number;
+  submittedAt: string;
+  isMe?: boolean;
+}
+
+export interface MyLeaderboardAnswer {
+  questionId: string;
+  selectedIndex: number;
+  isCorrect: boolean;
+}
+
+export interface MyLeaderboardResult {
+  rank: number;
+  displayName: string;
+  score: number;
+  durationSeconds: number;
+  submittedAt: string;
+  correctCount: number | null;
+  totalQuestions: number | null;
+  answers: MyLeaderboardAnswer[];
+}
+
+export interface LeaderboardQuestion {
+  questionId: string;
+  prompt: string;
+  audioAssetId?: string | null;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface LeaderboardPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface LeaderboardResponse {
+  status: "pending_deadline" | "published";
+  challengeId: string;
+  classId: string;
+  title: string;
+  deadline: string;
+  publishAt: string;
+  isPublished: boolean;
+  totalSubmissions: number;
+  items: LeaderboardItem[];
+  pagination: LeaderboardPagination;
+  myResult?: MyLeaderboardResult | null;
+  questions?: LeaderboardQuestion[];
+}
+
+export interface FetchLeaderboardOptions {
+  page?: number;
+  limit?: number;
+}
+
+/**
+ * Fetches the class leaderboard for a challenge.
+ * Before deadline, returns status: "pending_deadline" with empty items.
+ * After deadline, returns status: "published" with full ranked items, questions, and explanations.
+ */
+export async function fetchChallengeLeaderboard(
+  token: string,
+  challengeId: string,
+  options?: FetchLeaderboardOptions
+): Promise<LeaderboardResponse> {
+  const params = new URLSearchParams();
+  if (options?.page) params.set("page", String(options.page));
+  if (options?.limit) params.set("limit", String(options.limit));
+  const query = params.toString() ? `?${params.toString()}` : "";
+  return apiRequest<LeaderboardResponse>(
+    `/challenges/${challengeId}/leaderboard${query}`,
+    token
+  );
+}
+
 
 

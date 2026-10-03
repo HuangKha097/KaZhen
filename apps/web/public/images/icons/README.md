@@ -3,6 +3,8 @@
 35 icon được tạo bằng công cụ **image_gen tích hợp** ngày 2026-10-02.
 Phong cách **2D phẳng theo mẫu streak được người dùng chọn**, hình đơn giản, không viền ngoài, bóng, bevel hoặc khối phồng; palette theo `apps/web/app/globals.css`: forest `#006C49`, mint `#97F5CC`, ivory, vàng và cam.
 
+**Quyết định thiết kế 2026-10-03:** toàn app chuyển định hướng sang [Mơ & Kem](../../../../../docs/design-guidelines.md), cam đào/nền kem. Palette xanh/mint ở trên mô tả bộ PNG hiện có và lịch sử tạo ảnh, không ràng buộc palette tương lai. Chưa tạo lại hoặc đổi màu 35 icon theo hướng mới; hình minh họa trong mockup không phải asset production.
+
 ## File sử dụng
 
 - `<name>.png`: PNG RGBA 256 × 256 px, nền trong suốt.
@@ -75,7 +77,7 @@ Dùng ảnh PNG 256 px cho giao diện; bản gốc phục vụ chỉnh sửa ho
 
 ## Custom tiếp
 
-Đổi prompt tương ứng trong `manifest.json` khi yêu cầu tạo lại ảnh; giữ palette, bố cục và chất liệu để đồng bộ cả bộ.
+Khi được yêu cầu tạo lại ảnh, dùng palette Mơ & Kem đã chọn, giữ phong cách 2D phẳng và bố cục/chủ thể nhất quán cho cả bộ. Cập nhật đồng bộ PNG sử dụng, bản gốc `source/`, prompt trong `manifest.json` và preview/gallery; giữ bản cũ trong archive khi cần đối chiếu. Sau thay PNG, đồng bộ URL phiên bản bằng script ở phần dưới; không tuyên bố đồng bộ thiết kế khi chỉ sửa prompt hoặc tài liệu.
 Giữ ảnh thay thế dưới tên phiên bản mới nếu cần so sánh. PNG là ảnh raster; bộ này không có file SVG vector.
 
 ## Kiểm chứng
@@ -83,7 +85,7 @@ Giữ ảnh thay thế dưới tên phiên bản mới nếu cần so sánh. PNG
 Đã kiểm tra giải mã PNG, kích thước 256 × 256, kênh alpha, có pixel trong suốt và pixel đặc cho mọi icon; đã xem ảnh tổng hợp để đối chiếu chủ thể và phong cách.
 Bằng chứng: `docs/validation/custom-icons-flat-2026-10-02.json`.
 
-Các màn hình hiện tại dùng bộ icon qua component `apps/web/app/ui/app-icon.tsx`: điều hướng, bài học, audio, trắc nghiệm, ghép cặp, XP/streak và các khu quản lý của giáo viên.
+Các control/trạng thái bài học, audio, trắc nghiệm, ghép cặp, XP/streak và khu giáo viên tiếp tục dùng bộ icon qua `apps/web/app/ui/app-icon.tsx`. Từ bản Mơ & Kem ngày 2026-10-03, sidebar/bar đáy dùng SVG nét đơn trong `navigation-icon.tsx` để theo màu theme; ba minh họa mới có [nguồn riêng](../mo-kem/README.md). Bộ PNG tại đây chưa được tạo lại màu cam.
 
 ```tsx
 import { AppIcon } from "./ui/app-icon";
