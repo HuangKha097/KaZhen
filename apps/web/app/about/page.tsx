@@ -1,5 +1,5 @@
-import { AccountInfoPage } from "../ui/account-info-page";
+import { AboutContent } from "./about-content";
 
 export default function AboutPage() {
-  return <AccountInfoPage page="about" />;
+  return <AboutContent />;
 }

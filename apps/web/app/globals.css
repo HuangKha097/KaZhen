@@ -125,9 +125,9 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 
 /* Mơ & Kem: a quiet learning workspace, matching the approved reference. */
 .workspace { min-height: 100dvh; background: #fffdfb; }
-.workspace-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 40; display: flex; flex-direction: column; width: 224px; padding: 34px 18px 24px; background: #fff8f2; }
-.workspace-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #261f1b; font-size: 25px; font-weight: 900; letter-spacing: -.9px; }
-.workspace-sidebar > .workspace-brand { padding-left: 12px; }
+.workspace-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; display: flex; flex-direction: column; width: 248px; padding: 34px 20px 24px; background: #fff8f2; }
+.workspace-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #261f1b; font-size: 25px; font-weight: 900; letter-spacing: -.9px; white-space: nowrap; }
+.workspace-sidebar > .workspace-brand { padding-left: 8px; }
 .workspace-navigation { display: grid; gap: 18px; margin-top: 40px; }
 .workspace-nav-item { position: relative; isolation: isolate; display: flex; align-items: center; gap: 16px; min-width: 0; min-height: 58px; width: 100%; padding: 14px 18px; border-radius: 16px; color: #665950; text-align: left; font-size: 16px; font-weight: 650; transition: background-color var(--motion-fast), color var(--motion-fast); }
 .workspace-nav-item svg { position: relative; flex-shrink: 0; width: 26px; height: 26px; }
@@ -138,7 +138,7 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 .workspace-nav-item.is-current { color: var(--color-forest); font-weight: 800; }
 .workspace-nav-item.is-current svg { stroke-width: 2; }
 @media (min-width: 1024px) {
-  .workspace-sidebar { --nav-edge: 18px; }
+  .workspace-sidebar { --nav-edge: 20px; }
   .workspace-sidebar .workspace-nav-selection { right: calc(-1 * var(--nav-edge)); border-radius: 16px 0 0 16px; background: #fffdfb; }
   .workspace-sidebar .workspace-nav-selection::before, .workspace-sidebar .workspace-nav-selection::after { content: ""; position: absolute; right: 0; width: 20px; height: 20px; }
   .workspace-sidebar .workspace-nav-selection::before { top: -20px; background: radial-gradient(circle at top left, transparent 20px, #fffdfb 20.5px); }
@@ -151,8 +151,8 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 .locale-switch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--color-line); border-radius: 12px; background: #fff9f4; }
 .locale-switch button { min-width: 44px; border-radius: 8px; color: var(--color-ink-muted); font-size: 12px; font-weight: 800; }
 .locale-switch button[aria-pressed="true"] { color: var(--color-forest); background: var(--color-peach); }
-.workspace-body { margin-left: 224px; }
-.workspace-header { position: sticky; top: 0; z-index: 45; width: 100%; height: 82px; background: #fffdfb; }
+.workspace-body { margin-left: 248px; }
+.workspace-header { position: sticky; top: 0; z-index: 30; width: 100%; height: 82px; background: #fffdfb; }
 .workspace-header-inner { display: flex; align-items: center; justify-content: flex-end; width: 100%; max-width: 1160px; height: 100%; margin: auto; padding: 0 42px; }
 html { scroll-padding-top: 100px; }
 .workspace-header-actions { display: flex; align-items: center; gap: 12px; }
@@ -255,7 +255,8 @@ html { scroll-padding-top: 100px; }
   .workspace-main { padding-inline: 24px; padding-bottom: 100px; }
   .workspace-footer { padding: 0 24px calc(96px + env(safe-area-inset-bottom)); }
   .workspace-bottom-nav { position: fixed; inset: auto 0 0; z-index: 50; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #fffdfb; border-top: 1px solid var(--color-line); }
-  .workspace-bottom-nav--teacher { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .workspace-bottom-nav--teacher,
+  .workspace-bottom-nav--4-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .workspace-bottom-nav--guest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-bottom-nav .workspace-nav-item { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 5px 4px; min-height: 54px; font-size: 12px; border-radius: 10px; text-align: center; }
   .workspace-bottom-nav .workspace-nav-item.is-current { background: transparent; }

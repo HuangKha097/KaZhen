@@ -91,14 +91,33 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const reduced = useReducedMotion();
   useEffect(() => { setSettingsOpen(false); }, [pathname]);
-  const isTeacherSpace = pathname === "/teacher" && profile?.role === "teacher";
-  const items = isTeacherSpace ? TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` })) : [
+  const isTeacher = profile?.role === "teacher";
+  const isTeacherSpace = pathname === "/teacher" && isTeacher;
+  const sidebarItems = isTeacherSpace ? TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` })) : [
     { id: "lessons", icon: "book" as const, vi: "Bài học", en: "Lessons", href: "/" },
     { id: "classes", icon: "classes" as const, vi: "Lớp học", en: "Classes", href: "/classes" },
     { id: "profile", icon: "profile" as const, vi: "Hồ sơ", en: "Profile", href: "/profile" },
+    { id: "about", icon: "info" as const, vi: "Về KaZhen", en: "About", href: "/about" },
   ].filter(item => item.id !== "profile" || !!userId);
-  const current = isTeacherSpace ? teacherSection(searchParams.get("tab")) : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/classes") ? "classes" : pathname === "/" || pathname.startsWith("/lessons/") ? "lessons" : undefined;
-  const navigation = (surface: "sidebar" | "bottom") => items.map(item => {
+
+  const bottomItems = isTeacherSpace ? TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` })) : [
+    { id: "lessons", icon: "book" as const, vi: "Bài học", en: "Lessons", href: "/" },
+    { id: "classes", icon: "classes" as const, vi: "Lớp học", en: "Classes", href: "/classes" },
+    { id: "profile", icon: "profile" as const, vi: "Hồ sơ", en: "Profile", href: "/profile" },
+    ...(isTeacher ? [{ id: "teacher", icon: "sparkles" as const, vi: "Giáo viên", en: "Teacher", href: "/teacher" }] : []),
+  ].filter(item => item.id !== "profile" || !!userId);
+
+  const current = isTeacherSpace ? teacherSection(searchParams.get("tab")) : pathname.startsWith("/about") ? "about" : pathname.startsWith("/teacher") ? "teacher" : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/classes") ? "classes" : pathname === "/" || pathname.startsWith("/lessons/") ? "lessons" : undefined;
+  const renderNav = (
+    navItems: Array<{
+      id: string;
+      icon: React.ComponentProps<typeof NavigationIcon>["name"];
+      vi: string;
+      en: string;
+      href: string;
+    }>,
+    surface: "sidebar" | "bottom"
+  ) => navItems.map(item => {
     const content = <>
       {current === item.id && <motion.span aria-hidden="true" className="workspace-nav-selection" layoutId={`workspace-selection-${surface}`} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 34 }} />}
       <NavigationIcon name={item.icon} /><span className="workspace-nav-label">{t(item.vi, item.en)}</span>
@@ -111,9 +130,9 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     <a className="skip-link" href="#main-content">{t("Đến nội dung chính", "Skip to content")}</a>
     <aside className="workspace-sidebar">
       <Brand />
-      <nav className="workspace-navigation" aria-label={t("Điều hướng chính", "Main navigation")}>{navigation("sidebar")}</nav>
+      <nav className="workspace-navigation" aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(sidebarItems, "sidebar")}</nav>
       <div className="workspace-sidebar-bottom">
-        {isTeacherSpace ? <Link href="/" className="workspace-back">← {t("Về bài học", "Back to learning")}</Link> : profile?.role === "teacher" && <Link href="/teacher" className="workspace-back">{t("Không gian giáo viên", "Teacher workspace")} ↗</Link>}
+        {isTeacherSpace ? <Link href="/" className="workspace-back">← {t("Về bài học", "Back to learning")}</Link> : isTeacher && <Link href="/teacher" className="workspace-back">{t("Không gian giáo viên", "Teacher workspace")} ↗</Link>}
         <LocaleSwitch />
         <p>{t("Học theo nhịp của bạn.", "Learn at your own pace.")}</p>
       </div>
@@ -136,7 +155,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="workspace-footer">KaZhen · {t("Mỗi ngày một chút", "A little, every day")} <span lang="zh-Hans">学无止境</span><div className="workspace-mobile-settings"><LocaleSwitch /></div></footer>
     </div>
-    <nav className={`workspace-bottom-nav${isTeacherSpace ? " workspace-bottom-nav--teacher" : !userId ? " workspace-bottom-nav--guest" : ""}`} aria-label={t("Điều hướng chính", "Main navigation")}>{navigation("bottom")}</nav>
+    <nav className={`workspace-bottom-nav${isTeacherSpace ? " workspace-bottom-nav--teacher" : !userId ? " workspace-bottom-nav--guest" : bottomItems.length === 4 ? " workspace-bottom-nav--4-items" : ""}`} aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(bottomItems, "bottom")}</nav>
     <Modal open={settingsOpen} onOpenChange={setSettingsOpen} title={t("Ngôn ngữ giao diện", "Interface language")} closeLabel={t("Đóng", "Close")}><LocaleSwitch /></Modal>
   </div>;
 }

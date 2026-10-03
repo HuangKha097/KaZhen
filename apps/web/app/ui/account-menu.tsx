@@ -42,7 +42,8 @@ export function AccountMenu() {
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeAndFocus(); return; }
     if (event.key === "Tab") { window.setTimeout(() => setOpen(false), 0); return; }
     const index = items.current.findIndex(item => item === document.activeElement);
-    const next = event.key === "ArrowDown" ? (index + 1) % 4 : event.key === "ArrowUp" ? (index + 3) % 4 : event.key === "Home" ? 0 : event.key === "End" ? 3 : null;
+    const count = 4;
+    const next = event.key === "ArrowDown" ? (index + 1) % count : event.key === "ArrowUp" ? (index + count - 1) % count : event.key === "Home" ? 0 : event.key === "End" ? count - 1 : null;
     if (next !== null) { event.preventDefault(); items.current[next]?.focus({ preventScroll: true }); }
   };
   return <div className="account-menu-anchor" ref={wrapper}>
@@ -60,7 +61,7 @@ export function AccountMenu() {
     {open && <motion.div id={menuId} role="menu" aria-label={t("Tài khoản", "Account")} className="account-dropdown" onKeyDown={onMenuKey}
       initial={reduced ? false : { opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: reduced ? 0 : 0.16, ease: "easeOut" }}>
       <Link href="/profile" role="menuitem" tabIndex={-1} ref={node => { items.current[0] = node; }} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="profile" /><span>{t("Trang cá nhân", "Profile")}</span></Link>
-      <Link href="/about" role="menuitem" tabIndex={-1} ref={node => { items.current[1] = node; }} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="info" /><span>About</span></Link>
+      <Link href="/about" role="menuitem" tabIndex={-1} ref={node => { items.current[1] = node; }} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="info" /><span>{t("Về KaZhen", "About")}</span></Link>
       <Link href="/upgrade-plans" role="menuitem" tabIndex={-1} ref={node => { items.current[2] = node; }} className="account-dropdown-item account-dropdown-upgrade" onClick={() => setOpen(false)}><NavigationIcon name="sparkles" /><span>Upgrade plans</span></Link>
       <div className="account-dropdown-divider" role="separator" />
       <SignOutButton redirectUrl="/"><button type="button" role="menuitem" tabIndex={-1} ref={node => { items.current[3] = node; }} className="account-dropdown-item account-dropdown-signout" onClick={() => setOpen(false)}><NavigationIcon name="logout" /><span>{t("Đăng xuất", "Sign out")}</span></button></SignOutButton>
