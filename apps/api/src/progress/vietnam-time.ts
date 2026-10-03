@@ -106,3 +106,70 @@ export function getVietnamWeekEnd(localDate: string): string {
   // Add (7 - isoDay) days to get to Sunday
   return addDays(localDate, 7 - isoDay);
 }
+
+/**
+ * Returns the ISO-8601 week number and week-numbering year for a given date
+ * in the Asia/Ho_Chi_Minh timezone.
+ * 
+ * BR-07: "tuần lịch Việt Nam (thứ Hai đến Chủ nhật)"
+ */
+export function getVietnamIsoWeekAndYear(dateInput?: Date | string | number): {
+  year: number;
+  weekNumber: number;
+} {
+  const localDate = toVietnamLocalDate(dateInput);
+  const day = getVietnamDayOfWeek(localDate);
+  // The Thursday of the week determines the ISO year
+  const thursdayLocalDate = addDays(localDate, 4 - day);
+  const isoYear = parseLocalDate(thursdayLocalDate).getUTCFullYear();
+  // January 4th is always in ISO week 1
+  const jan4 = `${isoYear}-01-04`;
+  const jan4Day = getVietnamDayOfWeek(jan4);
+  const firstThursday = addDays(jan4, 4 - jan4Day);
+  const diffDays = daysBetween(firstThursday, thursdayLocalDate);
+  const weekNumber = Math.round(diffDays / 7) + 1;
+  return { year: isoYear, weekNumber };
+}
+
+/**
+ * Returns the Monday/Sunday dates and the exact UTC start/end Date bounds
+ * for a given (year, weekNumber) in Vietnam time (Asia/Ho_Chi_Minh).
+ * 
+ * startAtWindow: Monday 00:00:00.000 UTC+7 (Sunday 17:00:00.000 UTC)
+ * deadlineWindow: Sunday 23:59:59.999 UTC+7 (Sunday 16:59:59.999 UTC)
+ */
+export function getVietnamWeekDateRange(year: number, weekNumber: number): {
+  mondayLocalDate: string;
+  sundayLocalDate: string;
+  startAtWindow: Date;
+  deadlineWindow: Date;
+} {
+  const jan4 = `${year}-01-04`;
+  const jan4Day = getVietnamDayOfWeek(jan4);
+  const week1Monday = addDays(jan4, 1 - jan4Day);
+  const mondayLocalDate = addDays(week1Monday, (weekNumber - 1) * 7);
+  const sundayLocalDate = addDays(mondayLocalDate, 6);
+
+  const [mY, mM, mD] = mondayLocalDate.split("-").map((p) => Number.parseInt(p, 10));
+  const [sY, sM, sD] = sundayLocalDate.split("-").map((p) => Number.parseInt(p, 10));
+
+  // Vietnam is UTC+7: 00:00:00 UTC+7 = previous day 17:00:00 UTC
+  const startAtWindow = new Date(Date.UTC(mY, mM - 1, mD, -7, 0, 0, 0));
+  // 23:59:59.999 UTC+7 = 16:59:59.999 UTC
+  const deadlineWindow = new Date(Date.UTC(sY, sM - 1, sD, 16, 59, 59, 999));
+
+  return { mondayLocalDate, sundayLocalDate, startAtWindow, deadlineWindow };
+}
+
+/**
+ * Checks whether a given Date falls within the Vietnam calendar week of (year, weekNumber).
+ */
+export function isDateWithinVietnamWeek(
+  date: Date,
+  year: number,
+  weekNumber: number
+): boolean {
+  const { startAtWindow, deadlineWindow } = getVietnamWeekDateRange(year, weekNumber);
+  const time = date.getTime();
+  return time >= startAtWindow.getTime() && time <= deadlineWindow.getTime();
+}

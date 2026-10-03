@@ -11,7 +11,9 @@ import {
   type PracticeAttempt,
   type StudentProgress,
 } from "./practice-api";
+import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
+import { AppIcon } from "./ui/app-icon";
 
 interface Props {
   attempt: PracticeAttempt;
@@ -82,11 +84,9 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
 
   if (!result) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl bg-white p-6 text-center shadow-card" role="status">
-        <h2 className="text-lg font-bold text-ink">
-          {busy ? t("Đang ghi nhận kết quả…", "Saving your result…") : t("Chưa xác nhận hoàn thành", "Completion not confirmed")}
-        </h2>
-        <p className="mt-2 text-sm text-ink-muted">
+      <div className="mx-auto max-w-2xl rounded-2xl bg-white p-6 text-center shadow-card" aria-busy={busy}>
+        {busy ? <LoadingState scope="section" label={t("Đang ghi nhận kết quả…", "Saving your result…")} /> : <h2 className="text-lg font-bold text-ink">{t("Chưa xác nhận hoàn thành", "Completion not confirmed")}</h2>}
+        <p role={error ? "alert" : undefined} className="mt-2 text-sm text-ink-muted">
           {error || t("Các câu trả lời đã lưu. Hãy thử ghi nhận kết quả để nhận XP.", "Your answers are saved. Retry completion to receive XP.")}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -99,11 +99,11 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <section className="rounded-2xl bg-white p-5 shadow-card" aria-label={t("XP và chuỗi học", "XP and streak")}>
+      <section className="completion-confirmed surface p-5" aria-label={t("XP và chuỗi học", "XP and streak")}>
         <div className="grid gap-4 sm:grid-cols-3">
-          <div><p className="text-xs text-ink-muted">{t("XP lượt này", "XP this attempt")}</p><p className="text-xl font-bold text-forest">+10 XP</p></div>
-          <div><p className="text-xs text-ink-muted">{t("Tổng XP", "Total XP")}</p><p className="text-xl font-bold text-forest">{result.totalXp} XP</p></div>
-          <div><p className="text-xs text-ink-muted">{t("Chuỗi hiện tại", "Current streak")}</p><p className="text-xl font-bold text-forest">{progress ? `${progress.currentStreak} ${t("ngày", "days")}` : "—"}</p></div>
+          <div><p className="text-xs text-ink-muted">{t("XP lượt này", "XP this attempt")}</p><p className="flex items-center gap-2 text-xl font-bold text-forest"><AppIcon name="xp" size={28} />+10 XP</p></div>
+          <div><p className="text-xs text-ink-muted">{t("Tổng XP", "Total XP")}</p><p className="flex items-center gap-2 text-xl font-bold text-forest"><AppIcon name="star" size={28} />{result.totalXp} XP</p></div>
+          <div><p className="text-xs text-ink-muted">{t("Chuỗi hiện tại", "Current streak")}</p><p className="flex items-center gap-2 text-xl font-bold text-forest"><AppIcon name="streak" size={28} />{progress ? `${progress.currentStreak} ${t("ngày", "days")}` : "—"}</p></div>
         </div>
         {progress && <p className="mt-3 text-xs text-ink-muted">{progress.hasCompletedToday ? t("Đã luyện hôm nay (giờ Việt Nam)", "Practiced today (Vietnam time)") : t("Hôm nay cần luyện", "Practice today")} · {progress.weekProtectionUsed ? t(`Ngày bảo vệ tuần này: ${progress.weekProtectedDate}`, `Protected day this week: ${progress.weekProtectedDate}`) : t("Chưa dùng ngày bảo vệ tuần này", "Weekly protection unused")}</p>}
         {progressError && <button type="button" className="secondary mt-3 text-xs" onClick={() => void reloadProgress()}>{t("Không tải được streak. Tải lại", "Could not load streak. Retry")}</button>}

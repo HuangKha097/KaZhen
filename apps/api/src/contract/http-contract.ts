@@ -62,19 +62,35 @@ export class ContractExceptionFilter implements ExceptionFilter {
       : (exception as { type?: string })?.type === "entity.parse.failed" ? 400
       : (exception as { type?: string })?.type === "entity.too.large" ? 413 : 500;
     const detail = exception instanceof HttpException ? exception.getResponse() : undefined;
-    const structured = typeof detail === "object" && detail !== null ? detail as { code?: string; fields?: Record<string, string[]> } : undefined;
+    const structured = typeof detail === "object" && detail !== null ? detail as { code?: string; message?: string; fields?: Record<string, string[]>; currentRevision?: number } : undefined;
     let [code, message] = errors[status] ?? ["HTTP_ERROR", "Request failed."];
     let fields: Record<string, string[]> | undefined;
     if (status === 400 && structured?.code === "VALIDATION_ERROR") {
       code = "VALIDATION_ERROR"; fields = structured.fields;
     }
+    if (status === 400 && structured?.code && (structured.code.startsWith("CHALLENGE_") || structured.code === "DUPLICATE_QUESTION_ID")) {
+      code = structured.code;
+      if (typeof structured.message === "string") message = structured.message;
+    }
+    if (status === 404 && structured?.code && (structured.code.startsWith("CHALLENGE_") || structured.code.startsWith("CLASS_"))) {
+      code = structured.code;
+      if (typeof structured.message === "string") message = structured.message;
+    }
     if (status === 409 && structured?.code === "OPERATION_KEY_CONFLICT") code = "OPERATION_KEY_CONFLICT";
+    if (status === 409 && structured?.code && structured.code.startsWith("CHALLENGE_")) {
+      code = structured.code;
+      if (typeof structured.message === "string") message = structured.message;
+    }
+    if (status === 403 && structured?.code && (structured.code.startsWith("CHALLENGE_") || structured.code === "FORBIDDEN_CLASS_ACCESS" || structured.code === "TEACHER_CANNOT_ATTEMPT" || structured.code === "FORBIDDEN")) {
+      code = structured.code;
+      if (typeof structured.message === "string") message = structured.message;
+    }
     if (status === 401 && structured?.code === "GRANT_EXPIRED") {
       code = "GRANT_EXPIRED"; message = "Playback grant expired. Request a new grant.";
     }
     const requestId = http.getRequest().requestId ?? randomUUID();
     res.setHeader("X-Request-Id", requestId);
-    res.status(status).json({ error: { code, message, ...(fields ? { fields } : {}), retryable: [429, 502, 503, 504].includes(status) }, requestId });
+    res.status(status).json({ error: { code, message, ...(fields ? { fields } : {}), ...(structured?.currentRevision !== undefined ? { currentRevision: structured.currentRevision } : {}), retryable: [429, 502, 503, 504].includes(status) }, requestId });
   }
 }
 

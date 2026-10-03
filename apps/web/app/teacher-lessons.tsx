@@ -1,7 +1,11 @@
 "use client";
 
+import { AppIcon } from "./ui/app-icon";
+
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
+import { Modal } from "./ui/modal";
+import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import { AudioPlayer } from "./audio-player";
 import {
@@ -31,21 +35,21 @@ function StatusBadge({ status }: { status: "draft" | "published" | "archived" })
     case "published":
       return (
         <span className="badge bg-mint text-forest font-semibold">
-          <span aria-hidden="true">✓ </span>
+          <span aria-hidden="true"><AppIcon name="check" size={20} /> </span>
           {t("Đã xuất bản", "Published")}
         </span>
       );
     case "draft":
       return (
         <span className="badge bg-[#fef3c7] text-[#92400e] font-semibold">
-          <span aria-hidden="true">✎ </span>
+          <span aria-hidden="true"><AppIcon name="edit" size={20} /> </span>
           {t("Bản nháp", "Draft")}
         </span>
       );
     case "archived":
       return (
         <span className="badge bg-[#f3f4f6] text-[#4b5563] font-semibold">
-          <span aria-hidden="true">📦 </span>
+          <span aria-hidden="true"><AppIcon name="archive" size={20} /> </span>
           {t("Đã lưu trữ", "Archived")}
         </span>
       );
@@ -471,7 +475,7 @@ export function TeacherLessonsSection() {
     return (
       <div className="space-y-8">
         {/* Header Bar */}
-        <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="lessons-manager-title">
+        <section className="surface p-5 sm:p-6" aria-labelledby="lessons-manager-title">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <span className="badge bg-mint text-forest">{t("Quản lý học liệu", "Lesson Authoring")}</span>
@@ -524,19 +528,16 @@ export function TeacherLessonsSection() {
 
         {/* Lessons List Grid */}
         {listLoading ? (
-          <div className="rounded-2xl bg-white p-12 text-center shadow-card">
-            <span className="inline-block size-6 animate-spin rounded-full border-3 border-forest border-t-transparent" />
-            <p className="mt-3 text-sm text-ink-muted">{t("Đang tải danh sách bài học…", "Loading lessons…")}</p>
-          </div>
+          <LoadingState label={t("Đang tải danh sách bài học…", "Loading lessons…")} />
         ) : listError ? (
           <div role="alert" className="rounded-2xl bg-red-50 p-6 text-sm text-red-800 shadow-card">
-            <span className="font-semibold">✕ {t("Lỗi: ", "Error: ")}</span>
+            <span className="font-semibold"><AppIcon name="close" size={20} /> {t("Lỗi: ", "Error: ")}</span>
             {listError}
           </div>
         ) : filteredLessons.length === 0 ? (
           <div className="rounded-2xl bg-white p-12 text-center shadow-card">
             <span aria-hidden="true" className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-mint/50 text-xl text-forest">
-              📖
+              <AppIcon name="book" size={40} />
             </span>
             <h3 className="font-semibold text-ink">
               {filter === "all"
@@ -571,9 +572,8 @@ export function TeacherLessonsSection() {
 
                     <div className="mt-4 flex flex-wrap gap-2 text-xs">
                       <span className="badge bg-lavender text-ink">
-                        {item.scope === "public"
-                          ? t("🌐 Công khai", "🌐 Public")
-                          : `🔒 Lớp: ${assignedClass ? assignedClass.name : item.classId}`}
+                        <AppIcon name={item.scope === "public" ? "globe" : "lock"} size={20} />
+                        {item.scope === "public" ? t("Công khai", "Public") : `${t("Lớp", "Class")}: ${assignedClass ? assignedClass.name : item.classId}`}
                       </span>
                     </div>
                   </div>
@@ -593,8 +593,9 @@ export function TeacherLessonsSection() {
                         onClick={() => handleArchive(item.id)}
                         className="secondary inline-flex min-h-[40px] items-center justify-center text-xs"
                         title={t("Lưu trữ bài học", "Archive lesson")}
+                        aria-label={t("Lưu trữ bài học", "Archive lesson")}
                       >
-                        📦
+                        <AppIcon name="archive" size={20} />
                       </button>
                     )}
                   </div>
@@ -605,28 +606,7 @@ export function TeacherLessonsSection() {
         )}
 
         {/* Create Lesson Modal */}
-        {showCreateModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-lesson-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          >
-            <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-              <div className="flex items-center justify-between border-b border-lavender pb-3">
-                <h3 id="create-lesson-modal-title" className="text-lg font-bold">
-                  {t("Tạo bài học mới (Bản nháp 1)", "Create New Lesson (Draft v1)")}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
-                  aria-label={t("Đóng", "Close")}
-                >
-                  ✕
-                </button>
-              </div>
-
+<Modal open={showCreateModal} onOpenChange={setShowCreateModal} title={t("Tạo bài học mới", "Create a lesson")} closeLabel={t("Đóng", "Close")}>
               <form onSubmit={handleCreateLesson} className="mt-4 space-y-4">
                 <div>
                   <label htmlFor="create-lesson-title" className="block text-sm font-semibold">
@@ -697,7 +677,7 @@ export function TeacherLessonsSection() {
 
                 {createError && (
                   <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
-                    ✕ {createError}
+                    <AppIcon name="close" size={20} /> {createError}
                   </div>
                 )}
 
@@ -718,9 +698,7 @@ export function TeacherLessonsSection() {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
-        )}
+</Modal>
       </div>
     );
   }
@@ -734,6 +712,7 @@ export function TeacherLessonsSection() {
 
   return (
     <div className="space-y-8">
+      <nav aria-label={t("Các phần soạn bài", "Editor sections")} className="flex flex-wrap gap-2"><a className="secondary" href="#lesson-metadata">{t("1. Thông tin & nội dung", "1. Details & content")}</a><a className="secondary" href="#lesson-activities">{t("2. Hoạt động", "2. Activities")}</a><button className="secondary" onClick={() => setShowPreviewModal(true)} disabled={!lessonDetail}>{t("3. Xem trước & xuất bản", "3. Preview & publish")}</button></nav>
       {/* Top Navigation Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
         <button
@@ -759,7 +738,7 @@ export function TeacherLessonsSection() {
             onClick={() => setShowPreviewModal(true)}
             className="secondary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold"
           >
-            <span aria-hidden="true">👁</span>
+            <span aria-hidden="true"><AppIcon name="eye" size={20} /></span>
             {t("Xem trước & Kiểm tra xuất bản", "Preview & Checklist")}
           </button>
 
@@ -776,7 +755,7 @@ export function TeacherLessonsSection() {
                 t("Đang xuất bản…", "Publishing…")
               ) : (
                 <>
-                  <span aria-hidden="true">🚀</span>
+                  <span aria-hidden="true"><AppIcon name="rocket" size={20} /></span>
                   {t("Xuất bản bài học", "Publish Lesson")}
                 </>
               )}
@@ -789,7 +768,7 @@ export function TeacherLessonsSection() {
               onClick={handleCreateNewVersion}
               className="primary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold"
             >
-              <span aria-hidden="true">✎</span>
+              <span aria-hidden="true"><AppIcon name="edit" size={20} /></span>
               {t("Tạo bản nháp mới (v+1)", "New Draft Version (v+1)")}
             </button>
           )}
@@ -797,13 +776,10 @@ export function TeacherLessonsSection() {
       </div>
 
       {detailLoading ? (
-        <div className="rounded-2xl bg-white p-12 text-center shadow-card">
-          <span className="inline-block size-6 animate-spin rounded-full border-3 border-forest border-t-transparent" />
-          <p className="mt-3 text-sm text-ink-muted">{t("Đang tải dữ liệu bài học…", "Loading lesson data…")}</p>
-        </div>
+        <LoadingState scope="page" label={t("Đang tải dữ liệu bài học…", "Loading lesson data…")} />
       ) : detailError ? (
         <div role="alert" className="rounded-2xl bg-red-50 p-6 text-sm text-red-800 shadow-card">
-          ✕ {detailError}
+          <AppIcon name="close" size={20} /> {detailError}
         </div>
       ) : lessonDetail ? (
         <>
@@ -831,13 +807,13 @@ export function TeacherLessonsSection() {
                 publishFeedback.type === "success" ? "bg-mint/40 text-forest" : "bg-red-50 text-red-800"
               }`}
             >
-              {publishFeedback.type === "success" ? "✓ " : "✕ "}
+              <AppIcon name={publishFeedback.type === "success" ? "check" : "close"} size={20} />
               {publishFeedback.msg}
             </div>
           )}
 
           {/* Section 1: Lesson Metadata & Reading Content */}
-          <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="lesson-meta-title">
+          <section className="surface p-5 sm:p-6" id="lesson-metadata" aria-labelledby="lesson-meta-title">
             <h2 id="lesson-meta-title" className="text-lg font-bold">
               {t("Thông tin cơ bản & Bài đọc giới thiệu", "Basic Info & Introduction Text")}
             </h2>
@@ -1012,7 +988,7 @@ export function TeacherLessonsSection() {
           </section>
 
           {/* Section 2: Activities & Questions */}
-          <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="lesson-activities-title">
+          <section className="surface p-5 sm:p-6" id="lesson-activities" aria-labelledby="lesson-activities-title">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-lavender pb-4">
               <div>
                 <h2 id="lesson-activities-title" className="text-lg font-bold">
@@ -1067,7 +1043,7 @@ export function TeacherLessonsSection() {
                           className="rounded-lg p-2 text-xs font-semibold text-red-700 hover:bg-red-50"
                           title={t("Xóa hoạt động này", "Delete this activity")}
                         >
-                          ✕ {t("Xóa", "Delete")}
+                          <AppIcon name="close" size={20} /> {t("Xóa", "Delete")}
                         </button>
                       )}
                     </div>
@@ -1091,7 +1067,7 @@ export function TeacherLessonsSection() {
 
                             {unit.requiresAudio && (
                               <span className="badge bg-mint/40 text-forest text-xs font-medium">
-                                🎧 {t("Câu hỏi nghe", "Listening question")}
+                                <AppIcon name="headphones" size={20} /> {t("Câu hỏi nghe", "Listening question")}
                               </span>
                             )}
                           </div>
@@ -1132,7 +1108,7 @@ export function TeacherLessonsSection() {
                                       {String.fromCharCode(65 + optIdx)}.
                                     </span>
                                     {opt}
-                                    {opt === unit.correctAnswer && " (✓ Đáp án đúng)"}
+                                    {opt === unit.correctAnswer && <>{" "}<AppIcon name="check" size={20} /> {t("(Đáp án đúng)", "(Correct answer)")}</>}
                                   </div>
                                 ))}
                               </div>
@@ -1141,7 +1117,7 @@ export function TeacherLessonsSection() {
 
                           {act.type === "quiz" && unit.explanation && (
                             <div className="mt-3 rounded-lg bg-mint/20 p-2.5 text-xs text-forest">
-                              <span className="font-semibold">💡 {t("Giải thích (BR-05): ", "Explanation: ")}</span>
+                              <span className="font-semibold"><AppIcon name="idea" size={20} /> {t("Giải thích (BR-05): ", "Explanation: ")}</span>
                               {unit.explanation}
                             </div>
                           )}
@@ -1182,9 +1158,10 @@ export function TeacherLessonsSection() {
                   <button
                     type="button"
                     onClick={() => setShowAddActivity(false)}
+                    aria-label={t("Đóng form hoạt động", "Close activity form")}
                     className="rounded-lg p-1.5 text-gray-500 hover:bg-white"
                   >
-                    ✕
+                    <AppIcon name="close" size={20} />
                   </button>
                 </div>
 
@@ -1458,9 +1435,10 @@ export function TeacherLessonsSection() {
                               <button
                                 type="button"
                                 onClick={() => setMatchPairs(matchPairs.filter((_, i) => i !== pIdx))}
+                                aria-label={t(`Xóa cặp ${pIdx + 1}`, `Remove pair ${pIdx + 1}`)}
                                 className="text-red-700 hover:text-red-900 text-sm px-1.5"
                               >
-                                ✕
+                                <AppIcon name="close" size={20} />
                               </button>
                             )}
                           </div>
@@ -1471,7 +1449,7 @@ export function TeacherLessonsSection() {
 
                   {actError && (
                     <div role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
-                      ✕ {actError}
+                      <AppIcon name="close" size={20} /> {actError}
                     </div>
                   )}
 
@@ -1497,34 +1475,9 @@ export function TeacherLessonsSection() {
           </section>
 
           {/* Preview & Pre-Publish Checklist Modal */}
-          {showPreviewModal && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="preview-modal-title"
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-            >
-              <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl">
-                {/* Header */}
-                <div className="flex items-center justify-between border-b border-lavender p-5">
-                  <div>
-                    <span className="badge bg-mint text-forest">{t("Xem trước & Nghiệm thu", "Preview & Verification")}</span>
-                    <h3 id="preview-modal-title" className="mt-1 text-lg font-bold">
-                      {lessonDetail.title}
-                    </h3>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowPreviewModal(false)}
-                    className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
-                    aria-label={t("Đóng", "Close")}
-                  >
-                    ✕
-                  </button>
-                </div>
-
+<Modal open={showPreviewModal} onOpenChange={setShowPreviewModal} title={t("Xem trước: ", "Preview: ") + lessonDetail.title} closeLabel={t("Đóng", "Close")} wide>
                 {/* Body */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                <div className="space-y-6">
                   {/* Checklist Summary Box */}
                   <div
                     className={`rounded-2xl border p-5 ${
@@ -1535,9 +1488,10 @@ export function TeacherLessonsSection() {
                   >
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold text-sm">
+                        <AppIcon name={checklist.canPublish ? "check" : "lock"} size={24} />{" "}
                         {checklist.canPublish
-                          ? t("✓ Đủ điều kiện xuất bản (BR-05 & FR-12 Đạt)", "✓ Ready to Publish (BR-05 & FR-12 Passed)")
-                          : t("⚠ Chưa đủ điều kiện xuất bản", "⚠ Not Ready for Publishing")}
+                          ? t("Đủ điều kiện xuất bản (BR-05 & FR-12 Đạt)", "Ready to Publish (BR-05 & FR-12 Passed)")
+                          : t("Chưa đủ điều kiện xuất bản", "Not Ready for Publishing")}
                       </h4>
                       <span className="badge bg-white text-xs font-bold">
                         {checklist.canPublish ? "PASS" : "BLOCKED"}
@@ -1547,42 +1501,42 @@ export function TeacherLessonsSection() {
                     <div className="mt-4 grid gap-2 sm:grid-cols-2 text-xs">
                       <div className="flex items-center gap-2">
                         <span className={checklist.hasActivities ? "text-forest font-bold" : "text-red-700 font-bold"}>
-                          {checklist.hasActivities ? "✓" : "✕"}
+                          <AppIcon name={checklist.hasActivities ? "check" : "close"} size={20} alt={checklist.hasActivities ? t("Đạt", "Passed") : t("Chưa đạt", "Not passed")} />
                         </span>
                         <span>{t("Có ít nhất 1 hoạt động", "At least 1 activity present")}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span className={checklist.quizUnitsComplete ? "text-forest font-bold" : "text-red-700 font-bold"}>
-                          {checklist.quizUnitsComplete ? "✓" : "✕"}
+                          <AppIcon name={checklist.quizUnitsComplete ? "check" : "close"} size={20} alt={checklist.quizUnitsComplete ? t("Đạt", "Passed") : t("Chưa đạt", "Not passed")} />
                         </span>
                         <span>{t("Trắc nghiệm: Đủ đề bài, >=2 lựa chọn & đáp án", "Quiz: Prompt, >=2 options & answer")}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span className={checklist.quizExplanationsProvided ? "text-forest font-bold" : "text-red-700 font-bold"}>
-                          {checklist.quizExplanationsProvided ? "✓" : "✕"}
+                          <AppIcon name={checklist.quizExplanationsProvided ? "check" : "close"} size={20} alt={checklist.quizExplanationsProvided ? t("Đạt", "Passed") : t("Chưa đạt", "Not passed")} />
                         </span>
                         <span>{t("Trắc nghiệm: Có giải thích chi tiết (BR-05)", "Quiz: Explanation provided (BR-05)")}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span className={checklist.audioQuestionsAttached ? "text-forest font-bold" : "text-red-700 font-bold"}>
-                          {checklist.audioQuestionsAttached ? "✓" : "✕"}
+                          <AppIcon name={checklist.audioQuestionsAttached ? "check" : "close"} size={20} alt={checklist.audioQuestionsAttached ? t("Đạt", "Passed") : t("Chưa đạt", "Not passed")} />
                         </span>
                         <span>{t("Câu hỏi nghe: Đã gắn file audio (FR-12)", "Listening questions have audio")}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span className={checklist.matchingPairsComplete ? "text-forest font-bold" : "text-red-700 font-bold"}>
-                          {checklist.matchingPairsComplete ? "✓" : "✕"}
+                          <AppIcon name={checklist.matchingPairsComplete ? "check" : "close"} size={20} alt={checklist.matchingPairsComplete ? t("Đạt", "Passed") : t("Chưa đạt", "Not passed")} />
                         </span>
                         <span>{t("Ghép cặp: Có ít nhất 2 cặp ghép", "Matching: >= 2 pairs")}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         <span className={checklist.classScopeValid ? "text-forest font-bold" : "text-red-700 font-bold"}>
-                          {checklist.classScopeValid ? "✓" : "✕"}
+                          <AppIcon name={checklist.classScopeValid ? "check" : "close"} size={20} alt={checklist.classScopeValid ? t("Đạt", "Passed") : t("Chưa đạt", "Not passed")} />
                         </span>
                         <span>{t("Phạm vi lớp: Đã chọn lớp học hợp lệ", "Class scope: Valid class assigned")}</span>
                       </div>
@@ -1665,7 +1619,7 @@ export function TeacherLessonsSection() {
                                 </span>
                                 {unit.requiresAudio && (
                                   <span className="badge bg-mint/40 text-forest text-xs">
-                                    🎧 Audio
+                                    <AppIcon name="headphones" size={20} /> Audio
                                   </span>
                                 )}
                               </div>
@@ -1694,7 +1648,7 @@ export function TeacherLessonsSection() {
 
                               {act.type === "quiz" && unit.explanation && (
                                 <div className="rounded-lg bg-mint/10 p-2.5 text-xs text-forest">
-                                  <span className="font-semibold">💡 {t("Giải thích đáp án: ", "Explanation: ")}</span>
+                                  <span className="font-semibold"><AppIcon name="idea" size={20} /> {t("Giải thích đáp án: ", "Explanation: ")}</span>
                                   {unit.explanation}
                                 </div>
                               )}
@@ -1719,7 +1673,7 @@ export function TeacherLessonsSection() {
                 </div>
 
                 {/* Footer Actions */}
-                <div className="flex items-center justify-between border-t border-lavender p-5">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-lavender pt-5">
                   <button
                     type="button"
                     onClick={() => setShowPreviewModal(false)}
@@ -1744,16 +1698,15 @@ export function TeacherLessonsSection() {
                         t("Đang xuất bản…", "Publishing…")
                       ) : (
                         <>
-                          <span aria-hidden="true">🚀</span>
+                          <span aria-hidden="true"><AppIcon name="rocket" size={20} /></span>
                           {t("Xuất bản bài học ngay", "Publish Lesson Now")}
                         </>
                       )}
                     </button>
                   )}
                 </div>
-              </div>
-            </div>
-          )}
+
+</Modal>
         </>
       ) : null}
     </div>

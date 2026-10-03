@@ -1,7 +1,10 @@
 "use client";
 
+import { AppIcon } from "./ui/app-icon";
+
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
+import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import {
   createClass,
@@ -20,21 +23,21 @@ function MemberStatusBadge({ status }: { status: MembershipStatus }) {
     case "approved":
       return (
         <span className="badge bg-mint text-forest font-medium">
-          <span aria-hidden="true">✓</span>
+          <span aria-hidden="true"><AppIcon name="check" size={20} /></span>
           {t("Đã duyệt", "Approved")}
         </span>
       );
     case "pending":
       return (
         <span className="badge bg-[#fef3c7] text-[#92400e] font-medium">
-          <span aria-hidden="true">⏳</span>
+          <span aria-hidden="true"><AppIcon name="clock" size={20} /></span>
           {t("Chờ duyệt", "Pending")}
         </span>
       );
     case "rejected":
       return (
         <span className="badge bg-[#fee2e2] text-[#991b1b] font-medium">
-          <span aria-hidden="true">✕</span>
+          <span aria-hidden="true"><AppIcon name="close" size={20} /></span>
           {t("Đã từ chối", "Rejected")}
         </span>
       );
@@ -215,7 +218,7 @@ export function TeacherClassesSection() {
       {/* Create class form */}
       <section
         aria-labelledby="create-class-title"
-        className="rounded-2xl bg-white p-6 shadow-card sm:p-8"
+        className="surface p-4 sm:p-6"
       >
         <span className="badge bg-mint text-forest mb-2">
           {t("Tạo lớp mới", "New Class")}
@@ -306,7 +309,7 @@ export function TeacherClassesSection() {
       {/* Classes list */}
       <section
         aria-labelledby="teacher-classes-list-title"
-        className="rounded-2xl bg-white p-6 shadow-card sm:p-8"
+        className="surface p-4 sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
@@ -326,10 +329,7 @@ export function TeacherClassesSection() {
         </div>
 
         {loading ? (
-          <div aria-hidden="true" className="space-y-3">
-            <div className="h-20 rounded-xl bg-lavender/50 animate-pulse" />
-            <div className="h-20 rounded-xl bg-lavender/50 animate-pulse" />
-          </div>
+          <LoadingState label={t("Đang tải lớp học…", "Loading classes…")} />
         ) : loadError ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             <p className="font-semibold">{t("Không thể tải danh sách lớp", "Could not load classes")}</p>
@@ -344,7 +344,7 @@ export function TeacherClassesSection() {
           </div>
         ) : classes.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-8 text-center border border-dashed border-gray-200">
-            <span aria-hidden="true" className="text-3xl mb-2">🏫</span>
+            <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="academy" size={40} /></span>
             <p className="font-semibold text-sm">{t("Chưa có lớp học nào", "No classes created yet")}</p>
             <p className="mt-1 text-xs text-ink-muted max-w-sm">
               {t(
@@ -380,8 +380,9 @@ export function TeacherClassesSection() {
                           className="min-h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[11px] font-semibold text-forest hover:bg-gray-50 transition-colors"
                           aria-label={t(`Sao chép mã ${cls.code}`, `Copy code ${cls.code}`)}
                         >
+                          <AppIcon name={copiedCode === cls.code ? "check" : "clipboard"} size={20} />{" "}
                           {copiedCode === cls.code
-                            ? t("Đã sao chép! ✓", "Copied! ✓")
+                            ? t("Đã sao chép!", "Copied!")
                             : t("Sao chép mã", "Copy code")}
                         </button>
                         <span className="badge bg-emerald-100 text-emerald-800 text-[10px] uppercase">
@@ -429,7 +430,7 @@ export function TeacherClassesSection() {
       {selectedClass && (
         <section
           aria-labelledby="class-members-title"
-          className="rounded-2xl bg-white p-6 shadow-card sm:p-8 border-2 border-forest/30"
+          className="surface p-4 sm:p-6 border-2 border-forest/30"
         >
           <div className="flex flex-col justify-between gap-4 border-b border-gray-100 pb-5 sm:flex-row sm:items-center">
             <div>
@@ -495,10 +496,7 @@ export function TeacherClassesSection() {
 
           <div className="mt-6">
             {membersLoading ? (
-              <div aria-hidden="true" className="space-y-3">
-                <div className="h-16 rounded-xl bg-lavender/50 animate-pulse" />
-                <div className="h-16 rounded-xl bg-lavender/50 animate-pulse" />
-              </div>
+              <LoadingState label={t("Đang tải thành viên…", "Loading members…")} />
             ) : membersError ? (
               <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
                 <p className="font-semibold">{t("Không thể tải danh sách học sinh", "Could not load member list")}</p>
@@ -513,7 +511,7 @@ export function TeacherClassesSection() {
               </div>
             ) : filteredMembers.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-8 text-center border border-dashed border-gray-200">
-                <span aria-hidden="true" className="text-3xl mb-2">👥</span>
+                <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="users" size={40} /></span>
                 <p className="font-semibold text-sm">
                   {memberFilter === "pending"
                     ? t("Không có học sinh nào chờ duyệt", "No pending requests")
@@ -568,9 +566,10 @@ export function TeacherClassesSection() {
                             onClick={() => void handleDecide(member.id, "approved")}
                             className="primary min-h-10 text-xs px-3"
                           >
+                            {updatingMemberId !== member.id && <AppIcon name="check" size={24} />}
                             {updatingMemberId === member.id
                               ? t("Đang xử lý…", "Processing…")
-                              : t("✓ Phê duyệt", "✓ Approve")}
+                              : t("Phê duyệt", "Approve")}
                           </button>
                           <button
                             type="button"
@@ -578,9 +577,10 @@ export function TeacherClassesSection() {
                             onClick={() => void handleDecide(member.id, "rejected")}
                             className="secondary min-h-10 text-xs px-3 text-red-700 hover:bg-red-50"
                           >
+                            {updatingMemberId !== member.id && <AppIcon name="close" size={24} />}
                             {updatingMemberId === member.id
                               ? t("Đang xử lý…", "Processing…")
-                              : t("✕ Từ chối", "✕ Reject")}
+                              : t("Từ chối", "Reject")}
                           </button>
                         </>
                       )}

@@ -1,8 +1,11 @@
 "use client";
 
+import { AppIcon } from "./ui/app-icon";
+
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import {
   fetchStudentMemberships,
@@ -20,21 +23,21 @@ function StatusBadge({ status }: { status: MembershipStatus }) {
     case "approved":
       return (
         <span className="badge bg-mint text-forest font-medium">
-          <span aria-hidden="true">✓</span>
+          <span aria-hidden="true"><AppIcon name="check" size={20} /></span>
           {t("Đã duyệt · Thành viên", "Approved · Member")}
         </span>
       );
     case "pending":
       return (
         <span className="badge bg-[#fef3c7] text-[#92400e] font-medium">
-          <span aria-hidden="true">⏳</span>
+          <span aria-hidden="true"><AppIcon name="clock" size={20} /></span>
           {t("Đang chờ duyệt", "Pending approval")}
         </span>
       );
     case "rejected":
       return (
         <span className="badge bg-[#fee2e2] text-[#991b1b] font-medium">
-          <span aria-hidden="true">✕</span>
+          <span aria-hidden="true"><AppIcon name="close" size={20} /></span>
           {t("Bị từ chối", "Rejected")}
         </span>
       );
@@ -71,6 +74,9 @@ export function StudentClassesSection() {
   const [leavingId, setLeavingId] = useState<string | null>(null);
   const [confirmLeaveId, setConfirmLeaveId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [showDetails, setShowDetails] = useState(false);
+  const expanded = showDetails || Boolean(joinError || joinSuccess || confirmLeaveId);
+  const visibleMemberships = expanded ? memberships : memberships.filter(m => ["pending", "rejected", "revoked"].includes(m.status));
 
   const loadMemberships = useCallback(async () => {
     if (!userId) return;
@@ -191,7 +197,7 @@ export function StudentClassesSection() {
       <section
         id="classes-guest"
         aria-labelledby="classes-guest-title"
-        className="rounded-2xl bg-white p-6 shadow-card sm:p-8"
+        className="surface p-4 sm:p-6"
       >
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
@@ -220,7 +226,7 @@ export function StudentClassesSection() {
     <section
       id="classes"
       aria-labelledby="classes-title"
-      className="space-y-6 rounded-2xl bg-white p-6 shadow-card sm:p-8"
+      className="space-y-4 surface p-4 sm:p-6"
     >
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -233,20 +239,23 @@ export function StudentClassesSection() {
               {t("đã duyệt", "approved")}
             </span>
           </div>
-          <h2 id="classes-title" className="mt-2 text-2xl font-bold tracking-tight">
+          <h2 id="classes-title" className="mt-2 text-base font-bold tracking-tight">
             {t("Lớp học & Trạng thái duyệt", "Classes & Membership Status")}
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          {expanded && <p className="mt-1 text-sm text-ink-muted">
             {t(
               "Nhập mã mời do giáo viên cung cấp để tham gia lớp. Nội dung bài học riêng sẽ khả dụng khi giáo viên duyệt yêu cầu của bạn.",
               "Enter the invite code from your teacher. Exclusive class content unlocks once your teacher approves your request."
             )}
-          </p>
+          </p>}
         </div>
+        <button type="button" className="secondary shrink-0" aria-expanded={expanded} aria-controls="class-management" disabled={joining || Boolean(leavingId)} onClick={() => { setShowDetails(!expanded); if (expanded) { setJoinError(""); setJoinSuccess(""); setConfirmLeaveId(null); } }}>
+          {expanded ? t("Thu gọn lớp học", "Collapse classes") : t("Tham gia / Quản lý lớp", "Join / Manage classes")}
+        </button>
       </div>
 
       {/* Join class form */}
-      <form onSubmit={handleJoin} className="rounded-xl bg-canvas p-4 sm:p-5 border border-lavender">
+      <div id="class-management" hidden={!expanded}><form onSubmit={handleJoin} className="rounded-xl bg-canvas p-4 sm:p-5 border border-lavender">
         <label htmlFor="class-code-input" className="block text-xs font-bold uppercase tracking-wider text-forest">
           {t("Nhập mã mời lớp học", "Enter class invite code")}
         </label>
@@ -283,7 +292,7 @@ export function StudentClassesSection() {
             <p className="mt-0.5">{joinSuccess}</p>
           </div>
         )}
-      </form>
+      </form></div>
 
       {/* Action error display */}
       {actionError && (
@@ -295,15 +304,12 @@ export function StudentClassesSection() {
 
       {/* Memberships list */}
       <div>
-        <h3 className="text-sm font-bold uppercase tracking-wider text-ink-muted mb-3">
+        {expanded && <p className="text-sm font-bold uppercase tracking-wider text-ink-muted mb-3">
           {t("Danh sách lớp đã gửi yêu cầu", "Your Enrolled Classes")}
-        </h3>
+        </p>}
 
         {loading ? (
-          <div aria-hidden="true" className="space-y-3">
-            <div className="h-20 rounded-xl bg-lavender/50 animate-pulse" />
-            <div className="h-20 rounded-xl bg-lavender/50 animate-pulse" />
-          </div>
+          <LoadingState label={t("Đang tải lớp học…", "Loading classes…")} />
         ) : loadError ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
             <p className="font-semibold">{t("Không thể tải danh sách lớp", "Could not load class list")}</p>
@@ -316,9 +322,9 @@ export function StudentClassesSection() {
               {t("Thử lại", "Try again")}
             </button>
           </div>
-        ) : memberships.length === 0 ? (
+        ) : memberships.length === 0 && expanded ? (
           <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-8 text-center border border-dashed border-gray-200">
-            <span aria-hidden="true" className="text-3xl mb-2">📚</span>
+            <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="book" size={40} /></span>
             <p className="font-semibold text-sm">{t("Chưa tham gia lớp học nào", "No classes joined yet")}</p>
             <p className="mt-1 text-xs text-ink-muted max-w-sm">
               {t(
@@ -329,21 +335,21 @@ export function StudentClassesSection() {
           </div>
         ) : (
           <div className="space-y-3" role="list">
-            {memberships.map((m) => (
+            {visibleMemberships.map((m) => (
               <div
                 key={m.id}
                 role="listitem"
-                className="flex flex-col justify-between gap-4 rounded-xl border border-gray-100 bg-canvas p-4 transition-shadow hover:shadow-sm sm:flex-row sm:items-center"
+                className={expanded ? "flex flex-col justify-between gap-4 rounded-xl border border-line bg-canvas p-4 sm:flex-row sm:items-center" : "border-t border-line py-2"}
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="font-bold text-base text-ink">{m.className}</h4>
-                    <span className="badge bg-lavender font-mono text-[11px] font-bold text-forest">
+                    <h3 className="font-semibold text-sm text-ink">{m.className}</h3>
+                    {expanded && <span className="badge bg-lavender font-mono text-[11px] font-bold text-forest">
                       {t("Mã", "Code")}: {m.classCode}
-                    </span>
+                    </span>}
                     <StatusBadge status={m.status} />
                   </div>
-                  <p className="text-xs text-ink-muted">
+                  {expanded && <p className="text-xs text-ink-muted">
                     {m.status === "approved" &&
                       t(
                         "Bạn đã là thành viên chính thức. Bạn có quyền xem bài học và nghe audio riêng của lớp.",
@@ -369,10 +375,10 @@ export function StudentClassesSection() {
                         "Bạn đã rời khỏi lớp học này. Toàn bộ điểm và tiến độ cá nhân của bạn vẫn được giữ nguyên.",
                         "You left this class. Your personal scores and history remain intact."
                       )}
-                  </p>
+                  </p>}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                {expanded && <div className="flex items-center gap-2 shrink-0">
                   {/* Actions for pending / approved */}
                   {(m.status === "approved" || m.status === "pending") && (
                     <>
@@ -425,7 +431,7 @@ export function StudentClassesSection() {
                       {t("Tham gia lại", "Re-apply")}
                     </button>
                   )}
-                </div>
+                </div>}
               </div>
             ))}
           </div>

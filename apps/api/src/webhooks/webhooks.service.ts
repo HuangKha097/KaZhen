@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { TransactionService } from "../database/transaction.service.js";
 import { WebhookReceiptsRepository } from "./webhook-receipts.repository.js";
 import { createHash } from "node:crypto";
@@ -37,6 +37,9 @@ export class WebhooksService {
         const existingReceipt = await this.receipts.find("clerk", deliveryId, session);
 
         if (existingReceipt) {
+          if (existingReceipt.status !== "processed") {
+            throw new ServiceUnavailableException("Webhook delivery has not completed processing");
+          }
           this.logger.log(
             `Duplicate Clerk webhook delivery detected: ${deliveryId}. Skipping.`
           );
@@ -63,7 +66,6 @@ export class WebhooksService {
             const displayName =
               `${firstName} ${lastName}`.trim() ||
               event.data.username ||
-              event.data.email_addresses?.[0]?.email_address ||
               "";
 
             await this.usersService.updateFromWebhook(
@@ -102,17 +104,21 @@ export class WebhooksService {
       this.logger.log(`Clerk webhook transaction committed: ${eventType} (${deliveryId})`);
       return result;
     } catch (err: any) {
-      // If a concurrent race condition caused a duplicate key error on webhookreceipts
+      // E11000 may also come from users.clerkUserId. Only acknowledge a delivery
+      // once its receipt is durably present; otherwise Clerk must retry it.
       if (err?.code === 11000) {
-        this.logger.log(
-          `Duplicate Clerk webhook delivery caught via unique index race condition: ${deliveryId}`
-        );
-        return {
-          received: true,
-          duplicate: true,
-          eventId: deliveryId,
-          eventType,
-        };
+        const receipt = await this.receipts.find("clerk", deliveryId);
+        if (receipt?.status === "processed") {
+          this.logger.log(
+            `Duplicate Clerk webhook delivery caught via unique index race condition: ${deliveryId}`
+          );
+          return {
+            received: true,
+            duplicate: true,
+            eventId: deliveryId,
+            eventType,
+          };
+        }
       }
       this.logger.error(
         `Failed to process Clerk webhook ${deliveryId}: ${err instanceof Error ? err.message : String(err)}`

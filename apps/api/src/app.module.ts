@@ -14,6 +14,8 @@ import { databaseConfig } from "./database/database-config.js";
 import { FoundationsModule } from "./database/foundations.module.js";
 import { MailModule } from "./mail/mail.module.js";
 
+import { ChallengesModule } from "./challenges/challenges.module.js";
+
 @Module({
   imports: [
     MongooseModule.forRootAsync({ useFactory: () => databaseConfig() }),
@@ -28,6 +30,7 @@ import { MailModule } from "./mail/mail.module.js";
     MediaModule,
     SpikeModule,
     MailModule,
+    ChallengesModule,
   ],
   controllers: [HealthController],
 })

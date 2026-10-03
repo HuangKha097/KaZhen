@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-10-02T02:09:42.880Z",
+  "database": "kazhen_test_p104_muqbrvfl_937949",
+  "passed": true,
+  "cleanup": true,
+  "scenarios": [
+    "Scenario A: user.created commits user and receipt",
+    "Scenario B: Duplicate delivery returns duplicate: true without re-writing",
+    "Scenario C: user.updated updates displayName and timestamp",
+    "Scenario D: Out-of-order older event is ignored for identity mutation",
+    "Scenario E: user.deleted marks status as deleted",
+    "Scenario F: Webhook after deletion cannot reactivate user",
+    "Scenario G: Out-of-order deletion creates tombstone; delayed creation cannot activate",
+    "Scenario H: First-login fallback creates profile; subsequent webhook enriches identity",
+    "Scenario I: Tombstone profile is rejected with 403 Forbidden",
+    "Scenario J: Aborted transaction leaves zero partial data in Atlas",
+    "Scenario K: 5 concurrent duplicate deliveries leave exactly 1 receipt"
+  ]
+}

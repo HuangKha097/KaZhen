@@ -1,7 +1,10 @@
 "use client";
 
+import { AppIcon } from "./ui/app-icon";
+
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
+import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import { AudioPlayer } from "./audio-player";
 import { uploadAudio, formatLessonError, type UploadedMediaAsset } from "./lessons-api";
@@ -149,7 +152,7 @@ export function TeacherAudioSection() {
   return (
     <div className="space-y-8">
       {/* Upload Box */}
-      <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="audio-upload-title">
+      <section className="surface p-4 sm:p-6" aria-labelledby="audio-upload-title">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="badge bg-mint text-forest">{t("Quản lý Audio", "Audio Management")}</span>
@@ -180,7 +183,7 @@ export function TeacherAudioSection() {
             />
             {selectedFile && (
               <p className="mt-1.5 text-xs text-forest">
-                ✓ {selectedFile.name} ({(selectedFile.size / (1024 * 1024)).toFixed(2)} MB)
+                <AppIcon name="check" size={20} /> {selectedFile.name} ({(selectedFile.size / (1024 * 1024)).toFixed(2)} MB)
               </p>
             )}
           </div>
@@ -230,14 +233,14 @@ export function TeacherAudioSection() {
 
           {uploadError && (
             <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
-              <span className="font-semibold">✕ {t("Lỗi tải lên: ", "Upload failed: ")}</span>
+              <span className="font-semibold"><AppIcon name="close" size={20} /> {t("Lỗi tải lên: ", "Upload failed: ")}</span>
               {uploadError}
             </div>
           )}
 
           {uploadSuccess && (
             <div role="status" className="rounded-xl bg-mint/30 p-4 text-sm text-forest">
-              <span className="font-semibold">✓ {t("Thành công: ", "Success: ")}</span>
+              <span className="font-semibold"><AppIcon name="check" size={20} /> {t("Thành công: ", "Success: ")}</span>
               {uploadSuccess}
             </div>
           )}
@@ -250,8 +253,7 @@ export function TeacherAudioSection() {
             >
               {uploading ? (
                 <>
-                  <span className="inline-block size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  {t("Đang tải lên Cloudinary…", "Uploading to Cloudinary…")}
+                  <LoadingState scope="action" label={t("Đang tải âm thanh…", "Uploading audio…")} />
                 </>
               ) : (
                 <>
@@ -265,7 +267,7 @@ export function TeacherAudioSection() {
       </section>
 
       {/* List of uploaded audios */}
-      <section className="rounded-2xl bg-white p-6 shadow-card sm:p-8" aria-labelledby="audio-list-title">
+      <section className="surface p-4 sm:p-6" aria-labelledby="audio-list-title">
         <h3 id="audio-list-title" className="text-lg font-bold">
           {t("Audio vừa tải lên trong phiên làm việc", "Audio Uploaded in Current Session")}
         </h3>
@@ -317,12 +319,12 @@ export function TeacherAudioSection() {
                   >
                     {copiedId === asset.assetId ? (
                       <>
-                        <span aria-hidden="true" className="text-forest">✓</span>
+                        <span aria-hidden="true" className="text-forest"><AppIcon name="check" size={20} /></span>
                         {t("Đã sao chép!", "Copied!")}
                       </>
                     ) : (
                       <>
-                        <span aria-hidden="true">📋</span>
+                        <span aria-hidden="true"><AppIcon name="clipboard" size={20} /></span>
                         {t("Sao chép ID", "Copy ID")}
                       </>
                     )}

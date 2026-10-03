@@ -6,6 +6,9 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { WebhooksController } from '../dist/webhooks/webhooks.controller.js';
 import { WebhooksService } from '../dist/webhooks/webhooks.service.js';
+import { AuthGuard } from '../dist/auth/auth.guard.js';
+import { OptionalAuthGuard } from '../dist/auth/optional-auth.guard.js';
+import { LessonsController } from '../dist/lessons/lessons.controller.js';
 import { configureHttpContract } from '../dist/contract/http-contract.js';
 
 test('P1-04 Webhooks HTTP contract & signature verification', async t => {
@@ -203,5 +206,134 @@ test('P1-04 Webhooks HTTP contract & signature verification', async t => {
     assert.equal(res.body.data.received, true);
     assert.equal(res.body.data.duplicate, true);
     assert.equal(res.body.data.eventId, id);
+  });
+});
+
+test('P1-04 only acknowledges a duplicate-key error after its delivery receipt exists', async t => {
+  const duplicateKeyError = Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+  const event = { type: 'user.created', data: { id: 'user_race', first_name: 'Race' } };
+  const rawBody = JSON.stringify(event);
+  let receipt = null;
+  const transactions = { run: work => work(undefined) };
+  const receipts = {
+    find: async () => receipt,
+    create: async () => { throw duplicateKeyError; },
+  };
+  const users = {
+    updateFromWebhook: async () => { throw duplicateKeyError; },
+  };
+  const service = new WebhooksService(transactions, receipts, users);
+
+  await t.test('user unique-key race remains retryable without a receipt', async () => {
+    await assert.rejects(
+      () => service.processClerkWebhook(event, 'msg_user_race', rawBody),
+      error => error === duplicateKeyError,
+    );
+  });
+
+  await t.test('receipt unique-key race is acknowledged after another delivery commits', async () => {
+    users.updateFromWebhook = async () => {};
+    receipts.create = async () => {
+      receipt = { provider: 'clerk', eventId: 'msg_receipt_race', status: 'processed' };
+      throw duplicateKeyError;
+    };
+    const result = await service.processClerkWebhook(event, 'msg_receipt_race', rawBody);
+    assert.equal(result.received, true);
+    assert.equal(result.duplicate, true);
+  });
+
+  await t.test('incomplete receipt is never acknowledged as processed', async () => {
+    receipt = { provider: 'clerk', eventId: 'msg_incomplete', status: 'received' };
+    await assert.rejects(
+      () => service.processClerkWebhook(event, 'msg_incomplete', rawBody),
+      error => error.getStatus?.() === 503,
+    );
+  });
+});
+
+test('P1-04 does not copy an email address into the public display name', async () => {
+  let syncedName;
+  const service = new WebhooksService(
+    { run: work => work(undefined) },
+    { find: async () => null, create: async () => {} },
+    { updateFromWebhook: async (_id, data) => { syncedName = data.displayName; } },
+  );
+  const event = {
+    type: 'user.created',
+    data: { id: 'user_email_only', email_addresses: [{ email_address: 'private@example.test' }] },
+  };
+  await service.processClerkWebhook(event, 'msg_email_only', JSON.stringify(event));
+  assert.equal(syncedName, '');
+});
+
+test('P1-04 tombstone blocks a still-valid session across required and optional auth', async t => {
+  const oldSecret = process.env.CLERK_SECRET_KEY;
+  process.env.CLERK_SECRET_KEY = 'test-secret-not-used-by-fixture';
+  t.after(() => {
+    if (oldSecret === undefined) delete process.env.CLERK_SECRET_KEY;
+    else process.env.CLERK_SECRET_KEY = oldSecret;
+  });
+
+  const users = new Map([
+    ['active_user', { clerkUserId: 'active_user', status: 'active', role: 'student' }],
+    ['deleted_user', { clerkUserId: 'deleted_user', status: 'deleted', role: 'student' }],
+  ]);
+  const repository = { findByClerkId: async id => users.get(id) ?? null };
+  const required = new AuthGuard(repository);
+  const optional = new OptionalAuthGuard(repository);
+  required.verifySessionToken = async token => ({ sub: token });
+  optional.verifySessionToken = async token => ({ sub: token });
+  const requestFor = id => ({ headers: { authorization: `Bearer ${id}` } });
+  const contextFor = request => ({ switchToHttp: () => ({ getRequest: () => request }) });
+
+  await t.test('deleted session is forbidden on routes using only AuthGuard', async () => {
+    const request = requestFor('deleted_user');
+    await assert.rejects(
+      () => required.canActivate(contextFor(request)),
+      error => error.getStatus?.() === 403,
+    );
+  });
+
+  await t.test('deleted session has no identity on optional public routes', async () => {
+    const request = requestFor('deleted_user');
+    assert.equal(await optional.canActivate(contextFor(request)), true);
+    assert.equal(request.user, undefined);
+    assert.equal(request.dbUser, undefined);
+    const lessons = new LessonsController({ getLesson: async userId => userId });
+    assert.equal(await lessons.getLesson(request, 'private_lesson'), null);
+  });
+
+  await t.test('active session retains identity and profile', async () => {
+    const request = requestFor('active_user');
+    assert.equal(await required.canActivate(contextFor(request)), true);
+    assert.equal(request.user.clerkUserId, 'active_user');
+    assert.equal(request.dbUser.status, 'active');
+
+    const optionalRequest = requestFor('active_user');
+    assert.equal(await optional.canActivate(contextFor(optionalRequest)), true);
+    assert.equal(optionalRequest.user.clerkUserId, 'active_user');
+    assert.equal(optionalRequest.dbUser.status, 'active');
+  });
+
+  await t.test('first-login fallback still accepts a verified identity without a profile', async () => {
+    const request = requestFor('new_user');
+    assert.equal(await required.canActivate(contextFor(request)), true);
+    assert.equal(request.user.clerkUserId, 'new_user');
+    assert.equal(request.dbUser, undefined);
+
+    const optionalRequest = requestFor('new_user');
+    assert.equal(await optional.canActivate(contextFor(optionalRequest)), true);
+    assert.equal(optionalRequest.user.clerkUserId, 'new_user');
+    assert.equal(optionalRequest.dbUser, undefined);
+  });
+
+  await t.test('database failure is propagated by required auth', async () => {
+    const databaseError = new Error('database unavailable');
+    const failing = new AuthGuard({ findByClerkId: async () => { throw databaseError; } });
+    failing.verifySessionToken = async token => ({ sub: token });
+    await assert.rejects(
+      () => failing.canActivate(contextFor(requestFor('active_user'))),
+      error => error === databaseError,
+    );
   });
 });

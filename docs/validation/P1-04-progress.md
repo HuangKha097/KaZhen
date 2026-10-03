@@ -72,3 +72,14 @@ Theo kanban: *"Event lặp không trùng, event cũ không phục hồi quyền;
 - **Hồ sơ không phụ thuộc webhook:** Đã kiểm chứng luồng first-login fallback qua `findOrCreateFromClerk`, hồ sơ học sinh được khởi tạo ngay lập tức khi đăng nhập đầu tiên.
 
 Ticket **P1-04** hoàn thành toàn bộ yêu cầu và chính thức chuyển trạng thái sang **Done**.
+
+## Rà soát bổ sung 2026-10-02
+
+- Phát hiện `WebhooksService` từng trả `duplicate: true` cho mọi lỗi MongoDB `E11000`. Unique conflict ở `users.clerkUserId` có thể xảy ra trước khi receipt được ghi; trả thành công trong trường hợp này khiến provider không retry, trái với plan §3.3.
+- Đã sửa nhánh lỗi: chỉ xác nhận delivery trùng khi receipt tương ứng đã tồn tại bền vững sau transaction. Nếu chưa có receipt, lỗi được ném lại để provider retry. Thêm hai regression cases cho user unique conflict và receipt unique conflict trong `apps/api/test/webhooks.test.mjs`.
+- Phát hiện JWT Clerk còn hạn vẫn có thể truy cập lớp qua route chỉ dùng `AuthGuard` sau khi user bị tombstone. `OptionalAuthGuard` cũng giữ `request.user` của user đã xóa và có thể chuyển ID đó vào kiểm tra bài riêng. Đã kiểm tra `status` từ `UsersRepository` ở `AuthGuard`, trả 403 cho tombstone, giữ first-login fallback khi chưa có profile; `OptionalAuthGuard` cho user đã xóa đi qua như khách không mang ID cũ.
+- Bỏ email fallback của `displayName` khi webhook thiếu tên/username, tránh đồng bộ email vào tên hiển thị được trả ở danh sách thành viên lớp. Dữ liệu đã lưu trước thay đổi này chưa được rà soát hoặc sửa hàng loạt.
+- Chỉ dùng `svix-id` đã qua kiểm tra chữ ký làm delivery key; bỏ fallback sang Clerk user ID/thời gian. Receipt chưa ở trạng thái `processed` không được báo trùng đã xử lý.
+- Kiểm tra mới: API build exit 0; webhook HTTP/retry/tombstone/privacy suite 19/19 pass; Atlas webhook lifecycle suite 1/1 pass trên database test riêng, cleanup thành công ([evidence mới](./P1-04-review-2026-10-02-db-evidence.json)). Guard suite 14/14, lessons suite 12/12, student-lessons suite 11/11, profile suite 7/7 pass. File `P1-04-db-evidence.json` gốc được giữ nguyên làm bằng chứng nghiệm thu lịch sử.
+- Class contract suite hiện tại 12/15 pass (hai assertion lỗi và test cha): `CLASS_NOT_FOUND` thay vì `NOT_FOUND`, và join đang pending trả 201 thay vì 409. Suite này mock `AuthGuard`; các lỗi không phát sinh từ guard P1-04 vừa sửa. Chưa xử lý các hành vi lớp/contract ngoài phạm vi ticket.
+- Giới hạn: kiểm tra HTTP dùng chữ ký Svix tạo trong test; chưa có bằng chứng mới về delivery thực từ Clerk Dashboard hoặc provider retry khi Render cold start. Không thay đổi trạng thái Done của ticket chỉ từ khoảng trống kiểm chứng này.

@@ -36,6 +36,10 @@ export class ClassMembership {
 
   @Prop({ type: [MembershipHistorySchema], default: [] })
   statusHistory!: MembershipHistory[];
+
+  // A submit transaction writes this field to serialize with status changes.
+  @Prop({ type: Number, default: 0 })
+  submitFence!: number;
 }
 
 export const ClassMembershipSchema = SchemaFactory.createForClass(ClassMembership);

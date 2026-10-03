@@ -81,7 +81,7 @@ Nhiều giáo viên độc lập, bảng hạng toàn nền tảng, thanh toán 
 1. Xem bài công khai hoặc đăng nhập để lưu kết quả.
 2. Nhập mã lớp nếu cần học bài riêng; thấy trạng thái chờ/được duyệt.
 3. Tự chọn bài được phép xem, đọc chữ Hán/pinyin/nghĩa và nghe audio.
-4. Làm bài tự chấm hoặc chơi game ghép cặp; nhận đáp án và giải thích ngay.
+4. Từ bài học, mở từng bài trắc nghiệm hoặc game ghép cặp trong tab trình duyệt mới; URL mang ID hoạt động luyện tập. Màn hình toàn trang tập trung vào câu hỏi hoặc hai cột ghép cặp, có tiến độ và điểm lượt làm; phản hồi và phần ghi nhớ hiện cạnh nội dung trên màn hình rộng, xếp dưới trên màn hình hẹp. Với game ghép cặp, chọn một thẻ mỗi cột rồi xác nhận để nhận phản hồi. Lịch sử mở lại đúng lượt đã lưu.
 5. Hoàn thành lượt, xem điểm, XP và streak; có thể luyện lại.
 
 ### 4.2. Giáo viên

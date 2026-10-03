@@ -1,11 +1,13 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
 import { verifyToken } from "@clerk/backend";
 import type { UserDocument } from "../users/schemas/user.schema.js";
+import { UsersRepository } from "../users/users.repository.js";
 
 export interface AuthenticatedUser {
   clerkUserId: string;
@@ -20,6 +22,12 @@ export interface HttpRequest {
 
 @Injectable()
 export class AuthGuard implements CanActivate {
+  constructor(private readonly usersRepository: UsersRepository) {}
+
+  protected verifySessionToken(token: string, secretKey: string) {
+    return verifyToken(token, { secretKey });
+  }
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<HttpRequest>();
     const authHeader = request.headers.authorization;
@@ -39,9 +47,7 @@ export class AuthGuard implements CanActivate {
     }
 
     try {
-      const verified = await verifyToken(token, {
-        secretKey,
-      });
+      const verified = await this.verifySessionToken(token, secretKey);
 
       if (!verified.sub) {
         throw new UnauthorizedException("Invalid token: subject missing");
@@ -78,8 +84,6 @@ export class AuthGuard implements CanActivate {
         clerkUserId: verified.sub,
         claims: verified as unknown as Record<string, unknown>,
       };
-
-      return true;
     } catch (err: unknown) {
       if (err instanceof UnauthorizedException) {
         throw err;
@@ -88,5 +92,14 @@ export class AuthGuard implements CanActivate {
         err instanceof Error ? err.message : "Invalid or expired token";
       throw new UnauthorizedException(`Authentication failed: ${message}`);
     }
+
+    // A valid, previously issued Clerk token must not outlive a local deletion.
+    // Missing profiles remain valid so the first request can bootstrap one.
+    const dbUser = await this.usersRepository.findByClerkId(request.user!.clerkUserId);
+    if (dbUser?.status === "deleted") {
+      throw new ForbiddenException("Account is deleted or inactive");
+    }
+    if (dbUser) request.dbUser = dbUser;
+    return true;
   }
 }

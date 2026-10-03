@@ -67,6 +67,8 @@ flowchart LR
 ```
 
 - Next.js dùng App Router, server rendering khi phù hợp và client components cho game/form/audio. Server-side fetch gọi NestJS với danh tính đã xác minh.
+- Mỗi hoạt động trắc nghiệm/ghép cặp từ trình đọc bài học mở tab trình duyệt mới tại `/practice?activityId=<id>&lessonId=<id>`; liên kết lịch sử thêm `attemptId=<id>` để resume/xem kết quả đúng lượt. Trang này đọc lại bài học và hoạt động theo ID, kiểm tra quyền qua API hiện có trước khi khởi tạo hoặc đọc lượt; quay lại bài học qua `/?lessonId=<id>`. URL không mang đáp án, điểm hay token.
+- UI `/practice` theo hai frame Figma `9:381` (trắc nghiệm) và `9:5` (ghép cặp): bố cục toàn màn hình, header tiến độ phân đoạn và điểm, vùng tương tác chính cùng sidebar phản hồi/ghi nhớ, thanh điều hướng cuối trang; trên màn hình hẹp các vùng xếp dọc. Ghép cặp xác nhận bằng nút hoặc Enter sau khi chọn hai thẻ; phản hồi vẫn do API trả về, điểm vẫn theo lựa chọn đầu BR-01. Sidebar chỉ hiển thị dữ liệu có thật trong lesson/attempt; nội dung mẫu ở Figma như streak, phân tích bộ thủ hoặc ví dụ câu không được hardcode thành dữ liệu học sinh.
 - NestJS quyết định quyền và ghi dữ liệu nghiệp vụ. Next.js không triển khai một bản chấm/thưởng thứ hai.
 - Đã chọn 3A: REST/JSON, prefix /api/v1, OpenAPI/Swagger, DTO validation và lỗi nhất quán. Public endpoints lọc quyền, endpoints riêng kiểm tra danh tính/membership.
 - Đề xuất module Auth, Users, Classes, Lessons, Practice, Progress, Media, Mail và Webhooks; không thêm module thi đua/chấm bài mở.

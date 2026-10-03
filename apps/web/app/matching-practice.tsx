@@ -1,7 +1,10 @@
 "use client";
 
+import { AppIcon } from "./ui/app-icon";
+
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AudioPlayer } from "./audio-player";
 import { PracticeCompletionGate } from "./practice-completion";
 import {
   formatPracticeError,
@@ -15,12 +18,16 @@ import {
   type RecordedAnswer,
   type SubmitAnswerFeedback,
 } from "./practice-api";
+import { AnimatedButton } from "./ui/animated-button";
+import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 
 interface MatchingPracticeViewProps {
   activityId: string;
   lessonTitle: string;
+  currentStreak?: number | null;
   onExit: () => void;
+  onStartNewAttempt?: () => void;
   attemptId?: string;
 }
 
@@ -55,7 +62,9 @@ const MEANING_KEYS = ["A", "B", "C", "D", "E", "F", "G", "H", "I"];
 export function MatchingPracticeView({
   activityId,
   lessonTitle,
+  currentStreak,
   onExit,
+  onStartNewAttempt,
   attemptId,
 }: MatchingPracticeViewProps) {
   const { getToken, userId } = useAuth();
@@ -71,6 +80,7 @@ export function MatchingPracticeView({
   const [instructions, setInstructions] = useState<string | undefined>();
   const [units, setUnits] = useState<PracticeUnit[]>([]);
   const [answersMap, setAnswersMap] = useState<Map<string, RecordedAnswer>>(new Map());
+  const [feedbacksMap, setFeedbacksMap] = useState<Map<string, SubmitAnswerFeedback>>(new Map());
   const [progress, setProgress] = useState<PracticeProgress | null>(null);
 
   // Cards layout
@@ -141,6 +151,7 @@ export function MatchingPracticeView({
           if (typeof window !== "undefined") {
             sessionStorage.setItem(sessionKey, newAttempt.id);
           }
+          if (forceNew) onStartNewAttempt?.();
           data = await getPracticeAttempt(token, newAttempt.id);
         }
 
@@ -156,10 +167,18 @@ export function MatchingPracticeView({
 
         // Build answers map and determine already solved units
         const ansMap = new Map<string, RecordedAnswer>();
+        const fbMap = new Map<string, SubmitAnswerFeedback>();
         const solved = new Set<string>();
 
         for (const ans of data.answers) {
           ansMap.set(ans.unitId, ans);
+          const answeredUnit = data.activity.units.find((unit: PracticeUnit) => unit.id === ans.unitId);
+          if (answeredUnit?.correctAnswer) fbMap.set(ans.unitId, {
+            isCorrect: ans.isCorrect,
+            correctAnswer: answeredUnit.correctAnswer,
+            explanation: answeredUnit.explanation || "",
+            submittedAnswer: ans.firstAnswer,
+          });
           // If first answer was correct, consider it solved already
           if (ans.isCorrect) {
             solved.add(ans.unitId);
@@ -167,6 +186,7 @@ export function MatchingPracticeView({
         }
 
         setAnswersMap(ansMap);
+        setFeedbacksMap(fbMap);
         setSolvedUnitIds(solved);
         setSelectedHanziId(null);
         setSelectedMeaningId(null);
@@ -206,7 +226,7 @@ export function MatchingPracticeView({
         setLoading(false);
       }
     },
-    [activityId, getToken, locale, sessionKey, t]
+    [activityId, getToken, locale, onStartNewAttempt, sessionKey, t]
   );
 
   useEffect(() => {
@@ -245,6 +265,7 @@ export function MatchingPracticeView({
           opKey
         );
         const isCorrect = res.feedback.isCorrect;
+        setFeedbacksMap((prev) => new Map(prev).set(hanziId, res.feedback));
         setPairFeedback({ hanziId, meaningId, isCorrect });
 
         // Update progress and attempt score
@@ -312,13 +333,6 @@ export function MatchingPracticeView({
     [answersMap, attempt, isEvaluating, meaningCards, units, getToken, locale]
   );
 
-  // Trigger evaluation when both a Hanzi and Meaning are selected
-  useEffect(() => {
-    if (selectedHanziId && selectedMeaningId && !isEvaluating) {
-      evaluatePair(selectedHanziId, selectedMeaningId);
-    }
-  }, [selectedHanziId, selectedMeaningId, isEvaluating, evaluatePair]);
-
   // 3. Selection Handlers
   const handleSelectHanzi = (unitId: string) => {
     if (isEvaluating || solvedUnitIds.has(unitId)) return;
@@ -369,6 +383,11 @@ export function MatchingPracticeView({
         setSelectedHanziId(null);
         setSelectedMeaningId(null);
       }
+      if (e.key === "Enter" && selectedHanziId && selectedMeaningId &&
+          (activeEl?.tagName !== "BUTTON" || activeEl.hasAttribute("data-pair-card"))) {
+        e.preventDefault();
+        void evaluatePair(selectedHanziId, selectedMeaningId);
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -380,6 +399,9 @@ export function MatchingPracticeView({
     loading,
     isEvaluating,
     viewCompletedScreen,
+    selectedHanziId,
+    selectedMeaningId,
+    evaluatePair,
   ]);
 
   // Restart practice (BR-01: Creates a new attempt)
@@ -398,41 +420,20 @@ export function MatchingPracticeView({
     (attempt?.score !== null && attempt?.score !== undefined
       ? attempt.score.toFixed(2)
       : "0.00");
+  const featureUnit = units.find((unit) => unit.id === selectedHanziId) ?? units.find((unit) => !solvedUnitIds.has(unit.id)) ?? units[0];
+  const featureFeedback = featureUnit ? feedbacksMap.get(featureUnit.id) : undefined;
+  const selectedMeaningCard = meaningCards.find((card) => card.unitId === selectedMeaningId);
 
   // -------------------------------------------------------------
   // Render: Loading
   // -------------------------------------------------------------
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-4xl rounded-2xl bg-white p-6 shadow-card sm:p-10 space-y-6">
-        <div className="flex items-center justify-between border-b border-lavender pb-4">
-          <div className="h-6 w-36 rounded-lg bg-lavender animate-pulse" />
-          <div className="h-6 w-20 rounded-lg bg-lavender animate-pulse" />
-        </div>
-        <div className="grid grid-cols-2 gap-4 py-8">
-          <div className="space-y-3">
-            <div className="h-16 rounded-xl bg-canvas animate-pulse" />
-            <div className="h-16 rounded-xl bg-canvas animate-pulse" />
-            <div className="h-16 rounded-xl bg-canvas animate-pulse" />
-          </div>
-          <div className="space-y-3">
-            <div className="h-16 rounded-xl bg-canvas animate-pulse" />
-            <div className="h-16 rounded-xl bg-canvas animate-pulse" />
-            <div className="h-16 rounded-xl bg-canvas animate-pulse" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingState scope="page" label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
 
-  // -------------------------------------------------------------
-  // Render: Error
-  // -------------------------------------------------------------
   if (error || !attempt || units.length === 0) {
     return (
       <div className="mx-auto max-w-2xl rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-5">
         <div className="mx-auto grid size-16 place-items-center rounded-full bg-rose-100 text-rose-600 text-2xl font-bold">
-          ✕
+          <AppIcon name="close" size={48} />
         </div>
         <h2 className="text-xl font-bold text-ink">
           {t("Không thể tải trò chơi ghép cặp", "Unable to load matching game")}
@@ -464,7 +465,7 @@ export function MatchingPracticeView({
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-6">
           <div className="mx-auto grid size-20 place-items-center rounded-full bg-mint/50 text-4xl">
-            🧩
+            <AppIcon name="puzzle" size={64} />
           </div>
 
           <div className="space-y-2">
@@ -503,7 +504,7 @@ export function MatchingPracticeView({
               onClick={handlePracticeAgain}
               className="primary"
             >
-              <span aria-hidden="true">🔄</span>
+              <span aria-hidden="true"><AppIcon name="refresh" size={20} /></span>
               {t("Chơi lại (Lượt mới)", "Play again (New attempt)")}
             </button>
             <button
@@ -560,7 +561,7 @@ export function MatchingPracticeView({
                           : "bg-rose-100 text-rose-800"
                       }`}
                     >
-                      <span aria-hidden="true">{wasFirstCorrect ? "✓" : "✕"}</span>
+                      <span aria-hidden="true"><AppIcon name={wasFirstCorrect ? "check" : "close"} size={20} /></span>
                       {wasFirstCorrect
                         ? t("Lần đầu đúng (+1 đơn vị)", "First try correct (+1)")
                         : t("Lần đầu sai (0 đơn vị)", "First try incorrect (0)")}
@@ -581,94 +582,68 @@ export function MatchingPracticeView({
   // Render: Active Matching Game
   // -------------------------------------------------------------
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-5">
       {saveError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{t("Chưa xác nhận cặp vừa chọn đã lưu. Hãy thử ghép lại. ", "The last pair was not confirmed saved. Try matching it again. ")}{saveError}</div>}
       {/* Top Header: Title, Progress, Score */}
-      <div className="rounded-2xl bg-white p-5 shadow-card space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <div className="rounded-2xl bg-white p-4 shadow-card sm:p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={onExit}
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-lavender/60 px-3 text-xs font-semibold text-ink hover:bg-lavender transition-colors"
               title={t("Thoát về bài học", "Exit to lesson")}
             >
-              ← {t("Thoát", "Exit")}
+              <AppIcon name="close" size={24} />
+              <span className="sr-only">{t("Tạm dừng và quay lại bài học", "Pause and return to lesson")}</span>
             </button>
-            <div>
-              <span className="badge bg-mint text-forest text-xs font-semibold">
-                {t("Game Ghép Cặp", "Matching Game")}
-              </span>
-              <h1 className="text-sm font-bold text-ink line-clamp-1">{activityTitle}</h1>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2"><span className="badge bg-mint text-forest">MATCHING GAME</span><span className="text-[11px] text-ink-muted">{activityTitle}</span></div>
+              <h1 className="truncate text-base font-bold text-ink sm:text-lg">{lessonTitle}</h1>
             </div>
           </div>
 
-          {/* Current Score & Solved Counter */}
-          <div className="flex items-center gap-4 text-right">
-            <div>
-              <span className="text-[11px] text-ink-muted block uppercase tracking-wider">
-                {t("Điểm số (BR-01)", "Score (BR-01)")}
-              </span>
-              <span className="text-base font-extrabold text-forest">
-                {currentScoreDisplay}{" "}
-                <span className="text-xs font-normal text-ink-muted">/ 100</span>
-              </span>
-            </div>
-            <div className="border-l border-lavender pl-4">
-              <span className="text-[11px] text-ink-muted block uppercase tracking-wider">
-                {t("Đã ghép", "Matched")}
-              </span>
-              <span className="text-base font-bold text-ink">
-                {solvedCount} / {totalCount}
-              </span>
-            </div>
+          <div className="flex items-center gap-2">
+          {currentStreak !== null && currentStreak !== undefined && <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-2 text-xs font-bold text-amber-700"><AppIcon name="streak" size={24} />{t(`${currentStreak} ngày`, `${currentStreak} days`)}</span>}
+          <div className="rounded-xl bg-lavender/70 px-4 py-2 text-right">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">{t("Điểm lượt này", "Attempt score")}</span>
+            <span className="text-lg font-extrabold text-forest">{currentScoreDisplay}</span><span className="ml-1 text-xs text-ink-muted">/100.00</span>
+          </div>
           </div>
         </div>
 
-        {/* Visual Progress Bar */}
         <div className="space-y-1.5">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-lavender/70">
-            <div
-              className="h-full bg-forest transition-all duration-300 ease-out"
-              style={{ width: `${progressPercent}%` }}
-              role="progressbar"
-              aria-valuenow={progressPercent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={t("Tiến độ hoàn thành", "Completion progress")}
-            />
+          <div className="flex flex-wrap justify-between gap-2 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5"><AppIcon name="progress" size={24} />{t("Tiến độ hoàn thành:", "Completion progress:")} <strong className="text-ink">{solvedCount}/{totalCount} {t("cặp", "pairs")} ({progressPercent}%)</strong></span>
+            <span className="font-semibold text-forest">{t(`Còn ${totalCount - solvedCount} cặp chưa giải`, `${totalCount - solvedCount} pairs remaining`)}</span>
           </div>
-          <div className="flex justify-between text-[11px] text-ink-muted">
-            <span>
-              {t(
-                `Đã ghép ${solvedCount} / ${totalCount} cặp từ`,
-                `${solvedCount} of ${totalCount} pairs matched`
-              )}
-            </span>
-            <span>{progressPercent}%</span>
+          <div className="flex gap-1.5" role="progressbar" aria-valuenow={solvedCount} aria-valuemin={0} aria-valuemax={totalCount} aria-label={t("Tiến độ hoàn thành", "Completion progress")}>
+            {units.map((unit) => <span key={unit.id} className={`h-2 min-w-0 flex-1 rounded-full ${solvedUnitIds.has(unit.id) ? "bg-emerald-500" : answersMap.get(unit.id)?.isCorrect === false ? "bg-rose-600" : "bg-[#dae2fd]"}`} />)}
           </div>
         </div>
       </div>
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(300px,1fr)]">
+      <div className="min-w-0 space-y-4">
       {/* Instructions Banner (FR-05) */}
-      <div className="rounded-xl border border-mint/60 bg-[#faf8ff] p-4 text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-xl bg-lavender/70 p-3 text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="text-base" aria-hidden="true">💡</span>
+          <AppIcon name="idea" size={24} />
           <p>
             {instructions ||
               t(
-                "Hướng dẫn: Chọn 1 thẻ chữ Hán bên trái và 1 thẻ nghĩa/pinyin bên phải để ghép cặp. Trò chơi không giới hạn thời gian hay số lần thử (FR-05, BR-01).",
-                "Instructions: Pair a Hanzi card on the left with its meaning/pinyin on the right. No timer or error limits (FR-05, BR-01)."
+                "Chọn chữ Hán [1–9] và nghĩa [A–I], rồi nhấn Enter để xác nhận. Esc để hủy chọn.",
+                "Select Hanzi [1–9] and meaning [A–I], then press Enter to confirm. Esc clears selection."
               )}
           </p>
         </div>
-        <span className="badge bg-lavender text-ink-muted text-[11px] shrink-0">
-          {t("Dùng chuột, chạm hoặc phím [1-9] & [A-I]", "Use touch, mouse or keys [1-9] & [A-I]")}
+        <span className="text-[11px] font-bold text-forest shrink-0">
+          {t("CHẠM & BÀN PHÍM", "TOUCH & KEYBOARD")}
         </span>
       </div>
 
       {/* Game Board: Two Columns */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* Left Column: Hanzi Cards */}
         <div className="space-y-3" role="region" aria-label={t("Cột chữ Hán", "Hanzi Column")}>
           <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted flex items-center justify-between">
@@ -684,15 +659,15 @@ export function MatchingPracticeView({
               const feedbackIsCorrect = pairFeedback?.isCorrect;
 
               let cardStyle =
-                "border-lavender bg-white hover:border-forest/50 hover:bg-canvas text-ink";
+                "border-transparent bg-white hover:border-forest/50 hover:bg-canvas text-ink";
               let badge = null;
 
               if (isSolved) {
                 cardStyle =
-                  "border-emerald-300 bg-emerald-50/70 text-emerald-900 opacity-60 cursor-default";
+                  "border-transparent bg-mint/40 text-emerald-900 cursor-default";
                 badge = (
-                  <span className="badge bg-emerald-100 text-emerald-800 text-[11px]">
-                    <span aria-hidden="true">✓</span> {t("Đã ghép", "Matched")}
+                  <span className="badge bg-forest text-white text-[11px]">
+                    <AppIcon name="check" size={20} /> {t("Đã giải", "Solved")}
                   </span>
                 );
               } else if (isFeedbackTarget) {
@@ -701,7 +676,7 @@ export function MatchingPracticeView({
                     "border-emerald-500 bg-emerald-100 text-emerald-900 font-bold scale-[1.02] transition-transform";
                   badge = (
                     <span className="badge bg-emerald-200 text-emerald-900 text-[11px]">
-                      <span aria-hidden="true">✓</span> {t("Chính xác!", "Correct!")}
+                      <span aria-hidden="true"><AppIcon name="check" size={20} /></span> {t("Chính xác!", "Correct!")}
                     </span>
                   );
                 } else {
@@ -709,29 +684,35 @@ export function MatchingPracticeView({
                     "border-rose-400 bg-rose-100 text-rose-900 font-bold animate-shake";
                   badge = (
                     <span className="badge bg-rose-200 text-rose-900 text-[11px]">
-                      <span aria-hidden="true">✕</span> {t("Chưa đúng", "Incorrect")}
+                      <span aria-hidden="true"><AppIcon name="close" size={20} /></span> {t("Chưa đúng", "Incorrect")}
                     </span>
                   );
                 }
               } else if (isSelected) {
                 cardStyle =
-                  "border-forest bg-mint/25 text-forest font-bold ring-2 ring-forest/20 scale-[1.02] transition-transform";
+                  "border-forest bg-white text-forest font-bold ring-2 ring-forest/20";
+                badge = <span className="badge bg-forest text-white text-[11px]">● {t("Đang chọn", "Selected")}</span>;
+              } else if (answersMap.get(card.unitId)?.isCorrect === false) {
+                cardStyle = "border-transparent bg-rose-100 text-rose-800";
+                badge = <span className="badge bg-rose-700 text-white text-[11px]"><AppIcon name="close" size={20} /> {t("Sai lần đầu", "First try wrong")}</span>;
               }
 
               return (
                 <button
                   key={card.unitId}
+                  data-pair-card="true"
                   type="button"
                   disabled={isSolved || isEvaluating}
+                  aria-pressed={isSelected}
                   onClick={() => handleSelectHanzi(card.unitId)}
-                  className={`w-full min-h-[56px] rounded-xl border-2 p-3.5 flex items-center justify-between gap-3 text-left transition-all ${cardStyle}`}
+                  className={`practice-option w-full min-h-[64px] rounded-2xl border-2 p-3.5 flex flex-wrap items-center justify-between gap-3 text-left shadow-sm transition-all ${cardStyle}`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="grid size-7 place-items-center rounded-lg bg-lavender/70 text-xs font-bold text-ink shrink-0">
                       {card.keyLabel}
                     </span>
                     <div>
-                      <span className="text-xl font-bold leading-none" lang="zh-Hans">
+                      <span className="text-2xl font-bold leading-none sm:text-3xl" lang="zh-Hans">
                         {card.hanzi}
                       </span>
                       {card.pinyin && (
@@ -763,15 +744,15 @@ export function MatchingPracticeView({
               const feedbackIsCorrect = pairFeedback?.isCorrect;
 
               let cardStyle =
-                "border-lavender bg-white hover:border-forest/50 hover:bg-canvas text-ink";
+                "border-transparent bg-white hover:border-forest/50 hover:bg-canvas text-ink";
               let badge = null;
 
               if (isSolved) {
                 cardStyle =
-                  "border-emerald-300 bg-emerald-50/70 text-emerald-900 opacity-60 cursor-default";
+                  "border-transparent bg-mint/40 text-emerald-900 cursor-default";
                 badge = (
                   <span className="badge bg-emerald-100 text-emerald-800 text-[11px]">
-                    <span aria-hidden="true">✓</span> {t("Đã ghép", "Matched")}
+                    <span aria-hidden="true"><AppIcon name="check" size={20} /></span> {t("Đã ghép", "Matched")}
                   </span>
                 );
               } else if (isFeedbackTarget) {
@@ -780,7 +761,7 @@ export function MatchingPracticeView({
                     "border-emerald-500 bg-emerald-100 text-emerald-900 font-bold scale-[1.02] transition-transform";
                   badge = (
                     <span className="badge bg-emerald-200 text-emerald-900 text-[11px]">
-                      <span aria-hidden="true">✓</span> {t("Chính xác!", "Correct!")}
+                      <span aria-hidden="true"><AppIcon name="check" size={20} /></span> {t("Chính xác!", "Correct!")}
                     </span>
                   );
                 } else {
@@ -788,22 +769,24 @@ export function MatchingPracticeView({
                     "border-rose-400 bg-rose-100 text-rose-900 font-bold animate-shake";
                   badge = (
                     <span className="badge bg-rose-200 text-rose-900 text-[11px]">
-                      <span aria-hidden="true">✕</span> {t("Chưa đúng", "Incorrect")}
+                      <span aria-hidden="true"><AppIcon name="close" size={20} /></span> {t("Chưa đúng", "Incorrect")}
                     </span>
                   );
                 }
               } else if (isSelected) {
                 cardStyle =
-                  "border-forest bg-mint/25 text-forest font-bold ring-2 ring-forest/20 scale-[1.02] transition-transform";
+                  "border-forest bg-white text-forest font-bold ring-2 ring-forest/20";
               }
 
               return (
                 <button
                   key={card.unitId}
+                  data-pair-card="true"
                   type="button"
                   disabled={isSolved || isEvaluating}
+                  aria-pressed={isSelected}
                   onClick={() => handleSelectMeaning(card.unitId)}
-                  className={`w-full min-h-[56px] rounded-xl border-2 p-3.5 flex items-center justify-between gap-3 text-left transition-all ${cardStyle}`}
+                  className={`practice-option w-full min-h-[64px] rounded-2xl border-2 p-3.5 flex flex-wrap items-center justify-between gap-3 text-left shadow-sm transition-all ${cardStyle}`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="grid size-7 place-items-center rounded-lg bg-lavender/70 text-xs font-bold text-ink shrink-0">
@@ -821,42 +804,52 @@ export function MatchingPracticeView({
         </div>
       </div>
 
-      {/* Bottom status & action bar */}
-      <div className="rounded-xl border border-lavender bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Selection and confirmation */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-card">
         <div className="text-xs text-ink-muted">
-          {solvedCount === totalCount ? (
-            <span className="text-emerald-700 font-bold">
-              🎉 {t("Bạn đã ghép đúng tất cả các cặp!", "You have matched all pairs!")}
-            </span>
-          ) : (
-            <span>
-              {t(
-                `Còn lại ${totalCount - solvedCount} cặp cần ghép. Tiếp tục ghép để hoàn thành bài học.`,
-                `${totalCount - solvedCount} pairs remaining. Keep matching to finish the lesson.`
-              )}
-            </span>
-          )}
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            {selectedHanziId && selectedMeaningCard ? <>
+              {t("Đang ghép", "Pairing")}{" "}
+              <strong lang="zh-Hans">{units.find((unit) => unit.id === selectedHanziId)?.prompt}</strong>
+              <span aria-hidden="true">→</span><strong>{selectedMeaningCard.meaning}</strong>
+            </> : t("Chọn một thẻ ở mỗi cột để ghép cặp.", "Choose one card from each column to make a pair.")}
+          </span>
         </div>
-
-        <div className="flex items-center gap-3">
-          {solvedCount === totalCount && (
-            <button
-              type="button"
-              onClick={() => setViewCompletedScreen(true)}
-              className="primary text-xs font-semibold"
-            >
-              {t("Xem kết quả tổng kết →", "View completion results →")}
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onExit}
-            className="secondary text-xs"
-          >
-            {t("Quay lại bài học", "Back to lesson")}
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled={!selectedHanziId && !selectedMeaningId} onClick={() => { setSelectedHanziId(null); setSelectedMeaningId(null); }} className="secondary text-xs">
+            {t("Hủy chọn (Esc)", "Clear (Esc)")}
           </button>
+          <AnimatedButton aria-busy={isEvaluating} disabled={!selectedHanziId || !selectedMeaningId || isEvaluating} onClick={() => { if (selectedHanziId && selectedMeaningId) void evaluatePair(selectedHanziId, selectedMeaningId); }} className="primary text-xs">
+            {isEvaluating ? <LoadingState scope="action" label={t("Đang kiểm tra…", "Checking…")} /> : t("Xác nhận ghép (Enter)", "Confirm pair (Enter)")}
+          </AnimatedButton>
         </div>
+      </div>
+      </div>
+      <aside className={`min-w-0 space-y-4 ${!pairFeedback && solvedCount === 0 ? "hidden lg:block" : ""}`} aria-label={t("Chi tiết từ vựng và phản hồi", "Vocabulary details and feedback")}>
+        <div className={`rounded-2xl p-5 shadow-card ${pairFeedback?.isCorrect === false ? "bg-rose-100" : "bg-mint/50"}`} role="status">
+          <h2 className="flex items-center gap-2 text-base font-bold text-forest">
+            <AppIcon name="puzzle" size={32} />
+            {pairFeedback ? (pairFeedback.isCorrect ? t("Ghép chính xác!", "Correct match!") : t("Chưa đúng, thử lại nhé", "Not quite, try again")) : t("Tiến độ của bạn", "Your progress")}
+          </h2>
+          <p className="mt-2 text-sm text-ink-muted">{t(`Đã giải ${solvedCount}/${totalCount} cặp. ${progress?.correctUnits ?? 0} cặp đúng ở lựa chọn đầu tiên.`, `${solvedCount}/${totalCount} pairs solved. ${progress?.correctUnits ?? 0} pairs correct on the first try.`)}</p>
+        </div>
+        {featureUnit && <div className="space-y-4 rounded-2xl bg-white p-5 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-lavender pb-3"><h2 className="text-xs font-bold uppercase tracking-wide text-forest">{t("Tiêu điểm từ vựng", "Vocabulary focus")}</h2><span className="badge bg-mint/50 text-forest">{t("Bài đang học", "Current lesson")}</span></div>
+          <div className="flex items-end gap-3"><span lang="zh-Hans" className="text-5xl font-bold text-ink">{featureUnit.prompt}</span><span lang="zh-Latn" className="pb-1 text-sm font-semibold text-forest">{featureUnit.pinyin}</span></div>
+          {answersMap.has(featureUnit.id) ? <>
+            {(featureFeedback?.correctAnswer || featureUnit.translation) && <p className="text-sm text-ink-muted">{t("Nghĩa: ", "Meaning: ")}<strong className="text-ink">{featureFeedback?.correctAnswer || featureUnit.translation}</strong></p>}
+            {(featureFeedback?.explanation || featureUnit.explanation) && <div className="rounded-xl bg-lavender/70 p-4 text-xs leading-relaxed text-ink-muted"><strong className="mb-1 block text-forest">{t("Ghi nhớ", "Remember")}</strong>{featureFeedback?.explanation || featureUnit.explanation}</div>}
+          </> : <p className="text-xs text-ink-muted">{t("Xác nhận một cặp để xem thêm nội dung ghi nhớ.", "Confirm a pair to reveal more study details.")}</p>}
+          {featureUnit.audioAssetId && <AudioPlayer assetId={featureUnit.audioAssetId} title={t("Phát âm từ vựng", "Vocabulary audio")} />}
+        </div>}
+        <div className="rounded-2xl bg-white p-5 text-xs leading-relaxed text-ink-muted shadow-card"><h2 className="mb-2 font-bold text-ink">{t("Cơ chế chấm điểm lần chọn đầu", "First-choice scoring")}</h2><p>{t("Cặp chọn sai lần đầu nhận 0 điểm; bạn vẫn có thể ghép lại để hoàn thành. Điểm của cặp không thay đổi.", "A pair matched incorrectly on the first try scores zero; you can try again to finish. Its score does not change.")}</p></div>
+      </aside>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card">
+        <button type="button" onClick={onExit} className="secondary text-xs">{t("Tạm dừng & lưu tiến độ", "Pause and save progress")}</button>
+        <span className="text-xs text-ink-muted">{t("Chạm thẻ hoặc dùng phím để chọn cặp", "Tap cards or use keys to select a pair")}</span>
+        <button type="button" disabled={solvedCount !== totalCount} onClick={() => setViewCompletedScreen(true)} className="primary text-xs">{t("Hoàn tất & xem tổng kết", "Finish and view results")}</button>
       </div>
     </div>
   );

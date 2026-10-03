@@ -60,21 +60,17 @@ export class WebhooksController {
       throw new BadRequestException(`Webhook verification failed: ${msg}`);
     }
 
-    const deliveryId =
-      requestAdapter.headers.get("svix-id") ||
-      requestAdapter.headers.get("webhook-id") ||
-      event.data?.id ||
-      `evt_${Date.now()}`;
-
-    const timestampHeader =
-      requestAdapter.headers.get("svix-timestamp") ||
-      requestAdapter.headers.get("webhook-timestamp");
+    const deliveryId = requestAdapter.headers.get("svix-id");
+    const timestampHeader = requestAdapter.headers.get("svix-timestamp");
+    if (!deliveryId || !timestampHeader) {
+      throw new BadRequestException("Verified webhook delivery metadata is missing");
+    }
 
     return this.webhooksService.processClerkWebhook(
       event,
       deliveryId,
       rawBodyStr,
-      timestampHeader ? Number(timestampHeader) * 1000 : undefined
+      Number(timestampHeader) * 1000
     );
   }
 }

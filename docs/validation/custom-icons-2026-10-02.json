@@ -1,0 +1,357 @@
+{
+  "generator": "built-in image_gen",
+  "validatedAt": "2026-10-02T10:21:53.110Z",
+  "checks": "PNG decode, 256x256 dimensions, alpha channel, both fully transparent and fully opaque pixels",
+  "icons": [
+    {
+      "name": "streak",
+      "width": 256,
+      "height": 256,
+      "bytes": 68342,
+      "transparentPixels": 38834,
+      "opaquePixels": 486,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "star",
+      "width": 256,
+      "height": 256,
+      "bytes": 54154,
+      "transparentPixels": 38268,
+      "opaquePixels": 527,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "book",
+      "width": 256,
+      "height": 256,
+      "bytes": 71409,
+      "transparentPixels": 29151,
+      "opaquePixels": 598,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "academy",
+      "width": 256,
+      "height": 256,
+      "bytes": 69684,
+      "transparentPixels": 37035,
+      "opaquePixels": 456,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "clock",
+      "width": 256,
+      "height": 256,
+      "bytes": 79128,
+      "transparentPixels": 30306,
+      "opaquePixels": 437,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "xp",
+      "width": 256,
+      "height": 256,
+      "bytes": 43167,
+      "transparentPixels": 47004,
+      "opaquePixels": 495,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "lock",
+      "width": 256,
+      "height": 256,
+      "bytes": 64037,
+      "transparentPixels": 34838,
+      "opaquePixels": 715,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "unlock",
+      "width": 256,
+      "height": 256,
+      "bytes": 62119,
+      "transparentPixels": 37470,
+      "opaquePixels": 701,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "shield",
+      "width": 256,
+      "height": 256,
+      "bytes": 73491,
+      "transparentPixels": 32477,
+      "opaquePixels": 450,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "headphones",
+      "width": 256,
+      "height": 256,
+      "bytes": 81701,
+      "transparentPixels": 37455,
+      "opaquePixels": 895,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "speaker",
+      "width": 256,
+      "height": 256,
+      "bytes": 54417,
+      "transparentPixels": 43549,
+      "opaquePixels": 670,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "trophy",
+      "width": 256,
+      "height": 256,
+      "bytes": 75294,
+      "transparentPixels": 38112,
+      "opaquePixels": 809,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "target",
+      "width": 256,
+      "height": 256,
+      "bytes": 81827,
+      "transparentPixels": 32801,
+      "opaquePixels": 467,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "puzzle",
+      "width": 256,
+      "height": 256,
+      "bytes": 58473,
+      "transparentPixels": 42101,
+      "opaquePixels": 605,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "globe",
+      "width": 256,
+      "height": 256,
+      "bytes": 72297,
+      "transparentPixels": 35422,
+      "opaquePixels": 421,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "users",
+      "width": 256,
+      "height": 256,
+      "bytes": 61115,
+      "transparentPixels": 39737,
+      "opaquePixels": 512,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "scroll",
+      "width": 256,
+      "height": 256,
+      "bytes": 72610,
+      "transparentPixels": 33061,
+      "opaquePixels": 681,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "idea",
+      "width": 256,
+      "height": 256,
+      "bytes": 49796,
+      "transparentPixels": 42597,
+      "opaquePixels": 431,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "clipboard",
+      "width": 256,
+      "height": 256,
+      "bytes": 67844,
+      "transparentPixels": 29910,
+      "opaquePixels": 618,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "archive",
+      "width": 256,
+      "height": 256,
+      "bytes": 58062,
+      "transparentPixels": 31811,
+      "opaquePixels": 590,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "eye",
+      "width": 256,
+      "height": 256,
+      "bytes": 44296,
+      "transparentPixels": 46007,
+      "opaquePixels": 302,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "rocket",
+      "width": 256,
+      "height": 256,
+      "bytes": 63379,
+      "transparentPixels": 40397,
+      "opaquePixels": 554,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "edit",
+      "width": 256,
+      "height": 256,
+      "bytes": 51953,
+      "transparentPixels": 45035,
+      "opaquePixels": 403,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "calendar",
+      "width": 256,
+      "height": 256,
+      "bytes": 60509,
+      "transparentPixels": 27759,
+      "opaquePixels": 671,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "progress",
+      "width": 256,
+      "height": 256,
+      "bytes": 52739,
+      "transparentPixels": 44261,
+      "opaquePixels": 828,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "check",
+      "width": 256,
+      "height": 256,
+      "bytes": 56247,
+      "transparentPixels": 44063,
+      "opaquePixels": 417,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "close",
+      "width": 256,
+      "height": 256,
+      "bytes": 75127,
+      "transparentPixels": 33607,
+      "opaquePixels": 595,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "refresh",
+      "width": 256,
+      "height": 256,
+      "bytes": 74632,
+      "transparentPixels": 36918,
+      "opaquePixels": 770,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "next",
+      "width": 256,
+      "height": 256,
+      "bytes": 45980,
+      "transparentPixels": 46271,
+      "opaquePixels": 452,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "play",
+      "width": 256,
+      "height": 256,
+      "bytes": 50316,
+      "transparentPixels": 41811,
+      "opaquePixels": 402,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "pause",
+      "width": 256,
+      "height": 256,
+      "bytes": 55672,
+      "transparentPixels": 40695,
+      "opaquePixels": 842,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "menu",
+      "width": 256,
+      "height": 256,
+      "bytes": 61981,
+      "transparentPixels": 33556,
+      "opaquePixels": 1090,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "profile",
+      "width": 256,
+      "height": 256,
+      "bytes": 63326,
+      "transparentPixels": 37070,
+      "opaquePixels": 554,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "home",
+      "width": 256,
+      "height": 256,
+      "bytes": 55589,
+      "transparentPixels": 38090,
+      "opaquePixels": 453,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    },
+    {
+      "name": "settings",
+      "width": 256,
+      "height": 256,
+      "bytes": 81680,
+      "transparentPixels": 35087,
+      "opaquePixels": 697,
+      "sourceWidth": 1254,
+      "sourceHeight": 1254
+    }
+  ]
+}

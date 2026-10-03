@@ -26,6 +26,8 @@
     "test:practice-db": "node --test test/practice-db.test.mjs",
     "test:scoring": "node --test test/scoring-contract.test.mjs",
     "test:scoring-db": "node --test test/scoring-db.test.mjs",
+    "test:challenges": "node --test test/challenges-contract.test.mjs",
+    "test:challenges-db": "node --test test/challenges-db.test.mjs",
     "assign-role": "node scripts/assign-role.mjs",
     "openapi:generate": "node test/generate-openapi.mjs"
   },

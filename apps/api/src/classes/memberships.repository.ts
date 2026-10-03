@@ -25,6 +25,14 @@ export class MembershipsRepository {
       .exec();
   }
 
+  lockApprovedForSubmit(userId: string, classId: string, session: ClientSession) {
+    return this.model.findOneAndUpdate(
+      { userId, classId, status: "approved" },
+      { $inc: { submitFence: 1 } },
+      { returnDocument: "after", session }
+    ).exec();
+  }
+
   findByClassId(classId: string, session?: ClientSession) {
     return this.model
       .find({ classId })

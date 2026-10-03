@@ -1,7 +1,10 @@
 "use client";
 
+import { AppIcon } from "./ui/app-icon";
+
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import { grantAudioAccess, type AudioGrantResponse } from "./lessons-api";
 
@@ -89,27 +92,27 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
       aria-label={t(`Trình phát âm thanh: ${title || assetId}`, `Audio player: ${title || assetId}`)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={handlePlayPause}
             disabled={loading || Boolean(error)}
             aria-label={isPlaying ? t("Tạm dừng", "Pause") : t("Phát âm thanh", "Play audio")}
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-forest text-white transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-mint bg-mint/30 text-forest transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
           >
             {loading ? (
-              <span className="inline-block size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <span className="inline-block size-4 animate-spin rounded-full border-2 border-forest border-t-transparent" />
             ) : isPlaying ? (
-              <span aria-hidden="true" className="text-sm font-bold">❚❚</span>
+              <AppIcon name="pause" size={28} />
             ) : (
-              <span aria-hidden="true" className="ml-0.5 text-sm font-bold">▶</span>
+              <AppIcon name="play" size={28} />
             )}
           </button>
 
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-forest">
-                <span aria-hidden="true">🔊 </span>
+                <span aria-hidden="true"><AppIcon name="speaker" size={20} /> </span>
                 {title || t("Audio bài học", "Lesson audio")}
               </span>
               <span className="rounded bg-mint/50 px-1.5 py-0.5 font-mono text-[10px] text-forest">
@@ -118,9 +121,9 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
             </div>
             <div className="text-[11px] text-ink-muted">
               {loading ? (
-                <span>{t("Đang lấy vé phát…", "Securing playback ticket…")}</span>
+                <LoadingState scope="action" label={t("Đang chuẩn bị âm thanh…", "Preparing audio…")} />
               ) : error ? (
-                <span className="text-red-700">{error}</span>
+                <span role="alert" className="text-red-700">{error}</span>
               ) : (
                 <span>
                   {formatSeconds(currentTime)} / {formatSeconds(duration || 0)}
@@ -181,7 +184,7 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
               if (audioRef.current) audioRef.current.currentTime = val;
             }}
             aria-label={t("Tua thời gian", "Seek audio time")}
-            className="h-1.5 w-full cursor-pointer accent-forest"
+            className="h-11 w-full cursor-pointer accent-forest"
           />
         </div>
       )}

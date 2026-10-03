@@ -11,6 +11,10 @@ import { UsersRepository } from "../users/users.repository.js";
 export class OptionalAuthGuard implements CanActivate {
   constructor(private readonly usersRepository: UsersRepository) {}
 
+  protected verifySessionToken(token: string, secretKey: string) {
+    return verifyToken(token, { secretKey });
+  }
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<HttpRequest>();
     const authHeader = request.headers.authorization;
@@ -26,17 +30,18 @@ export class OptionalAuthGuard implements CanActivate {
     if (!secretKey) return true;
 
     try {
-      const verified = await verifyToken(token, { secretKey });
+      const verified = await this.verifySessionToken(token, secretKey);
       if (verified?.sub) {
+        const dbUser = await this.usersRepository.findByClerkId(verified.sub);
+        // A deleted identity may still read public lessons as a guest, but
+        // must never carry its old userId into class-content authorization.
+        if (dbUser?.status === "deleted") return true;
+
         request.user = {
           clerkUserId: verified.sub,
           claims: verified as unknown as Record<string, unknown>,
         };
-
-        const dbUser = await this.usersRepository.findByClerkId(verified.sub);
-        if (dbUser && dbUser.status !== "deleted") {
-          request.dbUser = dbUser;
-        }
+        if (dbUser) request.dbUser = dbUser;
       }
     } catch {
       // Ignore token error for optional auth; request proceeds as guest

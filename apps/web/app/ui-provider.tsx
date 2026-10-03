@@ -2,6 +2,7 @@
 
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { enUS, viVN } from "@clerk/localizations";
+import { MotionConfig } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 export type Locale = "vi" | "en";
@@ -19,8 +20,8 @@ function remember(locale: Locale) {
 
 export function AppProviders({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
   const [locale, setLocale] = useState(initialLocale);
-  return <ClerkProvider localization={locale === "vi" ? viVN : enUS} signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/profile" signUpFallbackRedirectUrl="/profile">
-    <UiProvider initialLocale={initialLocale} onLocaleChange={setLocale}>{children}</UiProvider>
+  return <ClerkProvider appearance={{ variables: { colorPrimary: "#006c49", colorBackground: "#ffffff", borderRadius: "0.75rem", fontFamily: "var(--font-sans)" } }} localization={locale === "vi" ? viVN : enUS} signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/profile" signUpFallbackRedirectUrl="/profile">
+    <MotionConfig reducedMotion="user"><UiProvider initialLocale={initialLocale} onLocaleChange={setLocale}>{children}</UiProvider></MotionConfig>
   </ClerkProvider>;
 }
 
@@ -36,6 +37,7 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
   const identity = useRef(userId);
   identity.current = userId;
   const saveLock = useRef(false);
+  const t = useCallback((vi: string, en: string) => locale === "vi" ? vi : en, [locale]);
   useEffect(() => onLocaleChange(locale), [locale, onLocaleChange]);
 
   const request = useCallback(async (signal: AbortSignal, nextLocale?: Locale) => {
@@ -101,7 +103,7 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
     finally { clearTimeout(timeout); saveLock.current = false; setSaving(false); }
   }
 
-  return <UiContext.Provider value={{ locale, t: (vi, en) => locale === "vi" ? vi : en, setLocale,
+  return <UiContext.Provider value={{ locale, t, setLocale,
     profile: profile?.clerkUserId === userId ? profile : null,
     state: !isLoaded ? (authTimedOut ? "error" : "loading") : (userId && profile?.clerkUserId !== userId && state === "ready") ? "loading" : state,
     saving, saveError, retry: () => { if (!isLoaded) location.reload(); else setAttempt(value => value + 1); } }}>{children}</UiContext.Provider>;

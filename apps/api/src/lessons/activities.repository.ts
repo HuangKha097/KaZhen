@@ -60,4 +60,13 @@ export class ActivitiesRepository {
       .exec();
     return (ids as string[]).filter(Boolean);
   }
+
+  async getPracticePrompts(): Promise<string[]> {
+    const prompts = await this.model
+      .distinct("units.prompt", {
+        "units.prompt": { $ne: null, $exists: true },
+      })
+      .exec();
+    return (prompts as string[]).map((p) => String(p).trim().toLowerCase()).filter(Boolean);
+  }
 }

@@ -1,0 +1,357 @@
+{
+  "generator": "built-in image_gen",
+  "style": "User-approved flat 2D: solid colors, flowing geometry, no outline, gloss or depth",
+  "reference": "docs/design/icon-reference-flat.png",
+  "icons": [
+    {
+      "name": "streak",
+      "label": "Streak / chuỗi ngày",
+      "subject": "user-approved flat orange flame with yellow inner flame",
+      "src": "/images/icons/streak.png",
+      "source": "/images/icons/source/streak.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: stylized-concept. Asset type: one UI icon STYLE SAMPLE for KaZhen Chinese learning web app. Subject: exactly one stylized streak flame, with a warm orange outer flame and a yellow inner flame. Composition: centered front view on a square canvas, 18% clear padding on every side, a simple compact silhouette recognizable at 24px. Genuine transparent background. No text, numbers, facial features, badge, surrounding objects, floating particles, sparkles, floor, drop shadow, photorealism, glossy highlights, clay, inflated balloon surfaces, shiny plastic, volumetric 3D, beveled edges or gradient shading. Style: Bold clean flat vector-like graphic. Solid orange and solid golden-yellow fills only; 2 flat color layers, smooth geometric curves, crisp shapes, completely matte, no outlines, no gradients, no texture, no perspective. Modern friendly gamified educational icon. Strong clear negative-space separation between the two flames."
+    },
+    {
+      "name": "star",
+      "label": "Star / sao",
+      "subject": "a five-point golden-yellow star. Single solid yellow silhouette, no inner lines or border. Warm, playful slightly rounded points, absolutely no raised edges or highlights",
+      "src": "/images/icons/star.png",
+      "source": "/images/icons/source/star.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a five-point golden-yellow star. Single solid yellow silhouette, no inner lines or border. Warm, playful slightly rounded points, absolutely no raised edges or highlights. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "book",
+      "label": "Book / sách",
+      "subject": "an open book represented by two flat ivory page silhouettes meeting at a mint center fold, forest-green cover shape visible around the lower edge, one short horizontal mint mark per page. No perspective thickness and no detailed text",
+      "src": "/images/icons/book.png",
+      "source": "/images/icons/source/book.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: an open book represented by two flat ivory page silhouettes meeting at a mint center fold, forest-green cover shape visible around the lower edge, one short horizontal mint mark per page. No perspective thickness and no detailed text. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "academy",
+      "label": "Academy / lớp học",
+      "subject": "a simplified front-view school building: flat forest-green roof triangle, ivory square facade, mint doorway, two golden-yellow square windows. No perspective, flag, signage or clock",
+      "src": "/images/icons/academy.png",
+      "source": "/images/icons/source/academy.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simplified front-view school building: flat forest-green roof triangle, ivory square facade, mint doorway, two golden-yellow square windows. No perspective, flag, signage or clock. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "clock",
+      "label": "Clock / thời gian",
+      "subject": "a mint circular clock face with a forest-green circular rim and two forest-green rounded clock hands. Plain face with no numbers, ticks, depth or highlights",
+      "src": "/images/icons/clock.png",
+      "source": "/images/icons/source/clock.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a mint circular clock face with a forest-green circular rim and two forest-green rounded clock hands. Plain face with no numbers, ticks, depth or highlights. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "xp",
+      "label": "XP / kinh nghiệm",
+      "subject": "a clean simple golden-yellow lightning bolt silhouette. Single solid fill, no border, interior marks, bevel or second shifted layer",
+      "src": "/images/icons/xp.png",
+      "source": "/images/icons/source/xp.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a clean simple golden-yellow lightning bolt silhouette. Single solid fill, no border, interior marks, bevel or second shifted layer. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "lock",
+      "label": "Lock / khóa",
+      "subject": "a closed padlock represented by a forest-green rectangular body with gently rounded corners, a mint upside-down U shackle and a simple ivory keyhole cutout",
+      "src": "/images/icons/lock.png",
+      "source": "/images/icons/source/lock.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a closed padlock represented by a forest-green rectangular body with gently rounded corners, a mint upside-down U shackle and a simple ivory keyhole cutout. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "unlock",
+      "label": "Unlock / mở khóa",
+      "subject": "an open padlock represented by a forest-green rectangular body with gently rounded corners, mint upside-down U shackle visibly open on the right and a simple ivory keyhole cutout",
+      "src": "/images/icons/unlock.png",
+      "source": "/images/icons/source/unlock.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: precise-object-edit. Edit target: provided unlock icon. Preserve the icon's silhouette, shape layout, relative sizes, centered placement, and genuine transparent background. Correct the fill ONLY: replace every forest-green area with one perfectly uniform FULLY OPAQUE solid #006C49 color; every mint area with one perfectly uniform FULLY OPAQUE solid #97F5CC; the keyhole, if present, solid opaque ivory #FFF8ED. Remove all dark smudges, speckled patches, accidentally translucent areas, white/black stains, shading, texture and highlights. There must be no accidental transparent holes inside the shield or padlock body. The shield checkmark stays mint; padlock keyhole stays ivory. Render as a clean flat 2D vector-like UI graphic, no outline, no 3D, no bevel, no gradients. Background only is transparent."
+    },
+    {
+      "name": "shield",
+      "label": "Shield / bảo vệ",
+      "subject": "a single forest-green shield silhouette, rounded top corners and gently pointed bottom, with a large mint checkmark as a flat shape centered inside. No border",
+      "src": "/images/icons/shield.png",
+      "source": "/images/icons/source/shield.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: precise-object-edit. Edit target: provided shield icon. Preserve the icon's silhouette, shape layout, relative sizes, centered placement, and genuine transparent background. Correct the fill ONLY: replace every forest-green area with one perfectly uniform FULLY OPAQUE solid #006C49 color; every mint area with one perfectly uniform FULLY OPAQUE solid #97F5CC; the keyhole, if present, solid opaque ivory #FFF8ED. Remove all dark smudges, speckled patches, accidentally translucent areas, white/black stains, shading, texture and highlights. There must be no accidental transparent holes inside the shield or padlock body. The shield checkmark stays mint; padlock keyhole stays ivory. Render as a clean flat 2D vector-like UI graphic, no outline, no 3D, no bevel, no gradients. Background only is transparent."
+    },
+    {
+      "name": "headphones",
+      "label": "Headphones / nghe",
+      "subject": "a pair of forest-green over-ear headphones drawn as a flat broad arch and two simple mint ear cushions. No realistic mechanics or perspective, no microphone",
+      "src": "/images/icons/headphones.png",
+      "source": "/images/icons/source/headphones.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a pair of forest-green over-ear headphones drawn as a flat broad arch and two simple mint ear cushions. No realistic mechanics or perspective, no microphone. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "speaker",
+      "label": "Speaker / âm thanh",
+      "subject": "a forest-green simple speaker silhouette with two mint sound-wave arcs to its right. All parts are broad flat rounded geometric shapes",
+      "src": "/images/icons/speaker.png",
+      "source": "/images/icons/source/speaker.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a forest-green simple speaker silhouette with two mint sound-wave arcs to its right. All parts are broad flat rounded geometric shapes. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px."
+    },
+    {
+      "name": "trophy",
+      "label": "Trophy / thành tích",
+      "subject": "a simple golden-yellow trophy cup with two semicircular handles and a forest-green base. Two or three solid colors, flat front-view silhouette, no reflection, gradients or interior embossing",
+      "src": "/images/icons/trophy.png",
+      "source": "/images/icons/source/trophy.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simple golden-yellow trophy cup with two semicircular handles and a forest-green base. Two or three solid colors, flat front-view silhouette, no reflection, gradients or interior embossing. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "target",
+      "label": "Target / luyện tập",
+      "subject": "a simple circular bullseye with broad forest-green outer ring, ivory middle ring and golden center, plus one flat warm-orange dart pointing into the center from upper right. No perspective or realistic depth",
+      "src": "/images/icons/target.png",
+      "source": "/images/icons/source/target.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simple circular bullseye with broad forest-green outer ring, ivory middle ring and golden center, plus one flat warm-orange dart pointing into the center from upper right. No perspective or realistic depth. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "puzzle",
+      "label": "Puzzle / ghép cặp",
+      "subject": "two complementary jigsaw puzzle pieces joined together into a single coherent symbol, one forest-green and one mint. Flat simple rounded geometry, no border or seam shadow",
+      "src": "/images/icons/puzzle.png",
+      "source": "/images/icons/source/puzzle.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: two complementary jigsaw puzzle pieces joined together into a single coherent symbol, one forest-green and one mint. Flat simple rounded geometry, no border or seam shadow. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "globe",
+      "label": "Globe / công khai",
+      "subject": "a single mint circle with simplified solid forest-green landmass shapes clipped inside the circle, recognizable globe silhouette. No meridians, lighting, atmosphere, gradient or highlights",
+      "src": "/images/icons/globe.png",
+      "source": "/images/icons/source/globe.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a single mint circle with simplified solid forest-green landmass shapes clipped inside the circle, recognizable globe silhouette. No meridians, lighting, atmosphere, gradient or highlights. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "users",
+      "label": "Users / học viên",
+      "subject": "two flat head-and-shoulders human silhouettes side by side, one forest-green and one mint, joined into one group symbol. Simple circles for heads and smooth geometric shoulders, no faces or realistic body details",
+      "src": "/images/icons/users.png",
+      "source": "/images/icons/source/users.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: two flat head-and-shoulders human silhouettes side by side, one forest-green and one mint, joined into one group symbol. Simple circles for heads and smooth geometric shoulders, no faces or realistic body details. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "scroll",
+      "label": "Scroll / lịch sử",
+      "subject": "an ivory parchment scroll silhouette, two forest-green curled horizontal end strips and three mint horizontal marks. Entire front-view design is flat, no rendered curled volume, no text or shading",
+      "src": "/images/icons/scroll.png",
+      "source": "/images/icons/source/scroll.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: an ivory parchment scroll silhouette, two forest-green curled horizontal end strips and three mint horizontal marks. Entire front-view design is flat, no rendered curled volume, no text or shading. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "idea",
+      "label": "Idea / gợi ý",
+      "subject": "a golden-yellow lightbulb silhouette with a simple forest-green screw base. Simple rounded geometry, no glass effect, reflections, radiating lines or lighting",
+      "src": "/images/icons/idea.png",
+      "source": "/images/icons/source/idea.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a golden-yellow lightbulb silhouette with a simple forest-green screw base. Simple rounded geometry, no glass effect, reflections, radiating lines or lighting. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "clipboard",
+      "label": "Clipboard / danh sách",
+      "subject": "an ivory clipboard rectangle with softly rounded corners, a forest-green top clip and three thick mint horizontal list marks. No outline, bevel, shadow or text",
+      "src": "/images/icons/clipboard.png",
+      "source": "/images/icons/source/clipboard.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: an ivory clipboard rectangle with softly rounded corners, a forest-green top clip and three thick mint horizontal list marks. No outline, bevel, shadow or text. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "archive",
+      "label": "Archive / lưu trữ",
+      "subject": "a forest-green archive storage box rectangle with a mint horizontal lid and a small ivory label slot. Front-on flat silhouettes only, no perspective, shading or depth",
+      "src": "/images/icons/archive.png",
+      "source": "/images/icons/source/archive.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a forest-green archive storage box rectangle with a mint horizontal lid and a small ivory label slot. Front-on flat silhouettes only, no perspective, shading or depth. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "eye",
+      "label": "Eye / xem trước",
+      "subject": "a simple mint almond-shaped eye silhouette with a forest-green circular iris centered inside. Flat two-color geometric symbol, no eyelashes, eyebrow, reflection, highlight or depth",
+      "src": "/images/icons/eye.png",
+      "source": "/images/icons/source/eye.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simple mint almond-shaped eye silhouette with a forest-green circular iris centered inside. Flat two-color geometric symbol, no eyelashes, eyebrow, reflection, highlight or depth. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "rocket",
+      "label": "Rocket / xuất bản",
+      "subject": "a simple ivory rocket pointing diagonally upward, forest-green nose and two forest-green triangular fins, one mint circular porthole and a single orange exhaust flame. Flat layered cutout shapes only, no perspective, gloss or shadow",
+      "src": "/images/icons/rocket.png",
+      "source": "/images/icons/source/rocket.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simple ivory rocket pointing diagonally upward, forest-green nose and two forest-green triangular fins, one mint circular porthole and a single orange exhaust flame. Flat layered cutout shapes only, no perspective, gloss or shadow. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "edit",
+      "label": "Edit / soạn bài",
+      "subject": "a simple forest-green pencil angled diagonally upward, golden-yellow eraser band, mint eraser and ivory triangular point. Only flat uniform color shapes, no woodgrain, edge highlights, depth or perspective",
+      "src": "/images/icons/edit.png",
+      "source": "/images/icons/source/edit.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simple forest-green pencil angled diagonally upward, golden-yellow eraser band, mint eraser and ivory triangular point. Only flat uniform color shapes, no woodgrain, edge highlights, depth or perspective. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "calendar",
+      "label": "Calendar / lịch tuần",
+      "subject": "a flat ivory calendar rectangle with a forest-green top bar, two mint short binding tabs and one golden-yellow square date marker. No numbers, letters, shadows, border or page thickness",
+      "src": "/images/icons/calendar.png",
+      "source": "/images/icons/source/calendar.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a flat ivory calendar rectangle with a forest-green top bar, two mint short binding tabs and one golden-yellow square date marker. No numbers, letters, shadows, border or page thickness. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "progress",
+      "label": "Progress / tiến độ",
+      "subject": "a simple broad circular progress ring with three quarters mint and one quarter forest green, one tiny gap at the top, empty transparent center. Uniform ring thickness, flat solid fills, no numbers, gradients, highlights or depth",
+      "src": "/images/icons/progress.png",
+      "source": "/images/icons/source/progress.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simple broad circular progress ring with three quarters mint and one quarter forest green, one tiny gap at the top, empty transparent center. Uniform ring thickness, flat solid fills, no numbers, gradients, highlights or depth. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "check",
+      "label": "Check / hoàn thành",
+      "subject": "a single bold forest-green checkmark silhouette with gently rounded ends, no badge, border, shadow or second layer. One perfectly uniform solid color",
+      "src": "/images/icons/check.png",
+      "source": "/images/icons/source/check.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a single bold forest-green checkmark silhouette with gently rounded ends, no badge, border, shadow or second layer. One perfectly uniform solid color. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "close",
+      "label": "Close / đóng",
+      "subject": "a single bold warm-orange X cross silhouette with gently rounded ends and equal arms, no badge, border, shadow or second layer. One perfectly uniform solid color",
+      "src": "/images/icons/close.png",
+      "source": "/images/icons/source/close.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a single bold warm-orange X cross silhouette with gently rounded ends and equal arms, no badge, border, shadow or second layer. One perfectly uniform solid color. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "refresh",
+      "label": "Refresh / làm lại",
+      "subject": "a single forest-green circular curved arrow making nearly a full loop with one clear large triangular arrowhead and an empty transparent center. One uniform solid flat shape, no highlights, secondary layer or badge",
+      "src": "/images/icons/refresh.png",
+      "source": "/images/icons/source/refresh.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a single forest-green circular curved arrow making nearly a full loop with one clear large triangular arrowhead and an empty transparent center. One uniform solid flat shape, no highlights, secondary layer or badge. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "next",
+      "label": "Next / tiếp tục",
+      "subject": "a single forest-green right-pointing arrow with a broad horizontal shaft and a clear triangular head, softly rounded joins. One uniform flat silhouette, no border, badge, bevel or shadow",
+      "src": "/images/icons/next.png",
+      "source": "/images/icons/source/next.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a single forest-green right-pointing arrow with a broad horizontal shaft and a clear triangular head, softly rounded joins. One uniform flat silhouette, no border, badge, bevel or shadow. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "play",
+      "label": "Play / phát",
+      "subject": "single flat fully opaque mint-green right-pointing triangle",
+      "src": "/images/icons/play.png",
+      "source": "/images/icons/source/play.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Create ONE flat 2D UI play icon: a single large right-pointing equilateral triangle with gently rounded corners, filled uniformly with solid bright mint green #97F5CC. The entire triangle is fully opaque, including its center. There are NO holes, symbols, lines or details inside it. No dark green is used. No gradient, shadow, highlight, gloss, outline, 3D, texture or shading. It should look like a clean minimal vector drawing with one flat color. Center the triangle in a square canvas, occupying about 68% of its width and height, leaving generous transparent padding. The background outside the triangle is genuinely transparent. No text, badge or other objects."
+    },
+    {
+      "name": "pause",
+      "label": "Pause / tạm dừng",
+      "subject": "two equal forest-green upright parallel bars with softly rounded corners, same height and width, separated by a clear transparent gap. Completely uniform solid shapes, no frame or badge",
+      "src": "/images/icons/pause.png",
+      "source": "/images/icons/source/pause.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: two equal forest-green upright parallel bars with softly rounded corners, same height and width, separated by a clear transparent gap. Completely uniform solid shapes, no frame or badge. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "menu",
+      "label": "Menu / điều hướng",
+      "subject": "three equal forest-green horizontal bars with softly rounded ends, equally spaced vertically. Completely uniform solid shapes, no frame or badge",
+      "src": "/images/icons/menu.png",
+      "source": "/images/icons/source/menu.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: three equal forest-green horizontal bars with softly rounded ends, equally spaced vertically. Completely uniform solid shapes, no frame or badge. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "profile",
+      "label": "Profile / hồ sơ",
+      "subject": "a simple forest-green faceless head-and-shoulders silhouette, one circular head and one smooth broad shoulder shape separated by a small transparent gap. Uniform flat solid fill, no frame, badge or 3D",
+      "src": "/images/icons/profile.png",
+      "source": "/images/icons/source/profile.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simple forest-green faceless head-and-shoulders silhouette, one circular head and one smooth broad shoulder shape separated by a small transparent gap. Uniform flat solid fill, no frame, badge or 3D. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "home",
+      "label": "Home / trang chủ",
+      "subject": "a simplified house symbol made from a mint pitched roof and forest-green square body with one ivory doorway. Flat front view, no perspective, windows, border, texture or depth",
+      "src": "/images/icons/home.png",
+      "source": "/images/icons/source/home.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a simplified house symbol made from a mint pitched roof and forest-green square body with one ivory doorway. Flat front view, no perspective, windows, border, texture or depth. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "settings",
+      "label": "Settings / thiết lập",
+      "subject": "a single forest-green gear cog silhouette with six gently rounded teeth and a clean empty transparent circular center. Single fully opaque uniform flat shape, no border, bevel, gloss, secondary layer or badge",
+      "src": "/images/icons/settings.png",
+      "source": "/images/icons/source/settings.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a single forest-green gear cog silhouette with six gently rounded teeth and a clean empty transparent circular center. Single fully opaque uniform flat shape, no border, bevel, gloss, secondary layer or badge. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "cls": {
+    "entries": [
+      {
+        "startTime": 704.4,
+        "value": 0.0151
+      },
+      {
+        "startTime": 782.1,
+        "value": 0.0254
+      }
+    ],
+    "score": 0.04
+  },
+  "fcp": 124,
+  "hydratedComponents": [],
+  "hydration": null,
+  "inp": null,
+  "lcp": {
+    "element": "p",
+    "size": 21040,
+    "startTime": 724,
+    "url": null
+  },
+  "lifecycle": {
+    "effectiveLaunch": {
+      "browserLaunched": true,
+      "engine": "chrome",
+      "launchHash": 11677035664275012000
+    },
+    "launched": false,
+    "relaunchedBrowser": false,
+    "restartedBackground": false,
+    "restoreStatus": "not_configured",
+    "reused": true,
+    "saveStatus": "not_attempted"
+  },
+  "phases": [],
+  "ttfb": 17.1,
+  "url": "http://localhost:3000/"
+}
