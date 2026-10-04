@@ -2,17 +2,24 @@ name: Scheduled Encrypted Database Backup
 
 on:
   schedule:
-    # Run daily at 18:00 UTC (01:00 AM Asia/Ho_Chi_Minh)
+    # 18:00 UTC = 01:00 Asia/Ho_Chi_Minh. Preview only; production is a separate gate.
     - cron: '0 18 * * *'
   workflow_dispatch:
     inputs:
       reason:
-        description: 'Reason for manual backup trigger or rerun'
+        description: 'Reason for manual backup or recovery'
         required: false
-        default: 'Manual trigger or recovery rerun'
+        default: 'Manual recovery or validation'
+      restore_drill:
+        description: 'Run V2 isolated fixture and restore verification'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
-  group: backup-routine
+  group: backup-preview-kazhen_dev
   cancel-in-progress: false
 
 jobs:
@@ -20,38 +27,94 @@ jobs:
     name: Backup and Encrypt MongoDB Atlas
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
-      - name: Checkout repository
+      - name: Checkout clean repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js 24 LTS
-        uses: actions/setup-node@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4
         with:
           version: 12.6.0
           run_install: false
-
-      - name: Install dependencies with frozen lockfile
-        run: pnpm install --frozen-lockfile
-
-      - name: Run Encrypted Backup Routine
+      - name: Install runner dependencies from frozen lockfile
+        run: pnpm install --filter @kazhen/api --frozen-lockfile
+      - name: Verify runner contracts
+        run: node --test .tools/backup-core.test.mjs
+      - name: Snapshot and encrypt preview database
         env:
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
           SOURCE_DB_NAME: kazhen_dev
-          BACKUP_DIR: backups
-        run: |
-          node .tools/backup.mjs
-
-      - name: Upload Encrypted Backup Artifact
+          BACKUP_DIR: backups/preview
+        run: node .tools/backup.mjs
+      - name: Upload authenticated encrypted snapshot and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: kazhen-encrypted-backup
-          path: backups/*.json
+          name: kazhen-backup-preview-kazhen_dev-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            backups/preview/*.json
+            backups/preview/*.sha256
+          retention-days: 90
+          if-no-files-found: error
+
+  retention:
+    name: Retain seven successful snapshots
+    needs: backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prune scoped successful artifacts and check freshness/storage
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BACKUP_SCOPE: preview-kazhen_dev
+        run: node .tools/backup-retention.mjs
+
+  restore-drill:
+    name: V2 isolated restore drill
+    needs: backup
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.restore_drill }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+          run_install: false
+      - run: pnpm install --filter @kazhen/api --frozen-lockfile
+      - run: pnpm --filter @kazhen/api build
+      - uses: actions/download-artifact@v4
+        with:
+          name: kazhen-backup-preview-kazhen_dev-${{ github.run_id }}-${{ github.run_attempt }}
+          path: backups/downloaded
+      - name: Restore downloaded snapshot and verify V2 behavior in isolated databases
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          NODE_ENV: test
+          ENABLE_DB_FIXTURES: 'true'
+        run: node .tools/v2-p303-drill.mjs backups/downloaded
+      - name: Upload sanitized drill evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-p303-drill-${{ github.run_id }}
+          path: artifacts/v2-p303-drill.json
           retention-days: 7
           if-no-files-found: error
