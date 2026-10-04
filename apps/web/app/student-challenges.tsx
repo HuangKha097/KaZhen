@@ -23,17 +23,7 @@ import { useUi } from "./ui-provider";
 import { AppIcon } from "./ui/app-icon";
 import { LoadingState } from "./ui/loading-state";
 import { Modal } from "./ui/modal";
-
-function generateOperationKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
+import { createChallengeSubmission } from "./challenge-submission";
 
 function formatDuration(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -119,6 +109,11 @@ export function StudentChallengesSection() {
         setChallengeAttempt(null);
       }
     } catch (err: any) {
+      setCurrentChallenge(null);
+      setChallengeAttempt(null);
+      setIsRunning(false);
+      setShowRulesModal(false);
+      setShowLeaderboardModal(false);
       setChallengeError(
         formatChallengeError(err?.code || "ERROR", err?.message || "", locale)
       );
@@ -577,6 +572,7 @@ export function StudentChallengesSection() {
       {/* Active Challenge Runner (Focus View) */}
       {isRunning && currentChallenge && (
         <ChallengeRunnerView
+          key={`${userId}:${currentChallenge.id}`}
           challenge={currentChallenge}
           initialAttempt={challengeAttempt}
           onClose={() => {
@@ -737,6 +733,15 @@ function ChallengeRunnerView({
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [unconfirmedSubmission, setUnconfirmedSubmission] = useState(false);
+  const submissionRef = useRef<ReturnType<typeof createChallengeSubmission> | null>(null);
+  if (!submissionRef.current) {
+    submissionRef.current = createChallengeSubmission(async (operationKey, snapshot) => {
+      const token = await getToken();
+      if (!token) throw { statusCode: 401, code: "SESSION_EXPIRED" };
+      return submitChallengeAttempt(token, challenge.id, operationKey, snapshot);
+    });
+  }
 
   // Elapsed time (server synchronized from startedAt)
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -777,17 +782,22 @@ function ChallengeRunnerView({
         setRevision(updatedAttempt.revision);
         setSaveStatus("saved");
       } catch (err: any) {
+        if (err?.statusCode === 401 || err?.statusCode === 403) {
+          onClose();
+          return;
+        }
         setSaveStatus("error");
         setSaveErrorMessage(
           formatChallengeError(err?.code || "ERROR", err?.message || "", locale)
         );
       }
     },
-    [challenge.id, getToken, locale, revision]
+    [challenge.id, getToken, locale, revision, onClose]
   );
 
   // Handle Option Select
   const handleSelectOption = (qId: string, optIndex: number) => {
+    if (submissionRef.current?.isUnconfirmed || submitting) return;
     setAnswers((prev) => ({
       ...prev,
       [qId]: optIndex,
@@ -834,29 +844,26 @@ function ChallengeRunnerView({
     setSubmitError("");
 
     try {
-      const token = await getToken();
-      if (!token) throw new Error("AUTH_REQUIRED");
-
       const answersList = Object.entries(answers).map(([questionId, selectedIndex]) => ({
         questionId,
         selectedIndex,
       }));
 
-      const opKey = generateOperationKey();
-      const res = await submitChallengeAttempt(
-        token,
-        challenge.id,
-        opKey,
-        answersList
-      );
+      setUnconfirmedSubmission(true);
+      const res = await submissionRef.current!.submit(answersList);
 
       setShowConfirmSubmit(false);
       onSubmitted(res);
     } catch (err: any) {
+      if (err?.statusCode === 401 || err?.statusCode === 403) {
+        onClose();
+        return;
+      }
       setSubmitError(
         formatChallengeError(err?.code || "ERROR", err?.message || "", locale)
       );
     } finally {
+      setUnconfirmedSubmission(submissionRef.current!.isUnconfirmed);
       setSubmitting(false);
     }
   };
@@ -1048,6 +1055,7 @@ function ChallengeRunnerView({
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
+                      disabled={submitting || unconfirmedSubmission}
                       onClick={() => handleSelectOption(currentQuestion.questionId, optIdx)}
                       className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition-all active:scale-[0.99] ${
                         isSelected
@@ -1143,6 +1151,12 @@ function ChallengeRunnerView({
           {submitError && (
             <div role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-bold text-red-800">
               {submitError}
+              {unconfirmedSubmission && (
+                <p className="mt-2">
+                  {t("Chưa nhận được xác nhận. Thử nộp lại để kiểm tra cùng bài nộp; đáp án được giữ nguyên trong lúc xác minh.",
+                    "Confirmation has not arrived. Submit again to check the same submission; answers stay unchanged while confirming.")}
+                </p>
+              )}
             </div>
           )}
 

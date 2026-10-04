@@ -69,6 +69,7 @@ export function ChallengeLeaderboardModal({
         setData(res);
         setPage(targetPage);
       } catch (err: any) {
+        setData(null);
         setError(
           formatChallengeError(err?.code || "ERROR", err?.message || "", locale)
         );
