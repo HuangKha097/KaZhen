@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "./ui/app-icon";
+import { CountUp } from "./ui/count-up";
 
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -416,10 +417,11 @@ export function MatchingPracticeView({
   const progressPercent = totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
 
   const currentScoreDisplay =
-    progress?.scoreFormatted ??
-    (attempt?.score !== null && attempt?.score !== undefined
-      ? attempt.score.toFixed(2)
-      : "0.00");
+    progress?.rawScore !== undefined && progress?.rawScore !== null
+      ? Math.round(progress.rawScore)
+      : (attempt?.score !== null && attempt?.score !== undefined
+          ? Math.round(attempt.score)
+          : 0);
   const featureUnit = units.find((unit) => unit.id === selectedHanziId) ?? units.find((unit) => !solvedUnitIds.has(unit.id)) ?? units[0];
   const featureFeedback = featureUnit ? feedbacksMap.get(featureUnit.id) : undefined;
   const selectedMeaningCard = meaningCards.find((card) => card.unitId === selectedMeaningId);
@@ -464,7 +466,7 @@ export function MatchingPracticeView({
       {(completion) => (
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-6 border border-line">
-          <div className="mx-auto grid size-20 place-items-center rounded-3xl bg-mint/40 text-forest text-4xl shadow-xs">
+          <div className="mx-auto grid size-20 place-items-center rounded-3xl bg-mint/40 text-forest text-4xl shadow-xs animate-bump">
             <AppIcon name="puzzle" size={48} />
           </div>
 
@@ -486,7 +488,7 @@ export function MatchingPracticeView({
               {t("Điểm số chính thức (Thang 100)", "Official score (100-point scale)")}
             </span>
             <div className="text-4xl font-extrabold text-forest tracking-tight tabular-nums">
-              {completion.scoreFormatted}{" "}
+              <CountUp to={Math.round(completion.score ?? 0)} from={0} duration={0.7} decimals={0} />{" "}
               <span className="text-xl font-normal text-ink-muted">/ 100</span>
             </div>
             <p className="text-xs text-ink-muted pt-1 leading-relaxed">
@@ -616,7 +618,7 @@ export function MatchingPracticeView({
             <div className="rounded-xl bg-canvas border border-line px-3.5 py-1.5 text-right shadow-xs">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">{t("Điểm lượt này", "Attempt score")}</span>
               <span className="text-lg font-extrabold text-forest tabular-nums">{currentScoreDisplay}</span>
-              <span className="ml-1 text-xs text-ink-muted">/ 100.00</span>
+              <span className="ml-1 text-xs text-ink-muted">/ 100</span>
             </div>
           </div>
         </div>

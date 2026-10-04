@@ -54,13 +54,16 @@ test("Vietnam time and calendar utilities adhere to UTC+7 and ISO-8601 rules", (
   const deadlineUtc = vietnamDateTimeLocalToUtc("2026-10-04T23:59");
   assert.equal(deadlineUtc, "2026-10-04T16:59:00.000Z");
 
-  // Human-readable formatting in VI and EN
+  // Human-readable formatting in VI and EN (defaults to clean format without (UTC+7))
   const formattedVi = formatVietnamDateTime("2026-09-27T17:00:00.000Z", "vi");
   assert.ok(formattedVi.includes("28/09/2026") || formattedVi.includes("00:00"));
-  assert.ok(formattedVi.includes("(UTC+7)"));
+  assert.ok(!formattedVi.includes("(UTC+7)"));
+
+  const formattedViWithTz = formatVietnamDateTime("2026-09-27T17:00:00.000Z", "vi", true);
+  assert.ok(formattedViWithTz.includes("(UTC+7)"));
 
   const formattedEn = formatVietnamDateTime("2026-09-27T17:00:00.000Z", "en");
-  assert.ok(formattedEn.includes("(UTC+7)"));
+  assert.ok(!formattedEn.includes("(UTC+7)"));
 });
 
 test("formatChallengeError translates all domain error codes for VI and EN", () => {

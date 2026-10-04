@@ -505,9 +505,6 @@ export function TeacherChallengesSection() {
               <span className="badge bg-mint/40 text-forest font-semibold">
                 {t("Weekly Challenge", "Weekly Challenge")}
               </span>
-              <span className="badge bg-lavender text-xs">
-                Asia/Ho_Chi_Minh (UTC+7)
-              </span>
             </div>
             <h2 className="mt-2 text-xl font-bold tracking-tight">
               {t("Thử thách tuần & Đề thi lớp học", "Weekly Challenges & Class Tests")}

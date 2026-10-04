@@ -13,6 +13,14 @@ import { fetchStudentProgress, type StudentProgress } from "./practice-api";
 import { AccountMenu } from "./ui/account-menu";
 import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
 import { PageMotion } from "./ui/page-motion";
+import { CountUp } from "./ui/count-up";
+import {
+  RewardCelebrationOverlay,
+  getPendingReward,
+  clearPendingReward,
+  type RewardCelebrationData,
+} from "./ui/reward-celebration";
+import { BgmPlayer } from "./bgm-player";
 
 const MotionLink = motion.create(Link);
 
@@ -36,7 +44,16 @@ function HeaderProgress() {
   const getTokenRef = useRef(getToken);
   useEffect(() => { getTokenRef.current = getToken; }, [getToken]);
   const [snapshot, setSnapshot] = useState<{ owner: string; progress: StudentProgress | null } | null>(null);
+  const [celebration, setCelebration] = useState<RewardCelebrationData | null>(null);
+  const [hasImpacted, setHasImpacted] = useState(false);
   const owner = profile?.clerkUserId;
+
+  useEffect(() => {
+    const pending = getPendingReward();
+    if (pending && pending.hasChanged) {
+      setCelebration(pending);
+    }
+  }, []);
 
   useEffect(() => {
     setSnapshot(null);
@@ -56,13 +73,16 @@ function HeaderProgress() {
     };
     const onFocus = () => { void refresh(); };
     const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    const onPracticeCompleted = () => { void refresh(); };
     void refresh();
     window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("kazhen:practice-completed", onPracticeCompleted);
     return () => {
       active = false;
       window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("kazhen:practice-completed", onPracticeCompleted);
     };
   }, [owner, userId]);
 
@@ -71,16 +91,70 @@ function HeaderProgress() {
   const progress = current?.progress;
   const unavailable = current ? t("Chưa tải được", "Unavailable") : t("Đang tải", "Loading");
   const format = (value: number | undefined) => value === undefined ? "—" : new Intl.NumberFormat(locale, value >= 10000 ? { notation: "compact", maximumFractionDigits: 1 } : {}).format(value);
-  const streakLabel = progress ? t(`Chuỗi học ${progress.currentStreak} ngày`, `${progress.currentStreak}-day learning streak`) : `${t("Chuỗi học", "Learning streak")}: ${unavailable}`;
-  const xpLabel = progress?.totalXp !== undefined ? `${progress.totalXp} EXP` : `EXP: ${unavailable}`;
-  return <div className="header-progress" role="group" aria-label={t("Chuỗi học và kinh nghiệm", "Learning streak and experience")}>
-    <span className="header-progress-item" role="img" aria-label={streakLabel} title={streakLabel}>
-      <AppIcon name="streak" size={24} /><span>{format(progress?.currentStreak)}</span><span className="header-progress-days">{t("ngày", "days")}</span>
-    </span>
-    <span className="header-progress-item" role="img" aria-label={xpLabel} title={xpLabel}>
-      <AppIcon name="xp" size={24} className="header-progress-xp-icon" /><span>{format(progress?.totalXp)}</span><span className="header-progress-unit">EXP</span>
-    </span>
-  </div>;
+
+  const displayStreak = celebration ? celebration.newStreak : progress?.currentStreak;
+  const streakLabel = displayStreak !== undefined ? t(`Chuỗi học ${displayStreak} ngày`, `${displayStreak}-day learning streak`) : `${t("Chuỗi học", "Learning streak")}: ${unavailable}`;
+  const displayXp = celebration ? celebration.newXp : progress?.totalXp;
+  const xpLabel = displayXp !== undefined ? `${displayXp} EXP` : `EXP: ${unavailable}`;
+
+  const onCelebrationImpact = () => {
+    setHasImpacted(true);
+  };
+
+  const onCelebrationComplete = () => {
+    clearPendingReward();
+    setCelebration(null);
+    setHasImpacted(false);
+  };
+
+  return <>
+    {celebration && (
+      <RewardCelebrationOverlay
+        onImpact={onCelebrationImpact}
+        onComplete={onCelebrationComplete}
+      />
+    )}
+    <div className="header-progress" role="group" aria-label={t("Chuỗi học và kinh nghiệm", "Learning streak and experience")}>
+      <span className="header-progress-item" role="img" aria-label={streakLabel} title={streakLabel}>
+        <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
+          <AppIcon name="streak" size={24} />
+        </span>
+        <span>
+          {celebration && celebration.newStreak !== celebration.previousStreak ? (
+            <CountUp
+              from={celebration.previousStreak}
+              to={celebration.newStreak}
+              duration={0.7}
+              delay={0.45}
+              decimals={0}
+            />
+          ) : (
+            format(displayStreak)
+          )}
+        </span>
+        <span className="header-progress-days">{t("ngày", "days")}</span>
+      </span>
+      <span className="header-progress-item" role="img" aria-label={xpLabel} title={xpLabel}>
+        <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
+          <AppIcon name="xp" size={24} className="header-progress-xp-icon" />
+        </span>
+        <span>
+          {celebration && celebration.newXp !== celebration.previousXp ? (
+            <CountUp
+              from={celebration.previousXp}
+              to={celebration.newXp}
+              duration={0.8}
+              delay={0.45}
+              decimals={0}
+            />
+          ) : (
+            format(displayXp)
+          )}
+        </span>
+        <span className="header-progress-unit">EXP</span>
+      </span>
+    </div>
+  </>;
 }
 
 export function ApplicationShell({ children }: { children: ReactNode }) {
@@ -139,13 +213,14 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     </aside>
     <div className="workspace-body">
       <header className="workspace-header">
-        <div className="workspace-header-inner">
-        <div className="workspace-mobile-brand"><Brand /></div>
-        <div className="workspace-header-actions">
-          <button className="mobile-locale" type="button" onClick={() => setSettingsOpen(true)} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-label={t("Ngôn ngữ giao diện", "Interface language")}>{t("VI", "EN")}</button>
-          <HeaderProgress />
-          <AccountMenu />
-        </div>
+        <div className="workspace-header-inner justify-end">
+          <div className="workspace-mobile-brand"><Brand /></div>
+          <div className="workspace-header-actions ml-auto">
+            <button className="mobile-locale" type="button" onClick={() => setSettingsOpen(true)} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-label={t("Ngôn ngữ giao diện", "Interface language")}>{t("VI", "EN")}</button>
+            <BgmPlayer className={profile ? "hidden sm:flex" : "flex"} />
+            <HeaderProgress />
+            <AccountMenu />
+          </div>
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="workspace-main">

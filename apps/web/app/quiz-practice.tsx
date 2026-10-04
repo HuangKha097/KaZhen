@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "./ui/app-icon";
+import { CountUp } from "./ui/count-up";
 
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -396,7 +397,7 @@ export function QuizPracticeView({
       {(completion) => (
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-6">
-          <div className="mx-auto grid size-20 place-items-center rounded-full bg-mint/50 text-4xl">
+          <div className="mx-auto grid size-20 place-items-center rounded-full bg-mint/50 text-4xl animate-bump">
             <AppIcon name="trophy" size={64} />
           </div>
 
@@ -418,7 +419,7 @@ export function QuizPracticeView({
               {t("Điểm số chính thức (Thang 100)", "Official score (100-point scale)")}
             </span>
             <div className="text-4xl font-extrabold text-forest tracking-tight tabular-nums">
-              {completion.scoreFormatted}{" "}
+              <CountUp to={Math.round(completion.score ?? 0)} from={0} duration={0.7} decimals={0} />{" "}
               <span className="text-xl font-normal text-ink-muted">/ 100</span>
             </div>
             <p className="text-xs text-ink-muted pt-1 leading-relaxed">
@@ -528,10 +529,11 @@ export function QuizPracticeView({
   if (!currentUnit) return null;
 
   const currentScoreDisplay =
-    progress?.scoreFormatted ??
-    (attempt?.score !== null && attempt?.score !== undefined
-      ? attempt.score.toFixed(2)
-      : "0.00");
+    progress?.rawScore !== undefined && progress?.rawScore !== null
+      ? Math.round(progress.rawScore)
+      : (attempt?.score !== null && attempt?.score !== undefined
+          ? Math.round(attempt.score)
+          : 0);
 
   return (
     <div className="space-y-5">
@@ -567,7 +569,7 @@ export function QuizPracticeView({
             <div className="rounded-xl bg-canvas border border-line px-3.5 py-1.5 text-right shadow-xs">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">{t("Điểm số", "Score")}</span>
               <span className="text-lg font-extrabold text-forest tabular-nums">{currentScoreDisplay}</span>
-              <span className="ml-1 text-xs text-ink-muted">/ 100.00</span>
+              <span className="ml-1 text-xs text-ink-muted">/ 100</span>
             </div>
           </div>
         </div>
@@ -836,14 +838,11 @@ export function QuizPracticeView({
           >
             <div className="flex items-center gap-3">
               <span
-                className={`grid size-9 place-items-center rounded-full text-lg font-bold ${
-                  currentRecordedAnswer?.isCorrect
-                    ? "bg-emerald-600 text-white"
-                    : "bg-rose-600 text-white"
-                }`}
+                key={currentRecordedAnswer?.isCorrect ? "correct" : "incorrect"}
+                className="grid size-9 place-items-center shrink-0 animate-bump"
                 aria-hidden="true"
               >
-                {currentRecordedAnswer?.isCorrect ? <AppIcon name="check" size={40} /> : <AppIcon name="close" size={40} />}
+                {currentRecordedAnswer?.isCorrect ? <AppIcon name="check" size={38} /> : <AppIcon name="close" size={38} />}
               </span>
               <div>
                 <h3
@@ -964,7 +963,6 @@ export function QuizPracticeView({
                   {currentIndex === units.length - 1
                     ? t("Xem kết quả bài luyện →", "View results →")
                     : t("Câu tiếp theo →", "Next question →")}
-                  <AppIcon name="next" size={18} />
                   <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
                 </button>
               </>

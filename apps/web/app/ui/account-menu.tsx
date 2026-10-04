@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useUi } from "../ui-provider";
 import { NavigationIcon } from "./navigation-icon";
+import { BgmDropdownCard } from "../bgm-player";
 
 export function AccountMenu() {
   const { profile, t } = useUi();
@@ -60,6 +61,7 @@ export function AccountMenu() {
     </motion.button>
     {open && <motion.div id={menuId} role="menu" aria-label={t("Tài khoản", "Account")} className="account-dropdown" onKeyDown={onMenuKey}
       initial={reduced ? false : { opacity: 0, y: -4, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: reduced ? 0 : 0.16, ease: "easeOut" }}>
+      <BgmDropdownCard />
       <Link href="/profile" role="menuitem" tabIndex={-1} ref={node => { items.current[0] = node; }} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="profile" /><span>{t("Trang cá nhân", "Profile")}</span></Link>
       <Link href="/about" role="menuitem" tabIndex={-1} ref={node => { items.current[1] = node; }} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="info" /><span>{t("Về KaZhen", "About")}</span></Link>
       <Link href="/upgrade-plans" role="menuitem" tabIndex={-1} ref={node => { items.current[2] = node; }} className="account-dropdown-item account-dropdown-upgrade" onClick={() => setOpen(false)}><NavigationIcon name="sparkles" /><span>Upgrade plans</span></Link>

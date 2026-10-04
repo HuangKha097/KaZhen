@@ -163,58 +163,59 @@ export function StudentChallengesSection() {
   const selectedClass = classes.find((c) => c.classId === selectedClassId);
 
   return (
-    <section
-      id="weekly-challenges"
-      aria-labelledby="weekly-challenge-heading"
-      className="surface relative overflow-hidden rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6"
-    >
-      <div className="flex flex-col justify-between gap-4 border-b border-line/60 pb-5 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="badge bg-mint/50 font-bold text-forest">
-              <span aria-hidden="true">🎯</span> Weekly Challenge
-            </span>
-            <span className="badge bg-lavender text-xs text-ink-muted">
-              Asia/Ho_Chi_Minh (UTC+7)
-            </span>
+    <>
+      <section
+        id="weekly-challenges"
+        aria-labelledby="weekly-challenge-heading"
+        className="lesson-list-box relative"
+        aria-busy={loadingChallenge}
+      >
+        <div className="flex flex-col justify-between gap-4 border-b border-line bg-white p-5 sm:p-6 shrink-0 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="badge bg-mint/50 font-bold text-forest">
+                <span aria-hidden="true">🎯</span> Weekly Challenge
+              </span>
+            </div>
+            <h2 id="weekly-challenge-heading" className="mt-2 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+              {t("Thử thách tuần trong lớp", "Class Weekly Challenge")}
+            </h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              {t(
+                "Mỗi tuần 1 bộ đề riêng duy nhất tính hạng. 1 lượt làm, nộp đủ câu nhận ngay 10 XP & streak.",
+                "1 ranked challenge per week. Single attempt, submit all questions to earn 10 XP & streak."
+              )}
+            </p>
           </div>
-          <h2 id="weekly-challenge-heading" className="mt-2 text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            {t("Thử thách tuần trong lớp", "Class Weekly Challenge")}
-          </h2>
-          <p className="mt-1 text-xs text-ink-muted">
-            {t(
-              "Mỗi tuần 1 bộ đề riêng duy nhất tính hạng. 1 lượt làm, nộp đủ câu nhận ngay 10 XP & streak.",
-              "1 ranked challenge per week. Single attempt, submit all questions to earn 10 XP & streak."
-            )}
-          </p>
+
+          {/* Class selector if student belongs to multiple classes */}
+          {classes.length > 1 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="challenge-class-dropdown" className="text-xs font-semibold text-ink-muted">
+                {t("Lớp:", "Class:")}
+              </label>
+              <select
+                id="challenge-class-dropdown"
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+                className="min-h-10 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-xs focus:border-forest focus:outline-none"
+              >
+                {classes.map((c) => (
+                  <option key={c.classId} value={c.classId}>
+                    {c.className} ({c.classCode})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
-        {/* Class selector if student belongs to multiple classes */}
-        {classes.length > 1 && (
-          <div className="flex items-center gap-2">
-            <label htmlFor="challenge-class-dropdown" className="text-xs font-semibold text-ink-muted">
-              {t("Lớp:", "Class:")}
-            </label>
-            <select
-              id="challenge-class-dropdown"
-              value={selectedClassId}
-              onChange={(e) => setSelectedClassId(e.target.value)}
-              className="min-h-10 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-xs focus:border-forest focus:outline-none"
-            >
-              {classes.map((c) => (
-                <option key={c.classId} value={c.classId}>
-                  {c.className} ({c.classCode})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-5">
-        {loadingChallenge ? (
-          <LoadingState label={t("Đang kiểm tra thử thách tuần…", "Checking weekly challenge…")} />
-        ) : challengeError ? (
+        <div className="lesson-list-content flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
+          {loadingChallenge ? (
+            <div className="flex h-full items-center justify-center">
+              <LoadingState label={t("Đang kiểm tra thử thách tuần…", "Checking weekly challenge…")} />
+            </div>
+          ) : challengeError ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-xs font-medium text-red-800">
             {challengeError}
             <button
@@ -409,7 +410,54 @@ export function StudentChallengesSection() {
         )}
       </div>
 
-      {/* Rules Modal before starting attempt */}
+      {/* Pinned Pagination at Bottom */}
+      <nav aria-label={t("Phân trang thử thách tuần", "Weekly challenges pagination")} className="lesson-pagination">
+        <p className="lesson-pagination-summary">
+          {loadingChallenge ? (
+            t("Đang kiểm tra thử thách tuần…", "Checking weekly challenge…")
+          ) : challengeError ? (
+            t("Không tải được thử thách", "Challenge unavailable")
+          ) : !currentChallenge ? (
+            t("0 thử thách tuần", "0 weekly challenges")
+          ) : (
+            t("Hiển thị 1 trong 1 thử thách tuần", "Showing 1 of 1 weekly challenge")
+          )}
+        </p>
+        <div className="lesson-pagination-controls">
+          <button
+            type="button"
+            className="secondary"
+            disabled={true}
+            aria-label={t("Trang trước", "Previous page")}
+          >
+            ‹ {t("Trước", "Prev")}
+          </button>
+          <div className="lesson-page-numbers">
+            <span className="lesson-page-slot">
+              <button
+                type="button"
+                disabled={!currentChallenge}
+                aria-label={t("Trang 1", "Page 1")}
+                aria-current={currentChallenge ? "page" : undefined}
+                className="lesson-page-button"
+              >
+                1
+              </button>
+            </span>
+          </div>
+          <button
+            type="button"
+            className="secondary"
+            disabled={true}
+            aria-label={t("Trang tiếp", "Next page")}
+          >
+            {t("Sau", "Next")} ›
+          </button>
+        </div>
+      </nav>
+    </section>
+
+    {/* Rules Modal before starting attempt */}
       <Modal
         open={showRulesModal}
         onOpenChange={setShowRulesModal}
@@ -640,7 +688,7 @@ export function StudentChallengesSection() {
           deadline={currentChallenge.deadline}
         />
       )}
-    </section>
+    </>
   );
 }
 

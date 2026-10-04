@@ -14,6 +14,8 @@ import {
 import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import { AppIcon } from "./ui/app-icon";
+import { CountUp } from "./ui/count-up";
+import { setPendingReward } from "./ui/reward-celebration";
 
 interface Props {
   attempt: PracticeAttempt;
@@ -50,11 +52,31 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
       if (saved.attempt.status !== "completed") throw new Error("Completion was not confirmed");
       setResult(saved);
       window.dispatchEvent(new Event("kazhen:practice-completed"));
+      let studentProgress: StudentProgress | null = null;
       try {
-        setProgress(await fetchStudentProgress(token));
+        studentProgress = await fetchStudentProgress(token);
+        setProgress(studentProgress);
         setProgressError(false);
       } catch {
         setProgressError(true);
+      }
+
+      const previousXp = Math.max(0, saved.totalXp - (saved.xpAwarded || 0));
+      const newXp = saved.totalXp;
+      const currentStreak = studentProgress?.currentStreak ?? 0;
+      const previousStreak = (saved.isNewCompletion && currentStreak > 0) ? Math.max(0, currentStreak - 1) : currentStreak;
+      const hasChanged = (saved.xpAwarded || 0) > 0 || currentStreak > previousStreak;
+
+      if (hasChanged) {
+        setPendingReward({
+          previousXp,
+          newXp,
+          previousStreak,
+          newStreak: currentStreak,
+          xpAwarded: saved.xpAwarded || 0,
+          hasChanged: true,
+          timestamp: Date.now(),
+        });
       }
     } catch (cause: any) {
       setError(formatPracticeError(cause?.code || "COMPLETE_FAILED", cause?.message, locale));
@@ -103,15 +125,30 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl bg-mint/25 border border-forest/20 p-3.5">
             <p className="text-[11px] font-semibold text-forest uppercase tracking-wider">{t("XP lượt này", "XP this attempt")}</p>
-            <p className="flex items-center gap-2 text-xl font-extrabold text-forest mt-1"><AppIcon name="xp" size={24} />+10 XP</p>
+            <p className="flex items-center gap-2 text-xl font-extrabold text-forest mt-1">
+              <span className="animate-bump inline-flex shrink-0">
+                <AppIcon name="xp" size={24} />
+              </span>
+              <span>+<CountUp to={result.xpAwarded || 10} from={0} duration={0.6} decimals={0} /> XP</span>
+            </p>
           </div>
           <div className="rounded-xl bg-canvas border border-line p-3.5">
             <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">{t("Tổng XP", "Total XP")}</p>
-            <p className="flex items-center gap-2 text-xl font-extrabold text-ink mt-1 tabular-nums"><AppIcon name="star" size={24} />{result.totalXp} XP</p>
+            <p className="flex items-center gap-2 text-xl font-extrabold text-ink mt-1 tabular-nums">
+              <span className="animate-bump inline-flex shrink-0" style={{ animationDelay: "150ms" }}>
+                <AppIcon name="star" size={24} />
+              </span>
+              <span><CountUp to={result.totalXp} from={0} duration={0.75} decimals={0} /> XP</span>
+            </p>
           </div>
           <div className="rounded-xl bg-amber-50/80 border border-amber-200/80 p-3.5">
             <p className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider">{t("Chuỗi hiện tại", "Current streak")}</p>
-            <p className="flex items-center gap-2 text-xl font-extrabold text-amber-800 mt-1"><AppIcon name="streak" size={24} />{progress ? `${progress.currentStreak} ${t("ngày", "days")}` : "—"}</p>
+            <p className="flex items-center gap-2 text-xl font-extrabold text-amber-800 mt-1">
+              <span className="animate-bump inline-flex shrink-0" style={{ animationDelay: "300ms" }}>
+                <AppIcon name="streak" size={24} />
+              </span>
+              <span>{progress ? <><CountUp to={progress.currentStreak} from={0} duration={0.6} decimals={0} /> {t("ngày", "days")}</> : "—"}</span>
+            </p>
           </div>
         </div>
         {progress && (

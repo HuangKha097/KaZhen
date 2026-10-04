@@ -118,18 +118,6 @@ export function ProfileView() {
                 </div>
               </div>
             </div>
-
-            {/* Quick Actions */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setActiveTab("security")}
-                className="secondary shadow-xs"
-              >
-                <AppIcon name="settings" size={16} />
-                <span>{t("Cài đặt bảo mật", "Security settings")}</span>
-              </button>
-            </div>
           </div>
         </section>
 
@@ -254,7 +242,7 @@ export function ProfileView() {
               }`}
             >
               <AppIcon name="shield" size={16} />
-              <span>{t("Bảo mật & Cài đặt Clerk", "Security & Settings")}</span>
+              <span>{t("Cài đặt bảo mật", "Security settings")}</span>
             </Tabs.Trigger>
           </Tabs.List>
 

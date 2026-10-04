@@ -261,12 +261,16 @@ export function vietnamDateTimeLocalToUtc(vnLocal: string): string {
 /**
  * Formats a UTC date string into human-readable Vietnam local time.
  */
-export function formatVietnamDateTime(utcIso: string, locale: "vi" | "en" = "vi"): string {
+export function formatVietnamDateTime(
+  utcIso: string,
+  locale: "vi" | "en" = "vi",
+  includeTz = false
+): string {
   if (!utcIso) return "—";
   const d = new Date(utcIso);
   if (Number.isNaN(d.getTime())) return "—";
 
-  return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+  const formatted = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
     timeZone: VIETNAM_TIMEZONE,
     year: "numeric",
     month: "2-digit",
@@ -274,7 +278,9 @@ export function formatVietnamDateTime(utcIso: string, locale: "vi" | "en" = "vi"
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-  }).format(d) + " (UTC+7)";
+  }).format(d);
+
+  return includeTz ? `${formatted} (UTC+7)` : formatted;
 }
 
 // ============================================================================

@@ -2,6 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { fetchStudentLessonDetail } from "../lessons-api";
 import { MatchingPracticeView } from "../matching-practice";
@@ -20,6 +21,7 @@ interface Props {
 type PracticeInfo = { type: "quiz" | "matching"; lessonTitle: string };
 
 export function PracticePageContent({ activityId, lessonId, attemptId }: Props) {
+  const router = useRouter();
   const { getToken, isLoaded, userId } = useAuth();
   const { t, state } = useUi();
   const [info, setInfo] = useState<PracticeInfo | null>(null);
@@ -102,7 +104,7 @@ export function PracticePageContent({ activityId, lessonId, attemptId }: Props) 
     </div>;
   }
 
-  const onExit = () => { window.location.assign(backHref); };
+  const onExit = () => { router.push(backHref); };
   const props = { activityId, lessonTitle: info.lessonTitle, currentStreak, onExit, onStartNewAttempt, ...(attemptId ? { attemptId } : {}) };
   return info.type === "matching"
     ? <MatchingPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} />

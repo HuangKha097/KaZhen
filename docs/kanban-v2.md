@@ -10,6 +10,8 @@ Phiên bản: 1.1. Ngày: 2026-10-01.
 
 **Ghi chú thiết kế 2026-10-03:** [Mơ & Kem](./design-guidelines.md) là hướng thị giác đã được người dùng chọn cho toàn app, gồm các màn V2 hiện có: cam đào/nền kem, Nunito Sans/Noto Sans SC, sidebar desktop và điều hướng đáy mobile theo quyền. UI đã được giao riêng, triển khai và kiểm tra local theo [bằng chứng UI](./validation/mo-kem-ui-2026-10-03.md). Giữ BR-07/08, phạm vi, dependency, trạng thái ticket và evidence đã ghi; không khởi động ticket mới hoặc coi kiểm tra thị giác là nghiệm thu toàn bộ nghiệp vụ V2.
 
+**Ghi chú tinh chỉnh UI & Audio 2026-10-04:** Bổ sung khối trình phát nhạc nền (BGM) trên top header neo góc phải cạnh Khối Streak; height `h-10` khớp Streak; hover xổ sang trái; tối ưu mobile đưa vào dropdown menu avatar; điều phối âm thanh (`audioCoordinator`) tự động tạm dừng BGM khi nghe audio bài học/luyện tập. Box Thử thách tuần học sinh được cố định chiều cao đồng bộ danh sách bài học, phân trang ghim đáy, ẩn tag UTC+7; trang cá nhân tinh gọn nút Cài đặt bảo mật; tối ưu tốc độ và làm tròn số nguyên cho CountUp. Kiểm tra local đạt typecheck và test unit.
+
 - Chỉ thực hiện ticket được người dùng giao; không tự mở ticket tiếp theo. Dependency Done, exit gate phase trước đạt và đầu vào đủ mới chuyển Ready.
 - Trạng thái: Backlog → Ready → In Progress → In Review → Done; Blocked phải có blocker cụ thể. Tạo ticket chưa là triển khai.
 - Không thay BR/AC V1 đã LOCKED. Weekly Challenge áp dụng BR-07/08 đã đồng ý; luyện tập V1 vẫn áp dụng lựa chọn đầu tiên/feedback ngay, độc lập với câu trả lời cuối của thử thách.

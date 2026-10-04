@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import { grantAudioAccess, type AudioGrantResponse } from "./lessons-api";
+import { audioCoordinator } from "./audio-coordinator";
 
 interface AudioPlayerProps {
   assetId: string;
@@ -27,6 +28,16 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
   const [duration, setDuration] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const isNotifiedForegroundRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (isNotifiedForegroundRef.current) {
+        isNotifiedForegroundRef.current = false;
+        audioCoordinator.notifyForegroundPause();
+      }
+    };
+  }, []);
 
   const loadGrant = useCallback(async () => {
     if (!assetId) return;
@@ -149,9 +160,25 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
           ref={audioRef}
           src={getFullStreamUrl(grant.streamUrl)}
           preload="metadata"
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
+          onPlay={() => {
+            if (!isNotifiedForegroundRef.current) {
+              isNotifiedForegroundRef.current = true;
+              audioCoordinator.notifyForegroundPlay();
+            }
+            setIsPlaying(true);
+          }}
+          onPause={() => {
+            if (isNotifiedForegroundRef.current) {
+              isNotifiedForegroundRef.current = false;
+              audioCoordinator.notifyForegroundPause();
+            }
+            setIsPlaying(false);
+          }}
           onEnded={() => {
+            if (isNotifiedForegroundRef.current) {
+              isNotifiedForegroundRef.current = false;
+              audioCoordinator.notifyForegroundPause();
+            }
             setIsPlaying(false);
             setCurrentTime(0);
           }}
@@ -162,7 +189,10 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
             if (audioRef.current) setDuration(audioRef.current.duration);
           }}
           onError={async () => {
-            // Expired grant ticket or revoke
+            if (isNotifiedForegroundRef.current) {
+              isNotifiedForegroundRef.current = false;
+              audioCoordinator.notifyForegroundPause();
+            }
             setIsPlaying(false);
             setError(t("Vé phát hết hạn hoặc quyền bị thu hồi.", "Playback grant expired or revoked."));
           }}
