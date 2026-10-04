@@ -11,10 +11,10 @@ export async function maintainArtifacts({ repository, token, scope, request = fe
     throw new Error('Explicit repository, preview scope and Actions token required');
   }
   const api = async (route, method = 'GET') => {
-    const response = await request(`https://api.github.com/repos/${repository}/${route}`, {
+    const response = await request(`https://api.github.com/repos/${repository}${route ? `/${route}` : ''}`, {
       method, headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28' }, redirect: 'error' });
-    if (!response.ok) throw new Error(`GitHub ${method} failed: ${response.status}`);
+    if (!response.ok) throw new Error(`GitHub ${method} ${route || 'repository'} failed: ${response.status}`);
     return response.status === 204 ? null : response.json();
   };
   const repo = await api('');
@@ -65,8 +65,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const output = JSON.stringify(result, null, 2);
     console.log(output);
     if (process.env.GITHUB_STEP_SUMMARY) await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `\n\`\`\`json\n${output}\n\`\`\`\n`);
-  } catch {
+  } catch (error) {
     console.error('Backup retention/freshness verification failed; inspect scoped artifact/job metadata.');
+    if (/^(GitHub |No successful|Latest successful|Retention verification|Repository artifact|Explicit repository|Backup artifacts)/.test(error.message)) console.error(error.message);
     process.exitCode = 1;
   }
 }

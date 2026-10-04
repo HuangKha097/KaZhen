@@ -63,7 +63,7 @@ test('retention deletes only successful own-workflow artifacts; failed/foreign r
     expired: false, created_at: new Date(Date.now() - (10-i)*1000).toISOString(), size_in_bytes: 100 }));
   const deleted = [];
   const request = async (url, options) => {
-    const route = url.split('/repos/owner/repo/')[1];
+    const route = url.slice('https://api.github.com/repos/owner/repo'.length).replace(/^\//, '');
     let result;
     if (route === '') result = { private: true };
     else if (route.startsWith('actions/artifacts?')) result = { artifacts };
