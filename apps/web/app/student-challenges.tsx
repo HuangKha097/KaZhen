@@ -2,6 +2,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AudioPlayer } from "./audio-player";
 import {
   fetchChallengeAttempt,
@@ -24,6 +25,7 @@ import { AppIcon } from "./ui/app-icon";
 import { LoadingState } from "./ui/loading-state";
 import { Modal } from "./ui/modal";
 import { createChallengeSubmission } from "./challenge-submission";
+import { createChallengeAutosave } from "./challenge-autosave";
 
 function formatDuration(totalSeconds: number): string {
   const m = Math.floor(totalSeconds / 60);
@@ -100,10 +102,7 @@ export function StudentChallengesSection() {
         } catch (err: any) {
           if (err?.code === "CHALLENGE_ATTEMPT_NOT_FOUND") {
             setChallengeAttempt(null);
-          } else {
-            // Other errors
-            setChallengeAttempt(null);
-          }
+          } else throw err;
         }
       } else {
         setChallengeAttempt(null);
@@ -291,7 +290,7 @@ export function StudentChallengesSection() {
               </div>
 
               {/* Action Buttons */}
-              <div className="shrink-0 flex items-center gap-2">
+              <div className="shrink-0 flex flex-wrap items-center gap-2">
                 {challengeAttempt?.status === "submitted" ? (
                   isExpired ? (
                     <>
@@ -719,7 +718,6 @@ function ChallengeRunnerView({
     return map;
   });
 
-  const [revision, setRevision] = useState(initialAttempt?.revision || 1);
   const [startedAt] = useState<string>(
     initialAttempt?.startedAt || new Date().toISOString()
   );
@@ -727,7 +725,30 @@ function ChallengeRunnerView({
   // Autosave status
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("saved");
   const [saveErrorMessage, setSaveErrorMessage] = useState("");
-  const pendingSaveRef = useRef<{ questionId: string; selectedIndex: number } | null>(null);
+  const contextRef = useRef({ getToken, locale });
+  contextRef.current = { getToken, locale };
+  const autosaveRef = useRef<ReturnType<typeof createChallengeAutosave> | null>(null);
+  if (!autosaveRef.current) {
+    autosaveRef.current = createChallengeAutosave(
+      initialAttempt || { revision: 1, answers: [], status: "in_progress" },
+      async (revision, snapshot) => {
+        const token = await contextRef.current.getToken();
+        if (!token) throw { statusCode: 401, code: "SESSION_EXPIRED" };
+        return saveChallengeAnswers(token, challenge.id, revision, snapshot);
+      },
+      async () => {
+        const token = await contextRef.current.getToken();
+        if (!token) throw { statusCode: 401, code: "SESSION_EXPIRED" };
+        return fetchChallengeAttempt(token, challenge.id);
+      },
+      state => {
+        setAnswers(Object.fromEntries(state.answers.map(a => [a.questionId, a.selectedIndex])));
+        setSaveStatus(state.status);
+        const error = state.error as { code?: string; message?: string } | undefined;
+        setSaveErrorMessage(error ? formatChallengeError(error.code || "ERROR", error.message || "", contextRef.current.locale) : "");
+      },
+    );
+  }
 
   // Submitting
   const [showConfirmSubmit, setShowConfirmSubmit] = useState(false);
@@ -765,51 +786,31 @@ function ChallengeRunnerView({
   const answeredCount = Object.keys(answers).length;
   const allAnswered = answeredCount === totalQuestions && totalQuestions > 0;
 
-  // Autosave worker
-  const executeAutosave = useCallback(
-    async (questionId: string, selectedIndex: number) => {
-      setSaveStatus("saving");
-      setSaveErrorMessage("");
-
-      try {
-        const token = await getToken();
-        if (!token) throw new Error("AUTH_REQUIRED");
-
-        const updatedAttempt = await saveChallengeAnswers(token, challenge.id, revision, [
-          { questionId, selectedIndex },
-        ]);
-
-        setRevision(updatedAttempt.revision);
-        setSaveStatus("saved");
-      } catch (err: any) {
-        if (err?.statusCode === 401 || err?.statusCode === 403) {
-          onClose();
-          return;
-        }
-        setSaveStatus("error");
-        setSaveErrorMessage(
-          formatChallengeError(err?.code || "ERROR", err?.message || "", locale)
-        );
-      }
-    },
-    [challenge.id, getToken, locale, revision, onClose]
-  );
-
   // Handle Option Select
-  const handleSelectOption = (qId: string, optIndex: number) => {
+  const handleSelectOption = useCallback((qId: string, optIndex: number) => {
     if (submissionRef.current?.isUnconfirmed || submitting) return;
-    setAnswers((prev) => ({
-      ...prev,
-      [qId]: optIndex,
-    }));
-    pendingSaveRef.current = { questionId: qId, selectedIndex: optIndex };
-    void executeAutosave(qId, optIndex);
+    autosaveRef.current!.select(qId, optIndex);
+  }, [submitting]);
+
+  useEffect(() => {
+    const warnUnsaved = (event: BeforeUnloadEvent) => {
+      if (autosaveRef.current?.isDirty || submissionRef.current?.isUnconfirmed) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warnUnsaved);
+    return () => window.removeEventListener("beforeunload", warnUnsaved);
+  }, []);
+
+  const handlePause = async () => {
+    try { await autosaveRef.current!.flush(); onClose(); } catch { /* Keep the draft and retry visible. */ }
   };
 
   // Keyboard Navigation & Shortcuts (AC-09)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!currentQuestion) return;
+      if (!currentQuestion || showConfirmSubmit) return;
 
       // 1-6 keys for selecting options
       const num = parseInt(e.key, 10);
@@ -836,7 +837,7 @@ function ChallengeRunnerView({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentQuestion, totalQuestions]);
+  }, [currentQuestion, totalQuestions, handleSelectOption, showConfirmSubmit]);
 
   // Submit attempt
   const handleSubmit = async () => {
@@ -844,10 +845,8 @@ function ChallengeRunnerView({
     setSubmitError("");
 
     try {
-      const answersList = Object.entries(answers).map(([questionId, selectedIndex]) => ({
-        questionId,
-        selectedIndex,
-      }));
+      await autosaveRef.current!.flush();
+      const answersList = autosaveRef.current!.answers;
 
       setUnconfirmedSubmission(true);
       const res = await submissionRef.current!.submit(answersList);
@@ -868,19 +867,20 @@ function ChallengeRunnerView({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={challenge.title}
-      className="fixed inset-0 z-50 flex flex-col bg-white overflow-hidden"
+      className="challenge-runner fixed inset-0 z-[60] flex flex-col bg-white overflow-hidden"
     >
       {/* Top Header Bar */}
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4 sm:px-8 bg-white/95">
+      <header className="flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 sm:px-8 bg-white/95">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handlePause}
+            disabled={submitting || unconfirmedSubmission}
             className="secondary min-h-9 px-3 text-xs inline-flex items-center gap-1.5"
             aria-label={t("Tạm dừng & Quay lại trang học", "Pause & Back to lessons")}
           >
@@ -900,7 +900,7 @@ function ChallengeRunnerView({
         {/* Server Elapsed Timer & Autosave Status */}
         <div className="flex items-center gap-3 sm:gap-6">
           {/* Autosave feedback pill */}
-          <div className="hidden md:flex items-center gap-1.5 text-xs">
+          <div role="status" aria-live="polite" className="flex items-center gap-1.5 text-xs">
             {saveStatus === "saving" ? (
               <span className="text-amber-800 font-medium animate-pulse flex items-center gap-1">
                 <span className="size-2 rounded-full bg-amber-500 animate-ping" />
@@ -909,15 +909,10 @@ function ChallengeRunnerView({
             ) : saveStatus === "error" ? (
               <span className="text-red-700 font-semibold flex items-center gap-1">
                 ⚠️ {t("Chưa lưu được", "Save failed")}
-                {pendingSaveRef.current && (
+                {autosaveRef.current.isDirty && (
                   <button
                     type="button"
-                    onClick={() =>
-                      executeAutosave(
-                        pendingSaveRef.current!.questionId,
-                        pendingSaveRef.current!.selectedIndex
-                      )
-                    }
+                    onClick={() => { void autosaveRef.current!.flush().catch(() => {}); }}
                     className="underline ml-1 font-bold"
                   >
                     {t("Thử lại", "Retry")}
@@ -959,7 +954,7 @@ function ChallengeRunnerView({
       </header>
 
       {/* Main Body */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 space-y-6">
           {/* Progress bar */}
           <div className="space-y-1.5">
@@ -1182,6 +1177,7 @@ function ChallengeRunnerView({
           </div>
         </div>
       </Modal>
-    </div>
+    </div>,
+    document.body,
   );
 }

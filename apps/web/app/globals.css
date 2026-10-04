@@ -263,6 +263,8 @@ html { scroll-padding-top: 100px; }
   .workspace-bottom-nav .workspace-nav-item.is-current { background: transparent; }
 }
 @media (max-width: 639px) {
+  #weekly-challenges.lesson-list-box { height: auto; }
+  #weekly-challenges .lesson-list-content { overflow: visible; }
   .featured-banner { height: 180px; border-radius: 18px; }
   .workspace-header { height: 80px; }
   .workspace-header-inner { padding-inline: 20px; }
@@ -307,6 +309,7 @@ html { scroll-padding-top: 100px; }
   .workspace-footer { flex-wrap: wrap; }
   .workspace-mobile-settings { display: block; flex-basis: 100%; }
 }
+.challenge-runner { height: 100dvh; padding-top: env(safe-area-inset-top); }
 @media (max-width: 359px) {
   .workspace-header-inner, .workspace-main { padding-inline: 16px; }
   .workspace-brand { font-size: 21px; }
