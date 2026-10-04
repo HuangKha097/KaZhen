@@ -4,6 +4,8 @@ on:
   schedule:
     # 18:00 UTC = 01:00 Asia/Ho_Chi_Minh. Preview only; production is a separate gate.
     - cron: '0 18 * * *'
+    # Monthly isolated restore drill, after the daily snapshot.
+    - cron: '0 19 1 * *'
   workflow_dispatch:
     inputs:
       reason:
@@ -84,7 +86,7 @@ jobs:
   restore-drill:
     name: V2 isolated restore drill
     needs: backup
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.restore_drill }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.restore_drill) || (github.event_name == 'schedule' && github.event.schedule == '0 19 1 * *') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

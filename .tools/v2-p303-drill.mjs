@@ -22,6 +22,7 @@ import { XpEventsRepository } from '../apps/api/dist/progress/xp-events.reposito
 import { DailyActivitiesRepository } from '../apps/api/dist/progress/daily-activities.repository.js';
 import { StreakService } from '../apps/api/dist/progress/streak.service.js';
 import { ChallengesService } from '../apps/api/dist/challenges/challenges.service.js';
+import { getVietnamIsoWeekAndYear, getVietnamWeekDateRange } from '../apps/api/dist/progress/vietnam-time.js';
 
 loadEnvironment();
 const uri = process.env.MONGODB_URI;
@@ -76,10 +77,12 @@ try {
   await Class.create({_id:classId,teacherId:'qa_teacher',name:'V2-P3-03 isolated drill',code:'B3DRILL',status:'active'});
   await User.create({clerkUserId:'qa_teacher',displayName:'Teacher',role:'teacher',status:'active',lastEventTimestamp:Date.now()});
   const startAt = new Date(Date.now()-600000);
-  const deadline = new Date(Date.now()+3600000);
+  const {year,weekNumber} = getVietnamIsoWeekAndYear(startAt);
+  const {deadlineWindow} = getVietnamWeekDateRange(year,weekNumber);
+  const deadline = new Date(Math.min(Date.now()+3600000,deadlineWindow.getTime()-1));
   const questions = Array.from({length:3},(_,i)=>({questionId:`q${i}`,prompt:`Private drill ${i}`,
     options:['A','B'],correctIndex:0,explanation:'P303_PRIVATE_ANSWER_CANARY'}));
-  const challenge = await Challenge.create({classId,weekNumber:40,year:2026,title:'Isolated restore drill',status:'published',
+  const challenge = await Challenge.create({classId,weekNumber,year,title:'Isolated restore drill',status:'published',
     startAt,deadline,questions,version:1,isLocked:true,firstAttemptAt:startAt,createdBy:'qa_teacher'});
   const challengeId = challenge.id;
   for (const userId of ['qa_a','qa_b','qa_c','qa_revoked','qa_in_progress','qa_concurrent']) {
