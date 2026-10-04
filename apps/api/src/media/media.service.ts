@@ -475,14 +475,17 @@ export class MediaService {
       throw new ForbiddenException(access.reason);
     }
 
-    // Generate internal authenticated URL to Cloudinary (never exposed to client)
-    const signedCloudinaryUrl = cloudinary.utils.private_download_url(
+    // Fetch the eager MP3 through authenticated CDN delivery internally. The download
+    // API serializes concurrent downloads and can return 423 under a class burst.
+    // This URL never leaves the backend; every Range still checks the live grant/access.
+    const signedCloudinaryUrl = cloudinary.url(
       asset.publicId,
-      "mp3",
       {
         resource_type: "video",
         type: "authenticated",
-        expires_at: Math.floor(Date.now() / 1000) + 60,
+        format: "mp3",
+        secure: true,
+        sign_url: true,
       }
     );
 
@@ -526,6 +529,7 @@ export class MediaService {
     const responseHeaders: Record<string, string> = {
       "Content-Type": "audio/mpeg",
       "Accept-Ranges": "bytes",
+      "Cache-Control": "no-store",
     };
 
     const cr = upstreamRes.headers.get("content-range");

@@ -2,7 +2,9 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Readable } from 'node:stream';
-import { Module } from '@nestjs/common';
+import { Module, UnauthorizedException } from '@nestjs/common';
+import { AuthGuard } from '../dist/auth/auth.guard.js';
+import { OptionalAuthGuard } from '../dist/auth/optional-auth.guard.js';
 import { NestFactory } from '@nestjs/core';
 import { getModelToken } from '@nestjs/mongoose';
 import { v2 as cloudinary } from 'cloudinary';
@@ -27,6 +29,26 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
   const grantsDb = new Map();
   const lessonVersionsDb = new Map();
   const activitiesDb = new Map();
+
+  // This contract suite uses fixture identities; live Clerk verification is
+  // exercised separately by V2-P2-04's isolated runtime runner.
+  const originalAuth = AuthGuard.prototype.canActivate;
+  const originalOptional = OptionalAuthGuard.prototype.canActivate;
+  function fixtureAuth(context, optional = false) {
+    const req = context.switchToHttp().getRequest();
+    const userId = req.headers.authorization?.replace(/^Bearer /, '');
+    const user = usersDb.get(userId);
+    if (!user) {
+      if (optional) return true;
+      throw new UnauthorizedException();
+    }
+    req.user = { clerkUserId: userId, claims: {} };
+    req.dbUser = user;
+    return true;
+  }
+  AuthGuard.prototype.canActivate = function(context) { return fixtureAuth(context); };
+  OptionalAuthGuard.prototype.canActivate = function(context) { return fixtureAuth(context, true); };
+  t.after(() => { AuthGuard.prototype.canActivate = originalAuth; OptionalAuthGuard.prototype.canActivate = originalOptional; });
 
   // Seed users
   usersDb.set('teacher_1', {
@@ -163,6 +185,16 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     return `https://mock.cloudinary.test/${publicId}.${format}?expires=${options.expires_at}`;
   };
 
+  const originalDeliveryUrl = cloudinary.url;
+  cloudinary.url = (publicId, options) => {
+    assert.equal(options.resource_type, 'video');
+    assert.equal(options.type, 'authenticated');
+    assert.equal(options.format, 'mp3');
+    assert.equal(options.secure, true);
+    assert.equal(options.sign_url, true);
+    return `https://mock.cloudinary.test/${publicId}.mp3`;
+  };
+
   cloudinary.api.resource = async (publicId) => {
     const record = cloudinaryStorage.get(publicId);
     if (!record) throw new Error('Resource not found');
@@ -220,6 +252,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     cloudinary.uploader.upload = originalUpload;
     cloudinary.uploader.destroy = originalDestroy;
     cloudinary.utils.private_download_url = originalDownloadUrl;
+    cloudinary.url = originalDeliveryUrl;
     cloudinary.api.resource = originalApiResource;
     cloudinary.api.usage = originalApiUsage;
     globalThis.fetch = originalFetch;
@@ -244,6 +277,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
       }
       for (const a of assetsDb.values()) {
         let match = true;
+        if (query.ownerId && a.ownerId !== query.ownerId) match = false;
         for (const [k, v] of Object.entries(query)) {
           if (a[k] !== v) { match = false; break; }
         }
@@ -620,6 +654,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // 4.1 Approved student in class successfully receives 300s grant
     const resApproved = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'student_approved' },
       body: { userId: 'student_approved' },
     });
     assert.equal(resApproved.status, 201);
@@ -629,6 +664,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // 4.2 Pending student in class is denied with 403 Forbidden
     const resPending = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'student_pending' },
       body: { userId: 'student_pending' },
     });
     assert.equal(resPending.status, 403);
@@ -637,6 +673,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // 4.3 Student who left class is denied with 403 Forbidden
     const resLeft = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'student_left' },
       body: { userId: 'student_left' },
     });
     assert.equal(resLeft.status, 403);
@@ -645,6 +682,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // 4.4 Student who was revoked is denied with 403 Forbidden
     const resRevoked = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'student_revoked' },
       body: { userId: 'student_revoked' },
     });
     assert.equal(resRevoked.status, 403);
@@ -653,6 +691,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // 4.5 Student not in class is denied with 403 Forbidden
     const resOther = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'student_other' },
       body: { userId: 'student_other' },
     });
     assert.equal(resOther.status, 403);
@@ -661,6 +700,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // 4.6 Teacher owner of class has access
     const resTeacher = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'teacher_1' },
       body: { userId: 'teacher_1' },
     });
     assert.equal(resTeacher.status, 201);
@@ -668,9 +708,24 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // 4.7 Public asset is accessible to any user
     const resPublicOther = await request(`/media/${encodeURIComponent(publicAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'student_other' },
       body: { userId: 'student_other' },
     });
     assert.equal(resPublicOther.status, 201);
+
+    const forgedGuest = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
+      method: 'POST', body: { userId: 'student_approved' },
+    });
+    assert.equal(forgedGuest.status, 403);
+    const forgedPending = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
+      method: 'POST', headers: { Authorization: 'Bearer student_pending' }, body: { userId: 'teacher_1' },
+    });
+    assert.equal(forgedPending.status, 403);
+    const publicGuest = await request(`/media/${encodeURIComponent(publicAssetId)}/grant`, {
+      method: 'POST', body: { userId: 'teacher_1' },
+    });
+    assert.equal(publicGuest.status, 201);
+    assert.equal(grantsDb.get(publicGuest.json.data.grantTicket).userId, 'guest');
   });
 
   // =========================================================================
@@ -680,15 +735,29 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     // Obtain valid grant ticket for approved student
     const grantRes = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + 'student_approved' },
       body: { userId: 'student_approved' },
     });
     const ticket = grantRes.json.data.grantTicket;
+
+    const wrongAsset = await fetch(`${baseUrl}/api/v1/media/${encodeURIComponent(publicAssetId)}/stream?grantTicket=${ticket}`);
+    assert.equal(wrongAsset.status, 403);
+    const wrongRenewOwner = await request(`/media/${encodeURIComponent(classAssetId)}/renew`, {
+      method: 'POST', headers: { Authorization: 'Bearer teacher_1' }, body: { grantTicket: ticket, userId: 'student_approved' },
+    });
+    assert.equal(wrongRenewOwner.status, 403);
+    const wrongRenewAsset = await request(`/media/${encodeURIComponent(publicAssetId)}/renew`, {
+      method: 'POST', headers: { Authorization: 'Bearer student_approved' }, body: { grantTicket: ticket, userId: 'student_approved' },
+    });
+    assert.equal(wrongRenewAsset.status, 403);
 
     // 5.1 Initial Range request (bytes=0-)
     const streamResInitial = await fetch(`${baseUrl}/api/v1/media/${encodeURIComponent(classAssetId)}/stream?grantTicket=${ticket}`, {
       headers: { Range: 'bytes=0-' },
     });
     assert.equal(streamResInitial.status, 206);
+    assert.equal(streamResInitial.headers.get('location'), null, 'upstream signed URL must never be redirected to the browser');
+    assert.equal(streamResInitial.headers.get('cache-control'), 'no-store');
     assert.equal(streamResInitial.headers.get('content-type'), 'audio/mpeg');
     assert.equal(streamResInitial.headers.get('accept-ranges'), 'bytes');
     assert.ok(streamResInitial.headers.get('content-range').includes('bytes 0-'));
@@ -733,6 +802,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     });
     const renewRes = await request(`/media/${encodeURIComponent(classAssetId)}/renew`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer student_approved' },
       body: { grantTicket: activeTicket, userId: 'student_approved' },
     });
     assert.equal(renewRes.status, 201);
@@ -752,6 +822,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
 
     const activeGrantRes = await request(`/media/${encodeURIComponent(classAssetId)}/grant`, {
       method: 'POST',
+      headers: { Authorization: 'Bearer ' + revokeStudentId },
       body: { userId: revokeStudentId },
     });
     assert.equal(activeGrantRes.status, 201);
@@ -823,9 +894,24 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     const assetCDoc = assetsDb.get(assetIdC);
     assetCDoc.createdAt = new Date(Date.now() - 25 * 60 * 60 * 1000);
 
+    for (const [userId, expected] of [[null, 401], ['student_approved', 403], ['teacher_2', 403]]) {
+      const deniedDelete = await request(`/media/${encodeURIComponent(assetIdC)}`, {
+        method: 'DELETE', headers: userId ? { Authorization: `Bearer ${userId}` } : {},
+      });
+      assert.equal(deniedDelete.status, expected);
+      assert.equal(assetsDb.has(assetIdC), true);
+    }
+    for (const [userId, expected] of [[null, 401], ['student_approved', 403]]) {
+      const deniedCleanup = await request('/media/unlinked?olderThanHours=24', {
+        method: 'DELETE', headers: userId ? { Authorization: `Bearer ${userId}` } : {},
+      });
+      assert.equal(deniedCleanup.status, expected);
+    }
+
     // Call DELETE /media/unlinked?olderThanHours=24
     const cleanupRes = await request('/media/unlinked?olderThanHours=24', {
       method: 'DELETE',
+      headers: { Authorization: 'Bearer teacher_1' },
     });
     assert.equal(cleanupRes.status, 200);
     assert.equal(cleanupRes.json.data.status, 'ok');
