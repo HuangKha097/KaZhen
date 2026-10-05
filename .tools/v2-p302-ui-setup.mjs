@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+process.loadEnvFile('apps/api/.env');
+assert.ok(process.env.CLERK_SECRET_KEY.startsWith('sk_test_'));
+const runId = process.argv[2]; assert.match(runId, /^v2p302_[a-z0-9]+_[a-f0-9]{6}$/);
+const owned = JSON.parse(readFileSync(`artifacts/${runId}-owned.json`, 'utf8'));
+assert.equal(owned.runId, runId);
+const user = owned.users[0]; assert.ok(user.username.startsWith(runId));
+const require = createRequire(resolve('apps/api/package.json'));
+const clerk = require('@clerk/backend').createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+const current = await clerk.users.getUser(user.id);
+assert.equal(current.privateMetadata.qaRunId, runId);
+// Password belongs exclusively to a temporary QA identity, never an existing user.
+const password = randomBytes(24).toString('base64url');
+await clerk.users.updateUser(user.id, { password });
+writeFileSync(`artifacts/${runId}-ui.json`, JSON.stringify({ username: user.username, password }));
+console.log('Temporary QA login ready; credential kept only in ignored artifacts directory');

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { createHmac } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { readFile, writeFile } from 'node:fs/promises';
-import { Body, Controller, Get, HttpException, Module, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, Module, Param, Post, Query, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { HealthController } from '../dist/health.controller.js';
 import { MediaController } from '../dist/media/media.controller.js';
@@ -21,6 +21,9 @@ import { createOpenApiDocument } from '../dist/contract/openapi.js';
 import { ObjectIdDto, OperationKeyDto, PaginationDto, UtcTimestampDto } from '../dist/contract/dto.js';
 import { operationFingerprint, replayOperation } from '../dist/contract/operations.js';
 import { pageResult, paginationWindow } from '../dist/contract/pagination.js';
+import { AuthGuard } from '../dist/auth/auth.guard.js';
+import { OptionalAuthGuard } from '../dist/auth/optional-auth.guard.js';
+import { UsersRepository } from '../dist/users/users.repository.js';
 
 let serviceCalls = 0;
 const media = {
@@ -36,6 +39,7 @@ const media = {
 class RuntimeControllersModule {}
 Module({ controllers: [HealthController, MediaController, UsersController, MeController, WebhooksController, SpikeController], providers: [
   { provide: MediaService, useValue: media },
+  { provide: UsersRepository, useValue: { findByClerkId: async id => ['fixture', 'student_fixture'].includes(id) ? { clerkUserId: id, role: id === 'fixture' ? 'teacher' : 'student', status: 'active' } : null } },
   { provide: UsersService, useValue: {} },
   { provide: WebhooksService, useValue: { processClerkWebhook: async (_event, _delivery, raw) => ({ raw }) } },
   { provide: SpikeService, useValue: { testRollback: async () => ({ rollback: true }), testCommit: async () => ({}), testConcurrency: async () => ({}) } },
@@ -64,6 +68,24 @@ class TestModule {}
 Module({ imports: [RuntimeControllersModule], controllers: [ProbeController] })(TestModule);
 
 test('P1-01 HTTP contract', async t => {
+  // Fixture authentication is local to this HTTP/DTO suite; real Clerk
+  // identities and session verification are covered by the runtime evidence.
+  const originalAuth = AuthGuard.prototype.canActivate;
+  const originalOptional = OptionalAuthGuard.prototype.canActivate;
+  function fixtureAuth(context, optional = false) {
+    const req = context.switchToHttp().getRequest();
+    const id = req.headers.authorization?.replace(/^Bearer /, '');
+    if (!['fixture', 'student_fixture'].includes(id)) {
+      if (optional) return true;
+      throw new UnauthorizedException();
+    }
+    req.user = { clerkUserId: id, claims: {} };
+    req.dbUser = { clerkUserId: id, role: id === 'fixture' ? 'teacher' : 'student', status: 'active' };
+    return true;
+  }
+  AuthGuard.prototype.canActivate = function(context) { return fixtureAuth(context); };
+  OptionalAuthGuard.prototype.canActivate = function(context) { return fixtureAuth(context, true); };
+  t.after(() => { AuthGuard.prototype.canActivate = originalAuth; OptionalAuthGuard.prototype.canActivate = originalOptional; });
   const app = await NestFactory.create(TestModule, { logger: false, rawBody: true });
   configureHttpContract(app);
   app.useBodyParser('json', { limit: '30mb' });
@@ -99,7 +121,7 @@ test('P1-01 HTTP contract', async t => {
       ['/spike/test-commit', { role: 'teacher' }],
     ];
     for (const [path, body] of cases) {
-      const { response, json } = await request(path, body);
+      const { response, json } = await request(path, body, { headers: { 'Content-Type': 'application/json', Authorization: 'Bearer fixture' } });
       assert.equal(response.status, 400, path);
       assert.equal(json.error.code, 'VALIDATION_ERROR', path);
       assert.ok(json.error.fields);
@@ -116,6 +138,15 @@ test('P1-01 HTTP contract', async t => {
       assert.equal((await request('/contract-probe/list?' + query)).response.status, 400, query);
     }
     assert.deepEqual(paginationWindow({ page: 2, limit: 20 }), { skip: 20, limit: 20, sort: { createdAt: -1, _id: -1 } });
+  });
+  await t.test('media writes require authentication and the current server teacher role before service', async () => {
+    serviceCalls = 0;
+    const upload = { fileBase64: 'AQI=', mimetype: 'audio/mpeg', ownerId: 'fixture', scope: 'public' };
+    assert.equal((await request('/media/upload', upload)).response.status, 401);
+    assert.equal((await request('/media/upload', upload, { headers: { 'Content-Type': 'application/json', Authorization: 'Bearer student_fixture' } })).response.status, 403);
+    assert.equal((await request('/media/fixture', undefined, { method: 'DELETE' })).response.status, 401);
+    assert.equal((await request('/media/fixture', undefined, { method: 'DELETE', headers: { Authorization: 'Bearer student_fixture' } })).response.status, 403);
+    assert.equal(serviceCalls, 0);
   });
   await t.test('operation key, canonical replay/conflict and actor/operation/resource isolation', async () => {
     for (const body of [{}, { operationKey: '' }, { operationKey: 'bad key' }, { operationKey: 123 }, { operationKey: 'x'.repeat(129) }, { operationKey: 'valid', score: 100 }]) {

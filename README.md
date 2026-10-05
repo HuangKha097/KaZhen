@@ -4,7 +4,13 @@ pnpm workspace gồm `apps/web` (Next.js/Tailwind) và `apps/api` (NestJS), vớ
 
 [Kanban V2](docs/kanban-v2.md) lập phạm vi **Weekly Challenge + Leaderboard trong lớp**, theo lựa chọn người dùng ngày 2026-10-01 và BR-07/08, AC-07/08. Việc lập board chưa là lệnh triển khai ticket.
 
+[Cẩm nang giáo viên — V2](docs/teacher-operations-manual.md#8-thử-thách-tuần-và-bảng-xếp-hạng-trong-lớp-v2) hướng dẫn soạn đề riêng/lịch Việt Nam, luật một lượt/khóa đề, lưu/resume/nộp/retry, công bố/đồng hạng, membership và hỗ trợ lỗi. [Checklist bàn giao](docs/teacher-operations-manual.md#9-checklist-thực-hành-và-bàn-giao-v2) ghi đầu mối **giáo viên** theo chỉ định người dùng ngày 2026-10-05.
+
+**V2 chưa nghiệm thu/phát hành/bàn giao chính thức:** P3-04 và [P4-01](docs/validation/V2-P4-01-progress.md) Blocked; [P4-02](docs/validation/V2-P4-02-progress.md) có bản hướng dẫn và phân công, còn thiếu giáo viên thực hành, QA/backup đúng nguồn production và xác nhận bàn giao. Kết quả preview không thay production; xem [gate P3-04](docs/validation/V2-P3-04-gate-evidence.json).
+
 **Giao diện Mơ & Kem ngày 2026-10-03:** [định hướng hiện hành](docs/design-guidelines.md), tone cam đào/nền kem, Nunito Sans và Noto Sans SC; sidebar desktop và điều hướng đáy mobile. Đã triển khai theo yêu cầu người dùng và kiểm tra build/browser local; [bằng chứng và giới hạn QA](docs/validation/mo-kem-ui-2026-10-03.md). Chưa deploy hoặc nghiệm thu thiết bị thật.
+
+Kế hoạch tiếp theo: [Kanban V3](docs/kanban-v3.md), [thiết kế bài nói/viết và rubric](docs/v3-design.md), [PRD](docs/prd.md) và [audit V2/V3 ngày 2026-10-05](docs/validation/v2-audit-v3-preparation-2026-10-05.md). V3 đang chuẩn bị tài liệu; tất cả ticket Backlog, chưa triển khai. V2 hiện 13 Done/4 Blocked; chưa có thêm thiết bị/30 người QA không phải miễn nghiệm thu.
 
 ## Chạy local
 
@@ -29,7 +35,7 @@ pnpm.exe build
 pnpm.exe start
 ```
 
-`.tools` không thuộc source bàn giao; checkout mới cần chuẩn bị Node/pnpm đúng phiên bản. Không dùng pnpm global 11.19.0 hoặc Node global 24.19.0 thay cho baseline đã pin.
+Runtime nhị phân/store local trong `.tools` được Git ignore; checkout mới cần chuẩn bị Node/pnpm đúng phiên bản. Runner backup/restore V2 trong `.tools` đã được track theo [P3-03](docs/validation/V2-P3-03-progress.md), đọc [quy trình và ranh giới khôi phục](docs/teacher-operations-manual.md#6-quy-trình-ứng-cứu-sự-cố--khôi-phục-dữ-liệu-disaster-recovery--restore). Không dùng pnpm global 11.19.0 hoặc Node global 24.19.0 thay cho baseline đã pin.
 
 - Web: `http://localhost:3000`.
 - API: `http://localhost:3001/api/v1/health` → `{"data":{"status":"ok","service":"api"}}` (contract P1-01).

@@ -5,6 +5,7 @@
 Repository này dùng để triển khai nền tảng học và luyện tập tiếng Trung:
 - Phiên bản V1 B: Vòng học luyện tập, audio bài học và game ghép cặp (đã hoàn thành nghiệm thu).
 - Phiên bản V2: Weekly Challenge và Leaderboard trong lớp (đang triển khai theo `docs/kanban-v2.md`).
+- Phiên bản V3: bài nói/viết và giáo viên chấm rubric đang được lập kế hoạch theo yêu cầu ngày 2026-10-05; chưa triển khai.
 
 File này quy định cách mọi coding agent phải làm việc trong repository.
 
@@ -19,7 +20,7 @@ triển khai nếu các nguồn chính thức bên dưới không xác nhận.
 
 Mỗi tài liệu có một trách nhiệm riêng.
 
-### 1. `kanban.md` và `kanban-v2.md`
+### 1. `kanban.md`, `kanban-v2.md` và `kanban-v3.md`
 
 Dùng để xác định:
 
@@ -33,6 +34,7 @@ Dùng để xác định:
 Phân định nguồn:
 - `docs/kanban.md`: Lưu lịch sử thực thi và biên bản nghiệm thu của V1 B (P0-01 → P6-03).
 - `docs/kanban-v2.md`: Board điều phối và thực thi chính thức của V2 (Weekly Challenge và Leaderboard trong lớp). Agent làm việc trên V2 phải đọc đúng ticket trong `kanban-v2.md`.
+- `docs/kanban-v3.md`: Board chuẩn bị V3, tất cả ticket Backlog; chỉ triển khai ticket được giao sau khi đạt dependency và chốt quyết định cần thiết. PRD xác định phạm vi, `docs/plan.md` mục 11 và `docs/v3-design.md` ghi thiết kế đề xuất, chưa kiểm chứng.
 
 Chỉ thực hiện ticket mà người dùng giao rõ ràng.
 
@@ -166,10 +168,10 @@ Không được đọc toàn bộ mọi tài liệu cho mỗi ticket.
 Mỗi ticket thực hiện theo thứ tự:
 
 1. Đọc `AGENTS.md`.
-2. Đọc đúng ticket được giao trong `docs/kanban-v2.md` (hoặc `docs/kanban.md` nếu xử lý bảo trì V1).
+2. Đọc đúng ticket được giao trong `docs/kanban-v2.md`, `docs/kanban-v3.md` hoặc `docs/kanban.md` nếu xử lý bảo trì V1.
 3. Xác định FR / BR / AC liên quan.
 4. Đọc đúng phần liên quan trong `prd.md`.
-5. Đọc đúng phần kỹ thuật liên quan trong `plan.md` (mục 10 cho V2).
+5. Đọc đúng phần kỹ thuật liên quan trong `plan.md` (mục 10 cho V2, mục 11 và `v3-design.md` cho V3).
 6. Đọc validation output từ dependency nếu có.
 7. Chỉ đọc `research.md` khi thực sự cần.
 
@@ -216,6 +218,8 @@ Các tính năng sau tiếp tục NGOÀI phạm vi V2:
 - Lượt thi lại (chỉ cho phép đúng 1 lượt duy nhất).
 
 Không triển khai các phần này nếu chưa có ticket phiên bản sau.
+
+Người dùng đã giao **chuẩn bị tài liệu V3**: bài nói ghi âm web hoặc upload, bài viết gõ chữ Hán/ảnh, giáo viên chấm rubric và phản hồi. Đây không phải lệnh code V3, không tự mở các backlog khác. V3-D01 → V3-D08 chưa chốt không được tự chọn; V2 còn Blocked không được đánh dấu Done vì thiếu thiết bị/30 người thật hoặc vì đã lập kế hoạch V3.
 
 ---
 
@@ -284,6 +288,7 @@ Cấu trúc repository mục tiêu:
 apps/
 ├── web
 └── api
+```
 
 ## Handoff giữa các agent
 

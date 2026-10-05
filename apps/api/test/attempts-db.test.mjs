@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { randomBytes } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import mongoose, { Types } from 'mongoose';
 import { WeeklyChallengeSchema } from '../dist/challenges/schemas/weekly-challenge.schema.js';
 import { ChallengeAttemptSchema } from '../dist/challenges/schemas/challenge-attempt.schema.js';
@@ -9,9 +10,11 @@ import { LearningClassSchema } from '../dist/classes/schemas/class.schema.js';
 import { UserSchema } from '../dist/users/schemas/user.schema.js';
 import { WeeklyChallengesRepository } from '../dist/challenges/weekly-challenges.repository.js';
 import { ChallengeAttemptsRepository } from '../dist/challenges/challenge-attempts.repository.js';
+import { MembershipsRepository } from '../dist/classes/memberships.repository.js';
+import { ClassMembershipSchema } from '../dist/classes/schemas/membership.schema.js';
 import { assertFixtureDatabase } from '../dist/database/database-config.js';
 
-test('V2-P1-03 Atlas live cluster: Start race, Atomic lock & OCC Save race', { timeout: 60000 }, async () => {
+test('V2-P3-01 Atlas live replica set: V2 start transaction rollback, retry, unique race & OCC', { timeout: 90000 }, async () => {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing production fixture.');
   process.loadEnvFile(new URL('../.env', import.meta.url));
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing production fixture.');
@@ -42,6 +45,7 @@ test('V2-P1-03 Atlas live cluster: Start race, Atomic lock & OCC Save race', { t
     const ClassModel = connection.model('LearningClass', LearningClassSchema);
     const ChallengeModel = connection.model('WeeklyChallenge', WeeklyChallengeSchema);
     const AttemptModel = connection.model('ChallengeAttempt', ChallengeAttemptSchema);
+    const MembershipModel = connection.model('ClassMembership', ClassMembershipSchema);
 
     await UserModel.createCollection();
     await UserModel.createIndexes();
@@ -51,6 +55,8 @@ test('V2-P1-03 Atlas live cluster: Start race, Atomic lock & OCC Save race', { t
     await ChallengeModel.createIndexes();
     await AttemptModel.createCollection();
     await AttemptModel.createIndexes();
+    await MembershipModel.createCollection();
+    await MembershipModel.createIndexes();
 
     const challengesRepo = new WeeklyChallengesRepository(ChallengeModel);
     const attemptsRepo = new ChallengeAttemptsRepository(AttemptModel);
@@ -193,6 +199,82 @@ test('V2-P1-03 Atlas live cluster: Start race, Atomic lock & OCC Save race', { t
       finalRevision: nextSave.revision,
     });
 
+    // 6. Verify the real first-start transaction: lock, membership fence and
+    // attempt insert commit together, roll back together, and resume one race winner.
+    const transactionalChallenge = await challengesRepo.create({
+      classId: classId.toString(), weekNumber: 41, year: 2026,
+      title: 'Transactional start rollback and race', status: 'published',
+      startAt: new Date(Date.now() - 60000), deadline: new Date(Date.now() + 3600000),
+      questions: [{ questionId: 'q-start-1', prompt: 'Start transaction?', options: ['Yes', 'No'], correctIndex: 0, explanation: 'Fixture.' }],
+      version: 1, isLocked: false, firstAttemptAt: null, createdBy: teacherId,
+    });
+    const transactionalChallengeId = transactionalChallenge._id.toString();
+    const transactionalUserId = 'student_atlas_transactional_start';
+    await new MembershipsRepository(MembershipModel).create({ userId: transactionalUserId, classId: classId.toString(), status: 'approved' });
+    const membershipsRepo = new MembershipsRepository(MembershipModel);
+
+    const rollbackSession = await connection.startSession();
+    try {
+      await assert.rejects(rollbackSession.withTransaction(async () => {
+        assert.equal(await membershipsRepo.lockApprovedForSubmit(transactionalUserId, classId.toString(), rollbackSession) !== null, true);
+        assert.equal(await challengesRepo.lockChallenge(transactionalChallengeId, new Date(), rollbackSession), true);
+        await attemptsRepo.create({
+          challengeId: transactionalChallengeId, classId: classId.toString(), userId: transactionalUserId,
+          status: 'in_progress', startedAt: new Date(), answers: [], revision: 1, totalQuestions: 1,
+        }, rollbackSession);
+        throw new Error('Injected failure after challenge lock and attempt insert');
+      }), /Injected failure/);
+    } finally {
+      await rollbackSession.endSession();
+    }
+    const afterRollback = await challengesRepo.findById(transactionalChallengeId);
+    const membershipAfterRollback = await membershipsRepo.find(transactionalUserId, classId.toString());
+    assert.equal(afterRollback.isLocked, false);
+    assert.equal(afterRollback.firstAttemptAt, null);
+    assert.equal(membershipAfterRollback.submitFence, 0);
+    assert.equal(await AttemptModel.countDocuments({ challengeId: transactionalChallengeId, userId: transactionalUserId }), 0);
+
+    const startTransactionally = async () => {
+      const session = await connection.startSession();
+      let result;
+      try {
+        await session.withTransaction(async () => {
+          const existing = await attemptsRepo.findByChallengeAndUser(transactionalChallengeId, transactionalUserId, session);
+          if (existing) { result = existing; return; }
+          const approved = await membershipsRepo.lockApprovedForSubmit(transactionalUserId, classId.toString(), session);
+          assert.ok(approved, 'Only an approved member can win the start transaction');
+          const challenge = await challengesRepo.findById(transactionalChallengeId, session);
+          assert.equal(challenge.status, 'published');
+          assert.equal(challenge.isLocked, false);
+          const now = new Date();
+          assert.equal(await challengesRepo.lockChallenge(transactionalChallengeId, now, session), true);
+          result = await attemptsRepo.create({
+            challengeId: transactionalChallengeId, classId: classId.toString(), userId: transactionalUserId,
+            status: 'in_progress', startedAt: now, answers: [], revision: 1, totalQuestions: 1,
+          }, session);
+        });
+        return result;
+      } finally {
+        await session.endSession();
+      }
+    };
+    const starts = await Promise.all([startTransactionally(), startTransactionally()]);
+    assert.equal(starts[0]._id.toString(), starts[1]._id.toString(), 'Concurrent start retries/resumes the committed winner');
+    assert.equal(starts[0].startedAt.toISOString(), starts[1].startedAt.toISOString());
+    assert.equal(await AttemptModel.countDocuments({ challengeId: transactionalChallengeId, userId: transactionalUserId }), 1);
+    const committedChallenge = await challengesRepo.findById(transactionalChallengeId);
+    const committedMembership = await membershipsRepo.find(transactionalUserId, classId.toString());
+    assert.equal(committedChallenge.isLocked, true);
+    assert.ok(committedChallenge.firstAttemptAt instanceof Date);
+    assert.equal(committedMembership.submitFence, 1);
+
+    recordedSteps.push({
+      step: 'first_start_transaction_rollback_retry_and_race_verified_on_atlas',
+      rollback: { challengeUnlocked: !afterRollback.isLocked, attemptsAfterInjectedFailure: 0, membershipFenceAfterRollback: membershipAfterRollback.submitFence },
+      race: { fulfilledRequests: starts.length, uniqueAttemptDocuments: await AttemptModel.countDocuments({ challengeId: transactionalChallengeId, userId: transactionalUserId }), sameAttemptId: starts[0]._id.toString() === starts[1]._id.toString(), sameStartedAt: starts[0].startedAt.toISOString() === starts[1].startedAt.toISOString() },
+      committedMembershipFence: committedMembership.submitFence,
+    });
+
     passed = true;
   } finally {
     if (owned && !process.env.KEEP_TEST_DB) {
@@ -204,4 +286,8 @@ test('V2-P1-03 Atlas live cluster: Start race, Atomic lock & OCC Save race', { t
 
   assert.equal(passed, true, 'All Atlas database assertions must pass');
   assert.equal(cleaned, true, 'Database fixture must be cleanly dropped');
+  await writeFile(new URL('../../../docs/validation/V2-P3-01-attempts-db-evidence.json', import.meta.url), JSON.stringify({
+    ticket: 'V2-P3-01', suite: 'Atlas live replica set challenge attempts', timestamp: new Date().toISOString(),
+    status: 'PASSED', testDatabase: dbName, cleaned, steps: recordedSteps,
+  }, null, 2) + '\n');
 });

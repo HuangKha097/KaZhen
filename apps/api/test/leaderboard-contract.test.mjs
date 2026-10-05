@@ -20,6 +20,10 @@ import { RolesGuard } from '../dist/auth/roles.guard.js';
 import { configureHttpContract } from '../dist/contract/http-contract.js';
 
 test('V2-P2-01 Leaderboard & Results Publication: 1-1-3 tie-break, dynamic membership, secrecy & privacy', async (t) => {
+  const previousEnv = { NODE_ENV: process.env.NODE_ENV, ENABLE_TEST_CLOCK: process.env.ENABLE_TEST_CLOCK };
+  process.env.NODE_ENV = 'test';
+  process.env.ENABLE_TEST_CLOCK = 'true';
+  t.after(() => { for (const [key, value] of Object.entries(previousEnv)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
   // In-memory databases
   const challengesDb = new Map();
   const attemptsDb = new Map();
@@ -339,6 +343,9 @@ test('V2-P2-01 Leaderboard & Results Publication: 1-1-3 tie-break, dynamic membe
   };
 
   const mockUsersRepo = {
+    async findByClerkId(id) {
+      return usersDb.get(id) || null;
+    },
     async findByClerkIds(clerkUserIds) {
       const docs = [];
       for (const id of clerkUserIds) {

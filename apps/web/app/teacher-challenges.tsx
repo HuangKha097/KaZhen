@@ -630,13 +630,13 @@ export function TeacherChallengesSection() {
           )}
 
           {!challengesLoading && challenges.length > 0 && (
-            <div className="space-y-3">
+            <div className="content-card-grid">
               {challenges.map((c) => (
                 <article
                   key={c.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-lavender/80 p-4 transition-colors hover:border-forest/40 hover:bg-canvas"
+                  className="content-card"
                 >
-                  <div className="space-y-1.5">
+                  <div className="content-card-body space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold text-forest">
                         {t(`Tuần ${c.weekNumber} / ${c.year}`, `Week ${c.weekNumber} / ${c.year}`)}
@@ -646,7 +646,7 @@ export function TeacherChallengesSection() {
                         • {c.totalQuestions} {t("câu hỏi", "questions")}
                       </span>
                     </div>
-                    <h4 className="text-base font-semibold">{c.title}</h4>
+                    <h4 className="content-card-title">{c.title}</h4>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
                       <span>
                         <strong className="text-forest">{t("Mở đề:", "Opens:")}</strong>{" "}
@@ -659,7 +659,7 @@ export function TeacherChallengesSection() {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="content-card-footer content-card-actions">
                     {c.status !== "draft" && (
                       <button
                         type="button"

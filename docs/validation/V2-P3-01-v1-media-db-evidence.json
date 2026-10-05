@@ -1,0 +1,79 @@
+{
+  "ticket": "V2-P3-01",
+  "timestamp": "2026-10-04T08:34:42.921Z",
+  "status": "PASSED",
+  "testDatabase": "kazhen_test_v2p301m_mutkehfy_80fe42",
+  "cleaned": true,
+  "providerAssetsRemoved": 2,
+  "steps": [
+    {
+      "step": "COLLECTIONS_AND_INDEXES_INITIALIZED",
+      "dbName": "kazhen_test_v2p301m_mutkehfy_80fe42",
+      "assetIndexes": [
+        "_id_",
+        "assetId_1",
+        "classId_1",
+        "ownerId_1",
+        "lessonVersionId_1",
+        "classId_1_scope_1",
+        "ownerId_1_status_1"
+      ],
+      "grantIndexes": [
+        "_id_",
+        "grantTicket_1",
+        "assetId_1",
+        "userId_1"
+      ]
+    },
+    {
+      "step": "ENTITIES_SEEDED",
+      "classId": "6ac20f97ee60729499728293",
+      "teacherId": "teacher_atlas_481d5958",
+      "students": [
+        "student_approved_08cd99ad",
+        "student_pending_08a73489",
+        "student_revoked_dde6de57",
+        "student_left_a6f5bbda",
+        "student_other_ce73f7c9"
+      ]
+    },
+    {
+      "step": "MEDIA_ASSETS_CREATED",
+      "classAssetId": "kazhen_audio/oitz0yopyslk2zrnp6zf",
+      "publicAssetId": "kazhen_audio/sng6xlk2vthj9xsfqofe"
+    },
+    {
+      "step": "REAL_AUDIO_STREAM",
+      "status": 200,
+      "bytes": 2420,
+      "range": null
+    },
+    {
+      "step": "REAL_AUDIO_STREAM",
+      "status": 206,
+      "bytes": 101,
+      "range": "bytes=0-100"
+    },
+    {
+      "step": "ACCESS_CONTROLS_VERIFIED_ON_ATLAS",
+      "approvedGrantPersisted": true,
+      "teacherGrantIssued": true
+    },
+    {
+      "step": "INSTANT_REVOCATION_VERIFIED_ON_ATLAS",
+      "studentId": "student_live_revoke_0fd817e4"
+    },
+    {
+      "step": "UNLINKED_CLEANUP_VERIFIED_ON_ATLAS",
+      "deletedCount": 1,
+      "deletedAssetIds": [
+        "kazhen_audio/unlinked_086d55b3"
+      ]
+    },
+    {
+      "step": "QUOTA_USAGE_MEASURED",
+      "totalAssets": 4,
+      "totalBytes": 34088
+    }
+  ]
+}

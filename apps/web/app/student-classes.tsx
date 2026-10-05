@@ -334,22 +334,22 @@ export function StudentClassesSection() {
             </p>
           </div>
         ) : (
-          <div className="space-y-3" role="list">
+          <div className="content-card-grid" role="list">
             {visibleMemberships.map((m) => (
               <div
                 key={m.id}
                 role="listitem"
-                className={expanded ? "flex flex-col justify-between gap-4 rounded-xl border border-line bg-canvas p-4 sm:flex-row sm:items-center" : "border-t border-line py-2"}
+                className="content-card class-card"
               >
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-sm text-ink">{m.className}</h3>
-                    {expanded && <span className="badge bg-lavender font-mono text-[11px] font-bold text-forest">
+                <div className="content-card-body">
+                  <div className="content-card-header">
+                    <span className="badge bg-lavender font-mono text-[11px] font-bold text-forest">
                       {t("Mã", "Code")}: {m.classCode}
-                    </span>}
+                    </span>
                     <StatusBadge status={m.status} />
                   </div>
-                  {expanded && <p className="text-xs text-ink-muted">
+                  <h3 className="content-card-title mt-4">{m.className}</h3>
+                  {expanded && <p className="content-card-description">
                     {m.status === "approved" &&
                       t(
                         "Bạn đã là thành viên chính thức. Bạn có quyền xem bài học và nghe audio riêng của lớp.",
@@ -378,7 +378,7 @@ export function StudentClassesSection() {
                   </p>}
                 </div>
 
-                {expanded && <div className="flex items-center gap-2 shrink-0">
+                {expanded && <div className="content-card-footer content-card-actions">
                   {/* Actions for pending / approved */}
                   {(m.status === "approved" || m.status === "pending") && (
                     <>

@@ -1,7 +1,7 @@
 # PRD — Nền tảng học và luyện tập tiếng Trung
 
-Phiên bản: 2.0 — V1 B và V2 Weekly Challenge + Leaderboard trong lớp.
-Ngày: 2026-10-01 (Bản gốc V1: 2026-09-29).
+Phiên bản: 2.1 — V1/V2 giữ nguyên; bổ sung phạm vi và dự thảo nghiệm thu V3.
+Ngày: 2026-10-05 (Bản gốc V1: 2026-09-29).
 Trạng thái: V1 LOCKED; V2 đã được người dùng xác nhận phạm vi ngày 2026-10-01 theo BR-01 → BR-08 đã đồng ý.
 Nguồn: [research.md](./research.md). Research ghi nhận tầm nhìn sản phẩm; PRD xác định phần sẽ phát hành.
 Tài liệu kỹ thuật và thứ tự triển khai: [plan.md](./plan.md) (kỹ thuật V1 đã hoàn thành; V2 quy định tại mục 10).
@@ -59,20 +59,32 @@ V2 bổ sung tính năng thi đua có kiểm soát trong từng lớp học theo
 | Nộp bài & Phần thưởng | Trả lời đủ 100% số câu và được server ghi nhận trước hạn; đúng hạn từ chối nộp mới. Nộp hợp lệ nhận ngay 10 XP và kích hoạt streak trong ngày; gửi lại cùng lượt không cộng trùng. | Ghi nhận nỗ lực học sinh tức thì, tích hợp tự nhiên với sổ cái XP và streak V1. |
 | Bảng xếp hạng trong lớp | Trước hạn chỉ hiện trạng thái đã nộp; sau hạn công bố toàn lớp: điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng chuẩn 1, 1, 3. Chỉ hiện tên hiển thị/điểm/thời gian/hạng của thành viên đã duyệt; bảo mật tuyệt đối email/danh tính. | Thi đua minh bạch trong lớp, tuân thủ nghiêm ngặt bảo mật thông tin cá nhân. |
 
-### 3.3. Sau V2
+### 3.3. Phạm vi chuẩn bị V3 — bài nói/viết và giáo viên chấm
 
-Các tính năng dưới đây vẫn thuộc tầm nhìn sản phẩm, tiếp tục hoãn sau V2:
+Người dùng yêu cầu lập kế hoạch V3 và xác nhận ngày 2026-10-05: “Nộp bài nói/viết có thể thao tác ghi âm trên web hoặc upload, giáo viên chấm theo rubric và phản hồi”. Đây là phạm vi chuẩn bị, chưa là lệnh triển khai các ticket V3 hoặc chứng nhận V2 đã hoàn thành. Bài viết gõ chữ Hán hoặc ảnh viết tay và streak ngay khi nộp hợp lệ kế thừa research 21C/31A, BR-03.
+
+| Nhóm | Phạm vi V3 | Điều kiện còn phải chốt |
+| --- | --- | --- |
+| Bài nói | Ghi âm microphone trên web hoặc upload audio; nghe kiểm tra trước khi nộp. Khi không thể ghi âm có luồng upload và lỗi rõ ràng. | MIME/codec, thời lượng, dung lượng và điều kiện bài hợp lệ. |
+| Bài viết | Nhập chữ Hán trực tiếp hoặc upload ảnh viết tay; xem lại nội dung trước nộp. | Số ảnh, giới hạn chữ/bytes, dạng nội dung bắt buộc hoặc kết hợp. |
+| Giáo viên | Soạn đề, rubric; xem bài nộp, chấm từng tiêu chí, điểm tổng thang 100 và phản hồi. Chờ chấm không có điểm, không hiển thị 0. | Thang/trọng số/công thức rubric; chính sách sửa điểm và công bố. |
+| Ghi nhận | Giữ phiên bản đề/rubric/bài nộp; lỗi/retry không mất nội dung hoặc ghi nhận trùng. Nộp hợp lệ kích hoạt streak ngay, không đợi chấm. Bài mở không tính Weekly Challenge/leaderboard. | Nộp lại, hạn nộp, XP bài mở; không mặc định 10 XP hoặc luật một lượt của V2. |
+| Quyền riêng tư (đề xuất để duyệt) | Chỉ chủ bài và giáo viên được quyền chấm xem nội dung/media/điểm/phản hồi; không công bố cho bạn cùng lớp. | Quyền xem khi rời/bị thu hồi lớp, retention và phục hồi file. |
+
+Các quyết định **V3-D01 → V3-D08 chưa chốt** (viết tắt D01 → D08 trong tài liệu V3): D01 rubric; D02 nội dung hợp lệ; D03 nộp lại; D04 sửa điểm/công bố; D05 mở/hạn nộp; D06 giới hạn media; D07 retention/quota/backup; D08 mức và thời điểm XP. Lựa chọn, tác động và gate tại [thiết kế V3](./v3-design.md), [board V3](./kanban-v3.md). Không biến đề xuất thành Business Rule đã đồng ý.
+
+### 3.4. Sau V3
+
+Các tính năng dưới đây vẫn thuộc tầm nhìn sản phẩm, ngoài kế hoạch V3 này:
 
 - OTP email, gồm nhập username để nhận OTP ở email liên kết.
 - Game nghe/chọn đáp án và game sắp xếp câu. Bài luyện nghe dạng câu hỏi thông thường vẫn có trong V1.
 - Chế độ game có giới hạn thời gian/số lần sai.
-- Ghi âm trực tiếp, nộp/chấm nói theo rubric.
-- Bài viết mở: gõ chữ Hán, ảnh viết tay, chấm rubric và nhận xét.
 - TTS và luồng giáo viên nghe duyệt audio được tạo.
 - Nhập Excel/CSV.
 - Bảng xếp hạng toàn nền tảng hoặc thi đua liên lớp (chỉ giữ bảng hạng riêng trong từng lớp).
 
-### 3.4. Ngoài phạm vi sản phẩm hiện tại
+### 3.5. Ngoài phạm vi sản phẩm hiện tại
 
 Nhiều giáo viên độc lập, bảng hạng toàn nền tảng, thanh toán học sinh, AI chấm nói/viết, nhận dạng chữ viết, chat và lớp trực tuyến.
 
@@ -94,9 +106,9 @@ Nhiều giáo viên độc lập, bảng hạng toàn nền tảng, thanh toán 
 
 Nội dung nháp chưa xuất hiện cho học sinh. Cập nhật học liệu không thay đổi kết quả các lượt đã hoàn thành.
 
-## 5. Yêu cầu chức năng V1 và V2
+## 5. Yêu cầu chức năng V1/V2 và phạm vi dự thảo V3
 
-Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về bài mở tiếp tục hoãn sau V2; FR-11 về thi đua được chính thức bổ sung vào phạm vi V2.
+Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về bài mở được lập kế hoạch V3, chưa triển khai; FR-11 thuộc V2.
 
 | Mã | User story | Hành vi bắt buộc |
 | --- | --- | --- |
@@ -106,6 +118,9 @@ Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về b�
 | FR-04 | Tôi muốn biết câu mình làm đúng/sai và vì sao. | V1 dùng câu chọn một đáp án. Sau mỗi câu luyện: đáp án đúng, kết quả và giải thích. Kết quả lượt làm được lưu để xem lại. |
 | FR-05 | Tôi muốn luyện từ vựng qua game ghép cặp. | Ghép Hanzi với nghĩa hoặc pinyin, không đếm ngược/giới hạn lỗi. Có hướng dẫn, phản hồi từng cặp và kết quả cuối; dùng được bằng chạm và bàn phím. Các game/chế độ còn lại ở phiên bản sau. |
 | FR-09 | Tôi muốn xem điểm và XP sau mỗi lượt học. | Điểm/XP là hai đại lượng riêng. Mỗi lượt hoàn thành hợp lệ nhận XP, kể cả luyện lại; gửi lại cùng lượt không cộng trùng. |
+| FR-06 | Tôi muốn nộp bài nói để giáo viên phản hồi. | V3: ghi âm trên web hoặc upload audio, nghe kiểm tra và nộp; tách nháp/chưa lưu/đã nộp/chờ chấm. Chi tiết hợp lệ theo D02/D06. |
+| FR-07 | Tôi muốn nộp bài viết bằng chữ Hán hoặc ảnh viết tay. | V3: soạn, xem lại, lưu và nộp nội dung; không tự OCR hoặc chấm AI. Chi tiết hợp lệ theo D02/D06. |
+| FR-08 | Tôi muốn nhận điểm rubric và nhận xét của giáo viên. | V3: giáo viên được quyền chấm theo phiên bản rubric, điểm tổng thang 100; bài chưa chấm không có điểm. Giữ lịch sử và bảo vệ nội dung riêng; D01/D03/D04/D05/D07/D08 còn mở. |
 | FR-10 | Tôi muốn duy trì streak và được bảo vệ một ngày nghỉ mỗi tuần. | Tính theo ngày Việt Nam, một lần tăng mỗi ngày; tự bảo vệ tối đa một ngày nghỉ mỗi tuần lịch. Ngày bảo vệ không tăng streak. |
 | FR-11 | Là học sinh, tôi muốn tham gia thử thách tuần trong lớp và xem bảng xếp hạng công bằng. | V2: Một thử thách tính hạng/lớp/tuần Việt Nam; giáo viên soạn câu chọn đáp án riêng, đặt lịch mở/hạn trong tuần; tự động khóa đề sau khi có người bắt đầu; một lượt duy nhất/học sinh, sửa được trước nộp, không lộ kết quả trước hạn; nộp đủ câu và ghi nhận trước hạn nhận ngay 10 XP và streak; sau hạn công bố điểm, bảng hạng (xếp theo điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng 1, 1, 3) và đáp án/giải thích; chỉ thành viên được duyệt xuất hiện với tên hiển thị. |
 | FR-12 | Là giáo viên, tôi muốn tự đưa bài vào sử dụng. | Soạn trực tiếp bài, câu hỏi, đáp án và giải thích; chọn quyền xem; xem trước rồi xuất bản. Câu nghe phải có audio, câu tự chấm có đáp án/giải thích. Chưa có import. |
@@ -214,6 +229,21 @@ AC-07/08 được chính thức diễn đạt chi tiết từ BR-07 và BR-08 đ
 | AC-08 | Bảng xếp hạng trong lớp: Trước hạn hiển thị trạng thái đã nộp và hẹn giờ công bố, tuyệt đối không lộ điểm/hạng/đáp án. Đúng/sau hạn công bố điểm và bảng hạng cho cả lớp: xếp theo điểm chưa làm tròn giảm dần, thời gian tăng dần (tính từ bắt đầu đến lúc nộp được ghi nhận, kể cả mất mạng), đồng hạng kiểu 1, 1, 3. Chỉ thành viên hiện được duyệt của lớp xuất hiện trên bảng hạng; chỉ hiển thị tên hiển thị, điểm, thời gian và hạng; bảo mật tuyệt đối email/danh tính. |
 
 V1 và V2 chỉ hoàn thành khi vòng học và thi đua được sử dụng với tài khoản, nội dung và kết quả lưu thật. Bằng chứng bằng màn hình mock hoặc state chỉ tồn tại trong một trình duyệt không đủ để nghiệm thu.
+
+### 7.3. Dự thảo tiêu chí nghiệm thu V3
+
+Các tiêu chí dưới đây dùng lập ticket, **chưa LOCKED hoặc PASS**. V3-P0 phải xác nhận các quyết định phụ thuộc trước triển khai; không sửa AC-01 → AC-10 hay BR-01 → BR-08 của V1/V2.
+
+| Mã | Kịch bản phải chứng minh | Quyết định phụ thuộc |
+| --- | --- | --- |
+| V3-AC-01 | Giáo viên soạn, preview, xuất bản đề nói/viết và rubric hợp lệ; nháp không lộ; sửa nội dung không làm đổi phiên bản bài đã nộp/chấm. | D01/D02/D05 |
+| V3-AC-02 | Học sinh ghi âm hoặc upload, nghe lại và nộp bài nói; xử lý từ chối microphone, codec không hỗ trợ, gián đoạn và upload lỗi trên thiết bị thật. | D02/D06 |
+| V3-AC-03 | Gõ chữ Hán/IME hoặc upload ảnh, xem lại và nộp bài viết trên điện thoại/máy tính; báo đúng phần đã lưu khi mất mạng. | D02/D06 |
+| V3-AC-04 | Tải lại/resume giữ nháp đã lưu; conflict nhiều tab không ghi đè âm thầm; nộp/retry cùng operation không tạo bài hoặc ghi nhận trùng. Bản nộp bất biến theo chính sách đã duyệt. | D02/D03/D05 |
+| V3-AC-05 | Giáo viên chấm đủ tiêu chí, server tính điểm thang 100 từ rubric hợp lệ, lưu phản hồi và lịch sử; pending không là 0; học sinh xem đúng bản được công bố. | D01/D04 |
+| V3-AC-06 | Chủ bài và giáo viên có quyền xem; bạn cùng lớp, lớp khác, khách không truy cập bài/media qua API, grant, URL gốc/biến đổi hoặc Range. Bao phủ thay đổi quyền trong lúc thao tác. | D03/D04/D05/D07 |
+| V3-AC-07 | Nộp hợp lệ đã commit ghi streak trong ngày Việt Nam ngay, retry/chấm lại không tăng trùng. XP theo quyết định riêng; V1/V2 và Weekly Challenge/leaderboard giữ nguyên. | D02/D03/D08 |
+| V3-AC-08 | QA thiết bị/browser thật, hiệu năng theo plan, index/backup/restore gồm tham chiếu và file, quota, rollback và giáo viên thực hành bàn giao đạt đầy đủ gate. | D06/D07; V2 chưa hoàn tất gate |
 
 ## 8. Đo giá trị V1
 

@@ -1,0 +1,160 @@
+{
+  "ticket": "V2-P3-02",
+  "source": "docs/validation/V2-P3-02-load-v2p302_mutpnyhw_eb2351.json",
+  "runId": "v2p302_mutpnyhw_eb2351",
+  "generatedAt": "2026-10-04T11:07:59.202Z",
+  "method": "Linear interpolation at index (n-1)*p; no outliers removed; all HTTP statuses retained",
+  "environment": {
+    "api": "https://kazhen-api.onrender.com/api/v1",
+    "web": "https://ka-zhen.vercel.app",
+    "dbName": "kazhen_dev",
+    "network": "Workstation connection, 4G not verified; no throttling",
+    "client": "Node HTTP workload, not 30 physical browser/device clients",
+    "backendState": "Warm after deployment and setup"
+  },
+  "totalHttpSamples": 400,
+  "unexpectedHttpErrors": 0,
+  "expectedValidationRejects": 8,
+  "unexpectedErrorRate": 0,
+  "groups": {
+    "startRace": {
+      "count": 60,
+      "p50Ms": 9268.406650000004,
+      "p75Ms": 9802.10985,
+      "p95Ms": 10458.879799999999,
+      "errors": 0
+    },
+    "save": {
+      "count": 30,
+      "p50Ms": 1026.0850000000064,
+      "p75Ms": 1502.721324999995,
+      "p95Ms": 1532.3906899999995,
+      "errors": 0
+    },
+    "resume": {
+      "count": 30,
+      "p50Ms": 1586.9860999999946,
+      "p75Ms": 1862.8213250000044,
+      "p95Ms": 1939.4331150000005,
+      "errors": 0
+    },
+    "firstValidSubmission": {
+      "count": 28,
+      "p50Ms": 3716.8668999999645,
+      "p75Ms": 4460.050399999978,
+      "p95Ms": 4852.329349999985,
+      "errors": 0
+    },
+    "submissionReplay": {
+      "count": 28,
+      "p50Ms": 1347.4769500000111,
+      "p75Ms": 1823.9439499999862,
+      "p95Ms": 2963.806065000034,
+      "errors": 0
+    },
+    "audioGrantThroughFirstRangeBytesAll": {
+      "count": 30,
+      "p50Ms": 3330.3810499999963,
+      "p75Ms": 3529.4212000000007,
+      "p95Ms": 3779.8231350000087,
+      "errors": 0
+    },
+    "audioGrantThroughFirstRangeBytesSuccessful": {
+      "count": 30,
+      "p50Ms": 3330.3810499999963,
+      "p75Ms": 3529.4212000000007,
+      "p95Ms": 3779.8231350000087,
+      "errors": 0
+    },
+    "beforePublication": {
+      "count": 30,
+      "p50Ms": 1568.9927499999976,
+      "p75Ms": 1765.965825000003,
+      "p95Ms": 1919.9522349999997,
+      "errors": 0
+    },
+    "afterPublication": {
+      "count": 30,
+      "p50Ms": 3195.496450000006,
+      "p75Ms": 4267.602374999973,
+      "p95Ms": 4768.946550000002,
+      "errors": 0
+    }
+  },
+  "audioErrorRate": 0,
+  "audioCodes": [],
+  "burstRates": [
+    {
+      "phase": "join",
+      "clients": 30,
+      "requests": 30,
+      "elapsedMs": 2450.723300000005,
+      "requestsPerSecond": 12.24128403235075
+    },
+    {
+      "phase": "start-race",
+      "clients": 30,
+      "requests": 60,
+      "elapsedMs": 10542.44290000001,
+      "requestsPerSecond": 5.691280528538593
+    },
+    {
+      "phase": "save",
+      "clients": 30,
+      "requests": 30,
+      "elapsedMs": 1650.3960999999981,
+      "requestsPerSecond": 18.177454491076436
+    },
+    {
+      "phase": "resume",
+      "clients": 30,
+      "requests": 30,
+      "elapsedMs": 1957.5133999999962,
+      "requestsPerSecond": 15.325565587443775
+    },
+    {
+      "phase": "audio-gateway-bytes",
+      "clients": 30,
+      "requests": 60,
+      "elapsedMs": 3856.720499999996,
+      "requestsPerSecond": 15.557259075424332
+    },
+    {
+      "phase": "publication-before-deadline",
+      "clients": 30,
+      "requests": 30,
+      "elapsedMs": 1936.3318999999901,
+      "requestsPerSecond": 15.493211675126641
+    },
+    {
+      "phase": "submit-near-deadline",
+      "clients": 30,
+      "requests": 58,
+      "elapsedMs": 5601.818899999955,
+      "requestsPerSecond": 10.353779912449593
+    },
+    {
+      "phase": "publication-after-deadline",
+      "clients": 30,
+      "requests": 30,
+      "elapsedMs": 4810.5156000000425,
+      "requestsPerSecond": 6.236337743089273
+    }
+  ],
+  "thresholds18A": {
+    "conditionsMet": false,
+    "formalGatePassed": false,
+    "labSaveWithin1500Ms": false,
+    "labFirstSubmitWithin1500Ms": false,
+    "audioPlaying": "NOT_MEASURED",
+    "lcp": "NOT_MEASURED",
+    "inp": "NOT_MEASURED",
+    "cls": "NOT_MEASURED"
+  },
+  "limitations": [
+    "Single workstation HTTP clients with real Clerk sessions, not physical 4G/device concurrency",
+    "Audio elapsed includes grant and full first 101-byte range read, not browser playing event",
+    "Response discard after successful server submit is fault injection, not a physical network outage",
+    "Cold start and latest two major browser versions not measured"
+  ]
+}

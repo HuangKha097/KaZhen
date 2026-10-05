@@ -1,0 +1,100 @@
+{
+  "ticket": "V2-P2-04",
+  "timestamp": "2026-10-04T08:07:29.418Z",
+  "environment": "Local NestJS, real Clerk development sessions, isolated MongoDB Atlas database",
+  "dbName": "kazhen_test_v2p204_mutjfrzb_a821ca",
+  "probe": false,
+  "checks": [
+    {
+      "name": "Real Cloudinary authenticated fixture audio uploaded",
+      "bytes": 16044,
+      "duration": 1,
+      "scope": "class"
+    },
+    {
+      "name": "Guest forged approved userId audio grant",
+      "status": 403,
+      "bypass": false
+    },
+    {
+      "name": "Demoted teacher current draft access",
+      "status": 403,
+      "bypass": false
+    },
+    {
+      "name": "Draft/version/answer/audio and teacher-authoring privacy",
+      "pass": true,
+      "invalidAudioPublishStatus": 400
+    },
+    {
+      "name": "Browser teacher authored, saved real version and published",
+      "pass": true,
+      "version": 6
+    },
+    {
+      "name": "Guest/outside/other-class/pending/rejected/revoked API matrix",
+      "pass": true
+    },
+    {
+      "name": "Guest/student/other-teacher deletion denied; owner cannot delete linked audio; cleanup preserves challenge audio",
+      "pass": true
+    },
+    {
+      "name": "Approved browser start/save/edit/resume; locked version; authenticated audio",
+      "pass": true,
+      "attemptId": "6ac2097e982868b35bd48066",
+      "startedAt": "2026-10-04T08:08:30.240Z",
+      "streamStatus": 206,
+      "streamBytes": 101,
+      "publicUrlStatus": 404
+    },
+    {
+      "name": "Real persisted submission/retry XP/streak deltas",
+      "pass": true,
+      "xpBefore": 0,
+      "xpAfterSubmit": 10,
+      "xpAfterReplay": 10,
+      "streak": 1,
+      "durationSeconds": 12
+    },
+    {
+      "name": "Development ignores forged publication clock on both routes and own history",
+      "pass": true
+    },
+    {
+      "name": "Revocation mid-attempt and after submit; audio denial; own history/XP retained",
+      "pass": true
+    },
+    {
+      "name": "Original deadline publication, score/answers/browser and unchanged challenge version",
+      "pass": true,
+      "submissions": 1,
+      "rank": 1,
+      "score": 100,
+      "deadline": "2026-10-04T08:11:00.000Z"
+    },
+    {
+      "name": "Reapprove/leave/current-membership ranking; revoked browser clears cached results",
+      "pass": true,
+      "validXpRetained": 10
+    },
+    {
+      "name": "Teacher sees empty ranking after all submitted members lose permission",
+      "pass": true
+    }
+  ],
+  "cleanup": {
+    "browser": {
+      "profileRemoved": true
+    },
+    "clerkSessionsRevoked": 7,
+    "cloudinaryAssetsDestroyed": 1,
+    "databaseDropped": true,
+    "errors": []
+  },
+  "browser": {
+    "engine": "Chrome/154.0.8037.93",
+    "viewport": "1280x1000 desktop; real headless Chrome on Windows, no physical mobile device"
+  },
+  "success": true
+}

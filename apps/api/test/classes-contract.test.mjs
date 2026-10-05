@@ -278,7 +278,7 @@ test('P2-01 Classes and Memberships HTTP contract & authorization', async (t) =>
       body: { code: 'NONEXISTENT' },
     });
     assert.equal(notFoundRes.status, 404);
-    assert.equal(notFoundRes.body.error?.code, 'NOT_FOUND');
+    assert.equal(notFoundRes.body.error?.code, 'CLASS_NOT_FOUND');
 
     // Teacher joining own class -> 400 Bad Request
     const ownRes = await apiRequest('/classes/join', {

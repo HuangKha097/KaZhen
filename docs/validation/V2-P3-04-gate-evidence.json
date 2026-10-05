@@ -1,0 +1,315 @@
+{
+  "ticket": "V2-P3-04",
+  "reviewedAt": "2026-10-05T06:08:07.606Z",
+  "method": "Saved evidence review and raw percentile recomputation; new read-only GitHub lookup returned 404",
+  "status": "Blocked",
+  "previewGate": "NOT_ACHIEVED",
+  "phase3ExitGate": "NOT_ACHIEVED",
+  "productionGate": "NOT_VERIFIED",
+  "dependencies": {
+    "V2-P3-01": "Done",
+    "V2-P3-02": "Blocked",
+    "V2-P3-03": "Done"
+  },
+  "preview": {
+    "backendCommit": "e95bc7b9d0d5d4bb591365322faee60e22f8078d",
+    "frontendCommit": "f63d388a623da06b79130b36fdcd8549a0ebd61c",
+    "deploymentObservationAt": "2026-10-05T05:02:58.192Z",
+    "dbName": "kazhen_dev",
+    "measurementRun": "v2p302_mutpnyhw_eb2351",
+    "recordedFunctionalPassed": true,
+    "integrity": {
+      "attempts": 30,
+      "uniqueAttemptUsers": 30,
+      "submitted": 28,
+      "rewardEvents": 28,
+      "xpSum": 280,
+      "dailyActivities": 28,
+      "duplicateAttempts": 0,
+      "duplicateRewards": 0
+    }
+  },
+  "performance": {
+    "httpSamples": 400,
+    "unexpectedHttpErrors": 0,
+    "expectedValidationRejects": 8,
+    "groups": {
+      "startRace": {
+        "count": 60,
+        "p50Ms": 9268.406650000004,
+        "p75Ms": 9802.10985,
+        "p95Ms": 10458.879799999999,
+        "errors": 0
+      },
+      "save": {
+        "count": 30,
+        "p50Ms": 1026.0850000000064,
+        "p75Ms": 1502.721324999995,
+        "p95Ms": 1532.3906899999995,
+        "errors": 0
+      },
+      "resume": {
+        "count": 30,
+        "p50Ms": 1586.9860999999946,
+        "p75Ms": 1862.8213250000044,
+        "p95Ms": 1939.4331150000005,
+        "errors": 0
+      },
+      "firstValidSubmission": {
+        "count": 28,
+        "p50Ms": 3716.8668999999645,
+        "p75Ms": 4460.050399999978,
+        "p95Ms": 4852.329349999985,
+        "errors": 0
+      },
+      "submissionReplay": {
+        "count": 28,
+        "p50Ms": 1347.4769500000111,
+        "p75Ms": 1823.9439499999862,
+        "p95Ms": 2963.806065000034,
+        "errors": 0
+      },
+      "audioGrantThroughFirstRangeBytesAll": {
+        "count": 30,
+        "p50Ms": 3330.3810499999963,
+        "p75Ms": 3529.4212000000007,
+        "p95Ms": 3779.8231350000087,
+        "errors": 0
+      },
+      "audioGrantThroughFirstRangeBytesSuccessful": {
+        "count": 30,
+        "p50Ms": 3330.3810499999963,
+        "p75Ms": 3529.4212000000007,
+        "p95Ms": 3779.8231350000087,
+        "errors": 0
+      },
+      "beforePublication": {
+        "count": 30,
+        "p50Ms": 1568.9927499999976,
+        "p75Ms": 1765.965825000003,
+        "p95Ms": 1919.9522349999997,
+        "errors": 0
+      },
+      "afterPublication": {
+        "count": 30,
+        "p50Ms": 3195.496450000006,
+        "p75Ms": 4267.602374999973,
+        "p95Ms": 4768.946550000002,
+        "errors": 0
+      }
+    },
+    "audioErrors": 0,
+    "audioRange206": 30,
+    "formal18AConditionsMet": false,
+    "audioMetric": "Grant through first 101 bytes; browser playing NOT_MEASURED",
+    "measurementLimitations": [
+      "Single workstation HTTP clients with real Clerk sessions, not physical 4G/device concurrency",
+      "Audio elapsed includes grant and full first 101-byte range read, not browser playing event",
+      "Response discard after successful server submit is fault injection, not a physical network outage",
+      "Cold start and latest two major browser versions not measured"
+    ]
+  },
+  "autosave": {
+    "inheritedApiEvidencePassed": true,
+    "inheritedEmulatedResumePassed": true,
+    "realDeviceAfterFixVerified": false
+  },
+  "backup": {
+    "inheritedRestoreStatus": "PASS",
+    "sourceDatabase": "kazhen_dev",
+    "runId": "37204317369",
+    "collections": 20,
+    "records": 274,
+    "indexes": 61,
+    "rtoMs": 24140,
+    "rpoMs": 62975,
+    "restoredRanks": [
+      1,
+      1,
+      3
+    ],
+    "successfulCopiesAtObservation": 7,
+    "retentionObservationAt": "2026-10-05T04:52:39.252Z",
+    "latestSnapshotAt": "2026-10-04T20:48:54.906Z",
+    "savedSnapshotAgeAtReviewMs": 33552700,
+    "freshnessLimitation": "Age computed from saved timestamp; no new artifact availability/authentication check",
+    "currentProviderAvailabilityVerified": false,
+    "previewUniqueIndexesVerified": false,
+    "fixtureUniqueIndexEvidenceInherited": true,
+    "cloudinaryBinariesIncluded": false,
+    "clerkIdentitiesIncluded": false
+  },
+  "production": {
+    "readiness": "NOT_VERIFIED",
+    "automaticPromotionPausedAtObservation": true,
+    "missing": [
+      "Accepted app snapshot",
+      "Production domain/Clerk keys and issuer/DB indexes and permissions",
+      "Email delivery and current tier/quota",
+      "Production source backup/DR and rollback data verification"
+    ]
+  },
+  "blockers": [
+    "P3-02 lab save and first submission p95 exceed 1500ms",
+    "Real device/two-major-version matrix and 30 browser clients on stable 4G incomplete",
+    "Browser playing/Web Vitals and separate cold-start evidence missing"
+  ],
+  "decision": {
+    "waiverApproved": false,
+    "paidTierApproved": false,
+    "prdPlanChanged": false,
+    "otherTicketsExecuted": false
+  },
+  "sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "94c343480a0847ad4aa64a01adda96285e4a92a28f3a7d0b790b95869606f1d4"
+    },
+    {
+      "path": "docs/prd.md",
+      "sha256": "75f0dfd402c0983377507b811b619c86d43582499b43c018ae11ce8532c13b4d"
+    },
+    {
+      "path": "docs/plan.md",
+      "sha256": "3c50be833dcc53ac51052204ca7236d956d186d59f14befeb98a496491dc6f35"
+    },
+    {
+      "path": "docs/kanban-v2.md",
+      "sha256": "50750659e905bc37678ed4a6e8690b20407dc941381a074689b5e899772704e0"
+    },
+    {
+      "path": "docs/validation/V2-P3-04-progress.md",
+      "sha256": "28caf732fae549fbe5306102132ceca8ede43d0d0116b7b98a470a52b05943d5"
+    },
+    {
+      "path": "docs/validation/v2-document-review.md",
+      "sha256": "2bf86895dfc2bb3970d0f13811d7a7160d727fe3035d3a70f5e09ff87fae3dd7"
+    },
+    {
+      "path": "docs/validation/V2-P1-04-progress.md",
+      "sha256": "35e11978d7c59922512a3cac68b26879fe2224b161ec1774c375484237bc04c6"
+    },
+    {
+      "path": "docs/validation/V2-P2-01-progress.md",
+      "sha256": "b3187754529222834ecbd23ecd47f4fec7ae1df7da02c18c28f6c7f931793edb"
+    },
+    {
+      "path": "docs/validation/V2-P2-04-progress.md",
+      "sha256": "e84c374031880085e9510ac2f56034253427283971796c580e3161e332023291"
+    },
+    {
+      "path": "docs/validation/V2-P3-01-progress.md",
+      "sha256": "152b0bd938a5da49e127b69bcb772a148424b76e67a3b8a39b48162d00266d2d"
+    },
+    {
+      "path": "docs/validation/V2-P3-01-attempts-db-evidence.json",
+      "sha256": "2f4f3f5d598cffb652c1d2e0e06b4bb04c6a937af6b3bf006e424e71adfaee8f"
+    },
+    {
+      "path": "docs/validation/V2-P3-01-v1-media-db-evidence.json",
+      "sha256": "d2101c21d4b27247274a884b6d6eb2d3d4d8b6d25f98ead508ee1c549e766a0d"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-progress.md",
+      "sha256": "a230e23ab4b162266981bf3fc3d5218e3f42257db9edf104454c5de53e883b3f"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-load-v2p302_mutpnyhw_eb2351.json",
+      "sha256": "8bb9345e6199d8048ffa4e6c32965937d45ca60edd4c34f1726f32821c23b848"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-performance-v2p302_mutpnyhw_eb2351.json",
+      "sha256": "8d816c275573f3290f10d6fea542a896585130d21e891c9a9b8fcbb9cbb62e2c"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-autosave-preview-evidence.json",
+      "sha256": "06ee064fd81dd67cc09368329bc8b132d27c63644b80dfc78d5a112e6e6bf410"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-resume-live-ui-evidence.json",
+      "sha256": "22a8294bf757b5525806871b9d6f99f28181595178bb4bc56febe247457b2513"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-resume-ui-evidence.json",
+      "sha256": "3ed4faabf0e0122b130d28a03648f02adc15ac76e9078e9207458bdf747a0b83"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-db-burst-muts086y_b334f7.json",
+      "sha256": "97e433b2628e4ca2e16a6d2739133fc87150a8e22c43af37cc8ba8a45b4079bd"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-progress.md",
+      "sha256": "3f017db9b8a57541eb1717dba0cfeabae67f3c27b8fed034c93dcc8e2c7e6aff"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-actions-drill.json",
+      "sha256": "2baf1fc3ba7329d3c5a8a0dd919004b7cd67d3fa353d0b274d12b6b974f6b81d"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-final-retention-evidence.json",
+      "sha256": "eea0fc82ba191a044a2b653456afb5a130bf12786b00d6f4e0bd223bbee086b1"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-actions-runs.json",
+      "sha256": "f811fb2e419b96ba3cf65e48cfab16b6b09dba697b8de14124089ee530ac41be"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-deployment-preservation.json",
+      "sha256": "0f17ba29807c99503bc7ed9d5a4cd3a606f1673bdfe0c2d11ab0d2aeca5b4c29"
+    },
+    {
+      "path": "docs/validation/V2-P3-04-backup-provider-review.json",
+      "sha256": "a8b2c7179dcbef142adbe209efe1f2687fb4711367326b0251d617a912c29925"
+    },
+    {
+      "path": "docs/validation/V2-P3-04-review-2026-10-04.json",
+      "sha256": "8199bb13232d849a691d9b10d92d5070f6085ddabe3ada50cb39727377de66c3"
+    },
+    {
+      "path": ".github/workflows/backup.yml",
+      "sha256": "593528dd0b504a21d490b73842c2f82370424cb9c7398e198590d3be76af4ad6"
+    },
+    {
+      "path": ".tools/backup-core.mjs",
+      "sha256": "fa3d80acbcbc7c6de2e8b8408ee0103abc5061a94d56d5945725fef2d1a193cb"
+    },
+    {
+      "path": ".tools/backup.mjs",
+      "sha256": "60dd0c8970510949993aeb002a8cebe99d07b961e4f09d2f673a4d56602d931f"
+    },
+    {
+      "path": ".tools/restore.mjs",
+      "sha256": "547df5397b2eb632612af787513ba5233ea3803c62ce47276a4f80e8ef090351"
+    },
+    {
+      "path": ".tools/backup-retention.mjs",
+      "sha256": "a64fc55c5a7c13098ee1b05c69187dabf3ee91d62a3728fdb9036e7e30173c7e"
+    },
+    {
+      "path": ".tools/v2-p303-drill.mjs",
+      "sha256": "f5fc33138bbebf1019442947d6d1825b3f57e87f8d7a5229bb83277926dcf7b6"
+    },
+    {
+      "path": ".tools/v2-p304-review.mjs",
+      "sha256": "c06abafa97f8b1ad3d6274527fedf2a0d6eb0d48b06a0af0f91bad45007a379a"
+    }
+  ],
+  "validation": {
+    "result": "PASS evidence consistency; ticket gate remains NOT_ACHIEVED",
+    "boardTicketCount": 17,
+    "boardTicketIdsUnique": true,
+    "statusCounts": {
+      "Done": 13,
+      "Blocked": 2,
+      "Backlog": 2
+    },
+    "rawSummaryCountsAndPercentilesMatch": true,
+    "sourceHashCount": 33,
+    "internalLinksChecked": 71,
+    "brokenInternalLinks": 0,
+    "gitDiffCheck": "PASS",
+    "newApplicationTestsRun": false,
+    "newWorkloadOrBackupRestoreRun": false,
+    "providerMutations": false
+  }
+}

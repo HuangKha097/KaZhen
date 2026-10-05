@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   BadGatewayException,
   ForbiddenException,
   HttpException,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
@@ -32,6 +34,7 @@ import { UsersRepository } from "../users/users.repository.js";
 import { LessonVersionsRepository } from "../lessons/lesson-versions.repository.js";
 import { ActivitiesRepository } from "../lessons/activities.repository.js";
 import type { HttpRequest } from "../auth/auth.guard.js";
+import { WeeklyChallenge, type WeeklyChallengeDocument } from "../challenges/schemas/weekly-challenge.schema.js";
 
 const MIME_MAP: Record<string, "mp3" | "wav" | "m4a"> = {
   "audio/mpeg": "mp3",
@@ -57,7 +60,9 @@ export class MediaService {
     private readonly membershipsRepository: MembershipsRepository,
     private readonly usersRepository: UsersRepository,
     private readonly lessonVersionsRepository: LessonVersionsRepository,
-    private readonly activitiesRepository: ActivitiesRepository
+    private readonly activitiesRepository: ActivitiesRepository,
+    @Optional() @InjectModel(WeeklyChallenge.name)
+    private readonly challengeModel?: Model<WeeklyChallengeDocument>
   ) {
     cloudinary.config({
       cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -84,7 +89,7 @@ export class MediaService {
   async verifyTeacherRole(userId: string): Promise<boolean> {
     const user = await this.usersRepository.findByClerkId(userId);
     if (user) {
-      return user.role === "teacher";
+      return user.role === "teacher" && user.status === "active";
     }
     if (process.env.NODE_ENV !== "production" && (userId.startsWith("teacher_") || userId.startsWith("fixture-teacher"))) {
       return true;
@@ -298,7 +303,7 @@ export class MediaService {
       return { allowed: true };
     }
     if (asset.ownerId === userId) {
-      return { allowed: true };
+      return { allowed: await this.verifyTeacherRole(userId), reason: "Current teacher role required" };
     }
     if (!asset.classId) {
       return { allowed: false, reason: "Class ID missing for private asset" };
@@ -310,7 +315,7 @@ export class MediaService {
         return { allowed: false, reason: "Class is inactive. Access denied." };
       }
       if (cls.teacherId === userId) {
-        return { allowed: true };
+        return { allowed: await this.verifyTeacherRole(userId), reason: "Current teacher role required" };
       }
     }
 
@@ -346,10 +351,21 @@ export class MediaService {
       };
     }
     if (membership.status === "approved") {
+      const challenge = await this.challengeModel?.findOne({ status: "draft", "questions.audioAssetId": asset.assetId });
+      if (challenge?.status === "draft") {
+        return { allowed: false, reason: "Challenge audio has not been published" };
+      }
       return { allowed: true };
     }
 
     return { allowed: false, reason: "Unauthorized membership status" };
+  }
+
+  async verifyChallengeAudio(assetId: string, classId: string, teacherId: string): Promise<void> {
+    const asset = await this.assetModel.findOne({ assetId });
+    if (!asset || asset.status !== "ready" || asset.scope !== "class" || asset.classId !== classId || asset.ownerId !== teacherId) {
+      throw new BadRequestException({ code: "CHALLENGE_AUDIO_UNAVAILABLE", message: "Challenge audio must be ready, private and owned by the teacher in this class." });
+    }
   }
 
   async grantAccess(
@@ -385,11 +401,15 @@ export class MediaService {
 
   async renewGrant(
     grantTicket: string,
-    userId: string
+    userId: string,
+    assetId?: string
   ): Promise<{ grantTicket: string; expiresAt: Date }> {
     const grant = await this.grantModel.findOne({ grantTicket });
     if (!grant) {
       throw new NotFoundException("Grant ticket not found");
+    }
+    if (grant.userId !== userId || (assetId && grant.assetId !== assetId)) {
+      throw new ForbiddenException("Grant does not belong to this user or asset");
     }
 
     const asset = await this.assetModel.findOne({ assetId: grant.assetId });
@@ -429,6 +449,9 @@ export class MediaService {
       if (!grant) {
         throw new UnauthorizedException("Invalid grant ticket");
       }
+      if (grant.assetId !== assetId) {
+        throw new ForbiddenException("Grant does not belong to this asset");
+      }
       if (new Date() > grant.expiresAt) {
         throw new UnauthorizedException(
           { code: "GRANT_EXPIRED", message: "Access grant has expired." }
@@ -452,14 +475,17 @@ export class MediaService {
       throw new ForbiddenException(access.reason);
     }
 
-    // Generate internal authenticated URL to Cloudinary (never exposed to client)
-    const signedCloudinaryUrl = cloudinary.utils.private_download_url(
+    // Fetch the eager MP3 through authenticated CDN delivery internally. The download
+    // API serializes concurrent downloads and can return 423 under a class burst.
+    // This URL never leaves the backend; every Range still checks the live grant/access.
+    const signedCloudinaryUrl = cloudinary.url(
       asset.publicId,
-      "mp3",
       {
         resource_type: "video",
         type: "authenticated",
-        expires_at: Math.floor(Date.now() / 1000) + 60,
+        format: "mp3",
+        secure: true,
+        sign_url: true,
       }
     );
 
@@ -503,6 +529,7 @@ export class MediaService {
     const responseHeaders: Record<string, string> = {
       "Content-Type": "audio/mpeg",
       "Accept-Ranges": "bytes",
+      "Cache-Control": "no-store",
     };
 
     const cr = upstreamRes.headers.get("content-range");
@@ -520,16 +547,20 @@ export class MediaService {
     };
   }
 
-  async cleanupUnlinkedAssets(olderThanHours = 24): Promise<{
+  async cleanupUnlinkedAssets(olderThanHours = 24, ownerId?: string): Promise<{
     deletedCount: number;
     deletedAssetIds: string[];
   }> {
     const versionAudioIds = await this.lessonVersionsRepository.getAllReferencedAudioIds();
     const activityAudioIds = await this.activitiesRepository.getAllReferencedAudioIds();
-    const linkedSet = new Set([...versionAudioIds, ...activityAudioIds]);
+    const challenges = await this.challengeModel?.find({}) ?? [];
+    const challengeAudioIds = challenges.flatMap(challenge => challenge.questions.flatMap(question => question.audioAssetId ? [question.audioAssetId] : []));
+    const linkedSet = new Set([...versionAudioIds, ...activityAudioIds, ...challengeAudioIds]);
+    if (ownerId && !(await this.verifyTeacherRole(ownerId))) throw new ForbiddenException("Current teacher role required");
 
     const cutoffDate = new Date(Date.now() - olderThanHours * 60 * 60 * 1000);
     const unlinkedAssets = await this.assetModel.find({
+      ...(ownerId ? { ownerId } : {}),
       assetId: { $nin: Array.from(linkedSet) },
       createdAt: { $lte: cutoffDate },
     });
@@ -597,9 +628,17 @@ export class MediaService {
     );
   }
 
-  async deleteAsset(assetId: string) {
+  async deleteAsset(assetId: string, userId: string) {
+    const asset = await this.assetModel.findOne({ assetId });
+    if (!asset) throw new NotFoundException("Audio asset not found");
+    if (asset.ownerId !== userId || !(await this.verifyTeacherRole(userId))) {
+      throw new ForbiddenException("Only the current owning teacher can delete audio");
+    }
+    if (await this.challengeModel?.findOne({ "questions.audioAssetId": assetId })) {
+      throw new ConflictException({ code: "CHALLENGE_AUDIO_IN_USE", message: "Audio referenced by a challenge cannot be deleted." });
+    }
     try {
-      await cloudinary.uploader.destroy(assetId, {
+      await cloudinary.uploader.destroy(asset.publicId, {
         resource_type: "video",
         type: "authenticated",
       });

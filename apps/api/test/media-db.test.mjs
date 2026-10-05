@@ -1,7 +1,8 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { v2 as cloudinary } from 'cloudinary';
 import { writeFile } from 'node:fs/promises';
 import mongoose from 'mongoose';
 import { UserSchema } from '../dist/users/schemas/user.schema.js';
@@ -20,12 +21,12 @@ import { ActivitiesRepository } from '../dist/lessons/activities.repository.js';
 import { MediaService } from '../dist/media/media.service.js';
 import { assertFixtureDatabase } from '../dist/database/database-config.js';
 
-test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cleanup in isolated namespace', { timeout: 60000 }, async () => {
+test('V2-P3-01 V1 Atlas media regression: actual Cloudinary audio, indexes, membership & cleanup', { timeout: 180000 }, async () => {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing production fixture.');
   process.loadEnvFile(new URL('../.env', import.meta.url));
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing production fixture.');
 
-  const dbName = `kazhen_test_p204_${Date.now().toString(36)}_${randomBytes(3).toString('hex')}`;
+  const dbName = `kazhen_test_v2p301m_${Date.now().toString(36)}_${randomBytes(3).toString('hex')}`;
   assert.notEqual(dbName, process.env.MONGODB_DB_NAME);
   assertFixtureDatabase(dbName, { NODE_ENV: 'test', ENABLE_DB_FIXTURES: 'true' });
 
@@ -40,6 +41,7 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
   let passed = false;
   let cleaned = false;
   const recordedSteps = [];
+  const providerAssets = [];
 
   try {
     assert.equal(connection.name, dbName);
@@ -104,6 +106,19 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
       versionsRepo,
       activitiesRepo
     );
+    // Cloudinary may return 423 while a derived MP3 is being generated.
+    // This is fixture readiness, not a playback pass: only actual 200/206
+    // bytes below satisfy audio assertions. No other error is retried.
+    async function streamWhenReady(...args) {
+      for (let retry = 0; ; retry++) {
+        try { return await mediaService.streamAudio(...args); }
+        catch (error) {
+          if (retry >= 10 || error.getResponse?.().message !== 'Upstream media server returned status 423') throw error;
+          recordedSteps.push({ step: 'DERIVED_AUDIO_PENDING', upstreamStatus: 423, retry: retry + 1, waitMs: 3000 });
+          await new Promise(resolve => setTimeout(resolve, 3000));
+        }
+      }
+    }
 
     // 3. Seed real Users & Class on Atlas
     const teacherId = `teacher_atlas_${randomBytes(4).toString('hex')}`;
@@ -161,35 +176,22 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
       'non-owner must be rejected with 403'
     );
 
-    // 5. Create Media Asset records directly in Atlas
-    const classAssetId = `kazhen_audio/live_class_${randomBytes(4).toString('hex')}`;
-    const publicAssetId = `kazhen_audio/live_public_${randomBytes(4).toString('hex')}`;
-
-    await AssetModel.create([
-      {
-        assetId: classAssetId,
-        publicId: classAssetId,
-        ownerId: teacherId,
-        classId,
-        format: 'mp3',
-        duration: 45,
-        bytes: 10240,
-        scope: 'class',
-        status: 'ready',
-        authenticatedMp3PublicId: classAssetId,
-      },
-      {
-        assetId: publicAssetId,
-        publicId: publicAssetId,
-        ownerId: teacherId,
-        format: 'wav',
-        duration: 30,
-        bytes: 20480,
-        scope: 'public',
-        status: 'ready',
-        authenticatedMp3PublicId: publicAssetId,
-      },
-    ]);
+    // Actual one-second PCM tone. A missing asset/404 can never satisfy playback.
+    const sampleRate = 8000;
+    const wav = Buffer.alloc(44 + sampleRate * 2);
+    wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVE', 8);
+    wav.write('fmt ', 12); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22); wav.writeUInt32LE(sampleRate, 24);
+    wav.writeUInt32LE(sampleRate * 2, 28); wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(sampleRate * 2, 40);
+    for (let i = 0; i < sampleRate; i++) wav.writeInt16LE(Math.round(3000 * Math.sin(2 * Math.PI * 440 * i / sampleRate)), 44 + i * 2);
+    const classAsset = await mediaService.uploadAudio(wav, 'audio/wav', { ownerId: teacherId, classId, scope: 'class' });
+    providerAssets.push(classAsset.publicId);
+    const publicAsset = await mediaService.uploadAudio(wav, 'audio/wav', { ownerId: teacherId, scope: 'public' });
+    providerAssets.push(publicAsset.publicId);
+    const classAssetId = classAsset.assetId;
+    const publicAssetId = publicAsset.assetId;
+    await assert.rejects(AssetModel.create({ ...classAsset.toObject(), _id: undefined }), err => err.code === 11000, 'actual assetId unique index rejects duplicates');
 
     recordedSteps.push({
       step: 'MEDIA_ASSETS_CREATED',
@@ -207,6 +209,22 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
     const grantRecord = await GrantModel.findOne({ grantTicket: grantApproved.grantTicket });
     assert.ok(grantRecord);
     assert.equal(grantRecord.userId, studentApprovedId);
+    await assert.rejects(GrantModel.create({ ...grantRecord.toObject(), _id: undefined }), err => err.code === 11000, 'actual grantTicket unique index rejects duplicates');
+
+    for (const range of [undefined, 'bytes=0-100']) {
+      const playback = await streamWhenReady(classAssetId, grantApproved.grantTicket, undefined, range);
+      assert.equal(playback.status, range ? 206 : 200);
+      assert.equal(playback.headers['Content-Type'], 'audio/mpeg');
+      const chunks = [];
+      for await (const chunk of playback.stream) chunks.push(Buffer.from(chunk));
+      const payload = Buffer.concat(chunks);
+      assert.ok(payload.length > 100, 'actual audio bytes required');
+      if (range) {
+        assert.equal(payload.length, 101);
+        assert.match(playback.headers['Content-Range'], /^bytes 0-100\/\d+$/);
+      }
+      recordedSteps.push({ step: 'REAL_AUDIO_STREAM', status: playback.status, bytes: payload.length, range: range ?? null });
+    }
 
     // 6.2 Pending student denied with 403
     await assert.rejects(
@@ -243,11 +261,16 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
     // 6.7 Public asset accessible to anyone
     const grantPublicOther = await mediaService.grantAccess(publicAssetId, studentOtherId);
     assert.ok(grantPublicOther.grantTicket);
+    const publicPlayback = await streamWhenReady(publicAssetId, grantPublicOther.grantTicket);
+    assert.equal(publicPlayback.status, 200);
+    const publicChunks = [];
+    for await (const chunk of publicPlayback.stream) publicChunks.push(Buffer.from(chunk));
+    assert.ok(Buffer.concat(publicChunks).length > 100, 'public scope must return actual audio through a valid grant');
 
     recordedSteps.push({
       step: 'ACCESS_CONTROLS_VERIFIED_ON_ATLAS',
-      approvedGrantTicket: grantApproved.grantTicket,
-      teacherGrantTicket: grantTeacher.grantTicket,
+      approvedGrantPersisted: grantRecord.userId === studentApprovedId,
+      teacherGrantIssued: Boolean(grantTeacher.grantTicket),
     });
 
     // 7. Test Instant Revocation Enforcement (14A / BR-04)
@@ -278,6 +301,7 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
       (err) => err.status === 403,
       'renew after revocation must be blocked with 403'
     );
+    await assert.rejects(mediaService.streamAudio(classAssetId, activeGrant.grantTicket), err => err.status === 403, 'existing playback ticket loses private access immediately');
 
     recordedSteps.push({
       step: 'INSTANT_REVOCATION_VERIFIED_ON_ATLAS',
@@ -398,9 +422,8 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
 
     // 9. Inspect Quotas Usage on Atlas
     const quotaUsage = await mediaService.getQuotaUsage();
-    assert.ok(typeof quotaUsage.totalAssets === 'number');
-    assert.ok(quotaUsage.totalAssets >= 4);
-    assert.ok(typeof quotaUsage.totalBytes === 'number');
+    assert.equal(quotaUsage.totalAssets, 4);
+    assert.equal(quotaUsage.totalBytes, classAsset.bytes + publicAsset.bytes + 2000);
 
     recordedSteps.push({
       step: 'QUOTA_USAGE_MEASURED',
@@ -410,12 +433,23 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
 
     passed = true;
   } finally {
-    if (owned) {
-      await connection.dropDatabase();
-      cleaned = true;
-      assert.deepEqual(await connection.db.listCollections().toArray(), []);
+    try {
+      const removals = await Promise.allSettled(providerAssets.map(async publicId => {
+        const destroyed = await cloudinary.uploader.destroy(publicId, { resource_type: 'video', type: 'authenticated' });
+        assert.equal(destroyed.result, 'ok', 'owned provider asset cleanup must succeed');
+      }));
+      for (const removal of removals) if (removal.status === 'rejected') throw removal.reason;
+    } finally {
+      try {
+        if (owned) {
+          assert.equal(connection.name, dbName);
+          assertFixtureDatabase(dbName, { NODE_ENV: 'test', ENABLE_DB_FIXTURES: 'true' });
+          await connection.dropDatabase();
+          cleaned = true;
+          assert.deepEqual(await connection.db.listCollections().toArray(), []);
+        }
+      } finally { await connection.close(); }
     }
-    await connection.close();
   }
 
   assert.equal(passed, true, 'Live Atlas integration tests must pass');
@@ -423,16 +457,16 @@ test('P2-04 Atlas media, quotas, protected assets, real membership & unlinked cl
 
   // Save evidence
   const evidence = {
-    ticket: 'P2-04',
+    ticket: 'V2-P3-01',
     timestamp: new Date().toISOString(),
     status: 'PASSED',
-    cluster: 'cluster0.rjhupcl.mongodb.net',
     testDatabase: dbName,
     cleaned: true,
+    providerAssetsRemoved: providerAssets.length,
     steps: recordedSteps,
   };
   await writeFile(
-    new URL('../../../docs/validation/P2-04-db-evidence.json', import.meta.url),
+    new URL('../../../docs/validation/V2-P3-01-v1-media-db-evidence.json', import.meta.url),
     JSON.stringify(evidence, null, 2) + '\n'
   );
 });

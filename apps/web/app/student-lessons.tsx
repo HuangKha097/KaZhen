@@ -4,7 +4,6 @@ import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
-import Image from "next/image";
 import { NavigationIcon } from "./ui/navigation-icon";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -183,7 +182,6 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
     if (lessonListRef.current) lessonListRef.current.scrollTop = 0;
   };
   const paginatedLessons = filteredLessons.slice(startIndex, startIndex + LESSONS_PER_PAGE);
-  const illustrationFor = (lesson: Lesson) => /cà phê|cafe|caffe|coffee|咖啡/i.test(lesson.title) ? "coffee" : /giới thiệu|chào hỏi|conversation|greeting|你好/i.test(lesson.title) ? "conversation" : "study-book";
 
   // If viewing a lesson reader
   if (activeLessonId) {
@@ -277,12 +275,18 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
             </div>
           ) : (
             <div className="lesson-feed" role="list" aria-label={t("Danh sách bài học", "Lesson feed")}>
-              {paginatedLessons.map(lesson => <div key={lesson.id} role="listitem" className="lesson-card" aria-labelledby={`lesson-title-${lesson.id}`}>
-                <div className="lesson-thumbnail"><Image src={`/images/mo-kem/${illustrationFor(lesson)}.png`} width={160} height={160} alt="" /></div>
-                <div className="lesson-card-copy">
-                  <div><h3 id={`lesson-title-${lesson.id}`}><Link href={`/lessons/${lesson.id}`}>{lesson.title}</Link></h3>
-                    <p className="lesson-card-meta">{lesson.scope === "public" ? t("Bài học công khai", "Public lesson") : t("Bài học trong lớp", "Class lesson")}{lesson.status === "archived" && ` · ${t("Đã lưu trữ · không mở lượt mới", "Archived · no new attempts")}`}</p>
-                  </div>
+              {paginatedLessons.map(lesson => <div key={lesson.id} role="listitem" className="content-card lesson-card" aria-labelledby={`lesson-title-${lesson.id}`}>
+                <div className="content-card-header">
+                  <span className="badge bg-lavender text-ink-muted">{t("Bài học", "Lesson")}</span>
+                  <span className="content-card-meta">v{lesson.publishedVersion ?? lesson.currentVersion}</span>
+                </div>
+                <div className="content-card-body">
+                  <h3 id={`lesson-title-${lesson.id}`} className="content-card-title"><Link href={`/lessons/${lesson.id}`}>{lesson.title}</Link></h3>
+                  {lesson.description && <p className="content-card-description line-clamp-2">{lesson.description}</p>}
+                  {lesson.status === "archived" && <p className="content-card-meta mt-3">{t("Đã lưu trữ · không mở lượt mới", "Archived · no new attempts")}</p>}
+                </div>
+                <div className="content-card-footer">
+                  <span className="content-card-meta inline-flex items-center gap-1.5"><AppIcon name={lesson.scope === "public" ? "globe" : "lock"} size={16} />{lesson.scope === "public" ? t("Công khai", "Public") : t("Trong lớp", "Class lesson")}</span>
                   <Link href={`/lessons/${lesson.id}`} className="primary lesson-open" aria-label={t(`Mở bài học: ${lesson.title}`, `Open lesson: ${lesson.title}`)}><span>{t("Mở bài", "Open lesson")}</span><NavigationIcon name="arrow" /></Link>
                 </div>
               </div>)}
@@ -736,10 +740,10 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
               {activities.map((act, idx) => (
                 <div
                   key={act.id || idx}
-                  className="rounded-2xl border border-line bg-canvas/60 p-4 space-y-3 transition-all hover:bg-white hover:shadow-card hover:border-forest/40"
+                  className="content-card space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="badge bg-mint/50 text-forest font-semibold text-xs">
+                  <div className="content-card-header">
+                    <span className="badge bg-lavender text-forest font-semibold text-xs">
                       <AppIcon name={act.type === "quiz" ? "target" : "puzzle"} size={16} />
                       {act.type === "quiz"
                         ? t("Trắc nghiệm", "Quiz")
@@ -753,9 +757,9 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-sm text-ink">{act.title}</h3>
+                  <h3 className="content-card-title">{act.title}</h3>
                   {act.instructions && (
-                    <p className="text-xs text-ink-muted leading-relaxed line-clamp-2">
+                    <p className="content-card-description line-clamp-2">
                       {act.instructions}
                     </p>
                   )}
@@ -770,7 +774,7 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
 
                   {/* Launch Quiz Practice (P3-03) */}
                   {act.type === "quiz" && !isArchived && (
-                    <div className="pt-1">
+                    <div className="content-card-footer content-card-actions">
                       {!userId ? (
                         <Link
                           href="/sign-in"
@@ -791,7 +795,7 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
 
                   {/* Launch Matching Game (P3-04) */}
                   {act.type === "matching" && !isArchived && (
-                    <div className="pt-1">
+                    <div className="content-card-footer content-card-actions">
                       {!userId ? (
                         <Link
                           href="/sign-in"

@@ -406,6 +406,7 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
   })(TestAppModule);
 
   const app = await NestFactory.create(TestAppModule, { logger: false });
+  t.after(() => app.close());
   configureHttpContract(app);
   await app.init();
   const server = app.getHttpServer();
@@ -741,6 +742,8 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
     assert.equal(streamRes.status, 206);
     assert.equal(streamRes.headers.get('accept-ranges'), 'bytes');
     assert.equal(streamRes.headers.get('content-type'), 'audio/mpeg');
+    assert.equal(streamRes.headers.get('content-range'), 'bytes 0-10/41');
+    assert.equal(streamRes.text, 'FAKE_MP3_ST');
   });
 
   // Test 6: Class-scoped access enforcement (BR-04)
@@ -810,6 +813,7 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
       'student_approved'
     );
     assert.equal(streamRes.status, 206);
+    assert.equal(streamRes.text, 'FAKE_MP3_ST');
   });
 
   // Test 8: Instant revocation check on streaming (14A, BR-04)
@@ -858,5 +862,4 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
     assert.equal(outsiderFilterRes.json.error?.code, 'FORBIDDEN');
   });
 
-  await app.close();
 });

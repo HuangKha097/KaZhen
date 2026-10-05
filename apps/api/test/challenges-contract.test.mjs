@@ -108,6 +108,7 @@ test('V2-P1-01 Weekly Challenges HTTP contract, authoring, schedule & privacy va
   });
 
   let challengeIdCounter = 1;
+  let beforeConditionalUpdate;
   const mockChallengesRepository = {
     async create(data) {
       const id = `ch_${challengeIdCounter++}`;
@@ -132,7 +133,7 @@ test('V2-P1-01 Weekly Challenges HTTP contract, authoring, schedule & privacy va
       return record;
     },
     async findById(id) {
-      return challengesDb.get(id) || null;
+      return structuredClone(challengesDb.get(id) || null);
     },
     async findByClassAndWeek(classId, weekNumber, year) {
       for (const ch of challengesDb.values()) {
@@ -171,6 +172,15 @@ test('V2-P1-01 Weekly Challenges HTTP contract, authoring, schedule & privacy va
       if (!ch) return null;
       Object.assign(ch, updateData, { updatedAt: new Date().toISOString() });
       return ch;
+    },
+    async updateIfUnlocked(id, updateData, expectedVersion) {
+      const hook = beforeConditionalUpdate;
+      beforeConditionalUpdate = undefined;
+      if (hook) await hook(id);
+      const ch = challengesDb.get(id);
+      if (!ch || ch.isLocked || ch.version !== expectedVersion) return null;
+      Object.assign(ch, updateData, { updatedAt: new Date().toISOString() });
+      return structuredClone(ch);
     },
     async lockChallenge(id, attemptTime = new Date()) {
       const ch = challengesDb.get(id);
@@ -711,5 +721,62 @@ test('V2-P1-01 Weekly Challenges HTTP contract, authoring, schedule & privacy va
     // Guest or public route without membership cannot access challenge
     const guestAccess = await apiRequest(`/classes/class_1/challenges/current`);
     assert.equal(guestAccess.status, 401, 'Guest cannot access challenge');
+  });
+
+  await t.test('11. Teacher stale update cannot overwrite a concurrent start lock', async () => {
+    const id = 'ch_cas_lock';
+    challengesDb.set(id, { ...structuredClone(challengesDb.get(createdChallengeId)), _id: id, isLocked: false });
+    const original = structuredClone(challengesDb.get(id));
+    beforeConditionalUpdate = async (challengeId) => {
+      assert.equal(challengeId, id);
+      await mockChallengesRepository.lockChallenge(id, new Date());
+    };
+    const result = await apiRequest(`/classes/class_1/challenges/${id}`, {
+      method: 'PATCH', user: 'teacher_1', body: { title: 'Stale write must not win' },
+    });
+    assert.equal(result.status, 409);
+    const stored = challengesDb.get(id);
+    assert.equal(stored.isLocked, true);
+    assert.equal(stored.title, original.title);
+    assert.equal(stored.version, original.version);
+    assert.deepEqual(stored.questions, original.questions);
+    assert.equal(stored.deadline.toISOString(), original.deadline.toISOString());
+  });
+
+  await t.test('12. Stale edit and publish cannot overwrite a concurrent teacher version', async () => {
+    for (const action of ['edit', 'publish']) {
+      const id = `ch_cas_version_${action}`;
+      const original = { ...structuredClone(challengesDb.get(createdChallengeId)), _id: id, isLocked: false, status: 'draft' };
+      challengesDb.set(id, original);
+      const initialVersion = original.version;
+      beforeConditionalUpdate = async (challengeId) => {
+        assert.equal(challengeId, id);
+        const stored = challengesDb.get(id);
+        stored.title = 'Concurrent teacher winner';
+        stored.version += 1;
+      };
+      const result = await apiRequest(`/classes/class_1/challenges/${id}${action === 'publish' ? '/publish' : ''}`, {
+        method: action === 'publish' ? 'POST' : 'PATCH', user: 'teacher_1',
+        ...(action === 'edit' ? { body: { title: 'Stale loser' } } : {}),
+      });
+      assert.equal(result.status, 409);
+      assert.equal(challengesDb.get(id).title, 'Concurrent teacher winner');
+      assert.equal(challengesDb.get(id).version, initialVersion + 1);
+      assert.equal(challengesDb.get(id).status, 'draft');
+    }
+  });
+
+  await t.test('13. ISO week 53 is rejected for a 52-week year', async () => {
+    const bounds = getVietnamWeekDateRange(2025, 53);
+    const result = await apiRequest('/classes/class_1/challenges', {
+      method: 'POST', user: 'teacher_1', body: {
+        year: 2025, weekNumber: 53, title: 'Invalid ISO week fixture',
+        startAt: bounds.startAtWindow.toISOString(), deadline: bounds.deadlineWindow.toISOString(),
+        questions: structuredClone(challengesDb.get(createdChallengeId).questions),
+      },
+    });
+    assert.equal(result.status, 400);
+    assert.equal(result.json.error.code, 'CHALLENGE_INVALID_WEEK');
+    assert.equal([...challengesDb.values()].filter((c) => c.year === 2025 && c.weekNumber === 53).length, 0);
   });
 });

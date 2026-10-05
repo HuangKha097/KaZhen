@@ -1,0 +1,218 @@
+{
+  "ticket": "V2-P4-02",
+  "preparedAt": "2026-10-05T06:32:37.591Z",
+  "timezone": "Asia/Saigon",
+  "status": "Blocked",
+  "method": "Documentation preparation and static cross-check; no new runtime QA",
+  "dependency": {
+    "ticket": "V2-P4-01",
+    "status": "Blocked",
+    "observedAt": "2026-10-05T06:17:21.385Z",
+    "acceptedReleaseSnapshot": null,
+    "productionVerified": false
+  },
+  "owner": {
+    "role": "giáo viên",
+    "confirmedBy": "Direct human instruction in this chat",
+    "confirmedOn": "2026-10-05",
+    "instruction": "đổi lại giáo viên đi",
+    "supersededRole": "admin",
+    "operationalGroups": [
+      "Học liệu",
+      "Lớp học",
+      "Hỗ trợ tài khoản",
+      "Quota/hiệu năng",
+      "Backup/restore"
+    ],
+    "applicationRoleOrProviderPermissionsChanged": false
+  },
+  "deliverables": {
+    "guide": "docs/teacher-operations-manual.md",
+    "weeklyChallengeSections": [
+      "8.1",
+      "8.2",
+      "8.3",
+      "8.4",
+      "8.5"
+    ],
+    "backupRunbookSection": "6",
+    "handoverChecklistSection": "9",
+    "navigation": "README.md",
+    "documentationPrepared": true,
+    "recipientWalkthrough": "NOT_EXECUTED",
+    "handoverAccepted": false,
+    "productionAcceptanceDate": null
+  },
+  "acceptance": {
+    "ac07And08": "Preview evidence inherited; production NOT_EXECUTED",
+    "v1Regression": "Preview evidence inherited; production NOT_EXECUTED",
+    "productionBackupRestore": "NOT_VERIFIED",
+    "releaseBlockersRemain": true,
+    "phase4ExitGate": "NOT_ACHIEVED",
+    "v2ExitGate": "NOT_ACHIEVED"
+  },
+  "corrections": {
+    "practiceXp": "Each new completed practice attempt +10; same-attempt replay +0",
+    "restore": "Empty isolated kazhen_test_* target with opt-in; no direct production restore",
+    "audioLabelMismatch": "UI says Cloudinary Public ID; API uses application Asset ID from Copy ID"
+  },
+  "blockers": [
+    "P4-01 Blocked / P3-04 and Phase 3 gates not achieved",
+    "Accepted production snapshot and environment/QA/source backup/rollback evidence missing",
+    "Teacher has not performed production walkthrough or confirmed handover completion"
+  ],
+  "actions": {
+    "applicationCodeChanged": false,
+    "testsRun": false,
+    "providerMutations": false,
+    "deploymentRun": false,
+    "backupRestoreRun": false,
+    "otherTicketsExecuted": false,
+    "messagesSentExternally": false,
+    "prdPlanChanged": false,
+    "secretsRead": false
+  },
+  "originalDocumentationHashes": {
+    "README.md": "f14f0a0df481b15010e860ca67972ac19a1526c31e46bbcc90d328e390ab10b1",
+    "docs/teacher-operations-manual.md": "fe4a1ab9cb64e58a4da54eedf010d777b07c2b1ee75eb939ea16d05287bc7e95"
+  },
+  "sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "94c343480a0847ad4aa64a01adda96285e4a92a28f3a7d0b790b95869606f1d4"
+    },
+    {
+      "path": "docs/prd.md",
+      "sha256": "75f0dfd402c0983377507b811b619c86d43582499b43c018ae11ce8532c13b4d"
+    },
+    {
+      "path": "docs/plan.md",
+      "sha256": "3c50be833dcc53ac51052204ca7236d956d186d59f14befeb98a496491dc6f35"
+    },
+    {
+      "path": "docs/kanban-v2.md",
+      "sha256": "42be87786d816f9230a825d1452192ff10957d0c5fb067e7fb81bdab00e15b61"
+    },
+    {
+      "path": "README.md",
+      "sha256": "5ccbd6e2418ee45fe1889a18b834075fecf72ed58b9b401144d97585eee9750c"
+    },
+    {
+      "path": "docs/teacher-operations-manual.md",
+      "sha256": "aa19873e12a6626b1c020aae83c74046849c99176eaf9c90c0706f0d9165018a"
+    },
+    {
+      "path": "docs/validation/V2-P4-02-progress.md",
+      "sha256": "5d17a2d7b4d4a3a07b743a3eee5b9cc2f6c0b2ff585485bc7cd6489e7572a3ca"
+    },
+    {
+      "path": "docs/validation/P6-03-progress.md",
+      "sha256": "bbd72bda32ca5e098eb79146ddafed8ff3c187e19c0026d14ebc54739924733d"
+    },
+    {
+      "path": "docs/validation/V2-P4-01-progress.md",
+      "sha256": "70fc58d2217a3f75464901a55c56fd153a06d768d90fc02854c4bec3fb70f327"
+    },
+    {
+      "path": "docs/validation/V2-P4-01-preflight-evidence.json",
+      "sha256": "8f83b0c5c5cac8f64bf63263c53bb1fdc94c0b47ddd45a1550fc5003ee222a91"
+    },
+    {
+      "path": "docs/validation/V2-P3-04-progress.md",
+      "sha256": "28caf732fae549fbe5306102132ceca8ede43d0d0116b7b98a470a52b05943d5"
+    },
+    {
+      "path": "docs/validation/V2-P3-04-gate-evidence.json",
+      "sha256": "b25357d37409fbfcfc41011a355700d795dbb1889e42b04789fa55ae88452cbf"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-progress.md",
+      "sha256": "3f017db9b8a57541eb1717dba0cfeabae67f3c27b8fed034c93dcc8e2c7e6aff"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-actions-drill.json",
+      "sha256": "2baf1fc3ba7329d3c5a8a0dd919004b7cd67d3fa353d0b274d12b6b974f6b81d"
+    },
+    {
+      "path": "docs/validation/V2-P3-03-final-retention-evidence.json",
+      "sha256": "eea0fc82ba191a044a2b653456afb5a130bf12786b00d6f4e0bd223bbee086b1"
+    },
+    {
+      "path": "apps/web/app/workspace-navigation.ts",
+      "sha256": "b3dd5fbce00bad5478901495605814ff9fe3db76d87a2852793f359fa758177c"
+    },
+    {
+      "path": "apps/web/app/app-shell.tsx",
+      "sha256": "b3f73a62b4608791a4f6be164ca434f2cf3d2b29e54728db6bc1752f3bf7ea78"
+    },
+    {
+      "path": "apps/web/app/learning-shell.tsx",
+      "sha256": "7f9f826fee5ccfbdbb971f8f9ad6ab9c8cdc86ea0a56c68bceb1c8e69148cf5e"
+    },
+    {
+      "path": "apps/web/app/teacher-challenges.tsx",
+      "sha256": "38c4a1838881e557388fd3c1ebfdf535e9b176582d33e584aba6d14b8fd4866d"
+    },
+    {
+      "path": "apps/web/app/student-challenges.tsx",
+      "sha256": "47aeeb19cd5dba943f1fd227e7cd184735e0df7906fc958c0879c48ef402cac1"
+    },
+    {
+      "path": "apps/web/app/challenge-leaderboard.tsx",
+      "sha256": "96ab487d5787fb2e6e017bd9f475ade61d733e58180f6aeaf99ecb74b1e6f57e"
+    },
+    {
+      "path": "apps/web/app/teacher-audio.tsx",
+      "sha256": "a20c31f03235e0fc4691a3363abf402d96a3cf343bbcef15e2dcb80ac1d6b872"
+    },
+    {
+      "path": "apps/web/app/challenges-api.ts",
+      "sha256": "c54a8aadbe3725f615f93c1f78f0215ff9c2b8cab25afaf4564015be61e2c647"
+    },
+    {
+      "path": "apps/api/src/challenges/challenges.service.ts",
+      "sha256": "9c5aba24015c7ca6ac43209298e044b9d7a090fd1e2a52ac975932464d95aee6"
+    },
+    {
+      "path": "apps/api/src/media/media.service.ts",
+      "sha256": "fc4a9e023177271ed86d3108912453b4388bb2d785935724e9c768f9295b69ce"
+    },
+    {
+      "path": ".tools/backup-core.mjs",
+      "sha256": "fa3d80acbcbc7c6de2e8b8408ee0103abc5061a94d56d5945725fef2d1a193cb"
+    },
+    {
+      "path": ".tools/restore.mjs",
+      "sha256": "547df5397b2eb632612af787513ba5233ea3803c62ce47276a4f80e8ef090351"
+    },
+    {
+      "path": ".github/workflows/backup.yml",
+      "sha256": "593528dd0b504a21d490b73842c2f82370424cb9c7398e198590d3be76af4ad6"
+    }
+  ],
+  "validation": {
+    "result": "PASS documentation consistency; ticket acceptance remains NOT_ACHIEVED",
+    "boardTicketCount": 17,
+    "statusCounts": {
+      "Done": 13,
+      "Blocked": 4,
+      "Backlog": 0
+    },
+    "otherTicketStatusesUnchanged": true,
+    "existingDirtyFilesPreserved": 128,
+    "sourceUiLabelsChecked": 11,
+    "handoverItemsUnchecked": 8,
+    "internalLinksChecked": 96,
+    "anchorsChecked": 8,
+    "brokenLinks": 0,
+    "sourceHashCount": 28,
+    "jsonParse": "PASS",
+    "gitDiffCheck": "PASS",
+    "newlyChangedPaths": [
+      "README.md",
+      "docs/teacher-operations-manual.md",
+      "docs/validation/V2-P4-02-handoff-evidence.json",
+      "docs/validation/V2-P4-02-progress.md"
+    ]
+  }
+}

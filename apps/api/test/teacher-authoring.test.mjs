@@ -260,6 +260,7 @@ test('P2-05 Teacher authoring, quiz & matching activities, preview validation, a
   })(TestAppModule);
 
   const app = await NestFactory.create(TestAppModule, { logger: false });
+  t.after(() => app.close());
   configureHttpContract(app);
   await app.init();
   const server = app.getHttpServer();
@@ -304,6 +305,15 @@ test('P2-05 Teacher authoring, quiz & matching activities, preview validation, a
     assert.equal(uploadRes.status, 201);
     audioAssetId = uploadRes.json.data.asset.assetId;
     assert.ok(audioAssetId);
+
+    const grant = await api(`/media/${encodeURIComponent(audioAssetId)}/grant`, {
+      method: 'POST', body: JSON.stringify({ userId: 'teacher_1' }),
+    }, 'teacher_1');
+    assert.equal(grant.status, 201);
+    const listened = await fetch(`${base}/media/${encodeURIComponent(audioAssetId)}/stream?grantTicket=${grant.json.data.grantTicket}`);
+    assert.equal(listened.status, 200);
+    assert.equal(listened.headers.get('content-type'), 'audio/mpeg');
+    assert.deepEqual([...new Uint8Array(await listened.arrayBuffer())], [1, 2, 3, 4]);
 
     // Create lesson
     const createRes = await api(
@@ -612,5 +622,4 @@ test('P2-05 Teacher authoring, quiz & matching activities, preview validation, a
     assert.equal(pubAgain.json.error?.code, 'VALIDATION_ERROR');
   });
 
-  await app.close();
 });
