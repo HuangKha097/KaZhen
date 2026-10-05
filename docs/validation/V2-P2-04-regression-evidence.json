@@ -1,0 +1,26 @@
+{
+  "ticket": "V2-P2-04",
+  "typecheck": { "command": "pnpm -r typecheck", "exitCode": 0 },
+  "build": { "api": "pass", "web": "pass" },
+  "relatedContracts": {
+    "command": "node --test apps/api/test/challenges-contract.test.mjs apps/api/test/attempts-contract.test.mjs apps/api/test/submission-contract.test.mjs apps/api/test/leaderboard-contract.test.mjs apps/api/test/media-contract.test.mjs apps/api/test/lessons-contract.test.mjs apps/api/test/progress-contract.test.mjs",
+    "tests": 52, "pass": 52, "fail": 0, "skipped": 0
+  },
+  "webClient": { "tests": 6, "pass": 6, "fail": 0 },
+  "broadBackendContracts": { "tests": 130, "pass": 126, "fail": 4 },
+  "baselineComparison": {
+    "commit": "cfbeba9",
+    "environment": "Detached HEAD worktree; compiled HEAD sources using existing TypeScript/dependencies, no application environments copied",
+    "command": "node --test apps/api/test/classes-contract.test.mjs apps/api/test/contract.test.mjs",
+    "tests": 16, "pass": 12, "fail": 4,
+    "sameFailuresOnHead": true,
+    "failures": [
+      "classes-contract: expects NOT_FOUND but current unchanged contract returns CLASS_NOT_FOUND; this aborts join setup",
+      "classes-contract: subsequent duplicate-join assertion gets 201 instead of 409 because setup aborted",
+      "classes-contract parent reports failure",
+      "contract.test.mjs exits while bootstrapping its test module on unchanged HEAD as well"
+    ],
+    "scopeDecision": "Recorded pre-existing failures; no edits to unrelated V1 tickets/modules/tests",
+    "ownedWorktreeRemoved": true
+  }
+}

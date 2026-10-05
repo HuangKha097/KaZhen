@@ -1,0 +1,43 @@
+{
+  "ticket": "V2-P3-01",
+  "suite": "Atlas live replica set challenge attempts",
+  "timestamp": "2026-10-04T08:34:05.811Z",
+  "status": "PASSED",
+  "testDatabase": "kazhen_test_v2p103_mutkdwti_b53a2b",
+  "cleaned": true,
+  "steps": [
+    {
+      "step": "atomic_immutability_lock_verified",
+      "isLocked": true,
+      "firstAttemptAt": "2026-10-04T08:34:03.752Z"
+    },
+    {
+      "step": "concurrent_start_race_prevented",
+      "fulfilledCount": 1,
+      "rejectedCount": 1,
+      "rejectionCode": 11000,
+      "totalDocuments": 1
+    },
+    {
+      "step": "occ_save_race_prevented",
+      "successCount": 1,
+      "nullCount": 1,
+      "finalRevision": 3
+    },
+    {
+      "step": "first_start_transaction_rollback_retry_and_race_verified_on_atlas",
+      "rollback": {
+        "challengeUnlocked": true,
+        "attemptsAfterInjectedFailure": 0,
+        "membershipFenceAfterRollback": 0
+      },
+      "race": {
+        "fulfilledRequests": 2,
+        "uniqueAttemptDocuments": 1,
+        "sameAttemptId": true,
+        "sameStartedAt": true
+      },
+      "committedMembershipFence": 1
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "ticket": "V2-P3-04",
+  "reviewedAt": "2026-10-04T10:00:14.331Z",
+  "method": "Read-only review of saved evidence; no new runtime/provider tests",
+  "status": "Blocked",
+  "previewGate": "NOT_ACHIEVED",
+  "phase3ExitGate": "NOT_ACHIEVED",
+  "productionGate": "NOT_VERIFIED",
+  "dependencies": {
+    "V2-P3-01": "Done",
+    "V2-P3-02": "Blocked",
+    "V2-P3-03": "Backlog"
+  },
+  "p303ProgressPresent": false,
+  "preview": {
+    "commit": "317e729af9fa4cb98a18696278f04bd3651ad27b",
+    "backendCommit": "317e729af9fa4cb98a18696278f04bd3651ad27b",
+    "dbName": "kazhen_dev",
+    "measurementRun": "v2p302_mutlj2k0_ecc41b",
+    "recordedFunctionalPassed": false,
+    "integrity": {
+      "attempts": 30,
+      "uniqueAttemptUsers": 30,
+      "submitted": 28,
+      "rewardEvents": 28,
+      "xpSum": 280,
+      "dailyActivities": 28,
+      "duplicateAttempts": 0,
+      "duplicateRewards": 0
+    }
+  },
+  "performance": {
+    "saveP95Ms": 1711.4972500000076,
+    "firstSubmitP95Ms": 4661.962955000007,
+    "audioErrors": 5,
+    "httpSamples": 400,
+    "formal18AConditionsMet": false
+  },
+  "blockers": [
+    "P3-02 audio/performance failures and missing device/4G/cold/Web Vitals",
+    "P3-03 V2 backup artifact/retention/freshness/restore missing"
+  ],
+  "decision": {
+    "waiverApproved": false,
+    "paidTierApproved": false,
+    "prdPlanChanged": false,
+    "otherTicketsExecuted": false
+  },
+  "backupStaticReview": {
+    "sourceDbName": "kazhen_dev",
+    "artifactRetentionDays": 7,
+    "trackedInHead": [
+      ".tools/backup.mjs",
+      ".tools/restore.mjs"
+    ],
+    "runtimeRestoreVerified": false
+  },
+  "sources": [
+    {
+      "path": "docs/prd.md",
+      "sha256": "75f0dfd402c0983377507b811b619c86d43582499b43c018ae11ce8532c13b4d"
+    },
+    {
+      "path": "docs/plan.md",
+      "sha256": "3c50be833dcc53ac51052204ca7236d956d186d59f14befeb98a496491dc6f35"
+    },
+    {
+      "path": "docs/validation/V2-P3-01-progress.md",
+      "sha256": "152b0bd938a5da49e127b69bcb772a148424b76e67a3b8a39b48162d00266d2d"
+    },
+    {
+      "path": "docs/validation/V2-P3-01-attempts-db-evidence.json",
+      "sha256": "2f4f3f5d598cffb652c1d2e0e06b4bb04c6a937af6b3bf006e424e71adfaee8f"
+    },
+    {
+      "path": "docs/validation/V2-P3-01-v1-media-db-evidence.json",
+      "sha256": "d2101c21d4b27247274a884b6d6eb2d3d4d8b6d25f98ead508ee1c549e766a0d"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-progress.md",
+      "sha256": "d4fb6690cfb250ec5b4c63f83afec7fcb667b303ab3e2ca5a57360a681f485f0"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-load-evidence.json",
+      "sha256": "cf61ad1a6460e4c7cf16e15daf7744baadf2e92eec5c789602221a0eba9c9ed8"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-performance-summary.json",
+      "sha256": "c8c7a2cfdb1e1ee56ae1586259db052b5ff203fdd47b0f709ad35f0eaab667a9"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-deployment-evidence.json",
+      "sha256": "6226ec3bf123ea534b63af9640d8453488dfc764a662bf3d60a01e5451cc8254"
+    },
+    {
+      "path": "docs/validation/V2-P3-02-cleanup-evidence.json",
+      "sha256": "c01e4d90275bbdd179702bcac5e6a22dee5a0b4dd4800a476990f4113e44507c"
+    },
+    {
+      "path": "docs/validation/V2-P1-04-progress.md",
+      "sha256": "35e11978d7c59922512a3cac68b26879fe2224b161ec1774c375484237bc04c6"
+    },
+    {
+      "path": "docs/validation/V2-P2-01-progress.md",
+      "sha256": "b3187754529222834ecbd23ecd47f4fec7ae1df7da02c18c28f6c7f931793edb"
+    },
+    {
+      "path": "docs/validation/V2-P2-04-progress.md",
+      "sha256": "e84c374031880085e9510ac2f56034253427283971796c580e3161e332023291"
+    },
+    {
+      "path": ".github/workflows/backup.yml",
+      "sha256": "691777d232c46dc76e8b8f79f1f71b9dcd6d914e00573ce5a04038e5527e9757"
+    },
+    {
+      "path": ".tools/backup.mjs",
+      "sha256": "f2e019e23256e66bb82b5ef6dabf589886fb19e786fd7481e628c80b0b8dcf79"
+    },
+    {
+      "path": ".tools/restore.mjs",
+      "sha256": "62367be4427a592221d4d16616c48fc1ed71c1e90623412f023bfbaec7ac4f78"
+    }
+  ],
+  "validation": {
+    "boardTicketCount": 17,
+    "boardTicketIdsUnique": true,
+    "statusCounts": {
+      "Done": 12,
+      "Blocked": 2,
+      "Backlog": 3
+    },
+    "rawSummaryCountsMatch": true,
+    "newApplicationTestsRun": false,
+    "internalLinksChecked": 53,
+    "brokenInternalLinks": 0,
+    "gitDiffCheck": "PASS"
+  }
+}

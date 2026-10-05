@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-04T11:57:39.142Z",
+  "url": "https://ka-zhen.vercel.app/classes",
+  "commit": "f63d388a623da06b79130b36fdcd8549a0ebd61c",
+  "environment": "Vercel alias + Render preview/kazhen_dev, IAB 390x844 workstation emulation; not iPhone/4G",
+  "questions": [
+    {
+      "question": 1,
+      "selected": "true"
+    },
+    {
+      "question": 2,
+      "selected": "true"
+    },
+    {
+      "question": 3,
+      "selected": "true"
+    }
+  ],
+  "resumeButton": {
+    "buttonBottom": 493.6750183105469,
+    "height": 844,
+    "hitIsButton": true,
+    "navTop": 768.2000122070312,
+    "visibleAboveNav": true,
+    "width": 390
+  }
+}

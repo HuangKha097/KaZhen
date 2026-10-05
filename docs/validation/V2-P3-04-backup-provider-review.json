@@ -1,0 +1,23 @@
+{
+  "ticket": "V2-P3-04",
+  "attemptedOn": "2026-10-05",
+  "method": "Read-only GitHub CLI requests during gate review",
+  "repository": "HuangKha097/KaZhen",
+  "requests": [
+    {
+      "endpoint": "repos/HuangKha097/KaZhen/actions/workflows/backup.yml/runs?per_page=2",
+      "result": "HTTP 404"
+    },
+    {
+      "endpoint": "repos/HuangKha097/KaZhen",
+      "result": "HTTP 404"
+    }
+  ],
+  "cliAuthentication": "gh auth status reports an authenticated active account; repository read access is unverified",
+  "currentAvailabilityVerified": false,
+  "interpretation": "Repository/artifact absence cannot be inferred from these responses. Inherit the dated P3-03 authenticated artifact/restore evidence with its scope and timestamp.",
+  "providerMutations": false,
+  "backupRestoreTriggered": false,
+  "secretsReadOrPrinted": false,
+  "fallbackEvidence": "docs/validation/V2-P3-03-final-retention-evidence.json"
+}

@@ -1,0 +1,30 @@
+{
+  "ticket": "V2-P3-02",
+  "runId": "v2p302manual_mutq4ad0_a7acb9_autosave_e2ee3a",
+  "at": "2026-10-04T11:34:03.092Z",
+  "environment": "Deployed Render preview/kazhen_dev + actual Clerk sessions + local fixed autosave helper, not deployed frontend/browser QA",
+  "checks": [
+    {
+      "name": "Old one-question payload reproduces replacement/lost answers on actual API",
+      "remainingAnswers": 1
+    },
+    {
+      "name": "Rapid edits/full snapshot survive actual reload",
+      "answers": 3,
+      "attemptIdUnchanged": true,
+      "startedAtUnchanged": true
+    },
+    {
+      "name": "Real 409 conflict reload/merge preserves remote and local choices",
+      "answers": 3
+    }
+  ],
+  "cleanup": {
+    "challengeattempts": 1,
+    "classmemberships": 1,
+    "users": 1,
+    "errors": [],
+    "operatorFixtureUntouched": true
+  },
+  "passed": true
+}
