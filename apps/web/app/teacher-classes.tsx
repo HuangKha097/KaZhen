@@ -354,23 +354,18 @@ export function TeacherClassesSection() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4" role="list">
+          <div className="content-card-grid" role="list">
             {classes.map((cls) => {
               const isSelected = selectedClassId === cls.id;
               return (
                 <div
                   key={cls.id}
                   role="listitem"
-                  className={`rounded-xl border p-5 transition-all ${
-                    isSelected
-                      ? "border-forest bg-mint/10 shadow-sm"
-                      : "border-gray-200 bg-canvas hover:border-gray-300"
-                  }`}
+                  className={`content-card class-card${isSelected ? " content-card--selected" : ""}`}
                 >
-                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold text-lg text-ink">{cls.name}</h3>
+                  <div className="content-card-layout">
+                    <div className="content-card-body space-y-3">
+                      <div className="content-card-header">
                         <span className="badge bg-mint text-forest font-mono text-xs font-bold">
                           {cls.code}
                         </span>
@@ -390,6 +385,7 @@ export function TeacherClassesSection() {
                         </span>
                       </div>
 
+                      <h3 className="content-card-title">{cls.name}</h3>
                       <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
                         <span className="inline-flex items-center gap-1 font-semibold text-forest">
                           <span className="size-2 rounded-full bg-forest" />
@@ -406,10 +402,11 @@ export function TeacherClassesSection() {
                       </div>
                     </div>
 
-                    <button
+                    <div className="content-card-footer content-card-actions">
+                      <button
                       type="button"
                       onClick={() => handleSelectClass(cls.id)}
-                      className={isSelected ? "primary shrink-0" : "secondary shrink-0"}
+                      className="primary shrink-0"
                       aria-expanded={isSelected}
                     >
                       {isSelected
@@ -417,7 +414,8 @@ export function TeacherClassesSection() {
                         : cls.pendingCount > 0
                         ? t(`Duyệt học sinh (${cls.pendingCount} chờ)`, `Manage members (${cls.pendingCount} pending)`)
                         : t("Quản lý học sinh", "Manage members")}
-                    </button>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Inline member management block */}

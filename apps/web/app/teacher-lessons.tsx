@@ -568,19 +568,19 @@ export function TeacherLessonsSection() {
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between rounded-2xl border border-lavender bg-white p-5 shadow-card transition-shadow hover:shadow-md"
+                  className="content-card"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="content-card-body">
+                    <div className="content-card-header">
                       <StatusBadge status={item.status} />
                       <span className="rounded bg-lavender px-2 py-0.5 font-mono text-[11px] text-ink-muted">
                         v{item.currentVersion}
                       </span>
                     </div>
 
-                    <h3 className="mt-3 text-base font-bold leading-snug">{item.title}</h3>
+                    <h3 className="content-card-title mt-4">{item.title}</h3>
                     {item.description && (
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-muted">{item.description}</p>
+                      <p className="content-card-description line-clamp-2">{item.description}</p>
                     )}
 
                     <div className="mt-4 flex flex-wrap gap-2 text-xs">
@@ -591,7 +591,7 @@ export function TeacherLessonsSection() {
                     </div>
                   </div>
 
-                  <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-lavender pt-4">
+                  <div className="content-card-footer content-card-actions">
                     <button
                       type="button"
                       onClick={() => openLessonEditor(item.id)}

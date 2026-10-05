@@ -283,13 +283,13 @@ export function TeacherAudioSection() {
             {t("Chưa có file audio nào được tải lên trong phiên này.", "No audio files uploaded in this session.")}
           </div>
         ) : (
-          <div className="mt-6 space-y-4">
+          <div className="content-card-grid mt-6">
             {uploadedAssets.map((asset) => (
               <div
                 key={asset.assetId}
-                className="flex flex-col gap-4 rounded-xl border border-lavender bg-canvas/40 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="content-card"
               >
-                <div className="min-w-0 flex-1 space-y-2">
+                <div className="content-card-body space-y-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold text-forest">
                       {asset.assetId}
@@ -310,7 +310,7 @@ export function TeacherAudioSection() {
                   <AudioPlayer assetId={asset.assetId} title={asset.assetId} />
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-center">
+                <div className="content-card-footer content-card-actions">
                   <button
                     type="button"
                     onClick={() => handleCopy(asset.assetId)}

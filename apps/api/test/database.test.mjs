@@ -81,7 +81,9 @@ test('P1-02 Atlas foundations — isolated database', { timeout: 120000 }, async
     }
     await group('startup creates real indexes; repeated ensure is additive and idempotent', async () => {
       evidence.indexes = await indexes.verify();
-      assert.equal(evidence.indexes.length, 4);
+      assert.deepEqual(evidence.indexes.map(item => item.collection).sort(), [
+        'activities', 'classes', 'classmemberships', 'lessons', 'lessonversions', 'users', 'webhookreceipts',
+      ]);
       assert.deepEqual(await indexes.ensure(), evidence.indexes);
       assert.ok(evidence.indexes.find(item => item.collection === 'classmemberships').indexes.some(item => JSON.stringify(item.key) === '{"classId":1,"status":1}'));
       await User.collection.createIndex({ displayName: 1 }, { name: 'fixture_extra_index' });

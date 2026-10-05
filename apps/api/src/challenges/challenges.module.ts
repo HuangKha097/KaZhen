@@ -5,6 +5,7 @@ import { ClassesModule } from "../classes/classes.module.js";
 import { LessonsModule } from "../lessons/lessons.module.js";
 import { FoundationsModule } from "../database/foundations.module.js";
 import { ProgressModule } from "../progress/progress.module.js";
+import { MediaModule } from "../media/media.module.js";
 import {
   WeeklyChallenge,
   WeeklyChallengeSchema,
@@ -26,6 +27,7 @@ import { ChallengeAttemptsController } from "./challenge-attempts.controller.js"
     LessonsModule,
     FoundationsModule,
     ProgressModule,
+    MediaModule,
     MongooseModule.forFeature([
       { name: WeeklyChallenge.name, schema: WeeklyChallengeSchema },
       { name: ChallengeAttempt.name, schema: ChallengeAttemptSchema },

@@ -4,11 +4,13 @@ import {
   Delete,
   Get,
   Headers,
+  Header,
   Param,
   Post,
   Query,
   Req,
   Res,
+  UseGuards,
 } from "@nestjs/common";
 import { MediaService } from "./media.service.js";
 import { ApiProduces, ApiResponse } from "@nestjs/swagger";
@@ -21,7 +23,10 @@ import {
   StreamQueryDto,
   UploadAudioDto,
 } from "./media.dto.js";
-import type { HttpRequest } from "../auth/auth.guard.js";
+import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
+import { OptionalAuthGuard } from "../auth/optional-auth.guard.js";
+import { RolesGuard } from "../auth/roles.guard.js";
+import { Roles } from "../auth/roles.decorator.js";
 
 export interface StreamResponse {
   status(code: number): StreamResponse;
@@ -37,6 +42,8 @@ export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
   @Post("upload")
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles("teacher")
   @ApiData(201)
   async upload(
     @Req() req: HttpRequest,
@@ -70,21 +77,27 @@ export class MediaController {
   }
 
   @Post(":assetId/grant")
+  @UseGuards(OptionalAuthGuard)
+  @Header("Cache-Control", "no-store")
   @ApiData(201)
   async grantAccess(
+    @Req() req: HttpRequest,
     @Param() { assetId }: AssetParamsDto,
     @Body() body: GrantDto
   ) {
-    return this.mediaService.grantAccess(assetId, body.userId);
+    return this.mediaService.grantAccess(assetId, req.user?.clerkUserId ?? "guest");
   }
 
   @Post(":assetId/renew")
+  @UseGuards(OptionalAuthGuard)
+  @Header("Cache-Control", "no-store")
   @ApiData(201)
   async renewGrant(
+    @Req() req: HttpRequest,
     @Param() { assetId }: AssetParamsDto,
     @Body() body: RenewGrantDto
   ) {
-    return this.mediaService.renewGrant(body.grantTicket, body.userId);
+    return this.mediaService.renewGrant(body.grantTicket, req.user?.clerkUserId ?? "guest", assetId);
   }
 
   @Get(":assetId/stream")
@@ -133,6 +146,8 @@ export class MediaController {
   }
 
   @Delete(":assetId")
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles("teacher")
   @ApiData()
   async deleteAsset(
     @Req() req: HttpRequest,
@@ -141,10 +156,10 @@ export class MediaController {
     if (assetId === "unlinked") {
       const queryHours = (req as any).query?.olderThanHours;
       const hours = queryHours ? parseInt(queryHours, 10) : 24;
-      const result = await this.mediaService.cleanupUnlinkedAssets(hours);
+      const result = await this.mediaService.cleanupUnlinkedAssets(hours, req.user!.clerkUserId);
       return { status: "ok", ...result };
     }
-    await this.mediaService.deleteAsset(assetId);
+    await this.mediaService.deleteAsset(assetId, req.user!.clerkUserId);
     return { status: "ok", deleted: true };
   }
 }

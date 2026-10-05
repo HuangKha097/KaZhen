@@ -21,14 +21,14 @@ export const LoadingState: FC<LoadingStateProps> = ({ label, scope = "section", 
           <span className="loading-spinner size-3.5 text-forest" aria-hidden="true" />
           <span>{label}</span>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+        <div className="content-card-grid" aria-hidden="true">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className="min-w-0 flex flex-col justify-between rounded-2xl border border-line/80 bg-white p-5 shadow-xs animate-pulse"
+              className="content-card content-card-skeleton animate-pulse"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="content-card-body">
+                <div className="content-card-header mb-4">
                   <div className="h-5 w-20 rounded-full bg-lavender/80" />
                   <div className="h-4 w-14 rounded-md bg-lavender/50" />
                 </div>
@@ -36,9 +36,9 @@ export const LoadingState: FC<LoadingStateProps> = ({ label, scope = "section", 
                 <div className="h-4 w-full rounded-md bg-lavender/40 mb-1.5" />
                 <div className="h-4 w-2/3 rounded-md bg-lavender/40" />
               </div>
-              <div className="mt-6 pt-4 border-t border-line/60 flex items-center justify-between gap-3">
+              <div className="content-card-footer">
                 <div className="h-4 w-24 rounded-md bg-lavender/50" />
-                <div className="h-8 w-28 rounded-xl bg-forest/20" />
+                <div className="h-11 w-28 rounded-[14px] bg-forest/20" />
               </div>
             </div>
           ))}

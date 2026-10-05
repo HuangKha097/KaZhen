@@ -223,12 +223,17 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
   challengesDb.set('chal_expired_1', challengeExpired);
 
   // Mock repository implementations
+  let activeSession;
+  let failAttemptCreate = false;
+  let completedTransactions = 0;
+  let abortedTransactions = 0;
   const mockWeeklyChallengesRepo = {
     async findById(id) {
       const c = challengesDb.get(id);
-      return c ? JSON.parse(JSON.stringify(c)) : null;
+      return c ? structuredClone(c) : null;
     },
-    async lockChallenge(id, attemptTime = new Date()) {
+    async lockChallenge(id, attemptTime = new Date(), session) {
+      assert.equal(session, activeSession, 'Challenge lock must use the attempt transaction session');
       const c = challengesDb.get(id);
       if (!c || c.isLocked) return false;
       c.isLocked = true;
@@ -240,6 +245,12 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
       if (!c) return null;
       Object.assign(c, updateData);
       return JSON.parse(JSON.stringify(c));
+    },
+    async updateIfUnlocked(id, updateData, expectedVersion) {
+      const c = challengesDb.get(id);
+      if (!c || c.isLocked || c.version !== expectedVersion) return null;
+      Object.assign(c, updateData);
+      return structuredClone(c);
     },
     async findByClassAndWeek(classId, weekNumber, year) {
       for (const c of challengesDb.values()) {
@@ -267,7 +278,9 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
   };
 
   const mockAttemptsRepo = {
-    async create(data) {
+    async create(data, session) {
+      assert.equal(session, activeSession, 'Attempt insert must use the challenge lock transaction session');
+      if (failAttemptCreate) throw new Error('Injected attempt insert failure');
       const id = `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const doc = {
         _id: id,
@@ -331,6 +344,11 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
       const m = membershipsDb.get(key);
       return m ? JSON.parse(JSON.stringify(m)) : null;
     },
+    async lockApprovedForSubmit(userId, classId, session) {
+      assert.equal(session, activeSession, 'Membership fence must share the start transaction');
+      const membership = membershipsDb.get(`${userId}_${classId}`);
+      return membership?.status === 'approved' ? structuredClone(membership) : null;
+    },
   };
 
   const mockActivitiesRepo = {
@@ -379,10 +397,30 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
       {
         provide: getConnectionToken(),
         useValue: {
-          startSession: async () => ({
-            withTransaction: async (cb) => cb(),
-            endSession: async () => {},
-          }),
+          startSession: async () => {
+            const session = {
+              async withTransaction(cb) {
+                activeSession = session;
+                const snapshots = [challengesDb, attemptsDb, membershipsDb].map((map) => structuredClone(map));
+                try {
+                  const result = await cb();
+                  completedTransactions += 1;
+                  return result;
+                } catch (error) {
+                  for (const [index, map] of [challengesDb, attemptsDb, membershipsDb].entries()) {
+                    map.clear();
+                    for (const [key, value] of snapshots[index]) map.set(key, value);
+                  }
+                  abortedTransactions += 1;
+                  throw error;
+                } finally {
+                  activeSession = undefined;
+                }
+              },
+              async endSession() {},
+            };
+            return session;
+          },
         },
       },
     ],
@@ -467,6 +505,7 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
     assert.equal(startRes.body.data.revision, 1);
     assert.equal(startRes.body.data.totalQuestions, 2);
     assert.deepEqual(startRes.body.data.answers, []);
+    assert.equal(completedTransactions, 1, 'First start commits a transaction');
 
     attempt1Id = startRes.body.data.id;
     attempt1StartedAt = startRes.body.data.startedAt;
@@ -607,5 +646,35 @@ test('V2-P1-03 Challenge Attempts: Start/Resume, OCC Save, Lock Immutability & S
         }
       }
     }
+  });
+
+  await t.test('6. Failed attempt insert rolls back first-start lock and retry creates one attempt', async () => {
+    const id = 'chal_start_rollback';
+    challengesDb.set(id, {
+      ...structuredClone(challengesDb.get('chal_published_1')),
+      _id: id, isLocked: false, firstAttemptAt: null,
+    });
+    const originalVersion = challengesDb.get(id).version;
+    const initialAborts = abortedTransactions;
+    failAttemptCreate = true;
+    try {
+      const failed = await api('POST', `/challenges/${id}/start`, 'student_approved_1');
+      assert.equal(failed.status, 500);
+    } finally {
+      failAttemptCreate = false;
+    }
+    assert.equal(abortedTransactions, initialAborts + 1);
+    assert.equal(challengesDb.get(id).isLocked, false);
+    assert.equal(challengesDb.get(id).firstAttemptAt, null);
+    assert.equal(challengesDb.get(id).version, originalVersion);
+    assert.equal([...attemptsDb.values()].filter((a) => a.challengeId === id).length, 0);
+    const retry = await api('POST', `/challenges/${id}/start`, 'student_approved_1');
+    assert.equal(retry.status, 201);
+    const resumed = await api('POST', `/challenges/${id}/start`, 'student_approved_1');
+    assert.equal(resumed.status, 200);
+    assert.equal(resumed.body.data.id, retry.body.data.id);
+    assert.equal(resumed.body.data.startedAt, retry.body.data.startedAt);
+    assert.equal([...attemptsDb.values()].filter((a) => a.challengeId === id).length, 1);
+    assert.equal(challengesDb.get(id).isLocked, true);
   });
 });

@@ -78,7 +78,7 @@ export class ChallengeAttemptsController {
   ) {
     const asOfHeader = req.headers["x-test-as-of-date"];
     const asOfDate =
-      process.env.NODE_ENV !== "production" &&
+      process.env.NODE_ENV === "test" && process.env.ENABLE_TEST_CLOCK === "true" &&
       typeof asOfHeader === "string" &&
       !isNaN(Date.parse(asOfHeader))
         ? new Date(asOfHeader)
@@ -106,7 +106,7 @@ export class ChallengeAttemptsController {
   ): Promise<LeaderboardResponseDto> {
     const asOfHeader = req.headers["x-test-as-of-date"];
     const asOfDate =
-      process.env.NODE_ENV !== "production" &&
+      process.env.NODE_ENV === "test" && process.env.ENABLE_TEST_CLOCK === "true" &&
       typeof asOfHeader === "string" &&
       !isNaN(Date.parse(asOfHeader))
         ? new Date(asOfHeader)
@@ -172,4 +172,3 @@ export class ChallengeAttemptsController {
     );
   }
 }
-

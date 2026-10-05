@@ -72,18 +72,33 @@ export class WeeklyChallengesRepository {
       .exec();
   }
 
+  async updateIfUnlocked(
+    id: string,
+    updateData: Partial<WeeklyChallenge>,
+    expectedVersion: number
+  ): Promise<WeeklyChallengeDocument | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+    return this.challengeModel.findOneAndUpdate(
+      { _id: id, isLocked: false, version: expectedVersion, status: { $ne: "closed" } },
+      { $set: updateData },
+      { returnDocument: "after" }
+    ).exec();
+  }
+
   /**
    * Atomically locks the challenge when the first student starts an attempt (BR-07, Plan 10.3).
    * Ensures idempotency: if already locked, this is a no-op.
    */
   async lockChallenge(
     id: string,
-    attemptTime: Date = new Date()
+    attemptTime: Date = new Date(),
+    session?: ClientSession
   ): Promise<boolean> {
     if (!Types.ObjectId.isValid(id)) return false;
     const result = await this.challengeModel.updateOne(
       { _id: id, isLocked: false },
-      { $set: { isLocked: true, firstAttemptAt: attemptTime } }
+      { $set: { isLocked: true, firstAttemptAt: attemptTime } },
+      { session }
     );
     return result.modifiedCount > 0;
   }

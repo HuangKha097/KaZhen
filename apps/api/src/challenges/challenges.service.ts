@@ -22,6 +22,7 @@ import {
   getVietnamWeekDateRange,
 } from "../progress/vietnam-time.js";
 import { UsersRepository } from "../users/users.repository.js";
+import { MediaService } from "../media/media.service.js";
 import type {
   ChallengeQuestionDto,
   CreateChallengeDto,
@@ -57,8 +58,15 @@ export class ChallengesService {
     private readonly xpEventsRepository: XpEventsRepository,
     private readonly streakService: StreakService,
     @InjectConnection() private readonly connection: Connection,
-    @Optional() private readonly usersRepository?: UsersRepository
+    @Optional() private readonly usersRepository?: UsersRepository,
+    @Optional() private readonly mediaService?: MediaService
   ) {}
+
+  private async isCurrentTeacher(userId: string, teacherId: string): Promise<boolean> {
+    if (userId !== teacherId) return false;
+    const user = await this.usersRepository?.findByClerkId(userId);
+    return user?.role === "teacher" && user.status === "active";
+  }
 
   private validateSchedule(
     year: number,
@@ -70,6 +78,10 @@ export class ChallengesService {
       year,
       weekNumber
     );
+    const actualWeek = getVietnamIsoWeekAndYear(startAtWindow);
+    if (actualWeek.year !== year || actualWeek.weekNumber !== weekNumber) {
+      throw new BadRequestException({ code: "CHALLENGE_INVALID_WEEK", message: "Tuần ISO không tồn tại trong năm đã chọn." });
+    }
     const startAt = new Date(startAtStr);
     const deadline = new Date(deadlineStr);
 
@@ -446,11 +458,12 @@ export class ChallengesService {
       version: challenge.version + 1,
     };
 
-    const updated = await this.weeklyChallengesRepository.update(
+    const updated = await this.weeklyChallengesRepository.updateIfUnlocked(
       challengeId,
-      updateData as any
+      updateData as any,
+      challenge.version
     );
-
+    if (!updated) await this.throwMutationConflict(challengeId);
     return this.formatTeacherChallenge(updated!);
   }
 
@@ -550,6 +563,13 @@ export class ChallengesService {
     // Check against published practice questions
     await this.checkQuestionsNotPublishedPractice(challenge.questions);
 
+    for (const question of challenge.questions) {
+      if (question.audioAssetId) {
+        if (!this.mediaService) throw new BadRequestException({ code: "CHALLENGE_AUDIO_UNAVAILABLE", message: "Challenge audio cannot be verified." });
+        await this.mediaService.verifyChallengeAudio(question.audioAssetId, classId, teacherClerkUserId);
+      }
+    }
+
     // Validate schedule bounds
     this.validateSchedule(
       challenge.year,
@@ -558,12 +578,21 @@ export class ChallengesService {
       challenge.deadline.toISOString()
     );
 
-    const updated = await this.weeklyChallengesRepository.update(challengeId, {
+    const updated = await this.weeklyChallengesRepository.updateIfUnlocked(challengeId, {
       status: "published",
       version: challenge.version + 1,
-    });
+    }, challenge.version);
+    if (!updated) await this.throwMutationConflict(challengeId);
 
     return this.formatTeacherChallenge(updated!);
+  }
+
+  private async throwMutationConflict(challengeId: string): Promise<never> {
+    const latest = await this.weeklyChallengesRepository.findById(challengeId);
+    throw new ConflictException({
+      code: latest?.isLocked ? "CHALLENGE_LOCKED_ATTEMPTS_EXIST" : "CHALLENGE_VERSION_CONFLICT",
+      message: "Đề đã khóa hoặc được cập nhật từ phiên khác; vui lòng tải lại.",
+    });
   }
 
   async getCurrentChallenge(
@@ -578,7 +607,7 @@ export class ChallengesService {
       });
     }
 
-    const isTeacher = cls.teacherId === userClerkUserId;
+    const isTeacher = await this.isCurrentTeacher(userClerkUserId, cls.teacherId);
 
     if (!isTeacher) {
       const membership = await this.membershipsRepository.find(
@@ -669,104 +698,65 @@ export class ChallengesService {
     userClerkUserId: string,
     challengeId: string
   ): Promise<{ attempt: StudentAttemptDto; isNew: boolean }> {
-    const challenge = await this.weeklyChallengesRepository.findById(challengeId);
-    if (!challenge) {
-      throw new NotFoundException({
-        code: "CHALLENGE_NOT_FOUND",
-        message: `Thử thách với id '${challengeId}' không tồn tại.`,
-      });
-    }
-
-    if (challenge.status !== "published") {
-      throw new BadRequestException({
-        code: "CHALLENGE_NOT_PUBLISHED",
-        message: "Thử thách tuần chưa được xuất bản hoặc đã kết thúc.",
-      });
-    }
-
-    const cls = await this.classesRepository.findById(challenge.classId.toString());
-    if (!cls || cls.status !== "active") {
-      throw new NotFoundException({
-        code: "CLASS_NOT_FOUND",
-        message: "Lớp học không tồn tại hoặc đã ngừng hoạt động.",
-      });
-    }
-
-    if (cls.teacherId === userClerkUserId) {
-      throw new ForbiddenException({
-        code: "TEACHER_CANNOT_ATTEMPT",
-        message: "Giáo viên sở hữu lớp không thể tham gia làm bài thử thách của lớp.",
-      });
-    }
-
-    const membership = await this.membershipsRepository.find(
-      userClerkUserId,
-      challenge.classId.toString()
-    );
-    if (!membership || membership.status !== "approved") {
-      throw new ForbiddenException({
-        code: "FORBIDDEN_CLASS_ACCESS",
-        message: "Chỉ thành viên đã được duyệt vào lớp mới có quyền tham gia thử thách.",
-      });
-    }
-
-    const now = new Date();
-    const startAt = new Date(challenge.startAt);
-    const deadline = new Date(challenge.deadline);
-
-    if (now < startAt) {
-      throw new BadRequestException({
-        code: "CHALLENGE_NOT_STARTED",
-        message: "Thử thách tuần chưa đến thời điểm mở đề.",
-      });
-    }
-
-    if (now > deadline) {
-      throw new BadRequestException({
-        code: "CHALLENGE_DEADLINE_PASSED",
-        message: "Thử thách tuần đã hết hạn làm bài.",
-      });
-    }
-
-    const existing = await this.challengeAttemptsRepository.findByChallengeAndUser(
-      challengeId,
-      userClerkUserId
-    );
-    if (existing) {
-      return { attempt: this.formatStudentAttempt(existing), isNew: false };
-    }
-
-    // Atomic lock on first attempt in the class (BR-07, Plan 10.3)
-    await this.weeklyChallengesRepository.lockChallenge(challengeId, now);
-
+    const session = await this.connection.startSession();
+    let result: { attempt: StudentAttemptDto; isNew: boolean } | undefined;
     try {
-      const created = await this.challengeAttemptsRepository.create({
-        challengeId,
-        classId: challenge.classId.toString(),
-        userId: userClerkUserId,
-        status: "in_progress",
-        startedAt: now,
-        submittedAt: null,
-        durationSeconds: null,
-        answers: [],
-        revision: 1,
-        score: null,
-        correctCount: null,
-        totalQuestions: challenge.questions.length,
-      });
-
-      return { attempt: this.formatStudentAttempt(created), isNew: true };
-    } catch (err: any) {
-      if (err.code === 11000) {
-        const raceWinner = await this.challengeAttemptsRepository.findByChallengeAndUser(
-          challengeId,
-          userClerkUserId
-        );
-        if (raceWinner) {
-          return { attempt: this.formatStudentAttempt(raceWinner), isNew: false };
+      await session.withTransaction(async () => {
+        result = undefined;
+        const challenge = await this.weeklyChallengesRepository.findById(challengeId, session);
+        if (!challenge) {
+          throw new NotFoundException({ code: "CHALLENGE_NOT_FOUND", message: "Không tìm thấy thử thách." });
         }
+        if (challenge.status !== "published") {
+          throw new BadRequestException({ code: "CHALLENGE_NOT_PUBLISHED", message: "Thử thách chưa xuất bản hoặc đã kết thúc." });
+        }
+        const classId = challenge.classId.toString();
+        const cls = await this.classesRepository.findById(classId, session);
+        if (!cls || cls.status !== "active") {
+          throw new NotFoundException({ code: "CLASS_NOT_FOUND", message: "Lớp không tồn tại hoặc đã ngừng hoạt động." });
+        }
+        if (cls.teacherId === userClerkUserId) {
+          throw new ForbiddenException({ code: "TEACHER_CANNOT_ATTEMPT", message: "Giáo viên không thể làm thử thách của lớp." });
+        }
+        const membership = await this.membershipsRepository.find(userClerkUserId, classId, session);
+        if (!membership || membership.status !== "approved") {
+          throw new ForbiddenException({ code: "FORBIDDEN_CLASS_ACCESS", message: "Chỉ thành viên hiện được duyệt mới có quyền làm bài." });
+        }
+        const now = new Date();
+        if (now < challenge.startAt) {
+          throw new BadRequestException({ code: "CHALLENGE_NOT_STARTED", message: "Thử thách chưa mở." });
+        }
+        if (now >= challenge.deadline) {
+          throw new BadRequestException({ code: "CHALLENGE_DEADLINE_PASSED", message: "Thử thách đã đến hạn đóng cổng." });
+        }
+        const existing = await this.challengeAttemptsRepository.findByChallengeAndUser(challengeId, userClerkUserId, session);
+        if (existing) {
+          result = { attempt: this.formatStudentAttempt(existing), isNew: false };
+          return;
+        }
+        // Fence membership changes and commit the first lock together with its attempt.
+        const approved = await this.membershipsRepository.lockApprovedForSubmit(userClerkUserId, classId, session);
+        if (!approved) {
+          throw new ForbiddenException({ code: "FORBIDDEN_CLASS_ACCESS", message: "Quyền thành viên đã thay đổi trước khi bắt đầu." });
+        }
+        await this.weeklyChallengesRepository.lockChallenge(challengeId, now, session);
+        const created = await this.challengeAttemptsRepository.create({
+          challengeId, classId, userId: userClerkUserId, status: "in_progress",
+          startedAt: now, submittedAt: null, durationSeconds: null, answers: [],
+          revision: 1, score: null, correctCount: null, totalQuestions: challenge.questions.length,
+        }, session);
+        result = { attempt: this.formatStudentAttempt(created), isNew: true };
+      });
+      if (!result) throw new Error("Start transaction completed without a result");
+      return result;
+    } catch (error: any) {
+      if (error.code === 11000) {
+        const winner = await this.challengeAttemptsRepository.findByChallengeAndUser(challengeId, userClerkUserId);
+        if (winner) return { attempt: this.formatStudentAttempt(winner), isNew: false };
       }
-      throw err;
+      throw error;
+    } finally {
+      await session.endSession();
     }
   }
 
@@ -840,7 +830,7 @@ export class ChallengesService {
       });
     }
 
-    const isTeacher = cls.teacherId === userClerkUserId;
+    const isTeacher = await this.isCurrentTeacher(userClerkUserId, cls.teacherId);
     if (!isTeacher) {
       const membership = await this.membershipsRepository.find(
         userClerkUserId,
@@ -1045,7 +1035,7 @@ export class ChallengesService {
 
     const now = new Date();
     const deadline = new Date(challenge.deadline);
-    if (now > deadline) {
+    if (now >= deadline) {
       throw new BadRequestException({
         code: "CHALLENGE_DEADLINE_PASSED",
         message: "Đã quá hạn chót nộp bài, không thể lưu thêm câu trả lời.",
