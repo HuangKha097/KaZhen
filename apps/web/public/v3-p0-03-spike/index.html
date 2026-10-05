@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KaZhen · V3-P0-03 media spike</title>
+<style>body{font:16px system-ui;background:#faf7f4;color:#29221f;margin:0;padding:24px}main{max-width:760px;margin:auto}section{background:white;border:1px solid #eadcd3;border-radius:20px;padding:20px;margin:18px 0}button,input{font:inherit;margin:5px 5px 5px 0;padding:12px;border:1px solid #d8b5a3;border-radius:12px}button{background:#f0dfd4;color:#29221f;cursor:pointer}button:disabled{opacity:.45}audio{width:100%;margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}img{max-width:100%;max-height:240px}label{display:block;margin:8px 0}a{color:#694c3d}</style>
+<main><h1>Thử ghi âm và media V3</h1><p>Trang thử nghiệm V3-P0-03. File microphone và file bạn chọn chỉ nằm trên thiết bị, trừ khi bạn chủ động tải hoặc lưu fixture local. Không nhập thông tin cá nhân.</p>
+<section><label>Model thiết bị <input id="model" placeholder="Ví dụ: iPhone 15"></label><label>Mạng <input id="network" placeholder="Ví dụ: Viettel 4G"></label><p id="environment"></p>
+<label>MIME recorder <select id="mime"><option value="">Tự chọn</option><option value="audio/mp4">audio/mp4</option><option value="audio/webm;codecs=opus">audio/webm;codecs=opus</option></select></label><button id="mic">Ghi microphone · tối đa 10 giây</button><button id="tone">Ghi âm mẫu 3 giây (không microphone)</button><button id="stop" disabled>Dừng ghi âm</button><button id="unsupported">Thử MIME không hỗ trợ</button>
+<p id="status" role="status">Sẵn sàng.</p><audio id="player" controls></audio><button id="play">Nghe lại</button><button id="seek">Tua đến giữa</button><button id="download" disabled>Tải audio thử</button><button id="save" disabled>Lưu fixture vào server local</button></section>
+<section><h2>Fallback upload / ảnh</h2><label>Chọn một audio <input id="file" type="file" accept="audio/*,.webm,.mp4"></label><label>Chọn một ảnh <input id="imageFile" type="file" accept="image/*"></label><img id="image" alt="Ảnh thử đã chọn"><p id="imageStatus"></p></section>
+<section><h2>Bằng chứng trên thiết bị</h2><p>Thử cả cho phép và từ chối microphone. Kiểm tra nghe/tua trước khi gửi báo cáo. Báo cáo không chứa audio/ảnh hoặc token.</p><button id="reportDownload">Tải báo cáo JSON</button><button id="reportSave">Lưu báo cáo vào server local</button><pre id="report"></pre></section></main>
+<script src="recorder.js"></script>
+</html>
