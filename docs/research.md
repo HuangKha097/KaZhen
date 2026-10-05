@@ -290,3 +290,17 @@ Bảng dưới đây giữ mã câu hỏi để kiểm tra lại lựa chọn. C
 | 34 | B | Hòa điểm thử thách: người hoàn thành nhanh hơn xếp trên. |
 
 Lý do đã được người dùng nêu: tránh smurf/farm điểm ở bảng hạng chung; ứng dụng miễn phí cho học sinh và ưu tiên hạ tầng miễn phí. Câu trả lời cuối theo thứ tự 32–34 là A A B. Không tự suy diễn lý do cho các lựa chọn còn lại.
+
+## 11. Đối chiếu chuẩn bị V3 — 2026-10-05
+
+Người dùng giao rà soát V2, cập nhật tài liệu, lập kế hoạch chi tiết V3 và push; xác nhận: “Nộp bài nói/viết có thể thao tác ghi âm trên web hoặc upload, giáo viên chấm theo rubric và phản hồi”. Lựa chọn 19C/21C/31A ở trên là nguồn cho rubric/nhận xét, chữ Hán/ảnh viết tay và streak ngay khi nộp hợp lệ; không chờ giáo viên chấm. Bài mở không dùng công thức tỷ lệ câu đúng, không tham gia Weekly Challenge tự chấm. Mức/timing XP, nộp lại, sửa điểm, deadline, giới hạn file và retention chưa được xác nhận.
+
+Các ứng viên kỹ thuật trong research cũ là lịch sử, **không phải stack hiện tại**. [Plan](./plan.md) giữ Next.js/Tailwind + NestJS/Atlas/Clerk/Cloudinary/Resend/Vercel/Render. [PRD](./prd.md), [thiết kế đề xuất](./v3-design.md) và [board V3](./kanban-v3.md) phân biệt phạm vi được yêu cầu với quyết định V3-D01 → D08 còn mở; chưa có implementation hoặc kết quả QA V3.
+
+Nguồn sơ cấp tra cứu cho kế hoạch, không chứng minh tương thích thiết bị của app:
+
+- [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia): yêu cầu secure context và quyền microphone; từ chối/thiếu thiết bị/lỗi đọc cần phản hồi và fallback upload.
+- [MDN MediaRecorder](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder), [isTypeSupported](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static): khả năng MIME được báo hỗ trợ vẫn có thể ghi thất bại; cần spike ghi → nghe → upload → phát/seek trên máy thật.
+- [Cloudinary upload parameters](https://cloudinary.com/documentation/upload_parameters): audio dùng resource type `video`; delivery `authenticated` bảo vệ original và derived. Kiểm chứng tier/quyền/Range và chống truy cập URL công khai trước chốt thiết kế.
+
+V2 vẫn còn các gate QA/hiệu năng/production/bàn giao; người dùng chưa có thêm thiết bị hoặc 30 người thật. Lập kế hoạch V3 không miễn các gate này. Trạng thái tại [audit V2/V3](./validation/v2-audit-v3-preparation-2026-10-05.md).

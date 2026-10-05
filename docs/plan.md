@@ -1,10 +1,12 @@
 # Plan — Thiết kế kỹ thuật và thứ tự triển khai
 
-Phiên bản: 2.0 — Baseline kỹ thuật V1 hoàn chỉnh và Thiết kế chi tiết V2 (Weekly Challenge + Leaderboard).
-Ngày cập nhật: 2026-10-01 (Bản gốc V1: 2026-09-29).
+Phiên bản: 2.1 — Baseline V1/V2 và thiết kế đề xuất V3.
+Ngày cập nhật: 2026-10-05 (Bản gốc V1: 2026-09-29).
 Trạng thái: V1 B đã hoàn thành triển khai và nghiệm thu toàn diện (P0-01 → P6-03, xem [nghiệm thu V1](./kanban.md) và [baseline V2-P0-01](./validation/V2-P0-01-progress.md)). Thiết kế kỹ thuật V2 được chốt tại mục 10 làm chuẩn triển khai cho các ticket Phase V2-P1 → V2-P4.
 Đầu vào: [prd.md](./prd.md) (V1 LOCKED; V2 xác nhận ngày 2026-10-01; BR-01 → BR-08); [kanban-v2.md](./kanban-v2.md).
 Nguồn ban đầu: [research.md](./research.md). Stack mới nhất thay thế các ứng viên cũ; không sửa lịch sử research.
+
+**Rà soát 2026-10-05:** V2 có 13 ticket Done, 4 Blocked; chưa nghiệm thu/phát hành/bàn giao. Xem [audit hiện tại](./validation/v2-audit-v3-preparation-2026-10-05.md). Các mô tả “chưa tạo scaffold/API/audio/deployment” trong phần baseline lịch sử bên dưới không phải trạng thái hiện tại: repository đã có workspace/lockfile, API V1/V2 và preview online, được ghi trong validation. Môi trường mang nhãn hosting Production vẫn dùng DB preview/Clerk development theo bằng chứng P3-04/P4-01; không suy ra production đã đạt. Mục 11 là đề xuất V3 được giao lập kế hoạch, chưa phải thiết kế đã chốt hoặc runtime đã hoạt động.
 
 ## 1. Stack đã chốt
 
@@ -21,11 +23,11 @@ Nguồn ban đầu: [research.md](./research.md). Stack mới nhất thay thế 
 
 Lựa chọn này thay thế phương án trước dùng Next.js cho cả frontend/backend. Baseline versions/runtime được ghi ở mục 2.1; ngân sách, region và manifest môi trường hiện tại được xác định tại [V2-P0-01-environment-manifest.md](./validation/V2-P0-01-environment-manifest.md).
 
-PRD giữ WHAT/WHY; plan giữ HOW/ORDER. V1 đã phát hành vòng học và game ghép cặp. V2 triển khai Weekly Challenge và Leaderboard trong lớp (mục 10). Các tính năng tiếp tục hoãn sau V2: OTP đăng nhập, TTS, import, ghi âm và bài nói/viết.
+PRD giữ WHAT/WHY; plan giữ HOW/ORDER. V1 đã nghiệm thu vòng học và game ghép cặp. V2 triển khai Weekly Challenge và Leaderboard trong lớp (mục 10). Bài nói/viết được lập kế hoạch V3 (mục 11); OTP đăng nhập, TTS và import tiếp tục ngoài phạm vi.
 
 ## 2. Ranh giới ứng dụng
 
-Đã chọn 1A/2A: TypeScript, Node.js 24 LTS và pnpm workspace; một repository có apps/web (Next.js) và apps/api (NestJS), dùng chung pnpm-lock.yaml. Thư mục/package/lockfile chưa được tạo.
+Đã chọn 1A/2A: TypeScript, Node.js 24 LTS và pnpm workspace; một repository có apps/web (Next.js) và apps/api (NestJS), dùng chung pnpm-lock.yaml. Workspace/package/lockfile đã có; baseline dựng ứng dụng tại [P0-02](./validation/runtime-baseline.md).
 
 ### 2.1. Baseline phiên bản và runtime
 
@@ -293,13 +295,15 @@ RPO/RTO là mục tiêu vận hành, chưa phải SLA hoặc kết quả đã đ
   - Đã xây dựng và kiểm chứng workflow [`.github/workflows/backup.yml`](../.github/workflows/backup.yml) và CLI tools [`.tools/backup.mjs`](../.tools/backup.mjs), [`.tools/restore.mjs`](../.tools/restore.mjs).
   - Áp dụng BSON EJSON serialization (giữ 100% ObjectId/Date bản địa) + nén zlib gzip (giảm 82.8% dung lượng) + mã hóa đối xứng AES-256-GCM (khóa 256-bit độc lập, IV 96-bit, AuthTag 128-bit) + băm toàn vẹn SHA-256 Checksum.
   - Quản lý retention FIFO giữ chính xác 7 bản mới nhất trên đĩa/artifact store; bản cũ nhất bị tự động dọn dẹp khi tạo bản thứ 8.
-  - Dung lượng thực tế: 1 bản backup = 3.138 bytes (~3.06 KB); 7 bản retention = 21.966 bytes (~21.45 KB). Tỷ lệ sử dụng hạn mức 500 MB của GitHub Free Artifacts chỉ **0.0042%**, bền vững tuyệt đối trong ngân sách 0 USD/tháng.
+  - Dung lượng mẫu P0-06: 1 bản = 3.138 bytes (~3.06 KB); 7 bản = 21.966 bytes (~21.45 KB). Đây là dataset spike, không chứng minh dung lượng hoặc ngân sách bền vững cho dữ liệu thật; quota/tier/phút runner phải kiểm tra tại thời điểm vận hành.
   - Thời gian khôi phục thực tế (RTO) đo được trong restore drill: **4.396 ms (~4.4 giây)**, vượt xa mục tiêu RTO ≤ 4 giờ.
-  - Tần suất sao lưu (RPO): Lịch cron hằng ngày lúc 18:00 UTC (01:00 AM UTC+7) đáp ứng mục tiêu RPO 24 giờ; tích hợp `workflow_dispatch` để quản trị viên có thể chạy bù thủ công bất kỳ lúc nào nếu scheduled runner bị trễ hoặc lỗi.
+  - Lịch cron hằng ngày lúc 18:00 UTC (01:00 AM UTC+7) là cấu hình, không tự chứng minh RPO 24 giờ. Phải đo tuổi bản sao thành công và xử lý runner trễ/lỗi; `workflow_dispatch` hỗ trợ chạy bù với quyền phù hợp.
   - Khóa khôi phục `BACKUP_ENCRYPTION_KEY` là secret độc lập, tách rời hoàn toàn khỏi artifact và không lưu trong Git/logs.
   - Tuyên bố ranh giới: Bản dump MongoDB Atlas chỉ khôi phục cấu trúc và metadata của database, không tự động backup audio nhị phân trên Cloudinary hay danh tính người dùng do Clerk quản lý.
 
 ### 7.6. Quota dịch vụ và xử lý giới hạn
+
+Đối chiếu backup V2: [V2-P3-03](./validation/V2-P3-03-progress.md) đã xác minh backup mã hóa/retention 7 artifact và restore **preview `kazhen_dev`**: 20 collections, 274 records, 61 indexes; RTO 24.140 ms (24,140 giây), RPO đo 62.975 ms (62,975 giây) trong drill. Đây không phải production DR, không chứa binary Cloudinary hoặc identity Clerk. [Review P3-04](./validation/V2-P3-04-progress.md) lưu thời điểm quan sát retention; tính tuổi từ dữ liệu cũ không chứng minh artifact còn tải được hôm nay.
 
 Các thông số công khai dưới đây được kiểm tra ngày 2026-09-29; cần đối chiếu với dashboard tài khoản khi cấu hình.
 
@@ -461,7 +465,7 @@ Các route V2 được thiết kế tuân thủ kiến trúc REST envelope tiêu
 | `GET` | `/classes/:classId/challenges/current` | Student (Thành viên duyệt) | Lấy thử thách tuần hiện tại của lớp. DTO sinh viên: **Tuyệt đối không chứa** `correctIndex` và `explanation`. |
 | `POST` | `/challenges/:id/start` | Student (Thành viên duyệt) | Bắt đầu lượt thi duy nhất. Atomic find-or-create: Nếu đã có attempt -> trả về attempt hiện tại (resume không reset thời gian); nếu chưa có -> tạo mới với `startedAt = now`, đồng thời khóa đề `weeklyChallenges.isLocked = true` nếu đây là attempt đầu tiên. |
 | `PATCH` | `/challenges/:id/attempt` | Student (Chủ attempt) | Lưu tạm câu trả lời (Autosave). Body: `SaveAnswersDto` (revision, answers). Yêu cầu `status === 'in_progress'`, `now < deadline`, kiểm tra `revision` chống xung đột race condition. |
-| `POST` | `/challenges/:id/submit` | Student (Chủ attempt) | Nộp bài hoàn tất. Body: `SubmitChallengeDto` (operationKey, answers). Server kiểm tra `now <= deadline` và trả lời đủ 100% câu hỏi; chấm điểm nguyên tử, cộng 10 XP và kích hoạt streak. |
+| `POST` | `/challenges/:id/submit` | Student (Chủ attempt) | Nộp bài hoàn tất. Body: `SubmitChallengeDto` (operationKey, answers). Server kiểm tra `now < deadline` và trả lời đủ 100% câu hỏi; chấm điểm nguyên tử, cộng 10 XP và kích hoạt streak. |
 | `GET` | `/challenges/:id/leaderboard` | Student/Teacher (Lớp) | Bảng xếp hạng lớp. Trước hạn: trả về status `pending_deadline` (không lộ điểm/hạng); Sau hạn: trả về bảng xếp hạng đầy đủ (điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng 1, 1, 3) kèm lời giải. |
 
 ---
@@ -518,7 +522,7 @@ Các route V2 được thiết kế tuân thủ kiến trúc REST envelope tiêu
    - Khi truy cập lại, client gọi `POST /challenges/:id/start` -> Server phát hiện attempt đã tồn tại và trả về attempt hiện tại với mốc `startedAt` ban đầu.
    - **Đồng hồ không bị reset:** Tổng thời gian làm bài `durationSeconds` luôn được tính là `Math.round((submittedAt.getTime() - startedAt.getTime()) / 1000)`, bao gồm toàn bộ thời gian mất mạng hoặc gián đoạn theo đúng BR-07.
 3. **Ranh giới Hết hạn (Deadline Enforcement):**
-   - Server kiểm tra: `const now = new Date(); if (now > challenge.deadline) throw new BadRequestException('SUBMISSION_DEADLINE_PASSED');`
+   - Server kiểm tra: `const now = new Date(); if (now >= challenge.deadline) throw new BadRequestException('SUBMISSION_DEADLINE_PASSED');`
    - Đúng thời điểm deadline, server đóng cổng nộp bài; mọi request submit sau thời điểm này đều bị từ chối và không được tính điểm/hạng/XP.
 
 ---
@@ -583,4 +587,21 @@ Các tính năng tiếp tục hoãn sau V2:
 - TTS/import/OTP login có plan riêng khi bắt đầu phạm vi đó. Chưa chọn nhà cung cấp TTS hoặc tạo mẫu Excel/CSV.
 - Bảng xếp hạng toàn trường/toàn nền tảng, thanh toán học sinh, AI chấm bài.
 
-PRD và research được giữ nguyên. Plan ghi nhận stack/thiết kế, phân định rõ ràng giữa kế hoạch kiến trúc và kết quả đo đạc runtime thực tế.
+BR/AC V1/V2 giữ nguyên. Rà soát 2026-10-05 chỉnh mô tả boundary submit tại 10.2/10.5 về **strictly before deadline** theo PRD BR-07/AC-07 và contract thực tế, không sửa luật sản phẩm hay code.
+
+## 11. Kỹ thuật V3 — bài mở, rubric và phản hồi (đề xuất)
+
+Phạm vi người dùng xác nhận ngày 2026-10-05: bài nói ghi âm web hoặc upload; bài viết chữ Hán/ảnh theo research 21C; giáo viên chấm rubric và phản hồi. [PRD mục 3.3/7.3](./prd.md) xác định WHAT; [v3-design.md](./v3-design.md) mô tả HOW; [kanban-v3.md](./kanban-v3.md) điều phối ticket và gate. Tất cả ticket V3 Backlog; không tự triển khai hoặc coi V2 đã đạt gate.
+
+Giữ stack/version nền V1/V2: Next.js/Tailwind, NestJS REST `/api/v1`, Atlas, Clerk, Cloudinary, Resend, Vercel/Render và pnpm. Không đổi provider, thêm OTP/TTS/import/game/AI hoặc xếp hạng bài mở. Các schema/API bên dưới và trong v3-design là **đề xuất, chưa tồn tại trong runtime**.
+
+| Phần | Đề xuất kỹ thuật và điều kiện xác minh |
+| --- | --- |
+| Bài mở | Module Assignment/Submission/Assessment tách khỏi Activity/PracticeAttempt tự chấm; phiên bản đề/rubric bất biến, bài nộp/chấm tham chiếu snapshot. Không ép bài mở dùng `correctAnswer`. |
+| Nháp/nộp | Revision/OCC, operation fingerprint và receipt cho retry; server kiểm quyền và nội dung media đã finalize. Commit bài hợp lệ và hoạt động streak cùng transaction; không thưởng mặc định 10 XP. |
+| Rubric | Điểm tiêu chí được server validate/tính tổng thang 100 theo D01; pending không có score; bản chấm có audit và chính sách công bố D04. |
+| Media riêng | Authenticated upload/delivery bảo vệ original và transformations; grant/Range kiểm chủ bài và giáo viên được quyền. Không tái dùng scope `class` cho file học sinh; bổ sung reference/orphan/delete guards và metadata thực của file. |
+| Ghi âm | HTTPS/microphone, feature detection và MIME spike trên browser thật; nghe lại và fallback upload khi không ghi được. Không dùng `isTypeSupported` thay bằng chứng ghi/phát/upload end-to-end. |
+| Vận hành | Migration/index catalog thực, quota/retention/media restore, V1/V2 regression, thiết bị/browser/load thật, production acceptance và giáo viên thực hành bàn giao. Không suy backup Atlas thành backup binary. |
+
+**Quyết định chưa chốt:** V3-D01 rubric/thang/trọng số; D02 nội dung hợp lệ; D03 nộp lại; D04 sửa điểm/công bố phản hồi; D05 mở/hạn; D06 MIME/bytes/thời lượng/số file; D07 retention/quota/backup; D08 XP. Giới hạn audio học liệu V1 hiện có không tự thành giới hạn V3. Các ticket phụ thuộc phải dừng ở gate quyết định tương ứng.
