@@ -1,0 +1,591 @@
+{
+  "ticket": "V2-P3-03",
+  "runs": [
+    {
+      "conclusion": "failure",
+      "createdAt": "2026-10-04T12:37:16Z",
+      "databaseId": 37202737333,
+      "headSha": "201814f4f876778af5d89b2e759d11b81ad30f6b",
+      "jobs": [
+        {
+          "id": 111437567944,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:37:19Z",
+          "completedAt": "2026-10-04T12:37:49Z"
+        },
+        {
+          "id": 111437656818,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:37:54Z",
+          "completedAt": "2026-10-04T12:39:33Z"
+        },
+        {
+          "id": 111437656859,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "failure",
+          "startedAt": "2026-10-04T12:37:51Z",
+          "completedAt": "2026-10-04T12:37:58Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37202737333"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:40:07Z",
+      "databaseId": 37202893766,
+      "headSha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+      "jobs": [
+        {
+          "id": 111438047753,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:40:16Z",
+          "completedAt": "2026-10-04T12:40:48Z"
+        },
+        {
+          "id": 111438149008,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:40:50Z",
+          "completedAt": "2026-10-04T12:42:46Z"
+        },
+        {
+          "id": 111438149044,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:40:51Z",
+          "completedAt": "2026-10-04T12:41:01Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37202893766"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:42:43Z",
+      "databaseId": 37203044717,
+      "headSha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+      "jobs": [
+        {
+          "id": 111438472547,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:42:49Z",
+          "completedAt": "2026-10-04T12:43:21Z"
+        },
+        {
+          "id": 111438571109,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:43:24Z",
+          "completedAt": "2026-10-04T12:43:36Z"
+        },
+        {
+          "id": 111438571930,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "skipped",
+          "startedAt": "2026-10-04T12:43:22Z",
+          "completedAt": "2026-10-04T12:43:22Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203044717"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:43:46Z",
+      "databaseId": 37203104056,
+      "headSha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+      "jobs": [
+        {
+          "id": 111438641097,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:43:49Z",
+          "completedAt": "2026-10-04T12:44:22Z"
+        },
+        {
+          "id": 111438740203,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:44:25Z",
+          "completedAt": "2026-10-04T12:44:38Z"
+        },
+        {
+          "id": 111438740979,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "skipped",
+          "startedAt": "2026-10-04T12:44:23Z",
+          "completedAt": "2026-10-04T12:44:23Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203104056"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:44:48Z",
+      "databaseId": 37203166129,
+      "headSha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+      "jobs": [
+        {
+          "id": 111438820271,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:44:51Z",
+          "completedAt": "2026-10-04T12:45:25Z"
+        },
+        {
+          "id": 111438926821,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:45:28Z",
+          "completedAt": "2026-10-04T12:45:37Z"
+        },
+        {
+          "id": 111438928044,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "skipped",
+          "startedAt": "2026-10-04T12:45:26Z",
+          "completedAt": "2026-10-04T12:45:26Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203166129"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:45:43Z",
+      "databaseId": 37203224214,
+      "headSha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+      "jobs": [
+        {
+          "id": 111438983495,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:45:46Z",
+          "completedAt": "2026-10-04T12:46:17Z"
+        },
+        {
+          "id": 111439076393,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:46:19Z",
+          "completedAt": "2026-10-04T12:46:30Z"
+        },
+        {
+          "id": 111439077045,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "skipped",
+          "startedAt": "2026-10-04T12:46:17Z",
+          "completedAt": "2026-10-04T12:46:17Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203224214"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:46:38Z",
+      "databaseId": 37203276737,
+      "headSha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+      "jobs": [
+        {
+          "id": 111439141121,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:46:41Z",
+          "completedAt": "2026-10-04T12:47:16Z"
+        },
+        {
+          "id": 111439246763,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:47:19Z",
+          "completedAt": "2026-10-04T12:47:33Z"
+        },
+        {
+          "id": 111439247524,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "skipped",
+          "startedAt": "2026-10-04T12:47:17Z",
+          "completedAt": "2026-10-04T12:47:17Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203276737"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:47:40Z",
+      "databaseId": 37203335632,
+      "headSha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+      "jobs": [
+        {
+          "id": 111439315053,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:47:43Z",
+          "completedAt": "2026-10-04T12:48:20Z"
+        },
+        {
+          "id": 111439424486,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:48:22Z",
+          "completedAt": "2026-10-04T12:48:38Z"
+        },
+        {
+          "id": 111439425423,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "skipped",
+          "startedAt": "2026-10-04T12:48:20Z",
+          "completedAt": "2026-10-04T12:48:20Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203335632"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:51:04Z",
+      "databaseId": 37203532677,
+      "event": "workflow_dispatch",
+      "headSha": "3e0979c370e395e79adec396ce7716e6b12093d7",
+      "jobs": [
+        {
+          "id": 111439897030,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:51:08Z",
+          "completedAt": "2026-10-04T12:51:43Z"
+        },
+        {
+          "id": 111440009005,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:51:45Z",
+          "completedAt": "2026-10-04T12:51:57Z"
+        },
+        {
+          "id": 111440009037,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:51:45Z",
+          "completedAt": "2026-10-04T12:53:36Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203532677"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T12:57:51Z",
+      "databaseId": 37203925538,
+      "event": "workflow_dispatch",
+      "headSha": "71eb34d05994c352e56923de4cd6c60ebcbaba3d",
+      "jobs": [
+        {
+          "id": 111441077296,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:57:54Z",
+          "completedAt": "2026-10-04T12:58:26Z"
+        },
+        {
+          "id": 111441172995,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:58:29Z",
+          "completedAt": "2026-10-04T12:58:43Z"
+        },
+        {
+          "id": 111441172998,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T12:58:29Z",
+          "completedAt": "2026-10-04T13:00:13Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37203925538"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T13:04:22Z",
+      "databaseId": 37204317369,
+      "event": "workflow_dispatch",
+      "headSha": "9162c8109dd7cfa4d3675f6fa199e5f573cff5a9",
+      "jobs": [
+        {
+          "id": 111442225833,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T13:04:26Z",
+          "completedAt": "2026-10-04T13:04:58Z"
+        },
+        {
+          "id": 111442328773,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T13:05:01Z",
+          "completedAt": "2026-10-04T13:06:38Z"
+        },
+        {
+          "id": 111442328803,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T13:05:00Z",
+          "completedAt": "2026-10-04T13:05:13Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37204317369"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-10-04T20:48:30Z",
+      "databaseId": 37233516776,
+      "event": "schedule",
+      "headSha": "9162c8109dd7cfa4d3675f6fa199e5f573cff5a9",
+      "jobs": [
+        {
+          "id": 111527977264,
+          "name": "Backup and Encrypt MongoDB Atlas",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T20:48:33Z",
+          "completedAt": "2026-10-04T20:49:06Z"
+        },
+        {
+          "id": 111528088437,
+          "name": "Retain seven successful snapshots",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-04T20:49:08Z",
+          "completedAt": "2026-10-04T20:49:23Z"
+        },
+        {
+          "id": 111528089242,
+          "name": "V2 isolated restore drill",
+          "status": "completed",
+          "conclusion": "skipped",
+          "startedAt": "2026-10-04T20:49:07Z",
+          "completedAt": "2026-10-04T20:49:06Z"
+        }
+      ],
+      "status": "completed",
+      "url": "https://github.com/HuangKha097/KaZhen/actions/runs/37233516776"
+    }
+  ],
+  "finalRetention": {
+    "checkedAt": "2026-10-04T20:49:20.485Z",
+    "repository": "HuangKha097/KaZhen",
+    "scope": "preview-kazhen_dev",
+    "policy": "latest 7 successful backup jobs",
+    "retained": [
+      {
+        "id": 11314459457,
+        "runId": 37233516776,
+        "createdAt": "2026-10-04T20:49:02Z",
+        "bytes": 24180
+      },
+      {
+        "id": 11304416227,
+        "runId": 37204317369,
+        "createdAt": "2026-10-04T13:04:55Z",
+        "bytes": 24186
+      },
+      {
+        "id": 11303997642,
+        "runId": 37203925538,
+        "createdAt": "2026-10-04T12:58:23Z",
+        "bytes": 24194
+      },
+      {
+        "id": 11304036561,
+        "runId": 37203532677,
+        "createdAt": "2026-10-04T12:51:41Z",
+        "bytes": 24180
+      },
+      {
+        "id": 11303269323,
+        "runId": 37203335632,
+        "createdAt": "2026-10-04T12:48:16Z",
+        "bytes": 24192
+      },
+      {
+        "id": 11303418893,
+        "runId": 37203276737,
+        "createdAt": "2026-10-04T12:47:14Z",
+        "bytes": 24190
+      },
+      {
+        "id": 11303363823,
+        "runId": 37203224214,
+        "createdAt": "2026-10-04T12:46:15Z",
+        "bytes": 24178
+      }
+    ],
+    "removedIds": [
+      11304115105
+    ],
+    "successfulCopies": 7,
+    "bootstrapComplete": true,
+    "latestArtifactAgeMs": 17986,
+    "repositoryArtifactBytes": 183080
+  },
+  "finalCheckedAt": "2026-10-05T04:59:31.732Z",
+  "defaultBranchCommit": "9162c8109dd7cfa4d3675f6fa199e5f573cff5a9",
+  "workflow": {
+    "id": 370249074,
+    "name": "Scheduled Encrypted Database Backup",
+    "path": ".github/workflows/backup.yml",
+    "state": "active"
+  },
+  "pullRequest": {
+    "files": [
+      {
+        "path": ".github/workflows/backup.yml",
+        "additions": 88,
+        "deletions": 23,
+        "changeType": "MODIFIED"
+      },
+      {
+        "path": ".tools/backup-core.mjs",
+        "additions": 183,
+        "deletions": 0,
+        "changeType": "ADDED"
+      },
+      {
+        "path": ".tools/backup-core.test.mjs",
+        "additions": 87,
+        "deletions": 0,
+        "changeType": "ADDED"
+      },
+      {
+        "path": ".tools/backup-retention.mjs",
+        "additions": 73,
+        "deletions": 0,
+        "changeType": "ADDED"
+      },
+      {
+        "path": ".tools/backup.mjs",
+        "additions": 11,
+        "deletions": 206,
+        "changeType": "MODIFIED"
+      },
+      {
+        "path": ".tools/restore.mjs",
+        "additions": 11,
+        "deletions": 185,
+        "changeType": "MODIFIED"
+      },
+      {
+        "path": ".tools/v2-p303-drill.mjs",
+        "additions": 197,
+        "deletions": 0,
+        "changeType": "ADDED"
+      }
+    ],
+    "mergeCommit": {
+      "oid": "9162c8109dd7cfa4d3675f6fa199e5f573cff5a9"
+    },
+    "mergedAt": "2026-10-04T13:04:17Z",
+    "state": "MERGED",
+    "url": "https://github.com/HuangKha097/KaZhen/pull/1"
+  },
+  "bootstrapRetention": {
+    "checkedAt": "2026-10-04T12:48:35.455Z",
+    "repository": "HuangKha097/KaZhen",
+    "scope": "preview-kazhen_dev",
+    "policy": "latest 7 successful backup jobs",
+    "retained": [
+      {
+        "id": 11303269323,
+        "runId": 37203335632,
+        "createdAt": "2026-10-04T12:48:16Z",
+        "bytes": 24192
+      },
+      {
+        "id": 11303418893,
+        "runId": 37203276737,
+        "createdAt": "2026-10-04T12:47:14Z",
+        "bytes": 24190
+      },
+      {
+        "id": 11303363823,
+        "runId": 37203224214,
+        "createdAt": "2026-10-04T12:46:15Z",
+        "bytes": 24178
+      },
+      {
+        "id": 11304115105,
+        "runId": 37203166129,
+        "createdAt": "2026-10-04T12:45:23Z",
+        "bytes": 24179
+      },
+      {
+        "id": 11303915962,
+        "runId": 37203104056,
+        "createdAt": "2026-10-04T12:44:19Z",
+        "bytes": 24187
+      },
+      {
+        "id": 11303263987,
+        "runId": 37203044717,
+        "createdAt": "2026-10-04T12:43:19Z",
+        "bytes": 24176
+      },
+      {
+        "id": 11303855973,
+        "runId": 37202893766,
+        "createdAt": "2026-10-04T12:40:46Z",
+        "bytes": 24167
+      }
+    ],
+    "removedIds": [
+      11303875686
+    ],
+    "successfulCopies": 7,
+    "bootstrapComplete": true,
+    "latestArtifactAgeMs": 18781,
+    "repositoryArtifactBytes": 174780
+  }
+}

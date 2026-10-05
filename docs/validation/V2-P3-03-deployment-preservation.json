@@ -1,0 +1,22 @@
+{
+  "ticket": "V2-P3-03",
+  "checkedAt": "2026-10-05T05:02:58.192Z",
+  "backupMergeCommit": "9162c8109dd7cfa4d3675f6fa199e5f573cff5a9",
+  "vercel": {
+    "unexpectedDeployment": "dpl_4N9pqqBpB7UtJEazngrKoRZ1meva",
+    "unexpectedCommit": "9162c8109dd7cfa4d3675f6fa199e5f573cff5a9",
+    "alias": "https://ka-zhen.vercel.app",
+    "restoredDeployment": "dpl_8GrKaQhW9koaubob5JTTmaYqGNfH",
+    "restoredCommit": "f63d388a623da06b79130b36fdcd8549a0ebd61c",
+    "rollbackUserApproved": true,
+    "automaticProductionPromotionPaused": true,
+    "observed": "Current Domains includes ka-zhen.vercel.app on Ready f63d388 after rollback",
+    "screenshot": "V2-P3-03-vercel-rollback.png"
+  },
+  "render": {
+    "service": "srv-dav0hnfpn0mc739hdqpg",
+    "liveCommitHref": "https://github.com/HuangKha097/KaZhen/commit/e95bc7b9d0d5d4bb591365322faee60e22f8078d",
+    "observed": "Last successfully deployed commit e95bc7b and Live",
+    "screenshot": "V2-P3-03-render-live.png"
+  }
+}
