@@ -84,7 +84,15 @@ export class XpEventsRepository {
       .session(session ?? null)
       .exec();
 
-    return result[0]?.total ?? 0;
+    const legacyTotal = result[0]?.total ?? 0;
+    // Read both immutable ledgers in the same snapshot. $unionWith is unsupported
+    // inside MongoDB transactions; separate aggregates also preserve V1/V2 writes.
+    if (!this.model.db) return legacyTotal;
+    const openRewards = await this.model.db.collection("openRewardEvents").aggregate([
+      { $match: { userId, source: "open_submission_completion" } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ], { session }).toArray();
+    return legacyTotal + (openRewards[0]?.total ?? 0);
   }
 
   /**

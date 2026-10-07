@@ -15,6 +15,7 @@ import { FoundationsModule } from "./database/foundations.module.js";
 import { MailModule } from "./mail/mail.module.js";
 
 import { ChallengesModule } from "./challenges/challenges.module.js";
+import { OpenWorkModule } from "./open-work/open-work.module.js";
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { ChallengesModule } from "./challenges/challenges.module.js";
     SpikeModule,
     MailModule,
     ChallengesModule,
+    OpenWorkModule,
   ],
   controllers: [HealthController],
 })

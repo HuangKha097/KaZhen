@@ -34,7 +34,7 @@ export function createOpenApiDocument(app: INestApplication, include?: Type[]) {
     total: { type: "integer", minimum: 0 }, totalPages: { type: "integer", minimum: 0 },
   } };
   for (const path of Object.values(document.paths)) {
-    for (const method of ["get", "post", "patch", "put", "delete"] as const) {
+    for (const method of ["get", "post", "patch", "put", "delete", "head"] as const) {
       const operation = path?.[method];
       if (!operation) continue;
       for (const status of [400, 401, 403, 404, 409, 413, 416, 429, 500, 502, 503, 504]) {
@@ -43,6 +43,18 @@ export function createOpenApiDocument(app: INestApplication, include?: Type[]) {
       for (const response of Object.values(operation.responses)) {
         if (response && !("$ref" in response)) response.headers = { ...response.headers, "X-Request-Id": { schema: { type: "string", format: "uuid" }, description: "Server-generated correlation ID" } };
       }
+    }
+  }
+  return document;
+}
+
+export function createV3OpenApiDocument(app: INestApplication, v3Modules: Type[]) {
+  const document = createOpenApiDocument(app, v3Modules);
+  for (const path of Object.values(document.paths)) {
+    for (const method of ["get", "post", "patch", "put", "delete", "head"] as const) {
+      const operation = path?.[method];
+      if (!operation) continue;
+      operation.responses[415] ??= { description: "Unsupported media type", content: { "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } } };
     }
   }
   return document;

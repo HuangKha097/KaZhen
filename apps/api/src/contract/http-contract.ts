@@ -14,6 +14,7 @@ const errors: Record<number, [string, string]> = {
   404: ["NOT_FOUND", "Resource not found."],
   409: ["CONFLICT", "Request conflicts with current state."],
   413: ["PAYLOAD_TOO_LARGE", "Request payload is too large."],
+  415: ["OPEN_MEDIA_TYPE_UNSUPPORTED", "Unsupported media type."],
   416: ["RANGE_NOT_SATISFIABLE", "Requested range is not available."],
   429: ["RATE_LIMITED", "Too many requests. Retry later."],
   500: ["INTERNAL_ERROR", "An internal error occurred."],
@@ -67,6 +68,11 @@ export class ContractExceptionFilter implements ExceptionFilter {
     let fields: Record<string, string[]> | undefined;
     if (status === 400 && structured?.code === "VALIDATION_ERROR") {
       code = "VALIDATION_ERROR"; fields = structured.fields;
+    }
+    if (structured?.code && structured.code.startsWith("OPEN_")) {
+      code = structured.code;
+      if (typeof structured.message === "string") message = structured.message;
+      if (structured.fields) fields = structured.fields;
     }
     if (status === 400 && structured?.code && (structured.code.startsWith("CHALLENGE_") || structured.code === "DUPLICATE_QUESTION_ID")) {
       code = structured.code;
