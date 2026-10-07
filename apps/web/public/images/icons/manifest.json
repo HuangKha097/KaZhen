@@ -352,6 +352,26 @@
       "width": 256,
       "height": 256,
       "prompt": "Use case: logo-brand. Asset type: single flat UI icon for KaZhen. Subject: a single forest-green gear cog silhouette with six gently rounded teeth and a clean empty transparent circular center. Single fully opaque uniform flat shape, no border, bevel, gloss, secondary layer or badge. Style and constraints: Input image is the user's approved flame icon and is ONLY a style reference. Match its strictly flat 2D graphic treatment: broad uncomplicated silhouette, solid areas of color, flowing geometric shapes, smooth anti-aliased edges, and simple overlapping flat cutout shapes. No 3D, clay, embossing, bevel, gloss, highlights, lighting effects, texture, grain, cast shadows, gradients, inflated/puffy surfaces, outline stroke, framing badge, face, extra sparkles, lettering, watermark or backdrop. App palette: forest #006C49, mint #97F5CC, ivory #FFF8ED, golden yellow #FFD600, warm orange #FF7900. Use 2 to 4 flat colors only. Exactly ONE coherent isolated icon, front-on orthographic view, centered in square canvas. Symbol's largest dimension should fill 68% of canvas, with at least 16% transparent padding. Transparent alpha must be genuine, not black, white or checkerboard artwork. Clear recognizable structure at 24px. Every solid colored region must be fully opaque and completely uniform: no translucent smudges, white or black stains, highlight streaks, mottling or accidental alpha holes. Think clean 2D vector artwork, not painted material."
+    },
+    {
+      "name": "micro",
+      "label": "Micro / bài nói",
+      "subject": "a stylized vocal microphone with forest-green capsule, mint grille, and warm orange stand",
+      "src": "/images/icons/micro.png",
+      "source": "/images/icons/source/micro.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: stylized-concept. Asset type: one UI icon for KaZhen speaking practice. Subject: a stylized vocal microphone. Solid forest-green #006C49 microphone capsule with mint #97F5CC sound grille and a warm orange accent stand, completely matte, smooth flowing geometric curves, crisp clean cutout shapes, no outlines."
+    },
+    {
+      "name": "writing",
+      "label": "Writing / bài viết",
+      "subject": "a stylized hand holding a pen writing, minimalist silhouette",
+      "src": "/images/icons/writing.png",
+      "source": "/images/icons/source/writing.png",
+      "width": 256,
+      "height": 256,
+      "prompt": "Use case: stylized-concept. Asset type: one UI icon for KaZhen writing practice. Subject: a stylized human hand holding a pen or fountain pen writing on paper. Palette: warm peach-orange #EA824A pen body, forest-green #006C49 hand silhouette, ivory #FFF8ED tip. Completely flat 2D vector style."
     }
   ]
 }

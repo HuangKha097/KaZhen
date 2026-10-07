@@ -26,4 +26,4 @@ export const BGM_TRACKS: BgmTrack[] = [
   },
 ];
 
-export const DEFAULT_BGM_VOLUME = 0.6; // 60% default volume
+export const DEFAULT_BGM_VOLUME = 0.4; // 40% default volume

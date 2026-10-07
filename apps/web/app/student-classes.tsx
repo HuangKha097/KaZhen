@@ -75,8 +75,9 @@ export function StudentClassesSection() {
   const [confirmLeaveId, setConfirmLeaveId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [showDetails, setShowDetails] = useState(false);
-  const expanded = showDetails || Boolean(joinError || joinSuccess || confirmLeaveId);
-  const visibleMemberships = expanded ? memberships : memberships.filter(m => ["pending", "rejected", "revoked"].includes(m.status));
+  const safeMemberships = Array.isArray(memberships) ? memberships : [];
+  const expanded = showDetails || safeMemberships.length === 0 || Boolean(joinError || joinSuccess || confirmLeaveId);
+  const visibleMemberships = safeMemberships;
 
   const loadMemberships = useCallback(async () => {
     if (!userId) return;
@@ -86,7 +87,7 @@ export function StudentClassesSection() {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
       const list = await fetchStudentMemberships(token);
-      setMemberships(list);
+      setMemberships(Array.isArray(list) ? list : []);
     } catch (err: any) {
       setLoadError(
         formatClassError(err?.code || "ERROR", err?.message || "", locale)
@@ -235,7 +236,7 @@ export function StudentClassesSection() {
               {t("Lớp học của bạn", "Your Classes")}
             </span>
             <span className="badge bg-lavender text-ink-muted">
-              {memberships.filter((m) => m.status === "approved").length}{" "}
+              {safeMemberships.filter((m) => m.status === "approved").length}{" "}
               {t("đã duyệt", "approved")}
             </span>
           </div>
@@ -349,7 +350,7 @@ export function StudentClassesSection() {
                     <StatusBadge status={m.status} />
                   </div>
                   <h3 className="content-card-title mt-4">{m.className}</h3>
-                  {expanded && <p className="content-card-description">
+                  <p className="content-card-description">
                     {m.status === "approved" &&
                       t(
                         "Bạn đã là thành viên chính thức. Bạn có quyền xem bài học và nghe audio riêng của lớp.",
@@ -375,7 +376,13 @@ export function StudentClassesSection() {
                         "Bạn đã rời khỏi lớp học này. Toàn bộ điểm và tiến độ cá nhân của bạn vẫn được giữ nguyên.",
                         "You left this class. Your personal scores and history remain intact."
                       )}
-                  </p>}
+                  </p>
+                  {m.status === "approved" && (
+                    <div className="mt-2 text-xs font-medium text-forest flex items-center gap-1.5">
+                      <span>↓</span>
+                      <span>{t("Xem Thử thách tuần và Bài tập mở của lớp ở khu vực bên dưới", "View Weekly Challenges and Open Activities below")}</span>
+                    </div>
+                  )}
                 </div>
 
                 {expanded && <div className="content-card-footer content-card-actions">

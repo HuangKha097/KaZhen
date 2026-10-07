@@ -130,7 +130,7 @@ export function ProfileView() {
           <div className="surface p-4 transition-transform hover:scale-[1.01]">
             <div className="flex items-center gap-2.5">
               <span className="grid size-10 place-items-center rounded-2xl bg-amber-100/90 text-amber-900 shadow-xs">
-                <AppIcon name="streak" size={26} />
+                <AppIcon name="streak" size={26} animated={Boolean(progress?.currentStreak && progress.currentStreak > 0)} />
               </span>
               <div>
                 <p className="text-2xl font-bold tabular-nums text-forest leading-none">
@@ -152,7 +152,7 @@ export function ProfileView() {
           <div className="surface p-4 transition-transform hover:scale-[1.01]">
             <div className="flex items-center gap-2.5">
               <span className="grid size-10 place-items-center rounded-2xl bg-mint/50 text-forest shadow-xs">
-                <AppIcon name="xp" size={26} />
+                <AppIcon name="xp" size={26} animated={Boolean(progress?.totalXp && progress.totalXp > 0)} />
               </span>
               <div>
                 <p className="text-2xl font-bold tabular-nums text-forest leading-none">

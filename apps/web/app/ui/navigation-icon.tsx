@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-type Name = "book" | "classes" | "profile" | "audio" | "calendar" | "search" | "arrow" | "filter" | "info" | "sparkles" | "logout";
+type Name = "book" | "classes" | "profile" | "audio" | "calendar" | "search" | "arrow" | "filter" | "info" | "sparkles" | "logout" | "edit";
 
 export function NavigationIcon({ name, ...props }: SVGProps<SVGSVGElement> & { name: Name }) {
   const paths: Record<Name, React.ReactNode> = {
@@ -15,6 +15,7 @@ export function NavigationIcon({ name, ...props }: SVGProps<SVGSVGElement> & { n
     info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-10v.2" /></>,
     sparkles: <><path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3Z" /><path d="M20 2v4m-2-2h4" /></>,
     logout: <><path d="M10 4H4v16h6m4-12 4 4-4 4m-6-4h13" /></>,
+    edit: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
   };
   return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name]}</svg>;
 }

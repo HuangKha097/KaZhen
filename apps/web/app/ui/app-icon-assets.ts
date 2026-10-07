@@ -16,6 +16,7 @@ export const appIconSources = {
   "idea": "/images/icons/idea.png?v=fca30b40c5c30e3a",
   "lock": "/images/icons/lock.png?v=e6169c4f6e1f1163",
   "menu": "/images/icons/menu.png?v=37492ab6bb1d4ec9",
+  "micro": "/images/icons/micro.png?v=f6fb874b1eba000c",
   "next": "/images/icons/next.png?v=f871d87e8e564c60",
   "pause": "/images/icons/pause.png?v=4a5d374079e926e7",
   "play": "/images/icons/play.png?v=ee9060a2569d9237",
@@ -34,5 +35,6 @@ export const appIconSources = {
   "trophy": "/images/icons/trophy.png?v=3d02c2b46f89b50d",
   "unlock": "/images/icons/unlock.png?v=91726dd3040cf838",
   "users": "/images/icons/users.png?v=c0c9801c8d3302b7",
+  "writing": "/images/icons/writing.png?v=2bd76058bc4cda8f",
   "xp": "/images/icons/xp.png?v=0ab1d4e5d6d4ea77",
 } as const;

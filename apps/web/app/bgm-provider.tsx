@@ -141,12 +141,11 @@ export function BgmProvider({ children }: { children: ReactNode }) {
       const isForegroundActive = audioCoordinator.isForegroundPlaying();
 
       if (isForegroundActive) {
-        // Foreground audio started playing: pause BGM if it was playing
-        if (wantsPlayRef.current && !audio.paused) {
-          pausedByForegroundRef.current = true;
-          audio.pause();
-          setIsPlaying(false);
-        }
+        // Pause pending playback too, and remember playback intent even if
+        // autoplay was waiting for the recording button's user gesture.
+        pausedByForegroundRef.current = wantsPlayRef.current;
+        audio.pause();
+        setIsPlaying(false);
       } else {
         // Foreground audio finished: resume BGM if it was auto-paused
         if (pausedByForegroundRef.current && wantsPlayRef.current) {

@@ -73,7 +73,13 @@ function HeaderProgress() {
     };
     const onFocus = () => { void refresh(); };
     const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
-    const onPracticeCompleted = () => { void refresh(); };
+    const onPracticeCompleted = () => {
+      const pending = getPendingReward();
+      if (pending && pending.hasChanged) {
+        setCelebration(pending);
+      }
+      void refresh();
+    };
     void refresh();
     window.addEventListener("focus", onFocus);
     window.addEventListener("visibilitychange", onVisible);
@@ -117,7 +123,7 @@ function HeaderProgress() {
     <div className="header-progress" role="group" aria-label={t("Chuỗi học và kinh nghiệm", "Learning streak and experience")}>
       <span className="header-progress-item" role="img" aria-label={streakLabel} title={streakLabel}>
         <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
-          <AppIcon name="streak" size={24} />
+          <AppIcon name="streak" size={24} animated={Boolean(celebration || (displayStreak && displayStreak > 0))} />
         </span>
         <span>
           {celebration && celebration.newStreak !== celebration.previousStreak ? (
@@ -136,7 +142,7 @@ function HeaderProgress() {
       </span>
       <span className="header-progress-item" role="img" aria-label={xpLabel} title={xpLabel}>
         <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
-          <AppIcon name="xp" size={24} className="header-progress-xp-icon" />
+          <AppIcon name="xp" size={24} animated={true} className="header-progress-xp-icon" />
         </span>
         <span>
           {celebration && celebration.newXp !== celebration.previousXp ? (
@@ -188,13 +194,18 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       icon: React.ComponentProps<typeof NavigationIcon>["name"];
       vi: string;
       en: string;
+      shortVi?: string;
+      shortEn?: string;
       href: string;
     }>,
     surface: "sidebar" | "bottom"
   ) => navItems.map(item => {
+    const label = surface === "bottom" && item.shortVi
+      ? t(item.shortVi, item.shortEn || item.en)
+      : t(item.vi, item.en);
     const content = <>
       {current === item.id && <motion.span aria-hidden="true" className="workspace-nav-selection" layoutId={`workspace-selection-${surface}`} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 34 }} />}
-      <NavigationIcon name={item.icon} /><span className="workspace-nav-label">{t(item.vi, item.en)}</span>
+      <NavigationIcon name={item.icon} /><span className="workspace-nav-label">{label}</span>
     </>;
     const className = `workspace-nav-item${current === item.id ? " is-current" : ""}`;
     return <MotionLink key={item.id} href={item.href} scroll={isTeacherSpace ? false : undefined} className={className} aria-current={current === item.id ? "page" : undefined} whileTap={reduced ? undefined : { scale: 0.98 }} transition={{ duration: 0.14 }}>{content}</MotionLink>;

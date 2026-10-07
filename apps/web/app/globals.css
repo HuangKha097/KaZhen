@@ -112,9 +112,8 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 .content-card-description { margin-top: 10px; color: var(--color-ink-muted); font-size: 13px; line-height: 1.7; }
 .content-card-meta { color: var(--color-ink-muted); font-size: 12px; line-height: 1.6; }
 .content-card-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--card-border); }
-.content-card-actions { justify-content: flex-end; }
-.content-card .primary { flex: 0 1 auto; min-height: 44px; border-radius: 14px; background: var(--card-action); color: #593b2c; box-shadow: none; }
-.content-card .primary:hover:not(:disabled) { background: var(--card-action-hover); }
+.content-card .primary { flex: 0 1 auto; min-height: 44px; border-radius: 14px; background: var(--color-forest); color: #ffffff; box-shadow: 0 2px 6px -1px rgb(167 68 27 / 24%); }
+.content-card .primary:hover:not(:disabled) { background: #963c18; color: #ffffff; }
 .content-card .secondary { min-height: 44px; border-color: var(--card-border); border-radius: 12px; background: #fbf8f5; }
 .content-card .secondary:hover:not(:disabled) { background: var(--card-soft); }
 .content-card .badge:is(.bg-lavender, .bg-mint) { background: var(--card-soft); color: #715849; }
@@ -142,7 +141,7 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 .loading-skeleton > span:nth-child(2) { width: 80%; }
 .loading-skeleton > span:nth-child(3) { width: 60%; }
 
-.ui-overlay { position: fixed; inset: 0; z-index: 70; background: rgb(19 27 46 / 48%); }
+.ui-overlay { position: fixed; inset: 0; z-index: 70; background: rgb(19 27 46 / 48%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .ui-modal { position: fixed; inset: 0; z-index: 71; margin: auto; width: min(672px, calc(100% - 24px)); height: fit-content; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--color-surface-raised); border: 1px solid var(--color-line); border-radius: 24px; box-shadow: 0 24px 80px rgb(19 27 46 / 24%); }
 .ui-modal--wide { width: min(960px, calc(100% - 24px)); }
 .ui-sheet { inset: 12px 12px 12px auto; margin: 0; width: min(360px, calc(100% - 24px)); max-height: calc(100dvh - 24px); }
@@ -168,7 +167,7 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 
 /* Mơ & Kem: a quiet learning workspace, matching the approved reference. */
 .workspace { min-height: 100dvh; background: #fffdfb; }
-.workspace-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; display: flex; flex-direction: column; width: 248px; padding: 34px 20px 24px; background: #fff8f2; }
+.workspace-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; display: flex; flex-direction: column; width: 248px; padding: 34px 20px 24px; background: #f2e1cf; }
 .workspace-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #261f1b; font-size: 25px; font-weight: 900; letter-spacing: -.9px; white-space: nowrap; }
 .workspace-sidebar > .workspace-brand { padding-left: 8px; }
 .workspace-navigation { display: grid; gap: 18px; margin-top: 40px; }
@@ -290,10 +289,12 @@ html { scroll-padding-top: 100px; }
   .workspace-main { padding-inline: 24px; padding-bottom: 100px; }
   .workspace-footer { padding: 0 24px calc(96px + env(safe-area-inset-bottom)); }
   .workspace-bottom-nav { position: fixed; inset: auto 0 0; z-index: 50; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #fffdfb; border-top: 1px solid var(--color-line); }
-  .workspace-bottom-nav--teacher,
+  .workspace-bottom-nav--teacher { grid-template-columns: repeat(5, minmax(0, 1fr)); padding-inline: 4px; gap: 2px; }
   .workspace-bottom-nav--4-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .workspace-bottom-nav--guest { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-bottom-nav .workspace-nav-item { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 5px 4px; min-height: 54px; font-size: 12px; border-radius: 10px; text-align: center; }
+  .workspace-bottom-nav--teacher .workspace-nav-item { padding: 4px 2px; font-size: 11px; gap: 3px; min-height: 52px; }
+  .workspace-bottom-nav--teacher .workspace-nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; font-weight: 600; }
   .workspace-bottom-nav .workspace-nav-item.is-current { background: transparent; }
 }
 @media (max-width: 639px) {
@@ -369,6 +370,121 @@ html { scroll-padding-top: 100px; }
 .animate-bump {
   animation: ui-bump 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
   will-change: transform, opacity;
+}
+
+/* ==============================================================
+   GPU-Accelerated Micro-Animations for Core App Icons (Streak, XP, Star)
+   0 KB runtime, 0% CPU overhead, purely offloaded to compositor
+   ============================================================== */
+@keyframes icon-flame-breathe {
+  0%, 100% {
+    transform: scale(1, 1) rotate(0deg) skewX(0deg);
+    filter: drop-shadow(0 2px 8px rgba(255, 96, 0, 0.45));
+  }
+  25% {
+    transform: scale(1.05, 0.95) rotate(-2.5deg) skewX(-1.5deg);
+    filter: drop-shadow(0 4px 12px rgba(255, 120, 0, 0.65));
+  }
+  50% {
+    transform: scale(0.96, 1.05) rotate(2deg) skewX(1deg);
+    filter: drop-shadow(0 2px 6px rgba(255, 80, 0, 0.4));
+  }
+  75% {
+    transform: scale(1.03, 0.98) rotate(-1deg) skewX(-0.5deg);
+    filter: drop-shadow(0 3px 10px rgba(255, 110, 0, 0.55));
+  }
+}
+
+@keyframes icon-lightning-zap {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.45));
+  }
+  14% {
+    transform: scale(1.08) rotate(-2.5deg);
+    filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.95)) drop-shadow(0 0 20px rgba(253, 224, 71, 0.7));
+  }
+  26% {
+    transform: scale(0.96) rotate(1.5deg);
+    filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.35));
+  }
+  40% {
+    transform: scale(1.1) rotate(-1deg);
+    filter: drop-shadow(0 0 14px rgba(250, 204, 21, 1)) drop-shadow(0 0 24px rgba(254, 240, 138, 0.8));
+  }
+  60% {
+    transform: scale(0.98) rotate(1deg);
+    filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.4));
+  }
+}
+
+@keyframes icon-star-twinkle {
+  0%, 100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+    filter: drop-shadow(0 2px 6px rgba(234, 179, 8, 0.4));
+  }
+  50% {
+    transform: translateY(-3px) scale(1.05) rotate(2deg);
+    filter: drop-shadow(0 3px 10px rgba(234, 179, 8, 0.7));
+  }
+}
+
+@keyframes icon-trophy-cheer {
+  0%, 100% {
+    transform: scale(1, 1) rotate(0deg);
+    filter: drop-shadow(0 2px 8px rgba(234, 179, 8, 0.45));
+  }
+  25% {
+    transform: scale(1.04, 0.96) rotate(-2.5deg);
+    filter: drop-shadow(0 4px 12px rgba(234, 179, 8, 0.7));
+  }
+  50% {
+    transform: scale(0.96, 1.05) rotate(2deg) translateY(-2px);
+    filter: drop-shadow(0 4px 14px rgba(245, 158, 11, 0.8));
+  }
+  75% {
+    transform: scale(1.02, 0.98) rotate(-1deg);
+    filter: drop-shadow(0 3px 10px rgba(234, 179, 8, 0.6));
+  }
+}
+
+@keyframes icon-sparkle-spin {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  40% { transform: scale(1.1) rotate(90deg); opacity: 1; }
+  80% { transform: scale(0.8) rotate(180deg); opacity: 0.6; }
+  100% { transform: scale(0) rotate(270deg); opacity: 0; }
+}
+
+.anim-icon-streak {
+  transform-origin: 50% 90%;
+  animation: icon-flame-breathe 1.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, filter;
+}
+
+.anim-icon-lightning {
+  transform-origin: 50% 50%;
+  animation: icon-lightning-zap 1.4s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.anim-icon-star {
+  transform-origin: 50% 50%;
+  animation: icon-star-twinkle 2.2s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.anim-icon-trophy {
+  transform-origin: 50% 90%;
+  animation: icon-trophy-cheer 2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, filter;
+}
+
+.anim-icon-sparkle-1 {
+  animation: icon-sparkle-spin 2s ease-in-out infinite;
+}
+
+.anim-icon-sparkle-2 {
+  animation: icon-sparkle-spin 2.4s ease-in-out infinite 0.9s;
 }
 
 @media (max-width: 639px) {

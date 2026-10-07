@@ -2,7 +2,7 @@
  * Global Audio Playback Coordinator
  *
  * Coordinates mutual exclusion between foreground learning audio (AudioPlayer)
- * and ambient background music (BGM).
+ * and ambient background music (BGM), including speaking recording sessions.
  *
  * Rule: Whenever any lesson/practice/test audio starts playing, background music
  * pauses until the learning audio finishes or pauses, then automatically resumes.
@@ -13,6 +13,17 @@ type AudioListener = () => void;
 class AudioCoordinator {
   private activeForegroundCount = 0;
   private listeners = new Set<AudioListener>();
+
+  /** Keep BGM paused until the owner releases its recording/workspace hold. */
+  holdBackgroundMusic(): () => void {
+    let released = false;
+    this.notifyForegroundPlay();
+    return () => {
+      if (released) return;
+      released = true;
+      this.notifyForegroundPause();
+    };
+  }
 
   notifyForegroundPlay(): void {
     this.activeForegroundCount++;

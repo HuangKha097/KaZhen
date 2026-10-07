@@ -398,7 +398,7 @@ export function QuizPracticeView({
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-6">
           <div className="mx-auto grid size-20 place-items-center rounded-full bg-mint/50 text-4xl animate-bump">
-            <AppIcon name="trophy" size={64} />
+            <AppIcon name="trophy" size={64} animated />
           </div>
 
           <div className="space-y-2">

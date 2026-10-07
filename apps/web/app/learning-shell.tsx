@@ -7,7 +7,9 @@ import { useUi } from "./ui-provider";
 import { StudentClassesSection } from "./student-classes";
 import { StudentLessonsSection } from "./student-lessons";
 import { StudentChallengesSection } from "./student-challenges";
+import { StudentOpenActivitiesSection } from "./student-open-activities";
 import { LoadingState } from "./ui/loading-state";
+import { SectionErrorBoundary } from "./ui/section-error-boundary";
 import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
 
 const TEACHER_COMPONENTS = {
@@ -15,6 +17,7 @@ const TEACHER_COMPONENTS = {
   classes: lazy(() => import("./teacher-classes").then(m => ({ default: m.TeacherClassesSection }))),
   audio: lazy(() => import("./teacher-audio").then(m => ({ default: m.TeacherAudioSection }))),
   challenges: lazy(() => import("./teacher-challenges").then(m => ({ default: m.TeacherChallengesSection }))),
+  "open-activities": lazy(() => import("./teacher-open-activities").then(m => ({ default: m.TeacherOpenActivitiesSection }))),
 };
 const TEACHER_SECTIONS = TEACHER_NAVIGATION.map(item => ({ ...item, Component: TEACHER_COMPONENTS[item.id] }));
 
@@ -39,8 +42,19 @@ export function ClassesHome() {
   return <>
     <ProfileState />
     <div className="learning-intro"><h1>{t("Cùng nhau học tốt hơn.", "Better learning, together.")}</h1><p>{t("Tham gia lớp của bạn, học cùng nhau và theo dõi thử thách tuần.", "Join your class, learn together and follow weekly challenges.")}</p></div>
-    <StudentClassesSection />
-    {profile && <StudentChallengesSection />}
+    <SectionErrorBoundary fallbackTitle={t("Không thể tải danh sách lớp học", "Unable to load classes")}>
+      <StudentClassesSection />
+    </SectionErrorBoundary>
+    {profile && (
+      <SectionErrorBoundary fallbackTitle={t("Không thể tải thử thách tuần", "Unable to load weekly challenge")}>
+        <StudentChallengesSection />
+      </SectionErrorBoundary>
+    )}
+    {profile && (
+      <SectionErrorBoundary fallbackTitle={t("Không thể tải bài tập mở", "Unable to load open activities")}>
+        <StudentOpenActivitiesSection />
+      </SectionErrorBoundary>
+    )}
   </>;
 }
 

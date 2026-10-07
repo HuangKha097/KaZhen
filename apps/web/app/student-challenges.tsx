@@ -61,7 +61,7 @@ export function StudentChallengesSection() {
       const token = await getToken();
       if (!token) return;
       const list = await fetchStudentMemberships(token);
-      const approved = list.filter((m) => m.status === "approved");
+      const approved = Array.isArray(list) ? list.filter((m) => m.status === "approved") : [];
       setClasses(approved);
       if (approved.length > 0 && !selectedClassId) {
         setSelectedClassId(approved[0]!.classId);

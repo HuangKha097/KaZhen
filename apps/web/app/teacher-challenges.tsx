@@ -518,8 +518,8 @@ export function TeacherChallengesSection() {
           </div>
 
           {/* Class Selector Dropdown */}
-          <div className="flex items-center gap-2">
-            <label htmlFor="challenge-class-select" className="text-xs font-semibold text-ink-muted">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto max-w-full min-w-0">
+            <label htmlFor="challenge-class-select" className="text-xs font-semibold text-ink-muted shrink-0">
               {t("Lớp học:", "Class:")}
             </label>
             <select
@@ -532,7 +532,7 @@ export function TeacherChallengesSection() {
                 setActiveChallenge(null);
               }}
               disabled={classesLoading || classes.length === 0}
-              className="min-h-11 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-forest focus:outline-none"
+              className="min-h-11 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-forest focus:outline-none w-full sm:w-auto max-w-full min-w-0 truncate"
             >
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>

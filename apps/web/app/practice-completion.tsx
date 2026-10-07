@@ -126,8 +126,8 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
           <div className="rounded-xl bg-mint/25 border border-forest/20 p-3.5">
             <p className="text-[11px] font-semibold text-forest uppercase tracking-wider">{t("XP lượt này", "XP this attempt")}</p>
             <p className="flex items-center gap-2 text-xl font-extrabold text-forest mt-1">
-              <span className="animate-bump inline-flex shrink-0">
-                <AppIcon name="xp" size={24} />
+              <span className="animate-bump inline-flex shrink-0 items-center justify-center">
+                <AppIcon name="xp" size={24} animated />
               </span>
               <span>+<CountUp to={result.xpAwarded || 10} from={0} duration={0.6} decimals={0} /> XP</span>
             </p>
@@ -135,8 +135,8 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
           <div className="rounded-xl bg-canvas border border-line p-3.5">
             <p className="text-[11px] font-semibold text-ink-muted uppercase tracking-wider">{t("Tổng XP", "Total XP")}</p>
             <p className="flex items-center gap-2 text-xl font-extrabold text-ink mt-1 tabular-nums">
-              <span className="animate-bump inline-flex shrink-0" style={{ animationDelay: "150ms" }}>
-                <AppIcon name="star" size={24} />
+              <span className="animate-bump inline-flex shrink-0 items-center justify-center" style={{ animationDelay: "150ms" }}>
+                <AppIcon name="star" size={24} animated />
               </span>
               <span><CountUp to={result.totalXp} from={0} duration={0.75} decimals={0} /> XP</span>
             </p>
@@ -144,8 +144,8 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
           <div className="rounded-xl bg-amber-50/80 border border-amber-200/80 p-3.5">
             <p className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider">{t("Chuỗi hiện tại", "Current streak")}</p>
             <p className="flex items-center gap-2 text-xl font-extrabold text-amber-800 mt-1">
-              <span className="animate-bump inline-flex shrink-0" style={{ animationDelay: "300ms" }}>
-                <AppIcon name="streak" size={24} />
+              <span className="animate-bump inline-flex shrink-0 items-center justify-center" style={{ animationDelay: "300ms" }}>
+                <AppIcon name="streak" size={24} animated />
               </span>
               <span>{progress ? <><CountUp to={progress.currentStreak} from={0} duration={0.6} decimals={0} /> {t("ngày", "days")}</> : "—"}</span>
             </p>
