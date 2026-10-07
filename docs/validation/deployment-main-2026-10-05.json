@@ -1,0 +1,319 @@
+{
+  "checkedAt": "2026-10-05T08:55:16.3568407Z",
+  "sourceCommit": "04d07b8a34d63365307e1d6262d5d9647edd55d9",
+  "authorization": "User requested integrate all branches, remove redundant branches, deploy latest",
+  "vercel": {
+    "dashboard": "https://vercel.com/huangkhas-projects-b99d8b6a/ka-zhen/DvC1ApNo5qWPj7Juq7fKXZ92xsLb",
+    "status": "Ready / Production Current",
+    "action": "Promote ready staged main build",
+    "deploymentId": "dpl_DvC1ApNo5qWPj7Juq7fKXZ92xsLb",
+    "domain": "https://ka-zhen.vercel.app",
+    "source": "main / 04d07b8"
+  },
+  "render": {
+    "pnpmVersion": "12.6.0",
+    "duration": "2m37s",
+    "action": "Manual Deploy latest commit",
+    "nodeVersion": "24.21.0",
+    "liveAt": "2026-10-05T15:52:41+07:00",
+    "deploymentId": "dep-db1m9f5g1s2s73as6s30",
+    "url": "https://kazhen-api.onrender.com",
+    "source": "main / 04d07b8",
+    "serviceId": "srv-dav0hnfpn0mc739hdqpg",
+    "status": "Deploy succeeded / Live"
+  },
+  "cleanup": {
+    "checkedAt": "2026-10-05T08:51:18.61Z",
+    "mainSha": "04d07b8a34d63365307e1d6262d5d9647edd55d9",
+    "remoteBranchesDeleted": [
+      {
+        "sha": "b563526f3ad54a2a7d8679cdbf1d0920f9860322",
+        "branch": "codex/v2-audit-v3-plan"
+      },
+      {
+        "sha": "e95bc7b9d0d5d4bb591365322faee60e22f8078d",
+        "branch": "codex/v2-p3-02-audio-qa"
+      },
+      {
+        "sha": "f63d388a623da06b79130b36fdcd8549a0ebd61c",
+        "branch": "codex/v2-p3-02-resume-qa"
+      },
+      {
+        "sha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+        "branch": "codex/v2-p3-03-backup"
+      },
+      {
+        "sha": "71eb34d05994c352e56923de4cd6c60ebcbaba3d",
+        "branch": "codex/v2-p3-03-backup-only"
+      },
+      {
+        "sha": "317e729af9fa4cb98a18696278f04bd3651ad27b",
+        "branch": "qa/v2-p3-02-preview"
+      }
+    ],
+    "localBranchesDeleted": [
+      {
+        "branch": "codex/v2-audit-v3-plan",
+        "sha": "b563526f3ad54a2a7d8679cdbf1d0920f9860322"
+      },
+      {
+        "branch": "codex/v2-p3-02-audio-qa",
+        "sha": "e95bc7b9d0d5d4bb591365322faee60e22f8078d"
+      },
+      {
+        "branch": "codex/v2-p3-02-resume-qa",
+        "sha": "f63d388a623da06b79130b36fdcd8549a0ebd61c"
+      },
+      {
+        "branch": "codex/v2-p3-03-backup",
+        "sha": "34e5f60e6ac89f730109fc54ccb88c39b8445051"
+      },
+      {
+        "branch": "codex/v2-p3-03-backup-only",
+        "sha": "71eb34d05994c352e56923de4cd6c60ebcbaba3d"
+      },
+      {
+        "branch": "codex/v2-p3-03-evidence",
+        "sha": "eaff0bc3ed8427a0bb1191b3e4dae81278eec084"
+      },
+      {
+        "branch": "qa/v2-p3-02-preview",
+        "sha": "317e729af9fa4cb98a18696278f04bd3651ad27b"
+      }
+    ],
+    "archiveTags": [
+      {
+        "tag": "archive/2026-10-05/codex/v2-audit-v3-plan",
+        "sha": "b563526f3ad54a2a7d8679cdbf1d0920f9860322",
+        "branch": "codex/v2-audit-v3-plan"
+      },
+      {
+        "tag": "archive/2026-10-05/codex/v2-p3-02-audio-qa",
+        "sha": "e95bc7b9d0d5d4bb591365322faee60e22f8078d",
+        "branch": "codex/v2-p3-02-audio-qa"
+      },
+      {
+        "tag": "archive/2026-10-05/codex/v2-p3-02-resume-qa",
+        "sha": "f63d388a623da06b79130b36fdcd8549a0ebd61c",
+        "branch": "codex/v2-p3-02-resume-qa"
+      },
+      {
+        "tag": "archive/2026-10-05/codex/v2-p3-03-backup",
+        "sha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+        "branch": "codex/v2-p3-03-backup"
+      },
+      {
+        "tag": "archive/2026-10-05/codex/v2-p3-03-backup-only",
+        "sha": "71eb34d05994c352e56923de4cd6c60ebcbaba3d",
+        "branch": "codex/v2-p3-03-backup-only"
+      },
+      {
+        "tag": "archive/2026-10-05/codex/v2-p3-03-evidence",
+        "sha": "eaff0bc3ed8427a0bb1191b3e4dae81278eec084",
+        "branch": "codex/v2-p3-03-evidence"
+      },
+      {
+        "tag": "archive/2026-10-05/qa/v2-p3-02-preview",
+        "sha": "317e729af9fa4cb98a18696278f04bd3651ad27b",
+        "branch": "qa/v2-p3-02-preview"
+      }
+    ],
+    "releaseTag": {
+      "tag": "deploy/2026-10-05-main-04d07b8",
+      "sha": "04d07b8a34d63365307e1d6262d5d9647edd55d9"
+    },
+    "remoteTagHashesVerified": [
+      {
+        "sha": "b563526f3ad54a2a7d8679cdbf1d0920f9860322",
+        "ref": "refs/tags/archive/2026-10-05/codex/v2-audit-v3-plan"
+      },
+      {
+        "sha": "e95bc7b9d0d5d4bb591365322faee60e22f8078d",
+        "ref": "refs/tags/archive/2026-10-05/codex/v2-p3-02-audio-qa"
+      },
+      {
+        "sha": "f63d388a623da06b79130b36fdcd8549a0ebd61c",
+        "ref": "refs/tags/archive/2026-10-05/codex/v2-p3-02-resume-qa"
+      },
+      {
+        "sha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+        "ref": "refs/tags/archive/2026-10-05/codex/v2-p3-03-backup"
+      },
+      {
+        "sha": "71eb34d05994c352e56923de4cd6c60ebcbaba3d",
+        "ref": "refs/tags/archive/2026-10-05/codex/v2-p3-03-backup-only"
+      },
+      {
+        "sha": "eaff0bc3ed8427a0bb1191b3e4dae81278eec084",
+        "ref": "refs/tags/archive/2026-10-05/codex/v2-p3-03-evidence"
+      },
+      {
+        "sha": "317e729af9fa4cb98a18696278f04bd3651ad27b",
+        "ref": "refs/tags/archive/2026-10-05/qa/v2-p3-02-preview"
+      },
+      {
+        "sha": "04d07b8a34d63365307e1d6262d5d9647edd55d9",
+        "ref": "refs/tags/deploy/2026-10-05-main-04d07b8"
+      }
+    ],
+    "finalRemoteHeads": "04d07b8a34d63365307e1d6262d5d9647edd55d9\trefs/heads/main",
+    "finalLocalHeads": "main 04d07b8a34d63365307e1d6262d5d9647edd55d9",
+    "worktreeCleanBeforeRootReport": true,
+    "worktreeCleanAtFinal": true,
+    "postSwitchRootReportChanges": "",
+    "proof": [
+      {
+        "sha": "b563526f3ad54a2a7d8679cdbf1d0920f9860322",
+        "branch": "codex/v2-audit-v3-plan",
+        "base": "eaff0bc3ed8427a0bb1191b3e4dae81278eec084",
+        "changed": 141,
+        "equal": 141,
+        "differing": []
+      },
+      {
+        "sha": "e95bc7b9d0d5d4bb591365322faee60e22f8078d",
+        "branch": "codex/v2-p3-02-audio-qa",
+        "base": "cfbeba9e90745792a71a9a53d8b2773684da8c43",
+        "changed": 13,
+        "equal": 12,
+        "differing": [
+          "apps/web/app/student-challenges.tsx"
+        ]
+      },
+      {
+        "sha": "f63d388a623da06b79130b36fdcd8549a0ebd61c",
+        "branch": "codex/v2-p3-02-resume-qa",
+        "base": "cfbeba9e90745792a71a9a53d8b2773684da8c43",
+        "changed": 16,
+        "equal": 14,
+        "differing": [
+          "apps/web/app/globals.css",
+          "apps/web/app/student-challenges.tsx"
+        ]
+      },
+      {
+        "sha": "34e5f60e6ac89f730109fc54ccb88c39b8445051",
+        "branch": "codex/v2-p3-03-backup",
+        "base": "cfbeba9e90745792a71a9a53d8b2773684da8c43",
+        "changed": 23,
+        "equal": 19,
+        "differing": [
+          ".github/workflows/backup.yml",
+          ".tools/v2-p303-drill.mjs",
+          "apps/web/app/globals.css",
+          "apps/web/app/student-challenges.tsx"
+        ]
+      },
+      {
+        "sha": "71eb34d05994c352e56923de4cd6c60ebcbaba3d",
+        "branch": "codex/v2-p3-03-backup-only",
+        "base": "cfbeba9e90745792a71a9a53d8b2773684da8c43",
+        "changed": 7,
+        "equal": 7,
+        "differing": []
+      },
+      {
+        "sha": "317e729af9fa4cb98a18696278f04bd3651ad27b",
+        "branch": "qa/v2-p3-02-preview",
+        "base": "cfbeba9e90745792a71a9a53d8b2773684da8c43",
+        "changed": 12,
+        "equal": 10,
+        "differing": [
+          "apps/api/src/media/media.service.ts",
+          "apps/web/app/student-challenges.tsx"
+        ]
+      }
+    ],
+    "smallBackupDiffs": [
+      {
+        "file": ".github/workflows/backup.yml",
+        "diff": "diff --git a/.github/workflows/backup.yml b/.github/workflows/backup.yml\nindex 06a3758..14ddf1e 100644\n--- a/.github/workflows/backup.yml\n+++ b/.github/workflows/backup.yml\n@@ -5,4 +5,6 @@ on:\n     # 18:00 UTC = 01:00 Asia/Ho_Chi_Minh. Preview only; production is a separate gate.\n     - cron: '0 18 * * *'\n+    # Monthly isolated restore drill, after the daily snapshot.\n+    - cron: '0 19 1 * *'\n   workflow_dispatch:\n     inputs:\n@@ -85,5 +87,5 @@ jobs:\n     name: V2 isolated restore drill\n     needs: backup\n-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.restore_drill }}\n+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.restore_drill) || (github.event_name == 'schedule' && github.event.schedule == '0 19 1 * *') }}\n     runs-on: ubuntu-latest\n     timeout-minutes: 15"
+      },
+      {
+        "file": ".tools/v2-p303-drill.mjs",
+        "diff": "diff --git a/.tools/v2-p303-drill.mjs b/.tools/v2-p303-drill.mjs\nindex ab1beb8..9c91c1c 100644\n--- a/.tools/v2-p303-drill.mjs\n+++ b/.tools/v2-p303-drill.mjs\n@@ -23,4 +23,5 @@ import { DailyActivitiesRepository } from '../apps/api/dist/progress/daily-activ\n import { StreakService } from '../apps/api/dist/progress/streak.service.js';\n import { ChallengesService } from '../apps/api/dist/challenges/challenges.service.js';\n+import { getVietnamIsoWeekAndYear, getVietnamWeekDateRange } from '../apps/api/dist/progress/vietnam-time.js';\n \n loadEnvironment();\n@@ -77,8 +78,10 @@ try {\n   await User.create({clerkUserId:'qa_teacher',displayName:'Teacher',role:'teacher',status:'active',lastEventTimestamp:Date.now()});\n   const startAt = new Date(Date.now()-600000);\n-  const deadline = new Date(Date.now()+3600000);\n+  const {year,weekNumber} = getVietnamIsoWeekAndYear(startAt);\n+  const {deadlineWindow} = getVietnamWeekDateRange(year,weekNumber);\n+  const deadline = new Date(Math.min(Date.now()+3600000,deadlineWindow.getTime()-1));\n   const questions = Array.from({length:3},(_,i)=>({questionId:`q${i}`,prompt:`Private drill ${i}`,\n     options:['A','B'],correctIndex:0,explanation:'P303_PRIVATE_ANSWER_CANARY'}));\n-  const challenge = await Challenge.create({classId,weekNumber:40,year:2026,title:'Isolated restore drill',status:'published',\n+  const challenge = await Challenge.create({classId,weekNumber,year,title:'Isolated restore drill',status:'published',\n     startAt,deadline,questions,version:1,isLocked:true,firstAttemptAt:startAt,createdBy:'qa_teacher'});\n   const challengeId = challenge.id;"
+      }
+    ]
+  },
+  "postLiveReadOnlyProbe": {
+    "timestamp": "2026-10-05T08:53:29.047Z",
+    "apiBase": "https://kazhen-api.onrender.com/api/v1",
+    "webUrl": "https://ka-zhen.vercel.app",
+    "tests": [
+      {
+        "name": "API Health Check",
+        "endpoint": "https://kazhen-api.onrender.com/api/v1/health",
+        "method": "GET",
+        "status": 200,
+        "durationMs": 344,
+        "isColdStart": false,
+        "body": {
+          "data": {
+            "status": "ok",
+            "service": "api"
+          }
+        },
+        "passed": true
+      },
+      {
+        "name": "CORS Allowlist Check",
+        "origin": "https://ka-zhen.vercel.app",
+        "status": 200,
+        "expectedAllowOrigin": "https://ka-zhen.vercel.app",
+        "actualAllowOrigin": "https://ka-zhen.vercel.app",
+        "passed": true
+      },
+      {
+        "name": "CORS Preflight OPTIONS",
+        "status": 204,
+        "allowOrigin": "https://ka-zhen.vercel.app",
+        "allowMethods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+        "passed": true
+      },
+      {
+        "name": "CORS Unauthorized Origin Rejection",
+        "origin": "https://unauthorized-attacker.example.com",
+        "actualAllowOrigin": null,
+        "passed": true
+      },
+      {
+        "name": "Database Connectivity (Lessons API)",
+        "endpoint": "https://kazhen-api.onrender.com/api/v1/lessons",
+        "status": 200,
+        "itemCount": 6,
+        "passed": true
+      },
+      {
+        "name": "Frontend Web Root Check",
+        "url": "https://ka-zhen.vercel.app",
+        "status": 200,
+        "htmlLength": 30328,
+        "hasHtmlTag": true,
+        "passed": true
+      },
+      {
+        "name": "Frontend Sign-In Route Check",
+        "url": "https://ka-zhen.vercel.app/sign-in",
+        "status": 200,
+        "passed": true
+      },
+      {
+        "name": "Frontend Teacher Route Check",
+        "url": "https://ka-zhen.vercel.app/teacher",
+        "status": 200,
+        "passed": true
+      }
+    ],
+    "allPassed": true
+  },
+  "browserSmoke": [
+    "Authenticated existing teacher session: public lesson list rendered",
+    "Teacher lessons rendered",
+    "Teacher class list rendered"
+  ],
+  "gates": {
+    "v2": "Unchanged: 13 Done / 4 Blocked",
+    "v3": "Planning only",
+    "productionAcceptance": "Not established by this deployment; existing preview DB/auth retained"
+  }
+}

@@ -1,6 +1,6 @@
 # PRD — Nền tảng học và luyện tập tiếng Trung
 
-Phiên bản: 2.1 — V1/V2 giữ nguyên; bổ sung phạm vi và dự thảo nghiệm thu V3.
+Phiên bản: 2.2 — V1/V2 giữ nguyên; quyết định nghiệp vụ V3-P0-02 đã duyệt, limits/recovery media còn chờ spike.
 Ngày: 2026-10-05 (Bản gốc V1: 2026-09-29).
 Trạng thái: V1 LOCKED; V2 đã được người dùng xác nhận phạm vi ngày 2026-10-01 theo BR-01 → BR-08 đã đồng ý.
 Nguồn: [research.md](./research.md). Research ghi nhận tầm nhìn sản phẩm; PRD xác định phần sẽ phát hành.
@@ -65,13 +65,32 @@ Người dùng yêu cầu lập kế hoạch V3 và xác nhận ngày 2026-10-05
 
 | Nhóm | Phạm vi V3 | Điều kiện còn phải chốt |
 | --- | --- | --- |
-| Bài nói | Ghi âm microphone trên web hoặc upload audio; nghe kiểm tra trước khi nộp. Khi không thể ghi âm có luồng upload và lỗi rõ ràng. | MIME/codec, thời lượng, dung lượng và điều kiện bài hợp lệ. |
-| Bài viết | Nhập chữ Hán trực tiếp hoặc upload ảnh viết tay; xem lại nội dung trước nộp. | Số ảnh, giới hạn chữ/bytes, dạng nội dung bắt buộc hoặc kết hợp. |
-| Giáo viên | Soạn đề, rubric; xem bài nộp, chấm từng tiêu chí, điểm tổng thang 100 và phản hồi. Chờ chấm không có điểm, không hiển thị 0. | Thang/trọng số/công thức rubric; chính sách sửa điểm và công bố. |
-| Ghi nhận | Giữ phiên bản đề/rubric/bài nộp; lỗi/retry không mất nội dung hoặc ghi nhận trùng. Nộp hợp lệ kích hoạt streak ngay, không đợi chấm. Bài mở không tính Weekly Challenge/leaderboard. | Nộp lại, hạn nộp, XP bài mở; không mặc định 10 XP hoặc luật một lượt của V2. |
-| Quyền riêng tư (đề xuất để duyệt) | Chỉ chủ bài và giáo viên được quyền chấm xem nội dung/media/điểm/phản hồi; không công bố cho bạn cùng lớp. | Quyền xem khi rời/bị thu hồi lớp, retention và phục hồi file. |
+| Bài nói | Ghi âm microphone trên web hoặc upload một audio; nghe trước nộp, fallback upload/lỗi rõ. | MIME/codec, thời lượng/dung lượng theo cấu hình D06 bản đầu; device/provider gates còn chờ |
+| Bài viết | Chữ Hán, ảnh hoặc kết hợp theo đề; xem lại trước nộp. | Caps bản đầu theo D06; runtime còn cần xác minh |
+| Giáo viên | Rubric tùy đề, weighted score 100; chấm nháp/công bố riêng, regrade có audit theo D01/D04 đã duyệt. Pending không 0 giả. | Runtime/score oracle còn phải chứng minh |
+| Ghi nhận | Version bất biến, teacher reopen trong lịch; valid submit streak ngay, +10 XP lần đầu mỗi bài giao × học sinh theo D03/D05/D08 đã duyệt. Không vào leaderboard. | Transaction/retry/clock/ledger runtime còn phải chứng minh |
+| Quyền riêng tư đã duyệt | Owner/current teacher đúng lớp; own submitted history sau leave, không mở lại đề/nháp/write lớp. | Runtime privacy/quota/binary recovery và phần D07 cuối |
 
-Các quyết định **V3-D01 → V3-D08 chưa chốt** (viết tắt D01 → D08 trong tài liệu V3): D01 rubric; D02 nội dung hợp lệ; D03 nộp lại; D04 sửa điểm/công bố; D05 mở/hạn nộp; D06 giới hạn media; D07 retention/quota/backup; D08 mức và thời điểm XP. Lựa chọn, tác động và gate tại [thiết kế V3](./v3-design.md), [board V3](./kanban-v3.md). Không biến đề xuất thành Business Rule đã đồng ý.
+**V3-P0-02, ngày 2026-10-05:** Người dùng trả lời “Đồng ý nhóm A”, “Đồng ý nhóm B”, “Đồng ý nhóm C, XP +10” cho [bộ đề xuất đã trình](./validation/V3-P0-02-decision-proposal.md). D01/D02/D03/D04/D05/D08, placement và quyền history dưới đây đã duyệt; D06 mới duyệt đầu vào spike, D07 mới duyệt chính sách retention/quota/mục tiêu recovery, chưa chọn numeric limits sản phẩm hoặc phương án binary storage cuối. [Biên bản quyết định](./validation/V3-P0-02-progress.md) giữ nguồn user và các phần còn mở. Không thay BR-01 → BR-08/AC V1/V2.
+
+#### Quyết định WHAT V3 đã duyệt trong V3-P0-02
+
+| Mã | Hành vi đã duyệt | Phần còn chờ |
+| --- | --- | --- |
+| D01 | Rubric tùy bài do giáo viên soạn: tiêu chí có ID/tên/mô tả/điểm tối đa dương/trọng số dương; điểm hữu hạn trong 0…max. Điểm tổng `100 × Σ(weight × score / max) / Σ(weight)` tính server, giữ raw total; hiển thị hai chữ số thập phân half-up, không làm tròn từng tiêu chí trước cộng. Rubric/đề snapshot cùng phiên bản. | Implementation và oracle thực thuộc P1/P3/P4; không AI chấm |
+| D02 | Nói: đúng một audio đã upload/confirm ready và có bytes/thời lượng thực dương, decode được. Viết: text, ảnh hoặc kết hợp theo phương thức giáo viên chọn ở đề; phải có ít nhất một phương thức được phép, text không chỉ khoảng trắng, ảnh thực decode được. Chất lượng nội dung do giáo viên chấm; không OCR. | MIME/codec/count/bytes/duration/dimensions/text caps cuối theo D06 |
+| D03 | Sửa nháp trước nộp; mỗi submission revision đã nộp bất biến. Chỉ giáo viên chủ lớp mở lại khi còn nhận bài; một lần mở cho một revision kế tiếp, giữ cùng đề/rubric đã pin, không tự chuyển version. Giữ lịch sử bài/điểm cũ; nộp bản mới chuyển current sang chờ chấm bản mới. | Race/receipt/OCC thực phải chứng minh |
+| D04 | Lưu chấm nháp rồi công bố riêng; đủ tiêu chí và nhận xét tổng không rỗng mới công bố, nhận xét từng tiêu chí tùy chọn. Chưa công bố không có điểm/feedback nháp hoặc 0 giả. Sửa điểm tạo revision có người/thời điểm/lý do, bản công bố trước giữ đến khi bản mới công bố; chủ bài đọc lịch sử các bản đã công bố. | Không email/push tự động; audit/publication runtime chưa kiểm chứng |
+| D05 | Lịch mở/hạn tùy chọn, server cho nộp từ opensAt và trước deadline; đúng/sau hạn từ chối, không late/auto-submit. Đổi đề/rubric/phương thức/lịch sau có nháp tạo version mới cho người chưa bắt đầu; nháp đã pin giữ version/lịch cũ. Muốn giao thêm thời gian cho slot đã hết hạn phải tạo bài giao mới. Archive chặn bắt đầu/sửa nháp/intent/nộp mới, giữ bài cũ và cho chấm/công bố. | Boundary/concurrency phải chứng minh |
+| D06 bản đầu | User ủy quyền agent chọn2026-10-05: audio đúng1 ready≤5MiB/60s; MP3/WAV/M4A/MP4/WebM theo codec allowlist. Ảnh JPEG/PNG/WebP≤3 file, mỗi file≤2MiB/4096px cạnh/16MP; không HEIC bản đầu. Text NFC≤5.000 code points. | [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md); trusted codec/decode metadata và boundary phải kiểm ở P1/P2/P4; chưa kiểm chứng không PASS |
+| D07 bản đầu | Không TTL/delete history/drafts/media; orphan24h/ref/holds/fence; quota thiếu/chưa xác minh chặn intent. Dataset binary V3 ceiling50MiB; giữ7 encrypted full backups, mục tiêu RPO24h/RTO4h. | [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md); HOW: private GitHub artifacts scope V3, retained budget ceiling500MiB/expiry90d; quota thực/full restore chưa kiểm chứng |
+| D08 | **+10 XP ở lần nộp hợp lệ đầu đã commit mỗi bài giao × học sinh**; retry/nộp lại/đổi version cùng bài/chấm lại/công bố không thêm XP. Valid submit tính streak ngay ngày Việt Nam, cùng ngày không tăng trùng; điểm rubric không vào leaderboard V2. | Ledger/transaction/delta thực thuộc P1/P2/P4; không dùng mặc định XP schema V1 thay luật này |
+
+**Placement/ngôn ngữ đã duyệt:** Bài giao trong lớp, liên kết học liệu tùy chọn; nội dung đề/rubric/feedback do giáo viên nhập, không bắt buộc song ngữ hoặc dịch tự động. UI vẫn VI/EN.
+
+**Quyền/history đã duyệt:** Bài nộp/media/điểm/feedback riêng cho chủ bài và giáo viên có role hiện hành quản lý đúng lớp. Bạn cùng lớp, lớp khác, khách và giáo viên khác không truy cập originals/derived/thumbnail/Range. Sau leave/revoke, chủ bài mất đề/học liệu/nháp và mọi write lớp, vẫn đọc nội dung/media của own submitted revisions và điểm/feedback đã công bố, không kèm nội dung lớp đã mất quyền. Giáo viên hiện quản lý lớp vẫn chấm bài đã nộp của người rời lớp; teacher mất role/ownership mất quyền ngay. History riêng này không mở lại quyền bài lớp theo BR-04.
+
+Các quyết định này không xác nhận runtime hoặc cho phép triển khai ticket chưa giao. P0-02/03 đã đóng theo [ngoại lệ user](./validation/V3-P0-02-03-waiver.md); D06/D07 bản đầu đã khóa theo [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md); P0 implementation readiness theo waiver+policy. Release V2/V3 chưa đạt; ngoại lệ không đổi BR/AC hay chứng nhận các phép thử chưa đo.
 
 ### 3.4. Sau V3
 
@@ -120,7 +139,7 @@ Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về b�
 | FR-09 | Tôi muốn xem điểm và XP sau mỗi lượt học. | Điểm/XP là hai đại lượng riêng. Mỗi lượt hoàn thành hợp lệ nhận XP, kể cả luyện lại; gửi lại cùng lượt không cộng trùng. |
 | FR-06 | Tôi muốn nộp bài nói để giáo viên phản hồi. | V3: ghi âm trên web hoặc upload audio, nghe kiểm tra và nộp; tách nháp/chưa lưu/đã nộp/chờ chấm. Chi tiết hợp lệ theo D02/D06. |
 | FR-07 | Tôi muốn nộp bài viết bằng chữ Hán hoặc ảnh viết tay. | V3: soạn, xem lại, lưu và nộp nội dung; không tự OCR hoặc chấm AI. Chi tiết hợp lệ theo D02/D06. |
-| FR-08 | Tôi muốn nhận điểm rubric và nhận xét của giáo viên. | V3: giáo viên được quyền chấm theo phiên bản rubric, điểm tổng thang 100; bài chưa chấm không có điểm. Giữ lịch sử và bảo vệ nội dung riêng; D01/D03/D04/D05/D07/D08 còn mở. |
+| FR-08 | Tôi muốn nhận điểm rubric và nhận xét của giáo viên. | V3: chấm rubric snapshot, server tính điểm 100, công bố riêng/nhận xét tổng, regrade có audit và own history theo D01/03/04/05/08 đã duyệt tại §3.3. D06/D07 bản đầu đã khóa theo ủy quyền; runtime luồng chấm/nộp chưa kiểm chứng. |
 | FR-10 | Tôi muốn duy trì streak và được bảo vệ một ngày nghỉ mỗi tuần. | Tính theo ngày Việt Nam, một lần tăng mỗi ngày; tự bảo vệ tối đa một ngày nghỉ mỗi tuần lịch. Ngày bảo vệ không tăng streak. |
 | FR-11 | Là học sinh, tôi muốn tham gia thử thách tuần trong lớp và xem bảng xếp hạng công bằng. | V2: Một thử thách tính hạng/lớp/tuần Việt Nam; giáo viên soạn câu chọn đáp án riêng, đặt lịch mở/hạn trong tuần; tự động khóa đề sau khi có người bắt đầu; một lượt duy nhất/học sinh, sửa được trước nộp, không lộ kết quả trước hạn; nộp đủ câu và ghi nhận trước hạn nhận ngay 10 XP và streak; sau hạn công bố điểm, bảng hạng (xếp theo điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng 1, 1, 3) và đáp án/giải thích; chỉ thành viên được duyệt xuất hiện với tên hiển thị. |
 | FR-12 | Là giáo viên, tôi muốn tự đưa bài vào sử dụng. | Soạn trực tiếp bài, câu hỏi, đáp án và giải thích; chọn quyền xem; xem trước rồi xuất bản. Câu nghe phải có audio, câu tự chấm có đáp án/giải thích. Chưa có import. |
@@ -232,7 +251,7 @@ V1 và V2 chỉ hoàn thành khi vòng học và thi đua được sử dụng v
 
 ### 7.3. Dự thảo tiêu chí nghiệm thu V3
 
-Các tiêu chí dưới đây dùng lập ticket, **chưa LOCKED hoặc PASS**. V3-P0 phải xác nhận các quyết định phụ thuộc trước triển khai; không sửa AC-01 → AC-10 hay BR-01 → BR-08 của V1/V2.
+Các tiêu chí dưới đây đã có quyết định WHAT D01/02/03/04/05/08 và privacy/placement từ V3-P0-02; D06/D07 bản đầu đã khóa theo [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md); **chưa PASS sản phẩm đầy đủ**, còn runtime/gates của các ticket triển khai. Không sửa AC-01 → AC-10 hay BR-01 → BR-08 của V1/V2. Truy vết fields/routes/roles/oracle tại [contract V3](./v3-contract.md).
 
 | Mã | Kịch bản phải chứng minh | Quyết định phụ thuộc |
 | --- | --- | --- |
@@ -241,8 +260,8 @@ Các tiêu chí dưới đây dùng lập ticket, **chưa LOCKED hoặc PASS**. 
 | V3-AC-03 | Gõ chữ Hán/IME hoặc upload ảnh, xem lại và nộp bài viết trên điện thoại/máy tính; báo đúng phần đã lưu khi mất mạng. | D02/D06 |
 | V3-AC-04 | Tải lại/resume giữ nháp đã lưu; conflict nhiều tab không ghi đè âm thầm; nộp/retry cùng operation không tạo bài hoặc ghi nhận trùng. Bản nộp bất biến theo chính sách đã duyệt. | D02/D03/D05 |
 | V3-AC-05 | Giáo viên chấm đủ tiêu chí, server tính điểm thang 100 từ rubric hợp lệ, lưu phản hồi và lịch sử; pending không là 0; học sinh xem đúng bản được công bố. | D01/D04 |
-| V3-AC-06 | Chủ bài và giáo viên có quyền xem; bạn cùng lớp, lớp khác, khách không truy cập bài/media qua API, grant, URL gốc/biến đổi hoặc Range. Bao phủ thay đổi quyền trong lúc thao tác. | D03/D04/D05/D07 |
-| V3-AC-07 | Nộp hợp lệ đã commit ghi streak trong ngày Việt Nam ngay, retry/chấm lại không tăng trùng. XP theo quyết định riêng; V1/V2 và Weekly Challenge/leaderboard giữ nguyên. | D02/D03/D08 |
+| V3-AC-06 | Chủ bài và giáo viên quản lý lớp có quyền xem bản nộp; bạn cùng lớp, lớp khác, khách không truy cập bài/media qua API/grant/original/derived/thumbnail/Range. Sau leave/revoke, own submitted history/media/điểm công bố còn đọc được, đề/học liệu/nháp/write bị chặn; đổi role/teacher ownership và race quyền phải được kiểm. | D03/D04/D05/D07; history đã duyệt |
+| V3-AC-07 | Valid submit đã commit ghi streak ngày Việt Nam ngay; lần nộp hợp lệ đầu mỗi bài giao × học sinh nhận đúng 10 XP. Retry/nộp lại/đổi version cùng bài/chấm lại/công bố không thưởng trùng. V1/V2 và Weekly Challenge/leaderboard giữ nguyên. | D02/D03/D08 đã duyệt |
 | V3-AC-08 | QA thiết bị/browser thật, hiệu năng theo plan, index/backup/restore gồm tham chiếu và file, quota, rollback và giáo viên thực hành bàn giao đạt đầy đủ gate. | D06/D07; V2 chưa hoàn tất gate |
 
 ## 8. Đo giá trị V1
@@ -276,3 +295,8 @@ Sau khi khóa, thay đổi tính năng hoặc quy tắc cần cập nhật phiê
 - Quy tắc thử thách nộp hợp lệ nhận XP/streak đã được đồng ý cho phiên bản có thử thách; không áp dụng ở V1.
 
 Research vẫn giữ các lựa chọn gốc, gồm 33A (luyện lại nhận XP), R1-B (thi tuần trong lớp), 34B (hòa điểm xét thời gian), 30A (tuần/ngày Việt Nam) và yêu cầu miễn phí cho học sinh. Quyết định B trong PRD xác định lịch phát hành mới: R1-B/34B giữ cho sau V1, không sửa lịch sử hỏi đáp trong research.
+
+
+**Cập nhật D06/D072026-10-05:** User nói “tự chọn”/“Giao bạn chọn cấu hình ban đầu” cho V3-P1-01; [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md) khóa policy bản đầu theo ủy quyền. Các note chờ D06/D07 ở trên là lịch sử trước quyết định này; P0 readiness implementation được chấp nhận theo waiver+policy, không full acceptance/runtime hoặc release. BR/AC V1/V2 không đổi.
+
+**Tầng dữ liệu V3-P1-01:** schema/version/index/migration đã triển khai, kiểm Atlas và rollback tại [evidence V3-P1-01](./validation/V3-P1-01-progress.md). FR-06/07/08 và V3-AC sản phẩm chưa được nghiệm thu từ kết quả tầng dữ liệu này.

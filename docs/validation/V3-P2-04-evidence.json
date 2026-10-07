@@ -1,0 +1,87 @@
+{
+  "ticketId": "V3-P2-04",
+  "title": "Writing text/image UI, Hanzi IME, Unicode persistence, private image preview và retry",
+  "timestamp": "2026-10-06T15:45:00+07:00",
+  "branch": "main",
+  "gitCommitBaseline": "HEAD",
+  "scope": {
+    "hanziImeComposition": true,
+    "unicodeNfcPersistence": true,
+    "privateImagePreview": true,
+    "imageRetryAndRemove": true,
+    "methodPolicySupport": ["text", "image", "text_image"],
+    "noOcrGuarantee": true,
+    "touchAndBilingualStates": true,
+    "sources": ["V3-AC-03", "V3-AC-04", "V3-AC-08", "D02", "D06"]
+  },
+  "verifications": [
+    {
+      "test": "Hanzi IME and Unicode NFC persistence",
+      "result": "PASS",
+      "details": "Full Chinese characters with punctuation (simplified/traditional/pinyin) normalized with NFC, saved via draft API and reloaded accurately without corruption or character drop."
+    },
+    {
+      "test": "Image media intent issuance for writing activity (<= 2MiB, image MIME)",
+      "result": "PASS",
+      "details": "POST /open-submission-drafts/:id/media-intents issues media intent with bounded upload credentials, deliveryType 'authenticated', resourceType 'image', max 3 images per draft."
+    },
+    {
+      "test": "Image file size boundary enforcement (> 2MiB)",
+      "result": "PASS",
+      "details": "Image claimedBytes exceeding 2MiB rejected with HTTP 413 OPEN_FILE_TOO_LARGE per Policy D06."
+    },
+    {
+      "test": "Image MIME allowlist enforcement",
+      "result": "PASS",
+      "details": "Non-image MIME types (audio/video/pdf) rejected with HTTP 415 OPEN_MEDIA_TYPE_UNSUPPORTED per Policy D06."
+    },
+    {
+      "test": "Confirm image intent and draft linking",
+      "result": "PASS",
+      "details": "POST /open-media-intents/:id/confirm reads trusted provider metadata (dimensions <= 4096, <= 16MP), attaches imageAssetId to draft, and increments draft revision by 1."
+    },
+    {
+      "test": "Attach multiple images up to ceiling limit",
+      "result": "PASS",
+      "details": "Draft successfully links second and third images within the 3 images ceiling, preserving all asset references and incrementing revision."
+    },
+    {
+      "test": "Max 3 images ceiling enforcement",
+      "result": "PASS",
+      "details": "Requesting 4th image media intent when draft already has 3 images is rejected with HTTP 400 OPEN_CONTENT_INVALID."
+    },
+    {
+      "test": "Private image preview grant and streaming gateway",
+      "result": "PASS",
+      "details": "POST /open-submission-assets/:id/grant issues opaque 60s grant ticket; GET /open-submission-assets/:id/stream serves image binary with Cache-Control: private, no-cache, no-store, must-revalidate; classmate access denied."
+    },
+    {
+      "test": "Image asset unlinking and slot re-availability",
+      "result": "PASS",
+      "details": "DELETE /open-submission-drafts/:id/assets/:assetId detaches imageAssetId from draft, decrements asset references, bumps draft revision by 1, and frees slot for new image upload."
+    },
+    {
+      "test": "Archived activity guard for image uploads",
+      "result": "PASS",
+      "details": "Archived activities block image media intent creation on drafts with HTTP 400 OPEN_ACTIVITY_ARCHIVED."
+    },
+    {
+      "test": "Client-side Hanzi IME composition enter guard",
+      "result": "PASS",
+      "details": "isComposing state tracked via onCompositionStart/onCompositionEnd; pressing Enter during composition does not submit form or trigger unwanted actions."
+    },
+    {
+      "test": "No-OCR contract and touch-friendly responsive UI",
+      "result": "PASS",
+      "details": "Strict compliance with Policy D02/D06: no OCR applied; explicit UI badge clarifies handwritten work is graded directly by teachers; touch targets comply with min-h-[44px]; bilingual VI-EN error and state messages."
+    }
+  ],
+  "suites": {
+    "backendTestFile": "apps/api/test/v3-p2-04-writing.test.mjs",
+    "testCasesCount": 12,
+    "testCasesPassed": 12,
+    "systemRegressionPassed": 93,
+    "apiBuildStatus": "PASS",
+    "webBuildStatus": "PASS"
+  }
+}

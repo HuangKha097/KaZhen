@@ -1,0 +1,137 @@
+{
+  "ticket": "V3-P1-01",
+  "status": "Blocked",
+  "done": false,
+  "checkedAt": "2026-10-05T10:11:07.991Z",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "sourceCommit": "04d07b8a34d63365307e1d6262d5d9647edd55d9",
+  "scope": "Preflight only: schema/version/index/additive migration ticket; no P0 or other ticket work",
+  "dependencies": [
+    {
+      "id": "V3-P0-01",
+      "status": "Backlog"
+    },
+    {
+      "id": "V3-P0-02",
+      "status": "Backlog"
+    },
+    {
+      "id": "V3-P0-03",
+      "status": "Backlog"
+    }
+  ],
+  "phase0Exit": "Not met",
+  "phase0ValidationFiles": [],
+  "unresolvedDecisions": [
+    {
+      "id": "D01",
+      "status": "Not approved in PRD/plan/design"
+    },
+    {
+      "id": "D02",
+      "status": "Not approved in PRD/plan/design"
+    },
+    {
+      "id": "D03",
+      "status": "Not approved in PRD/plan/design"
+    },
+    {
+      "id": "D04",
+      "status": "Not approved in PRD/plan/design"
+    },
+    {
+      "id": "D05",
+      "status": "Not approved in PRD/plan/design"
+    },
+    {
+      "id": "D06",
+      "status": "Not approved in PRD/plan/design"
+    },
+    {
+      "id": "D07",
+      "status": "Not approved in PRD/plan/design"
+    },
+    {
+      "id": "D08",
+      "status": "Not approved in PRD/plan/design"
+    }
+  ],
+  "sources": [
+    "AGENTS.md",
+    "docs/kanban-v3.md",
+    "docs/prd.md",
+    "docs/plan.md",
+    "docs/v3-design.md",
+    "docs/validation/v2-audit-v3-preparation-2026-10-05.md"
+  ],
+  "codeReview": {
+    "sourceHashes": [
+      {
+        "file": "apps/api/src/database/foundation-models.ts",
+        "sha256": "85a8a6ed2b23e447f4c7fbe81b86cab82fdfd2434d84c05d0a6190f4041e91c1"
+      },
+      {
+        "file": "apps/api/src/database/foundation-indexes.service.ts",
+        "sha256": "807d1183b64d41470ebde68cc7993a3a4ed6452073853aeec900b15be1d2e277"
+      },
+      {
+        "file": "apps/api/src/database/transaction.service.ts",
+        "sha256": "f79e0f9a5611610070def66ab8f4573737d6327b991dc0903ed05dfa978db4b6"
+      },
+      {
+        "file": "apps/api/src/progress/schemas/daily-activity.schema.ts",
+        "sha256": "2fba71527023c759ff5c5dda1ee5641d1a17767ebf8803c66f5dad4f85c22bf4"
+      },
+      {
+        "file": "apps/api/src/progress/schemas/xp-event.schema.ts",
+        "sha256": "da1c79c4c55f77b66a2e99d4c029250d609869dc9e9c25a55dedf71057df6bd4"
+      },
+      {
+        "file": "apps/api/src/media/schemas/media-asset.schema.ts",
+        "sha256": "c02d226b2e107508932a1140a5f16a2583b94e2308a66a1e3bd6568eba4ae19b"
+      }
+    ],
+    "proposedV3ModelSearch": {
+      "filesSearched": 92,
+      "matches": [],
+      "scope": "Local source only; not Atlas catalog"
+    }
+  },
+  "checks": {
+    "uniqueTicketRows": 23,
+    "backlog": 22,
+    "blocked": 1,
+    "done": 0,
+    "unrelatedTicketRowsUnchanged": true,
+    "noApplicationSourceDiff": true,
+    "phase0EvidenceNotFound": true
+  },
+  "unverified": [
+    "Approved immutable schema/policy and D03/D04 unique keys",
+    "Actual Atlas index catalog/options/unique/race/EXPLAIN",
+    "Migration dry-run and rollback compatibility",
+    "V1/V2 runtime regression after eventual implementation"
+  ],
+  "actions": {
+    "applicationCodeChanged": false,
+    "databaseConnected": false,
+    "indexesCreated": false,
+    "migrationRun": false,
+    "providerCalled": false,
+    "applicationTestsRun": false,
+    "otherTicketsStarted": false,
+    "commitPushDeploy": false
+  },
+  "ticketFiles": [
+    "docs/kanban-v3.md",
+    "docs/validation/V3-P1-01-progress.md",
+    "docs/validation/V3-P1-01-preflight-evidence.json"
+  ],
+  "previousTurnUntrackedFilesExcluded": [
+    "docs/deployment.md",
+    "docs/validation/deployment-main-2026-10-05.json",
+    "docs/validation/deployment-render-main-2026-10-05.png",
+    "docs/validation/deployment-vercel-main-2026-10-05.png"
+  ],
+  "nextStep": "Obtain completed P0 exit evidence and approved D01-D08/placement/history before implementing this ticket; P0 must be separately assigned"
+}

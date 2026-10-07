@@ -1,0 +1,479 @@
+{
+  "recordedAt": "2026-10-05T14:01:09.143Z",
+  "database": "kazhen_test_v3boot_5fcff8f663da",
+  "sourceDatabaseUsed": false,
+  "baselineModule": "C:/Projects/KaZhen/tmp/V3-P1-01-baseline/dist/app.module.js",
+  "checks": [
+    "compiled baseline starts and persists legacy fixture",
+    "new Nest DI registers 10 models; startup changes no existing collections/indexes/data",
+    "rollback compiled old application starts, reads legacy XP/day and retains V3 ledger/catalog"
+  ],
+  "cleanup": true,
+  "legacyCollections": [
+    {
+      "name": "activities",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "lessonVersionId": 1
+          },
+          "name": "lessonVersionId_1"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "challengeattempts",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "classes",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "code": 1
+          },
+          "name": "code_1",
+          "unique": true
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "classmemberships",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "classId": 1
+          },
+          "name": "classId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "classId": 1,
+            "userId": 1
+          },
+          "name": "classId_1_userId_1",
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "classId": 1,
+            "status": 1
+          },
+          "name": "classId_1_status_1"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "dailyActivities",
+      "count": 1,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1,
+            "localDate": 1
+          },
+          "name": "userId_1_localDate_1",
+          "unique": true
+        }
+      ],
+      "checksum": "1102e5a0ab6eb2659321574a984f54b4b9e35aabc35554bb66085666f07ae8dc"
+    },
+    {
+      "name": "lessons",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "teacherId": 1,
+            "status": 1
+          },
+          "name": "teacherId_1_status_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "scope": 1,
+            "classId": 1,
+            "status": 1
+          },
+          "name": "scope_1_classId_1_status_1"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "lessonversions",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "lessonId": 1,
+            "version": 1
+          },
+          "name": "lessonId_1_version_1",
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "status": 1,
+            "lessonId": 1
+          },
+          "name": "status_1_lessonId_1"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "mediaassets",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "assetId": 1
+          },
+          "name": "assetId_1",
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "classId": 1
+          },
+          "name": "classId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "ownerId": 1
+          },
+          "name": "ownerId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "lessonVersionId": 1
+          },
+          "name": "lessonVersionId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "classId": 1,
+            "scope": 1
+          },
+          "name": "classId_1_scope_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "ownerId": 1,
+            "status": 1
+          },
+          "name": "ownerId_1_status_1"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "mediagrants",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "grantTicket": 1
+          },
+          "name": "grantTicket_1",
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "assetId": 1
+          },
+          "name": "assetId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "practiceanswers",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "practiceattempts",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "streakProtections",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1,
+            "weekStartLocalDate": 1
+          },
+          "name": "userId_1_weekStartLocalDate_1",
+          "unique": true
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "users",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "clerkUserId": 1
+          },
+          "name": "clerkUserId_1",
+          "unique": true
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "webhookreceipts",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "provider": 1,
+            "eventId": 1
+          },
+          "name": "provider_1_eventId_1",
+          "unique": true
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "weeklychallenges",
+      "count": 0,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        }
+      ],
+      "checksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "xpEvents",
+      "count": 1,
+      "indexes": [
+        {
+          "v": 2,
+          "key": {
+            "_id": 1
+          },
+          "name": "_id_"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1
+          },
+          "name": "userId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "attemptId": 1
+          },
+          "name": "attemptId_1"
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1,
+            "attemptId": 1,
+            "eventType": 1
+          },
+          "name": "userId_1_attemptId_1_eventType_1",
+          "unique": true
+        },
+        {
+          "v": 2,
+          "key": {
+            "userId": 1,
+            "createdAt": -1
+          },
+          "name": "userId_1_createdAt_-1"
+        }
+      ],
+      "checksum": "01782f6cd66dd2d6eda9e49fb26dc1b885f3385178fb137a20d5447af7deaed8"
+    }
+  ],
+  "openCollections": [
+    "openActivities",
+    "openActivityVersions",
+    "openSubmissionHeads",
+    "openSubmissionDrafts",
+    "openSubmissions",
+    "openAssessments",
+    "openOperationReceipts",
+    "openMediaIntents",
+    "openSubmissionAssets",
+    "openRewardEvents"
+  ],
+  "passed": true
+}

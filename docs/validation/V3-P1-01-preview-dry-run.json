@@ -1,0 +1,208 @@
+{
+  "version": "v3-p1-01-additive-v1",
+  "database": "kazhen_dev",
+  "dryRun": true,
+  "collections": [
+    {
+      "collection": "openActivities",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "classId": 1,
+            "status": 1,
+            "updatedAt": -1,
+            "_id": -1
+          },
+          "name": "open_activity_list",
+          "unique": false
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openActivityVersions",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "activityId": 1,
+            "version": 1
+          },
+          "name": "open_activity_version_unique",
+          "unique": true
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openSubmissionHeads",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "activityId": 1,
+            "userId": 1
+          },
+          "name": "open_slot_unique",
+          "unique": true
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openSubmissionDrafts",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "slotId": 1
+          },
+          "name": "open_draft_slot_unique",
+          "unique": true
+        },
+        {
+          "key": {
+            "userId": 1,
+            "activityVersionId": 1
+          },
+          "name": "open_draft_lookup",
+          "unique": false
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openSubmissions",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "slotId": 1,
+            "submissionRevision": 1
+          },
+          "name": "open_submission_revision_unique",
+          "unique": true
+        },
+        {
+          "key": {
+            "userId": 1,
+            "submittedAt": -1,
+            "_id": -1
+          },
+          "name": "open_student_history",
+          "unique": false
+        },
+        {
+          "key": {
+            "classId": 1,
+            "submittedAt": -1,
+            "_id": -1
+          },
+          "name": "open_teacher_queue",
+          "unique": false
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openAssessments",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "submissionId": 1,
+            "assessmentRevision": 1
+          },
+          "name": "open_assessment_revision_unique",
+          "unique": true
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openOperationReceipts",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "actor": 1,
+            "operation": 1,
+            "resource": 1,
+            "key": 1
+          },
+          "name": "open_operation_key_unique",
+          "unique": true
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openMediaIntents",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "providerIdentity.cloudName": 1,
+            "providerIdentity.resourceType": 1,
+            "providerIdentity.deliveryType": 1,
+            "providerIdentity.publicId": 1
+          },
+          "name": "open_intent_provider_unique",
+          "unique": true
+        },
+        {
+          "key": {
+            "status": 1,
+            "expiresAt": 1,
+            "_id": 1
+          },
+          "name": "open_intent_expiry_scan",
+          "unique": false
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openSubmissionAssets",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "providerIdentity.cloudName": 1,
+            "providerIdentity.resourceType": 1,
+            "providerIdentity.deliveryType": 1,
+            "providerIdentity.publicId": 1
+          },
+          "name": "open_asset_provider_unique",
+          "unique": true
+        },
+        {
+          "key": {
+            "status": 1,
+            "updatedAt": 1,
+            "_id": 1
+          },
+          "name": "open_orphan_scan",
+          "unique": false
+        }
+      ],
+      "existingIndexes": []
+    },
+    {
+      "collection": "openRewardEvents",
+      "createCollection": true,
+      "missingIndexes": [
+        {
+          "key": {
+            "activityId": 1,
+            "userId": 1
+          },
+          "name": "open_reward_once",
+          "unique": true
+        }
+      ],
+      "existingIndexes": []
+    }
+  ]
+}

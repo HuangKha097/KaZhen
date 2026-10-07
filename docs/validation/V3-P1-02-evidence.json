@@ -1,0 +1,50 @@
+{
+  "ticket": "V3-P1-02",
+  "title": "API DTO, auth và quyền owner/teacher",
+  "status": "Done",
+  "timestamp": "2026-10-05T23:23:00+07:00",
+  "verifiedBy": "Antigravity",
+  "dependencies": {
+    "V3-P1-01": "Done"
+  },
+  "routesVerifiedCount": 25,
+  "testSuite": {
+    "file": "apps/api/test/v3-p1-02-auth-dto.test.mjs",
+    "total": 14,
+    "passed": 14,
+    "failed": 0
+  },
+  "assertions": {
+    "openApiSpecMatchesCode": true,
+    "unauthenticatedGuestFailsWith401": true,
+    "teacherOfClassCanManageActivities": true,
+    "otherTeacherBlockedWith403": true,
+    "studentsOnlySeePublishedActivities": true,
+    "draftsAreStrictlyOwnerOnly": true,
+    "teachersAndClassmatesBlockedFromDraftsWith404": true,
+    "pendingAndRevokedStudentsBlockedFromDraftingWith403": true,
+    "revokedStudentsCanReadOwnSubmittedHistory": true,
+    "antiImpersonationBlocksFakeUserIds": true,
+    "crossClassAssetAssociationBlockedWith400": true,
+    "crossOwnerAssetAssociationBlockedWith403": true,
+    "pendingAssessmentsHiddenFromStudentSubmissionView": true,
+    "teacherQueueAuditedNoPiiNoClerkId": true,
+    "cacheControlNoStorePresentOnResponses": true,
+    "v1ContractRegressionPassed": true
+  },
+  "filesModified": [
+    "apps/api/src/contract/http-contract.ts",
+    "apps/api/src/contract/openapi.ts",
+    "apps/api/src/open-work/open-work.module.ts",
+    "docs/kanban-v3.md"
+  ],
+  "filesCreated": [
+    "apps/api/src/open-work/dto.ts",
+    "apps/api/src/open-work/auth.service.ts",
+    "apps/api/src/open-work/open-work.service.ts",
+    "apps/api/src/open-work/open-work.controller.ts",
+    "apps/api/test/v3-p1-02-auth-dto.test.mjs",
+    "docs/validation/V3-P1-02-progress.md",
+    "docs/validation/V3-P1-02-evidence.json"
+  ]
+}

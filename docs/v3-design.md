@@ -1,6 +1,6 @@
 # V3 — Thiết kế bài nói/viết, nộp bài và giáo viên chấm rubric
 
-Ngày lập: 2026-10-05, giờ Việt Nam. Trạng thái: **thiết kế đề xuất, chưa triển khai/chưa nghiệm thu**.
+Ngày cập nhật: 2026-10-05, giờ Việt Nam. Trạng thái: **WHAT nhóm A/B/C đã được user duyệt trong P0-02; HOW/limits/recovery chưa khóa toàn bộ, chưa triển khai/chưa nghiệm thu**. [Contract P0-02](./v3-contract.md) là đặc tả chi tiết đang chờ D06/D07 cuối; [biên bản quyết định](./validation/V3-P0-02-progress.md) ghi nguồn user.
 
 Nguồn WHAT: [PRD](./prd.md), BR-03/04/05/06 và mục V3. Nguồn lịch sử: [research](./research.md), lựa chọn 19C/21C/31A. Nguồn stack/HOW: [plan](./plan.md). Điều phối: [kanban V3](./kanban-v3.md). Thiết kế này không đổi luật V1/V2 hoặc chứng nhận V2 đã hoàn thành.
 
@@ -8,11 +8,11 @@ Nguồn WHAT: [PRD](./prd.md), BR-03/04/05/06 và mục V3. Nguồn lịch sử:
 
 | Nhóm | Đã xác nhận / kế thừa | Chưa xác nhận |
 | --- | --- | --- |
-| Nói | Người dùng xác nhận ghi âm trên web **hoặc** upload; giáo viên chấm rubric và phản hồi | MIME thực hỗ trợ, thời lượng/bytes, rubric cụ thể, nộp lại |
-| Viết | Research 21C: gõ chữ Hán hoặc gửi ảnh viết tay; giáo viên chấm | Số ảnh, cách kết hợp text/ảnh, độ dài, rubric |
-| Streak | BR-03: nộp hợp lệ và lưu thành công tính hoạt động ngày ngay, không chờ điểm | Tiêu chí hợp lệ phải chốt; XP bài mở chưa có mức/thời điểm |
-| Điểm | Research: điểm tổng thang 100 từ rubric giáo viên, trạng thái chưa chấm rõ ràng | Tiêu chí, trọng số, công thức, làm tròn, sửa điểm/công bố |
-| Quyền (đề xuất chờ duyệt) | Đề xuất bài nộp riêng cho chủ sở hữu và giáo viên có quyền hiện tại; chưa là BR đã xác nhận | P0-02 phải duyệt policy và quyền lịch sử sau đổi/rời lớp cùng PRD |
+| Nói | D02: một audio ghi web hoặc upload ready; teacher rubric/feedback | MIME/codec/bytes/duration cuối và recording thực |
+| Viết | D02: text/ảnh/kết hợp theo method policy đề; không OCR | Số ảnh/bytes/dimensions/text caps cuối |
+| Streak/XP | Valid submit đã commit tính day ngay; D08 +10 XP lần đầu mỗi activity/user, retry/reopen/regrade không thêm | Transaction/ledger/delta thực chưa triển khai |
+| Điểm | D01 weighted-normalized100/raw/half-up2; D04 chấm nháp/công bố riêng/regrade audit | Ground truth/runtime theo snapshot phải chứng minh |
+| Quyền đã duyệt | Owner/current teacher; own submitted content/media/published assessments sau leave; không đề/nháp/write lớp | Provider original/derived/thumbnail/race/history projections phải kiểm chứng |
 | Stack | Next.js/Tailwind, NestJS, MongoDB Atlas, Clerk, Cloudinary, Resend, Vercel/Render, pnpm, REST `/api/v1` | Runtime recording/private-upload/restore binary V3 chưa kiểm chứng |
 
 V3 không gồm AI chấm/nhận dạng chữ viết, giám sát, TTS, OTP login, import, trò chơi mới, bảng hạng liên lớp, thưởng thứ hạng hoặc chuyển provider. Điểm nói/viết không tham gia Weekly Challenge/Leaderboard V2. Không dùng tỷ lệ câu trắc nghiệm đúng để chấm bài mở.
@@ -21,20 +21,20 @@ V2 còn blocker hiệu năng/device/production; người dùng chưa có 30 ngư
 
 ## 2. Quyết định phải chốt trước code phụ thuộc
 
-Các lựa chọn sau là câu hỏi, **chưa có lựa chọn mặc định được phê duyệt**. Mọi quyết định ghi ngày/người xác nhận, sửa PRD trước plan/board; quyết định kỹ thuật không tự đổi BR.
+Ngày 2026-10-05, user chọn **“Đồng ý nhóm A”**, **“Đồng ý nhóm B”**, **“Đồng ý nhóm C, XP +10”** cho [bộ đề xuất](./validation/V3-P0-02-decision-proposal.md); WHAT đã cập nhật vào PRD trước HOW. Không tự đổi BR/AC V1/V2. Tình trạng từng quyết định:
 
-| ID | Cần quyết định | Lựa chọn để người dùng cân nhắc | Gate bị chặn |
+| ID | Chính sách đã duyệt | Phần chưa kiểm chứng/chốt | Gate |
 | --- | --- | --- | --- |
-| D01 | Rubric, tiêu chí/mức điểm/trọng số, công thức chuẩn hóa và làm tròn | Chung theo kỹ năng hoặc tùy hoạt động; trọng số đều hoặc khai báo | Publish rubric, chấm điểm, V3-AC-01/05 |
-| D02 | Bài nộp hợp lệ, nội dung bắt buộc và text/ảnh có thể kết hợp không | Chọn một phương thức hoặc cho kết hợp; yêu cầu độ dài/độ rõ cụ thể | Validation/submit/streak, V3-AC-03/04/07 |
-| D03 | Có nộp lại không, ai mở lại, trước/sau chấm; revision nào được chấm | Một lần hoặc nhiều revision với điều kiện; chưa chọn số lần | State machine, unique indexes, retry, lịch sử |
-| D04 | Sửa điểm, audit, công bố điểm/feedback cho học sinh | Công bố ngay sau chấm hoặc giáo viên công bố riêng; regrade có revision | Assessment và DTO hiển thị, V3-AC-05/06 |
-| D05 | Lịch mở/đóng, nộp muộn, sửa lịch sau có bài nộp | Không hạn hoặc hạn theo activity; trước/đúng/sau hạn phải có luật | Server clock, publish/submit, V3-AC-01/04 |
-| D06 | Allowlist MIME, dung lượng/thời lượng, số file/ảnh/độ dài text | Chọn sau spike codec và quota thực; không ghi số suy đoán | Recorder/upload/submit validation, V3-AC-02/03 |
-| D07 | Giữ/xóa media, bản nháp, lịch sử; quota và backup file | Thời hạn theo chính sách được xác nhận, backup binary hay cơ chế recovery được kiểm chứng | Cleanup/restore/RPO-RTO/release, V3-AC-06/08 |
-| D08 | XP bài mở: có hay không, mức, thời điểm và khóa chống trùng | Không XP hoặc XP lúc nộp/chấm theo BR mới đã duyệt | Reward design/V3-AC-07; không mặc định 10 XP |
+| D01 | Rubric tùy đề/max/weight dương; normalized100/raw/half-up2 | Runtime formula validation | P1/P3/P4 |
+| D02 | Nói một audio; viết text/ảnh/kết hợp theo đề; ready/decode/không rỗng | D06 limits cuối | Submit/recording |
+| D03 | Teacher reopen khi còn nhận bài, một permit cho revision mới; pin version/history bất biến | OCC/reopen/submit race | P1/P2/P3 |
+| D04 | Chấm nháp/công bố riêng, feedback tổng; regrade reason/audit/history | Publication/regrade privacy thực | P3/P4 |
+| D05 | Lịch tùy chọn, server `<deadline`; version mới không đổi slot cũ; archive chặn new writes, giữ chấm/history | Boundary/archive/slot race | P1/P2/P4 |
+| D06 | Candidate/spike budget QA 10 audio≤60s/5MiB + 10 ảnh≤2MiB, tổng≤70MiB/quota thực; NFC/code-point text | **Allowlist/numeric limits sản phẩm chờ P0-03 rồi user duyệt** | P0-02 Done theo user waiver; P1 chưa Ready |
+| D07 | Không auto-delete/TTL; orphan24h/ref/holds/fence; quota thiếu chặn intent; encrypted binary7/RPO24h/RTO4h | **Storage/quota cuối chờ spike và user; full restore chưa kiểm chứng** | P0-02/cleanup/recovery/release |
+| D08 | +10 XP lần đầu valid submit mỗi activity/user; retry/version/reopen/regrade +0 | New source ledger/integration/delta thực | P1/P2/P4 |
 
-Không công bố SLA chấm bài khi chưa có cam kết. Không gắn TTL xóa dữ liệu học sinh trước D07. Mất quyền lớp phải chặn truy cập nội dung lớp ngay; quyền truy cập bản lịch sử riêng của học sinh sau rời lớp cần được đặc tả, không suy diễn thành quyền xem đề/media lớp.
+Không công bố SLA chấm bài. Không TTL xóa nháp/submission/media/history theo D07 đã chọn. Mất quyền lớp chặn đề/học liệu/nháp/write ngay; own submitted history/media/published feedback còn đọc theo PRD đã duyệt, không mở lại quyền nội dung lớp. Placement bài giao ở lớp/liên kết học liệu tùy chọn, không bắt buộc nội dung song ngữ.
 
 ## 3. Baseline code và ranh giới module
 
@@ -44,7 +44,7 @@ Không công bố SLA chấm bài khi chưa có cam kết. Không gắn TTL xóa
 - [media-asset.schema.ts](../apps/api/src/media/schemas/media-asset.schema.ts): định dạng mp3/wav/m4a và scope public/class; không được gắn ảnh bài nộp vào schema này như thể đã hỗ trợ.
 - [transaction.service.ts](../apps/api/src/database/transaction.service.ts): transaction snapshot/majority, callback có thể retry, không chạy HTTP/email side effect bên trong.
 - [daily-activity.schema.ts](../apps/api/src/progress/schemas/daily-activity.schema.ts): unique `(userId, localDate)`; có thể dùng cơ chế hoạt động ngày hiện có sau submit hợp lệ.
-- [xp-event.schema.ts](../apps/api/src/progress/schemas/xp-event.schema.ts): `eventType` hiện chỉ practice/challenge, tham chiếu `attemptId`, amount default 10. Không gọi schema này để cấp XP V3 khi D08 chưa chốt.
+- [xp-event.schema.ts](../apps/api/src/progress/schemas/xp-event.schema.ts): `eventType` hiện chỉ practice/challenge, tham chiếu `attemptId`, amount default 10. D08 nay có nguồn user riêng, nhưng schema chưa hỗ trợ V3: cần source/ledger tương thích và unique activity/user, không nhét submission vào attemptId/default completion V1.
 - [backup-core.mjs](../.tools/backup-core.mjs): backup BSON/database; không chứng minh sao lưu Cloudinary binary hoặc Clerk identities.
 
 **Đề xuất HOW:** module bài mở riêng trong `apps/api/src` và các màn web tương ứng khi ticket được giao. Tái dùng auth, membership repositories, transaction và lịch Việt Nam sau kiểm chứng contract. Không nối submission vào `challengeattempts`, không đổi scoring/reward/leaderboard V2. Tên module/collections/API dưới đây là **đề xuất, chưa tồn tại**.
@@ -56,10 +56,10 @@ Không công bố SLA chấm bài khi chưa có cam kết. Không gắn TTL xóa
 | Collection đề xuất | Dữ liệu | Ràng buộc đề xuất |
 | --- | --- | --- |
 | `openActivities` | `_id`, `classId`, `teacherId`, `kind` speaking/writing, draft/published/archived, `currentVersionId`, `revision`, timestamps | ID nội bộ; publish cần role+ownership hiện tại; sửa nháp bằng OCC |
-| `openActivityVersions` | `activityId`, `version`, instruction VI/EN, method policy, rubric snapshot, lịch nếu D05, policy D02/D03/D06/D08 đã duyệt | Unique `(activityId, version)`; published version bất biến; không rewrite version đã có submission |
+| `openActivityVersions` | `activityId`, `version`, instructions do giáo viên nhập, method policy, rubric snapshot, lịch nếu D05, policy D02/D03/D06/D08 đã duyệt | Unique `(activityId, version)`; published version bất biến; không rewrite version đã có submission |
 | Rubric snapshot | criterion ID ổn định, label, mô tả mức đạt, maximum, weight, công thức/rounding version | Validate hữu hạn, không âm, tổng trọng số hợp lệ theo D01; không chỉ lưu rubric pointer |
 
-Liên kết với lesson/class là quyết định placement phải ghi ở baseline V3-P0-02; đề xuất hoạt động lớp có thể liên kết học liệu bằng ID/version. Không chọn cách gắn bắt buộc khi PRD chưa quy định. Thay đề/rubric cần version mới, bài đang làm giữ version đã pin. Chính sách có cho bắt đầu phiên bản mới và chuyển bản nháp phải chốt; không tự di chuyển câu trả lời.
+Placement đã duyệt: bài ở lớp, liên kết học liệu tùy chọn bằng ID/version. Thay đề/rubric/method/lịch tạo version mới; slot đã pin không chuyển/reset, người chưa có slot nhận latest. Muốn giao đề/lịch khác cho người đã pin phải tạo bài giao mới. Không tự di chuyển nội dung.
 
 ### 4.2. Draft và bài nộp bất biến
 
@@ -67,7 +67,7 @@ Liên kết với lesson/class là quyết định placement phải ghi ở base
 | --- | --- | --- |
 | `openSubmissionDrafts` | `activityVersionId`, `activityId`, `classId`, `userId`, `revision`, `text`, danh sách asset IDs sẵn sàng, thời điểm save server | OCC; unique slot theo D03; draft không được tính streak/XP |
 | `openSubmissions` | `submissionId`, activity/version/user/class, `submissionRevision`, snapshot nội dung+rubric/policy, `submittedAt`, idempotency request hash/receipt, media metadata/checksum | Immutable nội dung sau commit; retry cùng request trả cùng receipt; khóa revision theo D03 |
-| `openSubmissionHeads` | activity/user, con trỏ draft/submitted/assessment hiện tại, revision | Đề xuất chỉ khi D03 cần nhiều revision; tránh mutable history, unique `(activityId, userId)` |
+| `openSubmissionHeads` | activity/user, pinned version, draft/current submitted pointers, head revision/reopen permit | D03 đã chọn teacher reopen; unique `(activityId,userId)`, mỗi permit một revision mới; history immutable |
 | `openAssessments` | submission ID/revision, rubric snapshot checksum, criterion scores, feedback, total raw/display, teacherId, assessment revision, publication metadata | Assessment revision audit; unique `(submissionId, assessmentRevision)`; formula version server |
 | `openMediaIntents` | owner, draft/version/class, purpose audio/image, issued/confirmed/failed, reserved bytes, expiry, random public ID, provider metadata | Intent không phải quyền đọc; unique intentId/provider publicId; expiry không tự xóa referenced assets |
 | `openSubmissionAssets` | owner, class, intent/submission refs, resource type, authenticated delivery type, format/bytes/duration/width/height/checksum, pending/ready/failed/deleting | Unique provider ID; nội dung cá nhân, không public/class-wide; liên kết chéo owner bị từ chối |
@@ -76,13 +76,13 @@ Liên kết với lesson/class là quyết định placement phải ghi ở base
 
 ### 4.3. Transaction và race
 
-Submit nhận `expectedRevision`, `idempotencyKey`, content hash; đọc quyền/version/policy hiện tại, xác nhận tất cả media ready và của owner, kiểm tra nội dung theo D02. Trong một transaction: chốt snapshot, ghi receipt duy nhất, ghi hoạt động ngày qua cơ chế hiện có; cập nhật draft/head nếu được chốt. Sau commit mới báo thành công. Session/repository mọi thao tác transaction phải dùng cùng session, callback retry không upload/send mail.
+Submit nhận `expectedRevision`, `operationKey`; server tính content fingerprint, đọc quyền/version/policy hiện tại, xác nhận media ready/owner và nội dung D02. Trong transaction: snapshot/submission/receipt, day activity, reward đầu activity/user và consume permit/update head. Sau commit mới báo thành công. Cùng session cho repositories, callback retry không upload/send mail; không nhận hash/total client làm authoritative.
 
 - Hai tab sửa: compare-and-swap revision; 409 trả revision hiện tại/metadata conflict, không âm thầm overwrite cả nội dung. UI giữ local edits và hướng dẫn merge.
 - Submit retry do mất response: cùng key + cùng payload trả receipt cũ; cùng key payload khác trả conflict. Không tạo submission/streak event lần hai.
 - Thu hồi membership đồng thời submit/grant: cần fence/version hoặc conditional write với membership hiện tại trong transaction; đọc kiểm tra trước transaction đơn thuần không đủ ngăn TOCTOU. Chọn thiết kế sau spike race.
 - Deadline nếu có: server clock và mốc từ version policy; test trước/đúng/sau hạn theo D05. Không dùng clock client, không kế thừa luật một lượt Weekly Challenge sang bài mở.
-- Chấm/regrade không ghi lại hoạt động ngày: streak chỉ từ valid submit. XP khi chấm lần đầu chỉ áp dụng nếu D08 chọn thời điểm đó; regrade/retry không thưởng trùng. Nếu D08 cho XP: đề xuất source discriminator/id duy nhất và migration tương thích, không nhét submission vào `attemptId` không có contract. Key phải chặn trùng cả retry và regrade theo luật đã duyệt.
+- Chấm/regrade không ghi hoạt động ngày hoặc XP. D08 đã duyệt +10 lần valid submit đầu activity/user; key không phụ thuộc submission revision/version, retry/reopen/regrade không thưởng thêm. Cần source/ledger V3 và adapter tổng XP tương thích trong transaction, không nhét submission vào attemptId của V1/V2.
 
 ## 5. Media riêng tư và ghi âm web
 
@@ -111,21 +111,21 @@ Trong giới hạn được duyệt, hiển thị đồng hồ/size và cảnh b
 
 ### 5.3. Writing UI
 
-Text input hỗ trợ composition Hanzi IME: không submit giữa `compositionstart/end`, đếm độ dài theo quy tắc được chốt, giữ ký tự Unicode sau save/reload. Image input hiển thị thumbnail private, trạng thái upload/confirm/fail, xem rõ và thay/xóa draft theo D02/D06; MIME/dimensions kiểm tra server. Không OCR hoặc tự chấm chữ viết. Nếu D02 chọn một phương thức, UI không tự kết hợp text và ảnh.
+Text input hỗ trợ composition Hanzi IME: không submit giữa `compositionstart/end`, đếm độ dài theo quy tắc được chốt, giữ ký tự Unicode sau save/reload. Image input hiển thị thumbnail private, trạng thái upload/confirm/fail, xem rõ và thay/xóa draft theo D02/D06; MIME/dimensions kiểm tra server. Không OCR hoặc tự chấm chữ viết. D02 đã duyệt text/ảnh/kết hợp theo phương thức của đề; UI không nhận phương thức ngoài policy snapshot.
 
 ## 6. Contract API đề xuất — chưa tồn tại
 
 Tất cả routes dưới prefix `/api/v1`; sử dụng auth/DTO/envelope/error baseline thực sau P0. Bảng là đặc tả dự kiến, không ví dụ API đang chạy. Không dùng Clerk ID/teacherId do client gửi để quyết định quyền.
 
-VI/EN là ngôn ngữ giao diện; không tự buộc giáo viên viết đề/feedback bằng hai ngôn ngữ hoặc thêm dịch tự động. Trường instructions VI/EN ở mô hình là lựa chọn biểu diễn đề xuất, cần xác nhận trong P0-02.
+VI/EN là ngôn ngữ giao diện; user đã chọn không bắt buộc đề/feedback song ngữ hoặc dịch tự động. Instructions là nội dung giáo viên nhập; representation chi tiết và API/errors/state/receipt/reopen/history ở [contract P0-02](./v3-contract.md) thay các conditional lựa chọn chưa chốt trong bảng dự thảo dưới đây.
 
 | Method + route đề xuất | DTO/response chính | Quyền và concurrency |
 | --- | --- | --- |
 | `POST /classes/:classId/open-activities` | kind, instructions; ID/revision draft | Giáo viên quản lý lớp hiện tại |
 | `PATCH /open-activities/:id` | expectedRevision, draft content/rubric/policy; revision | Teacher owner; OCC 409 |
 | `POST /open-activities/:id/publish` | expectedRevision; immutable version ID | Validate D01/02/05/06/08; 409 conflict |
-| `POST /open-activities/:id/archive` | expectedRevision; status | Archive không xóa bài/assessment; active draft semantics phải chốt |
-| `GET /classes/:classId/open-activities` | Published projection + cursor | Approved member hoặc teacher; không lộ drafts |
+| `POST /open-activities/:id/archive` | expectedRevision; status | Archive chặn bắt đầu/sửa nháp/intent/nộp mới, giữ chấm/history theo D05 |
+| `GET /classes/:classId/open-activities` | Published projection + page/limit | Approved member hoặc teacher; không lộ drafts |
 | `GET /open-activities/:id` | Instructions/policy/rubric version | Quyền class hiện tại; no-store |
 | `POST /open-activities/:id/draft` | pinned version; draft ID/revision | Owner authorized; idempotent create theo slot D03 |
 | `GET /open-submission-drafts/:id` | server text/assets/revision | Owner; quyền content theo PRD |
@@ -134,23 +134,23 @@ VI/EN là ngôn ngữ giao diện; không tự buộc giáo viên viết đề/f
 | `POST /open-media-intents/:id/confirm` | provider reference; sanitized asset | Revalidate owner/reference/provider; idempotent |
 | `DELETE /open-submission-drafts/:id/assets/:assetId` | expectedRevision; detached draft | Chỉ unlink khi chưa submitted; cleanup separate |
 | `POST /open-submission-drafts/:id/submit` | expectedRevision, idempotency key/hash; receipt | Atomic submit/streak; server clock; no media pending |
-| `GET /me/open-submissions` | own history/status cursor | Không lộ người khác; projection theo D04 |
+| `GET /me/open-submissions` | own history/status page/limit | Không lộ người khác; projection theo D04 |
 | `GET /open-submissions/:id` | snapshot/assessment published | Owner hoặc teacher authorized; no-store |
-| `GET /classes/:classId/open-submissions` | grading queue, filters/cursor | Teacher authorized; submission revision rõ |
+| `GET /classes/:classId/open-submissions` | grading queue, filters/page/limit | Teacher authorized; submission revision rõ |
 | `POST /open-submissions/:id/assessments` | criterion scores, feedback, expectedRevision/key | Teacher authorized; snapshot rubric; server total |
-| `POST /open-assessments/:id/publish` | expectedRevision/key | Chỉ nếu D04 chọn explicit publication |
+| `POST /open-assessments/:id/publish` | expectedRevision/key | D04 đã chọn explicit publication/feedback tổng |
 | `POST /open-submission-assets/:id/grant` | private gateway ticket/expiry | Owner/current teacher; current rights; no-store |
 | `GET /open-submission-assets/:id/stream` | authenticated binary/Range | Recheck rights, resource visibility; grant bound |
 
-Status đề xuất theo HTTP baseline: 400 schema/rubric/content-invalid; 401 session; 403 quyền; 404 tài nguyên không được tiết lộ nếu policy lựa chọn; 409 stale revision/request-hash/state; 413 payload vượt limit đã chốt; 415 MIME không hỗ trợ; 429 quota/rate; 5xx lỗi tạm thời. Mã domain errors và cách che existence phải chốt trong contract trước UI. Không dùng 200 receipt trước transaction commit, không tự báo bài được chấm khi chỉ lưu draft assessment.
+Status đề xuất theo HTTP baseline: 400 schema/rubric/content-invalid; 401 session; 403 quyền; 404 tài nguyên không được tiết lộ nếu policy lựa chọn; 409 stale revision/request-hash/state; 413 payload vượt limit đã chốt; 415 MIME không hỗ trợ; 429 quota/rate; 5xx lỗi tạm thời. Mã domain errors/cách che existence được đặc tả trong contract P0-02, còn code error-filter/OpenAPI phải thực hiện đúng P1-02 sau gate. Không dùng 200 receipt trước transaction commit, không tự báo bài được chấm khi chỉ lưu draft assessment.
 
 ## 7. Chấm rubric và feedback
 
-Teacher queue phân biệt chưa nộp/chờ chấm/assessment nháp/đã chấm/đã công bố theo D03/D04, không giả score=0 cho chưa chấm. Form criterion scores đúng IDs/mức/range của rubric snapshot; phản hồi text safe-render, không nhận HTML chưa sanitize. Cần phản hồi tổng hoặc mỗi criterion theo D01/D04 đã chọn; không tự áp đặt tất cả feedback bắt buộc.
+Teacher queue phân biệt chưa nộp/chờ chấm/assessment nháp/đã chấm/đã công bố theo D03/D04, không giả score=0 cho chưa chấm. Form criterion scores đúng IDs/mức/range của rubric snapshot; phản hồi text safe-render, không nhận HTML chưa sanitize. D04 yêu cầu feedback tổng không rỗng trước công bố; feedback từng criterion tùy chọn.
 
-**Công thức đề xuất để duyệt, không phải BR:** `100 × Σ(weight_i × score_i / max_i) / Σ(weight_i)` với `max_i > 0`, tổng weight dương. D01 có thể chọn công thức khác; backend lưu formula version và raw total, chỉ làm tròn hiển thị theo PRD đã chốt. Không nhận total client làm authoritative, không làm tròn mỗi criterion rồi cộng nếu rule không quy định.
+**D01 đã duyệt:** `100 × Σ(weight_i × score_i / max_i) / Σ(weight_i)`, mỗi max/weight dương, score finite trong range; backend lưu formula version/raw total, hiển thị half-up hai số thập phân, không làm tròn criterion trước cộng. Không nhận client total làm authoritative.
 
-Assessment phải gắn đúng submission revision và rubric snapshot; rubric mới không đổi điểm lịch sử. Các tab chấm concurrent phải OCC/idempotency, không âm thầm ghi đè; vẫn giữ phạm vi một giáo viên. Regrade nếu được phép tạo assessment revision mới, audit ai/lúc nào/lý do theo D04; học sinh chỉ thấy trạng thái/feedback được công bố theo luật. Không tự gửi email hoặc push notification, không cộng điểm vào bảng hạng V2. XP lần chấm đầu theo D08 nếu được chọn; sửa điểm không cấp thêm XP hoặc streak.
+Assessment phải gắn đúng submission revision và rubric snapshot; rubric mới không đổi điểm lịch sử. Các tab chấm concurrent phải OCC/idempotency, không âm thầm ghi đè; vẫn giữ phạm vi một giáo viên. D04 cho regrade tạo assessment revision mới, audit ai/lúc nào/lý do theo D04; học sinh chỉ thấy trạng thái/feedback được công bố theo luật. Không tự gửi email hoặc push notification, không cộng điểm vào bảng hạng V2. D08 chỉ thưởng valid submit đầu activity/user; chấm/công bố/regrade không cấp XP hoặc streak.
 
 ## 8. Backup, migration, quota và rollback
 
@@ -160,18 +160,18 @@ Backup DB hiện tại không đủ bảo đảm bài nộp có thể nghe/xem s
 
 Restore vào namespace đích rỗng/cách ly, kiểm tra index/options/EJSON/types/contents, private binary checksum và truy cập bằng owner/teacher thực. Không restore đè production để QA. RPO/RTO và retention phải đối chiếu plan/source được chọn, chưa có V3 binary SLA; giữ gate mở thay tuyên bố dump thành công là full restore. Backup/recovery binary có thể ảnh hưởng storage/bandwidth/credit: tính thực theo số bài/kích thước/truy xuất/retention được duyệt; quota hiện tại phải xác minh, không suy từ tier tên.
 
-Rollback đề xuất vô hiệu routes/menu V3 hoặc về build đã chứng minh đọc V1/V2; giữ submitted data/media/assessment và manifest để khôi phục. Phải kiểm chứng rollback trong lúc có pending upload và tránh orphan cleanup xóa asset của phiên bản đã rollback. Không tự mua tier/domain hoặc bỏ rollback pause đang áp dụng cho frontend V2.
+Rollback đề xuất vô hiệu routes/menu V3 hoặc về build đã chứng minh đọc V1/V2; giữ submitted data/media/assessment và manifest để khôi phục. Phải kiểm chứng rollback trong lúc có pending upload và tránh orphan cleanup xóa asset của phiên bản đã rollback. Không tự mua tier/domain/đổi deployment. Rollback pause f63d388 là lịch sử; deployment-main ngày 2026-10-05 ghi main04d07b8 đã được user cho promote, provider state hiện thời có timestamp/giới hạn trong P0-01.
 
 ## 9. Ma trận nghiệm thu đề xuất theo PRD V3
 
 | AC | Oracle và kiểm tra bắt buộc | Evidence / giới hạn |
 | --- | --- | --- |
-| V3-AC-01 | Teacher draft/publish/version; invalid rubric/policy bị chặn; version cũ giữ đề/rubric | API + Atlas indexes/race + teacher UI; D01/02/05/06 phải chốt |
+| V3-AC-01 | Teacher draft/publish/version; invalid rubric/policy bị chặn; version cũ giữ đề/rubric | API + Atlas indexes/race + teacher UI; D01/02/05 đã duyệt; D06 cuối phải chốt |
 | V3-AC-02 | Recorder thực xin quyền/ghi/stop/upload/playback và upload fallback; denied/unsupported/error không mất trạng thái sai | Thiết bị/browser thật, MIME actual; không dùng feature detect thay runtime |
 | V3-AC-03 | Hanzi IME + upload ảnh theo D02; server MIME/content validation; save/reload giữ đúng | API + UI/ảnh actual, private thumbnail; D06 |
 | V3-AC-04 | Draft OCC, submit immutable, retry cùng receipt; loss-response/reload giữ data; no duplicate | Atlas transaction/race/rollback; luật D03/D05 rõ |
 | V3-AC-05 | Criterion/server total đúng snapshot; feedback/status, publication/regrade theo D04 | Ground truth rubric đã duyệt, đồng thời/range/rounding |
-| V3-AC-06 | Owner/current teacher only; guest/classmate/other teacher/revoked chặn; direct binary+thumbnail/private originals chặn | DTO/log/cache/stream/old grants + membership TOCTOU |
+| V3-AC-06 | Owner/current teacher only; guest/classmate/other teacher chặn; leave/revoke mất đề/nháp/write, own submitted history/media giữ theo PRD; direct binary/thumbnail/originals bảo vệ | DTO/log/cache/stream/old grants + membership TOCTOU |
 | V3-AC-07 | Valid-submit ghi hoạt động ngày Việt Nam ngay; retry/regrade không cấp trùng; XP đúng D08; V1/V2 nguyên vẹn | Delta thực + boundary/collision cùng ngày, không assert count ≥0 |
 | V3-AC-08 | Device/VI-EN/touch/IME, load/cold/playing/Web Vitals, backup đầy đủ, production/handoff | Môi trường/revision/tier/quota thật; missing QA/30 người vẫn ghi chưa kiểm chứng |
 
@@ -181,4 +181,13 @@ Mỗi artifact ghi commit, URL/môi trường đã xác minh, DB namespace khôn
 
 Chỉ chuyển ticket Ready khi dependency/exit gate đạt, D liên quan đã có quyết định, nguồn runtime/input cần thiết có thật và người dùng giao ticket. Freeze baseline V1/V2 cho thiết kế không đồng nghĩa V2 exit passed; phát hành V3 phải có release baseline được nghiệm thu hoặc quyết định nguồn/đường phát hành riêng ghi rõ, không miễn lỗi nền.
 
-Chưa triển khai endpoint/schema/media flow trong tài liệu này. Bước tiếp theo nếu được giao: V3-P0-01 đối chiếu baseline, rồi V3-P0-02 hỏi/chốt D01–D08 và placement/policy truy cập lịch sử. Thiếu Android/30 người/production không tự tạo tài khoản hay khai PASS; ghi blocker và thực hiện phần độc lập theo phạm vi được giao.
+P1-01 schema/index/migration đã triển khai tại [evidence V3-P1-01](./validation/V3-P1-01-progress.md); chưa triển khai endpoint/UI/media flow. P0-01 Done baseline; P0-02/03 đóng theo waiver, A/B/C và D06/D07 bản đầu đã khóa qua ủy quyền. Thiếu Android/30 người/production giữ gate QA/release, không khai PASS hoặc tự tạo tài khoản.
+
+
+## Cập nhật đầu vào triển khai V3-P1-01 — 2026-10-05
+
+User đã ủy quyền “tự chọn”/“Giao bạn chọn cấu hình ban đầu”; [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md) là nguồn D06/D07 cuối của bản đầu, ghi giá trị, rationale và phần chưa kiểm chứng. Snapshot policy version `v3-initial-2026-10-05`: audio5MiB/60s/1file; image2MiB/3files/4096px/16MP/JPEG-PNG-WebP; text NFC5.000 code points; JSON128KiB; intent15m/grant60s. Codec/container allowlist chi tiết ở biên bản, không dùng client MIME làm trusted metadata.
+
+D07 chọn encrypted private GitHub Actions artifacts scope V3;7successful/90dexpiry, RPO24h/RTO4h targets; dataset50MiB/retained encrypted500MiB là policy ceilings, effective budget không vượt actual verified allowance, unknown quota chặn intent. Không đổi provider/tier, không nâng gói, chưa full binary workflow/drill. No TTL/history delete, orphan24h/refs/holds/fence giữ nguyên. Các dòng D06/D07 còn mở/readiness chưa đạt ở phần trên là lịch sử trước ủy quyền; nay P0 implementation readiness theo waiver+policy đã đủ cho ticket được giao. P1 checks và full release gates vẫn phải đạt.
+
+**Model implementation P1-01:** [schemas.ts](../apps/api/src/open-work/schemas.ts) và [runbook](./validation/V3-P1-01-migration.md) là ánh xạ đã kiểm cho schema/keys/indexes/migration/CAS. Các route/auth/provider/business services của P1-02 trở đi vẫn chưa triển khai. [evidence V3-P1-01](./validation/V3-P1-01-progress.md) giữ runtime assertions và phần chưa kiểm chứng.

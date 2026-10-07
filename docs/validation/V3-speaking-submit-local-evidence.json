@@ -1,0 +1,40 @@
+{
+  "recordedAt": "2026-10-07T16:07:26.6784163+07:00",
+  "environment": "localhost3000 / API3001, existing Clerk student browser session",
+  "status": "In Review; user explicitly chose to submit again themselves; actual result pending",
+  "rootCause": "Speaking text editor allowed legacy notes; submit preflight did not reject text/images while immutable submission schema requires audio only",
+  "observedDraft": {
+    "title": "Làm bài nói",
+    "className": "HSK1",
+    "initialRevision": 5,
+    "initialTextCodePoints": 11,
+    "recordingDurationSeconds": 31.6,
+    "afterUserEditRevision": 6,
+    "afterUserEditTextEmpty": true,
+    "afterLocalRestartAudioRetained": true
+  },
+  "validation": {
+    "apiBuild": "PASS",
+    "webBuild": "PASS",
+    "unitRegression": {
+      "total": 98,
+      "passed": 98
+    },
+    "atlasProviderFixture": {
+      "total": 7,
+      "passed": 7,
+      "cleanup": true,
+      "legacyNotesRejectedWithoutSubmissionReceiptRewardOrDayWrites": true,
+      "explicitRemovalRetainsAudioAndAllowsSubmission": true
+    },
+    "actualSubmissionByAgent": false,
+    "actualTeacherReceiptOrGrading": "Chưa kiểm chứng"
+  },
+  "localServices": {
+    "apiPid": 9072,
+    "webPid": 12868,
+    "healthHttpStatus": 200,
+    "classesHttpStatus": 200
+  },
+  "screenshot": "V3-speaking-submit-local-ready.png"
+}

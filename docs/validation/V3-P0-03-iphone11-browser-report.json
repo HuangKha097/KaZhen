@@ -1,0 +1,120 @@
+{
+  "ticket": "V3-P0-03",
+  "startedAtUtc": "2026-10-05T12:41:24.448Z",
+  "protocol": "https:",
+  "secureContext": true,
+  "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1",
+  "platform": "iPhone",
+  "mediaDevices": true,
+  "mediaRecorder": true,
+  "supported": {
+    "audio/webm;codecs=opus": true,
+    "audio/mp4": true,
+    "audio/webm": true,
+    "audio/ogg;codecs=opus": false
+  },
+  "events": [
+    {
+      "atUtc": "2026-10-05T12:41:58.100Z",
+      "name": "recording-started",
+      "source": "microphone",
+      "actualMime": "audio/webm;codecs=opus"
+    },
+    {
+      "atUtc": "2026-10-05T12:42:08.382Z",
+      "name": "audio-ready",
+      "source": "microphone",
+      "mime": "audio/webm; codecs=opus",
+      "bytes": 249886,
+      "sha256": "cac416f8f26118aaae6c1a4dcd1fc07199865b325cfea018f5a12a1d15313839"
+    },
+    {
+      "atUtc": "2026-10-05T12:42:08.620Z",
+      "name": "loadedmetadata",
+      "duration": null,
+      "durationKind": "unavailable-or-infinite"
+    },
+    {
+      "atUtc": "2026-10-05T12:42:12.461Z",
+      "name": "playing",
+      "currentTime": 0
+    },
+    {
+      "atUtc": "2026-10-05T12:42:52.613Z",
+      "name": "recording-started",
+      "source": "microphone",
+      "actualMime": "audio/mp4"
+    },
+    {
+      "atUtc": "2026-10-05T12:43:03.125Z",
+      "name": "audio-ready",
+      "source": "microphone",
+      "mime": "audio/mp4; codecs=mp4a.40.2",
+      "bytes": 195024,
+      "sha256": "85f748fc2dd4e40cbcdcfb382ea2ea3fb80961da38cab8e2fd8a24c797ea45ba"
+    },
+    {
+      "atUtc": "2026-10-05T12:43:03.301Z",
+      "name": "loadedmetadata",
+      "duration": 10.005,
+      "durationKind": "finite"
+    },
+    {
+      "atUtc": "2026-10-05T12:43:12.157Z",
+      "name": "playing",
+      "currentTime": 0
+    },
+    {
+      "atUtc": "2026-10-05T12:43:16.119Z",
+      "name": "playing",
+      "currentTime": 5.98299
+    },
+    {
+      "atUtc": "2026-10-05T12:43:16.248Z",
+      "name": "seeked",
+      "currentTime": 5.983475625001602
+    },
+    {
+      "atUtc": "2026-10-05T12:43:18.518Z",
+      "name": "playing",
+      "currentTime": 2.0010000000000003
+    },
+    {
+      "atUtc": "2026-10-05T12:43:18.600Z",
+      "name": "seeked",
+      "currentTime": 2.0178936249683614
+    },
+    {
+      "atUtc": "2026-10-05T12:43:20.629Z",
+      "name": "playing",
+      "currentTime": 0
+    },
+    {
+      "atUtc": "2026-10-05T12:43:20.677Z",
+      "name": "seeked",
+      "currentTime": 0.004278541717212647
+    },
+    {
+      "atUtc": "2026-10-05T12:43:23.638Z",
+      "name": "playing",
+      "currentTime": 7.793895000000001
+    },
+    {
+      "atUtc": "2026-10-05T12:43:23.669Z",
+      "name": "seeked",
+      "currentTime": 7.795773916693387
+    },
+    {
+      "atUtc": "2026-10-05T12:43:25.682Z",
+      "name": "seek-requested",
+      "target": 5.0025
+    },
+    {
+      "atUtc": "2026-10-05T12:43:25.753Z",
+      "name": "seeked",
+      "currentTime": 5.0031592916906815
+    }
+  ],
+  "model": "Iphone 11",
+  "network": "Viettel 4G"
+}

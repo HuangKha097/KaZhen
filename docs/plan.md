@@ -1,6 +1,6 @@
 # Plan — Thiết kế kỹ thuật và thứ tự triển khai
 
-Phiên bản: 2.1 — Baseline V1/V2 và thiết kế đề xuất V3.
+Phiên bản: 2.2 — Baseline V1/V2 giữ nguyên; WHAT V3 đã duyệt một phần, HOW/limits/recovery còn chờ hoàn tất P0.
 Ngày cập nhật: 2026-10-05 (Bản gốc V1: 2026-09-29).
 Trạng thái: V1 B đã hoàn thành triển khai và nghiệm thu toàn diện (P0-01 → P6-03, xem [nghiệm thu V1](./kanban.md) và [baseline V2-P0-01](./validation/V2-P0-01-progress.md)). Thiết kế kỹ thuật V2 được chốt tại mục 10 làm chuẩn triển khai cho các ticket Phase V2-P1 → V2-P4.
 Đầu vào: [prd.md](./prd.md) (V1 LOCKED; V2 xác nhận ngày 2026-10-01; BR-01 → BR-08); [kanban-v2.md](./kanban-v2.md).
@@ -591,17 +591,30 @@ BR/AC V1/V2 giữ nguyên. Rà soát 2026-10-05 chỉnh mô tả boundary submit
 
 ## 11. Kỹ thuật V3 — bài mở, rubric và phản hồi (đề xuất)
 
-Phạm vi người dùng xác nhận ngày 2026-10-05: bài nói ghi âm web hoặc upload; bài viết chữ Hán/ảnh theo research 21C; giáo viên chấm rubric và phản hồi. [PRD mục 3.3/7.3](./prd.md) xác định WHAT; [v3-design.md](./v3-design.md) mô tả HOW; [kanban-v3.md](./kanban-v3.md) điều phối ticket và gate. Tất cả ticket V3 Backlog; không tự triển khai hoặc coi V2 đã đạt gate.
+Phạm vi người dùng xác nhận ngày 2026-10-05: bài nói ghi âm web hoặc upload; bài viết chữ Hán/ảnh theo research 21C; giáo viên chấm rubric và phản hồi. [PRD mục 3.3/7.3](./prd.md) xác định WHAT; [v3-design.md](./v3-design.md) và [contract V3](./v3-contract.md) mô tả HOW/fields/roles/state/routes/errors/index/rollback; [kanban-v3.md](./kanban-v3.md) điều phối. P0-01 Done audit; P0-02/03 đóng Done theo [ngoại lệ user](./validation/V3-P0-02-03-waiver.md), D06/D07 bản đầu đã khóa theo [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md); P0 implementation readiness theo waiver+policy. P1-01 tầng dữ liệu đã triển khai tại [evidence V3-P1-01](./validation/V3-P1-01-progress.md); chưa có runtime luồng sản phẩm V3, không coi V2 đạt gate. [Biên bản P0-02](./validation/V3-P0-02-progress.md) ghi nguồn ba nhóm user đã duyệt.
 
 Giữ stack/version nền V1/V2: Next.js/Tailwind, NestJS REST `/api/v1`, Atlas, Clerk, Cloudinary, Resend, Vercel/Render và pnpm. Không đổi provider, thêm OTP/TTS/import/game/AI hoặc xếp hạng bài mở. Các schema/API bên dưới và trong v3-design là **đề xuất, chưa tồn tại trong runtime**.
 
 | Phần | Đề xuất kỹ thuật và điều kiện xác minh |
 | --- | --- |
 | Bài mở | Module Assignment/Submission/Assessment tách khỏi Activity/PracticeAttempt tự chấm; phiên bản đề/rubric bất biến, bài nộp/chấm tham chiếu snapshot. Không ép bài mở dùng `correctAnswer`. |
-| Nháp/nộp | Revision/OCC, operation fingerprint và receipt cho retry; server kiểm quyền và nội dung media đã finalize. Commit bài hợp lệ và hoạt động streak cùng transaction; không thưởng mặc định 10 XP. |
-| Rubric | Điểm tiêu chí được server validate/tính tổng thang 100 theo D01; pending không có score; bản chấm có audit và chính sách công bố D04. |
-| Media riêng | Authenticated upload/delivery bảo vệ original và transformations; grant/Range kiểm chủ bài và giáo viên được quyền. Không tái dùng scope `class` cho file học sinh; bổ sung reference/orphan/delete guards và metadata thực của file. |
+| Nháp/nộp | Slot activity/user pin version, teacher reopen cấp một revision kế tiếp; full snapshot OCC/operation fingerprint/receipt. Commit submission/day và lần thưởng V3 +10 XP đầu activity/user cùng transaction theo D08 đã duyệt, không gọi default completion V1. |
+| Rubric | D01 đã duyệt: `100 × Σ(weight × score / max) / Σ(weight)`, raw total/half-up hai số hiển thị, validate exact IDs/range/finite. D04: draft assessment/công bố riêng/feedback tổng/regrade revision có reason; pending không score. |
+| Media riêng | Authenticated upload/delivery bảo vệ original/derived/thumbnail; grant/Range owner/current teacher và reference hiện hành. Own submitted history sau leave có projection/media riêng, không đề/nháp/write lớp. Không scope `class`; intent/confirm trusted metadata/ref/backup hold/cleanup fence. |
 | Ghi âm | HTTPS/microphone, feature detection và MIME spike trên browser thật; nghe lại và fallback upload khi không ghi được. Không dùng `isTypeSupported` thay bằng chứng ghi/phát/upload end-to-end. |
 | Vận hành | Migration/index catalog thực, quota/retention/media restore, V1/V2 regression, thiết bị/browser/load thật, production acceptance và giáo viên thực hành bàn giao. Không suy backup Atlas thành backup binary. |
 
-**Quyết định chưa chốt:** V3-D01 rubric/thang/trọng số; D02 nội dung hợp lệ; D03 nộp lại; D04 sửa điểm/công bố phản hồi; D05 mở/hạn; D06 MIME/bytes/thời lượng/số file; D07 retention/quota/backup; D08 XP. Giới hạn audio học liệu V1 hiện có không tự thành giới hạn V3. Các ticket phụ thuộc phải dừng ở gate quyết định tương ứng.
+**Quyết định đã có nguồn user 2026-10-05:** D01/D02/D03/D04/D05/D08, placement/ngôn ngữ và privacy/history tại PRD §3.3. D06 chỉ duyệt candidate/ngân sách spike: 10 audio≤60s/5MiB + 10 ảnh≤2MiB, tổng≤70MiB và trong quota thực; D07 duyệt không auto-delete/TTL, orphan grace24h, block intent khi quota thiếu, mục tiêu binary recovery 7/RPO24h/RTO4h. **D06 limits và D07 storage/policy ceilings bản đầu đã khóa theo [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md); quota thực/codec/full recovery còn chưa kiểm chứng**. Giới hạn học liệu V1 hoặc fixture budget không là limits sản phẩm.
+
+Contract HOW P0-02 giữ module V3 riêng; dùng auth/transaction/pagination/HTTP nền đã kiểm tra, receipt và ledger V3 riêng tương thích. P1-01 phải verify unique/index/EXPLAIN trên Atlas và additive migration, P1-02 phải cập nhật OpenAPI/error-filter theo contract cuối; không tự tạo schema/routes tại P0. Không TTL/history delete hoặc đổi provider/tier.
+
+Ranh giới vận hành: artifact GitHub hiện có chỉ là ứng viên binary recovery cần số đo/storage decision; dump DB không thay binary. Rollback về tham chiếu 04d07b8 phải giữ data/media V3 và không cho cleanup V1/V2 coi file bài nộp là orphan. V2 13 Done/4 Blocked, QA thật/30 người/hiệu năng/production và bàn giao giáo viên vẫn chặn release; WHAT đã duyệt không là PASS runtime.
+
+
+## Cập nhật đầu vào triển khai V3-P1-01 — 2026-10-05
+
+User đã ủy quyền “tự chọn”/“Giao bạn chọn cấu hình ban đầu”; [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md) là nguồn D06/D07 cuối của bản đầu, ghi giá trị, rationale và phần chưa kiểm chứng. Snapshot policy version `v3-initial-2026-10-05`: audio5MiB/60s/1file; image2MiB/3files/4096px/16MP/JPEG-PNG-WebP; text NFC5.000 code points; JSON128KiB; intent15m/grant60s. Codec/container allowlist chi tiết ở biên bản, không dùng client MIME làm trusted metadata.
+
+D07 chọn encrypted private GitHub Actions artifacts scope V3;7successful/90dexpiry, RPO24h/RTO4h targets; dataset50MiB/retained encrypted500MiB là policy ceilings, effective budget không vượt actual verified allowance, unknown quota chặn intent. Không đổi provider/tier, không nâng gói, chưa full binary workflow/drill. No TTL/history delete, orphan24h/refs/holds/fence giữ nguyên. Các dòng D06/D07 còn mở/readiness chưa đạt ở phần trên là lịch sử trước ủy quyền; nay P0 implementation readiness theo waiver+policy đã đủ cho ticket được giao. P1 checks và full release gates vẫn phải đạt.
+
+**Thực thi kỹ thuật P1-01:** [evidence V3-P1-01](./validation/V3-P1-01-progress.md) và [model/migration runbook](./validation/V3-P1-01-migration.md) ghi 10 collection riêng, validator ổn định trước/sau model registration, 15 index/9unique, no autoCreate/autoIndex/TTL, pinned snapshot/hash, query/document CAS, sequential transaction, dry-run/idempotency/conflict abort và old/new/old bootstrap. Actual Atlas chỉ apply namespace QA sở hữu; kazhen_dev chỉ catalog/dry-run read. Chưa rollout, không thay architecture/providers hoặc collections/XP V1/V2.

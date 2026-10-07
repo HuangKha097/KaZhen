@@ -1,0 +1,96 @@
+{
+  "ticketId": "V3-P2-05",
+  "title": "Submit immutable, receipt, streak nguyên tử và XP D08",
+  "timestamp": "2026-10-06T17:00:00+07:00",
+  "branch": "main",
+  "gitCommitBaseline": "HEAD",
+  "scope": {
+    "atomicSubmit": true,
+    "immutableSubmissions": true,
+    "operationReceipts": true,
+    "vietnamStreakImmediate": true,
+    "firstSubmitRewardOnlyD08": true,
+    "membershipFence": true,
+    "contentValidityGuard": true,
+    "scheduleAndDeadlineGuard": true,
+    "reopenPermitEnforcement": true,
+    "sources": ["V3-AC-04", "V3-AC-07", "BR-03", "BR-06", "D02", "D03", "D08"]
+  },
+  "verifications": [
+    {
+      "test": "Approved student submits valid text draft atomically",
+      "result": "PASS",
+      "details": "POST /open-submission-drafts/:id/submit commits immutable OpenSubmission (revision 1), updates head currentSubmissionId, records Vietnam localDate in dailyActivities, awards 10 XP in openRewardEvents, and returns status 201 with operation receipt."
+    },
+    {
+      "test": "Idempotent Replay (Lost Response recovery)",
+      "result": "PASS",
+      "details": "Replaying submit request with identical operationKey and matching payload fingerprint returns identical cached receipt and submissionId without creating duplicate submission documents or duplicate XP rewards."
+    },
+    {
+      "test": "Operation Key Conflict guard",
+      "result": "PASS",
+      "details": "Reusing an existing operationKey with a different payload (mismatched revision or parameters) is rejected with HTTP 409 OPERATION_KEY_CONFLICT."
+    },
+    {
+      "test": "Slot Submission Protection (Double Submit Guard)",
+      "result": "PASS",
+      "details": "Submitting a draft for a slot that already has a currentSubmissionId without a teacher reopen permit is rejected with HTTP 409 OPEN_REOPEN_REQUIRED."
+    },
+    {
+      "test": "Teacher Reopen -> Resubmit Revision 2 receives 0 XP (D08)",
+      "result": "PASS",
+      "details": "After teacher reopens submission slot, student resubmits as submission revision 2; receipt returns xpDelta = 0; exactly 1 reward record remains in openRewardEvents for (activityId, userId)."
+    },
+    {
+      "test": "Draft/Invalid Content Guard: Speaking draft without audio",
+      "result": "PASS",
+      "details": "Submitting a speaking activity draft without audio recording is rejected with HTTP 400 OPEN_CONTENT_INVALID; no submission is created and no streak is recorded."
+    },
+    {
+      "test": "Speaking with valid audio permanently links asset and grants 10 XP",
+      "result": "PASS",
+      "details": "Speaking draft with ready audio asset is submitted successfully; asset receives permanent reference { kind: 'submission', referenceId: subId } with orphanedAt cleared; awards 10 XP."
+    },
+    {
+      "test": "Schedule Boundary Guard: Future opensAt",
+      "result": "PASS",
+      "details": "Submitting draft when server clock now < opensAt is rejected with HTTP 400 OPEN_NOT_YET_OPEN."
+    },
+    {
+      "test": "Deadline Boundary Guard: now >= deadline",
+      "result": "PASS",
+      "details": "Submitting draft when server clock now >= deadline is rejected with HTTP 400 OPEN_DEADLINE_PASSED."
+    },
+    {
+      "test": "Archive Guard: Archived activity blocks submit",
+      "result": "PASS",
+      "details": "Submitting draft on an activity that has been archived is rejected with HTTP 400 OPEN_ACTIVITY_ARCHIVED."
+    },
+    {
+      "test": "Revocation TOCTOU: Revoked student submit rejected",
+      "result": "PASS",
+      "details": "Student whose membership status is 'revoked' is immediately blocked during submit with HTTP 403 FORBIDDEN / 404 OPEN_RESOURCE_NOT_FOUND."
+    },
+    {
+      "test": "Vietnam Midnight Boundary: Asia/Ho_Chi_Minh 00:00 shift",
+      "result": "PASS",
+      "details": "Verifies precise localDate shift at UTC 17:00:00 (Vietnam 00:00:00) so streak is credited to the exact local calendar day."
+    }
+  ],
+  "testSuiteSummary": {
+    "suite": "apps/api/test/v3-p2-05-submit.test.mjs",
+    "totalTests": 14,
+    "passed": 14,
+    "failed": 0,
+    "durationMs": 238
+  },
+  "systemRegressionSummary": {
+    "totalSuites": 9,
+    "totalTests": 98,
+    "passed": 98,
+    "failed": 0,
+    "webBuild": "PASS",
+    "apiBuild": "PASS"
+  }
+}

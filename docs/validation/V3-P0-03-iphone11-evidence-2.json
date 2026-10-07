@@ -1,0 +1,179 @@
+{
+  "ticket": "V3-P0-03",
+  "receivedAtUtc": "2026-10-05T12:52:39.342Z",
+  "source": "Second user-attached cumulative browser JSON; not independently reproduced by agent",
+  "rawReport": "docs/validation/V3-P0-03-iphone11-browser-report-2.json",
+  "rawSha256": "9957c087401e22ab79d333e1fe51e4ea1353d8fad57408aa0cf157e79be19c05",
+  "previousReport": "docs/validation/V3-P0-03-iphone11-browser-report.json",
+  "sessionContinuity": true,
+  "previousEvents": 18,
+  "totalEvents": 30,
+  "additionalEvents": [
+    {
+      "atUtc": "2026-10-05T12:46:16.086Z",
+      "name": "playing",
+      "currentTime": 0
+    },
+    {
+      "atUtc": "2026-10-05T12:46:16.112Z",
+      "name": "seeked",
+      "currentTime": 0
+    },
+    {
+      "atUtc": "2026-10-05T12:49:34.643Z",
+      "name": "recording-started",
+      "source": "microphone",
+      "actualMime": "audio/mp4"
+    },
+    {
+      "atUtc": "2026-10-05T12:49:41.540Z",
+      "name": "audio-ready",
+      "source": "microphone",
+      "mime": "audio/mp4; codecs=mp4a.40.2",
+      "bytes": 126744,
+      "sha256": "1bd14c08d80b32325d8b4a1e92bb38614b4bb905dc653783947fcdd45a9570bc"
+    },
+    {
+      "atUtc": "2026-10-05T12:49:41.687Z",
+      "name": "loadedmetadata",
+      "duration": 6.336666666666667,
+      "durationKind": "finite"
+    },
+    {
+      "atUtc": "2026-10-05T12:49:43.986Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:03.765Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:04.395Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:17.434Z",
+      "name": "fixture-budget-rejected",
+      "kind": "audio",
+      "bytes": 19070497
+    },
+    {
+      "atUtc": "2026-10-05T12:50:23.412Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:35.742Z",
+      "name": "fixture-budget-rejected",
+      "kind": "image",
+      "bytes": 2431348
+    },
+    {
+      "atUtc": "2026-10-05T12:50:38.843Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    }
+  ],
+  "modelReported": "Iphone 11",
+  "networkReported": "Viettel 4G",
+  "protocol": "https:",
+  "secureContext": true,
+  "additionalRecording": {
+    "startedAtUtc": "2026-10-05T12:49:34.643Z",
+    "readyAtUtc": "2026-10-05T12:49:41.540Z",
+    "elapsedStartToReadyMs": 6897,
+    "mime": "audio/mp4; codecs=mp4a.40.2",
+    "bytes": 126744,
+    "sha256": "1bd14c08d80b32325d8b4a1e92bb38614b4bb905dc653783947fcdd45a9570bc",
+    "duration": 6.336666666666667,
+    "earlyEndBeforeHarness10s": true,
+    "explicitStopButtonEvent": false,
+    "playingAfterReady": false,
+    "seekAfterReady": false
+  },
+  "unsupportedTests": [
+    {
+      "atUtc": "2026-10-05T12:49:43.986Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:03.765Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:04.395Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:23.412Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:38.843Z",
+      "name": "unsupported-mime-rejected",
+      "mime": "audio/x-kazhen-unsupported",
+      "error": "NotSupportedError"
+    }
+  ],
+  "budgetRejected": [
+    {
+      "atUtc": "2026-10-05T12:50:17.434Z",
+      "name": "fixture-budget-rejected",
+      "kind": "audio",
+      "bytes": 19070497,
+      "fixtureLimitBytes": 5242880,
+      "exceedsLimit": true,
+      "interpretation": "Client fixture size guard; no file decoded/uploaded; not a product limit or provider error"
+    },
+    {
+      "atUtc": "2026-10-05T12:50:35.742Z",
+      "name": "fixture-budget-rejected",
+      "kind": "image",
+      "bytes": 2431348,
+      "fixtureLimitBytes": 2097152,
+      "exceedsLimit": true,
+      "interpretation": "Client fixture size guard; no file decoded/uploaded; not a product limit or provider error"
+    }
+  ],
+  "validation": {
+    "jsonAndChronology": "pass",
+    "previousPrefixPreserved": "pass",
+    "unsupportedError": true,
+    "sizeGuard": true,
+    "acceptedFallbackAudio": false,
+    "decodedImage": false,
+    "micDenied": false
+  },
+  "limitations": [
+    "Selected audio and image exceeded local fixture caps, so successful file fallback/image decode are still untested",
+    "No microphone denial or actual resource/background error events",
+    "No audio binary/provider validation added",
+    "Short recording ended before auto-stop timer, but no explicit stop-button event; no playing/seek on the new short recording"
+  ],
+  "providerUploadsThisTurn": 0,
+  "qaProviderBudgetUnchanged": true,
+  "ticketStatus": "Blocked",
+  "documentValidation": {
+    "rawShaAndJson": "pass",
+    "cumulativeEvents": "pass",
+    "ticketRowsPreserved": 23,
+    "preservedDocumentHashes": 7,
+    "localLinksChecked": 46
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "ticket": "V3-P1-02",
+  "status": "Blocked",
+  "done": false,
+  "checkedAt": "2026-10-05T10:21:40.604Z",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "sourceCommit": "04d07b8a34d63365307e1d6262d5d9647edd55d9",
+  "scope": "Read-only dependency/contract/auth preflight for this ticket; no API implementation",
+  "dependency": {
+    "ticket": "V3-P1-01",
+    "status": "Blocked",
+    "done": false,
+    "evidence": "docs/validation/V3-P1-01-preflight-evidence.json",
+    "sha256": "712ad4373f66bad95ff2eabe78e7f9fd885db10d1482f0f0dfbea12a5f00d03b",
+    "phase0Exit": "Not met",
+    "p0ValidationFiles": []
+  },
+  "unapprovedInputs": [
+    "V3 contract/routes/DTO/errors",
+    "Private submission access and history after membership change",
+    "D03/D04/D05/D07 directly affecting history/publication/access; inherited P0 D01-D08 gate"
+  ],
+  "sources": [
+    "AGENTS.md",
+    "docs/kanban-v3.md",
+    "docs/prd.md",
+    "docs/plan.md",
+    "docs/v3-design.md",
+    "docs/validation/V3-P1-01-progress.md"
+  ],
+  "localSourceReview": {
+    "hashes": [
+      {
+        "file": "apps/api/src/auth/auth.guard.ts",
+        "sha256": "e4e58b960826565c4f0afed5d962332071db5564ae4db5e33aa1c82b513dd546"
+      },
+      {
+        "file": "apps/api/src/auth/ownership.guard.ts",
+        "sha256": "dd5defead98e34c79088c748a11d376d97975eaaaf68d0d9f60b7f6eb11e8db9"
+      },
+      {
+        "file": "apps/api/src/contract/dto.ts",
+        "sha256": "38ae175c431b486d590dddcf2979ab4e03b624fe6c54b88c6ab6f3f0bed95800"
+      },
+      {
+        "file": "apps/api/src/contract/http-contract.ts",
+        "sha256": "da9d26b0aa4e2e9855765ab9cb389f0c0cb72c86623863a517cd8630a5b22e76"
+      },
+      {
+        "file": "apps/api/src/contract/openapi.ts",
+        "sha256": "cd7e46ea73ca9a42b13e95959e4ec0063dde6aa5bbd9799b9896184acb4c75f4"
+      },
+      {
+        "file": "apps/api/src/contract/operations.ts",
+        "sha256": "f60c48e4611b170fb440c52877a291e3f8d6a2e7a0d212f5c762e2c9058ba6dc"
+      },
+      {
+        "file": "apps/api/src/media/media.controller.ts",
+        "sha256": "939058bfbb40ac8fb60596d8147f72452d712fe0105a7c713a03f37d5934d2c3"
+      },
+      {
+        "file": "apps/api/src/media/media.service.ts",
+        "sha256": "741eba24afccf09cfb92b0deaf6c7a7e87ef56347c39146602a6c3df436f9e4c"
+      }
+    ],
+    "routeSearch": {
+      "filesSearched": 133,
+      "matches": [],
+      "scope": "Local API source/test only; not runtime or provider"
+    }
+  },
+  "checks": {
+    "uniqueTicketRows": 23,
+    "backlog": 21,
+    "blocked": 2,
+    "done": 0,
+    "onlyAssignedTicketRowChanged": true,
+    "priorEvidenceAndDeploymentFilesUnchanged": true,
+    "noApplicationSourceChanges": true,
+    "dependencyStillBlocked": true
+  },
+  "unverified": [
+    "V3 DTO/routes/OpenAPI consistency",
+    "Positive/negative actor/class membership/ownership permissions",
+    "Client owner spoofing and cross-class/asset associations",
+    "Private draft/history projection and no-store/error behavior",
+    "V3 DTO/log redaction and runtime rights races"
+  ],
+  "actions": {
+    "applicationCodeChanged": false,
+    "databaseConnected": false,
+    "providerCalled": false,
+    "runtimeProbesRun": false,
+    "applicationTestsRun": false,
+    "otherTicketsImplemented": false,
+    "commitPushDeploy": false
+  },
+  "filesChanged": [
+    "docs/kanban-v3.md",
+    "docs/validation/V3-P1-02-progress.md",
+    "docs/validation/V3-P1-02-preflight-evidence.json"
+  ],
+  "preservedExistingFileHashes": [
+    {
+      "sha256": "20CE14DBBCB736CD87231C1EBE048B809C42413C608DBA84F80A70CBC05344A8",
+      "file": "docs/validation/V3-P1-01-progress.md"
+    },
+    {
+      "sha256": "712AD4373F66BAD95FF2EABE78E7F9FD885DB10D1482F0F0DFBEA12A5F00D03B",
+      "file": "docs/validation/V3-P1-01-preflight-evidence.json"
+    },
+    {
+      "sha256": "A9B1966DFF2F392AE5E36741237A72B19E0562B014CBD70C6A65F047B70A9251",
+      "file": "docs/deployment.md"
+    },
+    {
+      "sha256": "ADAFC6BF83831DBC1ADC2396A59C5DE754C3FAC4DC2A07EB2A5747C77F43452C",
+      "file": "docs/validation/deployment-main-2026-10-05.json"
+    },
+    {
+      "sha256": "652C57A366082B59F85D4D4B0095BCCB9DCC022A3F5BB083DE38AD030FF6AC6D",
+      "file": "docs/validation/deployment-render-main-2026-10-05.png"
+    },
+    {
+      "sha256": "005EF99A9F1F9F52E148E9F5D9D4B5985DF19C2FE4C1BF9FD963215E3908DAF6",
+      "file": "docs/validation/deployment-vercel-main-2026-10-05.png"
+    }
+  ],
+  "nextStep": "Complete separately assigned P0 and V3-P1-01; then implement only P1-02 against approved schema/contract and verify all Done criteria"
+}
