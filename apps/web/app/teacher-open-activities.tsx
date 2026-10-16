@@ -106,6 +106,9 @@ export function TeacherOpenActivitiesSection() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+  const [kindFilter, setKindFilter] = useState<"all" | "speaking" | "writing">("all");
+  const [workspaceTab, setWorkspaceTab] = useState<"all" | "activities" | "grading">("all");
 
   // Load teacher classes
   const loadClasses = useCallback(async () => {
@@ -262,11 +265,9 @@ export function TeacherOpenActivitiesSection() {
   };
 
   // Handle archive activity
-  const handleArchive = async () => {
+  const executeArchive = async () => {
     if (!activityDetail) return;
-    if (!confirm(t("Bạn có chắc chắn muốn lưu trữ bài tập này? Sau khi lưu trữ, học sinh không thể nộp bài mới nhưng kết quả đã nộp sẽ được bảo toàn.", "Are you sure you want to archive this activity? Students will no longer be able to submit, but past records will be preserved."))) {
-      return;
-    }
+    setShowArchiveConfirm(false);
     setArchiving(true);
     setErrorMessage("");
     try {
@@ -307,7 +308,7 @@ export function TeacherOpenActivitiesSection() {
   return (
     <div className="space-y-6">
       {/* Header & Class Selector */}
-      <section className="rounded-2xl bg-white p-6 shadow-card">
+      <section className="rounded-2xl bg-white p-6 shadow-card space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -363,6 +364,29 @@ export function TeacherOpenActivitiesSection() {
             </button>
           </div>
         </div>
+
+        {/* Workspace sub-view switcher */}
+        <div className="ux-segmented-tabs" role="tablist" aria-label={t("Chế độ quản lý Nói/Viết", "Speaking/Writing View Mode")}>
+          {(
+            [
+              { id: "all", label: t("Tất cả khu vực", "All Sections") },
+              { id: "activities", label: t(`Danh sách đề bài (${activities.length})`, `Assignments (${activities.length})`) },
+              { id: "grading", label: t("Bài nộp & Chấm Rubric", "Submissions & Rubric Grading") },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={workspaceTab === tab.id}
+              aria-pressed={workspaceTab === tab.id}
+              onClick={() => setWorkspaceTab(tab.id)}
+              className="ux-segmented-tab"
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </section>
 
       {/* Alerts */}
@@ -380,11 +404,37 @@ export function TeacherOpenActivitiesSection() {
       )}
 
       {/* Activities List */}
-      <section className="surface p-5">
-        <h3 className="text-lg font-bold mb-4">
-          {t("Danh sách bài tập", "Activities List")}
-          {activities.length > 0 && ` (${activities.length})`}
-        </h3>
+      {(workspaceTab === "all" || workspaceTab === "activities") && (
+      <section className="surface p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-bold">
+            {t("Danh sách bài tập", "Activities List")}
+            {activities.length > 0 && ` (${activities.length})`}
+          </h3>
+
+          {activities.length > 0 && (
+            <div className="ux-filter-pills" role="group" aria-label={t("Lọc theo kỹ năng", "Filter by skill")}>
+              {(
+                [
+                  { id: "all", label: t("Tất cả", "All"), count: activities.length },
+                  { id: "speaking", label: t("Nói", "Speaking"), count: activities.filter((a) => a.kind === "speaking").length },
+                  { id: "writing", label: t("Viết", "Writing"), count: activities.filter((a) => a.kind === "writing").length },
+                ] as const
+              ).map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setKindFilter(pill.id)}
+                  className="ux-pill"
+                  aria-pressed={kindFilter === pill.id}
+                >
+                  <span>{pill.label}</span>
+                  <span className="ml-1 opacity-75">({pill.count})</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {activitiesLoading ? (
           <LoadingState scope="action" label={t("Đang tải danh sách bài tập…", "Loading activities…")} />
@@ -395,7 +445,9 @@ export function TeacherOpenActivitiesSection() {
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
-            {activities.map((act) => (
+            {activities
+              .filter((act) => kindFilter === "all" || act.kind === kindFilter)
+              .map((act) => (
               <div key={act.activityId} className="py-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -438,8 +490,11 @@ export function TeacherOpenActivitiesSection() {
           </div>
         )}
       </section>
+      )}
 
-      {selectedClassId && <TeacherOpenGrading key={selectedClassId} classId={selectedClassId} getToken={getToken} />}
+      {(workspaceTab === "all" || workspaceTab === "grading") && selectedClassId && (
+        <TeacherOpenGrading key={selectedClassId} classId={selectedClassId} getToken={getToken} />
+      )}
 
       {/* Modal Create Activity */}
       <Modal
@@ -597,7 +652,7 @@ export function TeacherOpenActivitiesSection() {
                     {activityDetail.status !== "archived" && (
                       <button
                         type="button"
-                        onClick={() => void handleArchive()}
+                        onClick={() => setShowArchiveConfirm(true)}
                         disabled={archiving}
                         className="secondary min-h-9 text-xs px-3 text-red-700 hover:bg-red-50"
                       >
@@ -804,6 +859,41 @@ export function TeacherOpenActivitiesSection() {
               </div>
             )}
           </Modal>
+
+      {/* Confirm Archive Modal */}
+      <Modal
+        open={showArchiveConfirm}
+        onOpenChange={setShowArchiveConfirm}
+        title={t("Xác nhận lưu trữ bài tập", "Confirm Archive Activity")}
+        closeLabel={t("Đóng", "Close")}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowArchiveConfirm(false)}
+              disabled={archiving}
+              className="secondary min-h-10 px-4 text-xs font-semibold"
+            >
+              {t("Hủy", "Cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void executeArchive()}
+              disabled={archiving}
+              className="min-h-10 rounded-xl bg-red-700 px-4 text-xs font-semibold text-white hover:bg-red-800"
+            >
+              {archiving ? t("Đang lưu trữ…", "Archiving…") : t("Lưu trữ bài tập", "Archive Activity")}
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-ink leading-relaxed">
+          {t(
+            "Bạn có chắc chắn muốn lưu trữ bài tập này? Sau khi lưu trữ, học sinh không thể nộp bài mới nhưng toàn bộ kết quả đã nộp và nhận xét Rubric sẽ được bảo toàn nguyên vẹn.",
+            "Are you sure you want to archive this activity? Students will no longer be able to submit, but past records and rubric feedback will be preserved."
+          )}
+        </p>
+      </Modal>
     </div>
   );
 }

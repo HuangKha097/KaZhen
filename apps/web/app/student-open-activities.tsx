@@ -53,6 +53,13 @@ export function StudentOpenActivitiesSection() {
   const [activities, setActivities] = useState<OpenActivitySummary[]>([]);
   const [loadingActivities, setLoadingActivities] = useState(false);
   const [activitiesError, setActivitiesError] = useState<string | null>(null);
+  const [openActivityError, setOpenActivityError] = useState<string | null>(null);
+
+  // UX Filter & Popup Modal state
+  const [kindFilter, setKindFilter] = useState<"all" | "speaking" | "writing">("all");
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
+  const [previewActivity, setPreviewActivity] = useState<OpenActivityDetail | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   // Active Draft Workspace state
   const [activeActivity, setActiveActivity] = useState<OpenActivityDetail | null>(null);
@@ -165,12 +172,31 @@ export function StudentOpenActivitiesSection() {
     void loadActivities();
   }, [loadActivities]);
 
+  // Preview activity instructions & rubric before starting draft
+  const handlePreviewActivity = async (summary: OpenActivitySummary) => {
+    if (previewLoading) return;
+    setPreviewLoading(true);
+    setOpenActivityError(null);
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const detail = await fetchOpenActivityDetail(token, summary.activityId);
+      setPreviewActivity(detail);
+    } catch (err: any) {
+      setOpenActivityError(formatOpenActivityError(err.code, err.message, locale));
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   // Open draft workspace for an activity
   const handleOpenActivity = async (summary: OpenActivitySummary) => {
     if (isOpeningDraft) return;
     setIsOpeningDraft(true);
     setSubmitResult(null);
     setSubmitError(null);
+    setOpenActivityError(null);
+    setPreviewActivity(null);
 
     try {
       const token = await getToken();
@@ -210,7 +236,7 @@ export function StudentOpenActivitiesSection() {
       setRemovedSpeakingNotes(null);
       setWorkspaceOpen(true);
     } catch (err: any) {
-      alert(formatOpenActivityError(err.code, err.message, locale));
+      setOpenActivityError(formatOpenActivityError(err.code, err.message, locale));
     } finally {
       setIsOpeningDraft(false);
     }
@@ -379,12 +405,17 @@ export function StudentOpenActivitiesSection() {
   }
 
   const safeActivities = activities || [];
+  const speakingCount = safeActivities.filter((a) => a.kind === "speaking").length;
+  const writingCount = safeActivities.filter((a) => a.kind === "writing").length;
+  const filteredActivities =
+    kindFilter === "all"
+      ? safeActivities
+      : safeActivities.filter((a) => a.kind === kindFilter);
 
   return (
     <div className="space-y-6">
-      <StudentOpenHistory getToken={getToken} />
-      {/* Class Selection Card - Styled identically to Weekly Challenge and Teacher Open Activities */}
-      <section className="rounded-2xl bg-white p-6 shadow-card">
+      {/* Class Selection & Filter Header Card */}
+      <section className="rounded-2xl bg-white p-6 shadow-card border border-line space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-forest/10 text-forest">
@@ -403,33 +434,97 @@ export function StudentOpenActivitiesSection() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto max-w-full min-w-0">
-            <label
-              htmlFor="student-open-class-select"
-              className="text-sm font-semibold text-ink whitespace-nowrap"
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto max-w-full min-w-0">
+            <button
+              type="button"
+              onClick={() => setHistoryModalOpen(true)}
+              className="secondary min-h-11 text-xs font-semibold"
             >
-              {t("Lớp học:", "Class:")}
-            </label>
-            <select
-              id="student-open-class-select"
-              value={selectedClassId}
-              onChange={(e) => setSelectedClassId(e.target.value)}
-              disabled={loadingClasses || classes.length === 0}
-              className="min-h-11 w-full sm:w-auto max-w-full min-w-0 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm transition hover:border-forest/50 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20 truncate"
-            >
-              {classes.length === 0 ? (
-                <option value="">{t("Chưa tham gia lớp nào", "No classes joined")}</option>
-              ) : (
-                classes.map((cls) => (
-                  <option key={cls.classId} value={cls.classId}>
-                    {cls.className || cls.classCode}
-                  </option>
-                ))
-              )}
-            </select>
+              <AppIcon name="progress" size={16} />
+              {t("Bài đã nộp & Phản hồi", "Submissions & Feedback")}
+            </button>
+
+            <div className="flex items-center gap-2 min-w-0">
+              <label
+                htmlFor="student-open-class-select"
+                className="text-sm font-semibold text-ink whitespace-nowrap"
+              >
+                {t("Lớp học:", "Class:")}
+              </label>
+              <select
+                id="student-open-class-select"
+                value={selectedClassId}
+                onChange={(e) => setSelectedClassId(e.target.value)}
+                disabled={loadingClasses || classes.length === 0}
+                className="min-h-11 w-full sm:w-auto max-w-full min-w-0 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm transition hover:border-forest/50 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/20 truncate"
+              >
+                {classes.length === 0 ? (
+                  <option value="">{t("Chưa tham gia lớp nào", "No classes joined")}</option>
+                ) : (
+                  classes.map((cls) => (
+                    <option key={cls.classId} value={cls.classId}>
+                      {cls.className || cls.classCode}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
           </div>
         </div>
+
+        {/* Kind Filter Pills */}
+        {safeActivities.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line/60">
+            <div className="ux-filter-pills" role="group" aria-label={t("Lọc loại bài tập", "Filter activity type")}>
+              <button
+                type="button"
+                className="ux-pill"
+                aria-pressed={kindFilter === "all"}
+                onClick={() => setKindFilter("all")}
+              >
+                {t("Tất cả", "All")} ({safeActivities.length})
+              </button>
+              <button
+                type="button"
+                className="ux-pill"
+                aria-pressed={kindFilter === "speaking"}
+                onClick={() => setKindFilter("speaking")}
+              >
+                <AppIcon name="micro" size={14} />
+                {t("Bài nói", "Speaking")} ({speakingCount})
+              </button>
+              <button
+                type="button"
+                className="ux-pill"
+                aria-pressed={kindFilter === "writing"}
+                onClick={() => setKindFilter("writing")}
+              >
+                <AppIcon name="writing" size={14} />
+                {t("Bài viết", "Writing")} ({writingCount})
+              </button>
+            </div>
+            <span className="text-xs text-ink-muted">
+              {t("Bản nháp tự động lưu khi làm bài", "Drafts auto-save while working")}
+            </span>
+          </div>
+        )}
       </section>
+
+      {openActivityError && (
+        <div
+          className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 flex items-center justify-between gap-3"
+          role="alert"
+        >
+          <span>{openActivityError}</span>
+          <button
+            type="button"
+            onClick={() => setOpenActivityError(null)}
+            className="text-xs font-bold text-rose-900 underline shrink-0"
+          >
+            {t("Đóng", "Dismiss")}
+          </button>
+        </div>
+      )}
 
       {/* Activities List */}
       {loadingActivities ? (
@@ -438,7 +533,7 @@ export function StudentOpenActivitiesSection() {
         <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
           {activitiesError}
         </div>
-      ) : safeActivities.length === 0 ? (
+      ) : filteredActivities.length === 0 ? (
         <div className="rounded-2xl border border-lavender/50 bg-white p-8 text-center shadow-card">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-forest/10 text-forest mb-3">
             <AppIcon name="writing" size={28} />
@@ -448,14 +543,14 @@ export function StudentOpenActivitiesSection() {
           </h3>
           <p className="mt-1 text-sm text-ink-muted">
             {t(
-              "Giáo viên chưa giao bài nói hoặc viết nào cho lớp này.",
-              "The teacher has not published any speaking or writing activities for this class yet."
+              "Giáo viên chưa giao bài nói hoặc viết nào cho mục lọc này.",
+              "The teacher has not published any speaking or writing activities matching this filter."
             )}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {safeActivities.map((act) => {
+          {filteredActivities.map((act) => {
             const isSpeaking = act.kind === "speaking";
             return (
               <div
@@ -485,7 +580,16 @@ export function StudentOpenActivitiesSection() {
                   </h3>
                 </div>
 
-                <div className="mt-4 pt-4 border-t border-lavender/30 flex items-center justify-end">
+                <div className="mt-4 pt-4 border-t border-lavender/30 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handlePreviewActivity(act)}
+                    disabled={previewLoading || isOpeningDraft}
+                    className="secondary min-h-10 text-xs font-semibold"
+                  >
+                    <AppIcon name="book" size={15} />
+                    {t("Xem đề & Rubric", "Preview & Rubric")}
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleOpenActivity(act)}
@@ -502,6 +606,9 @@ export function StudentOpenActivitiesSection() {
         </div>
       )}
 
+      {/* Inline Submitted Work & Feedback Section */}
+      <StudentOpenHistory getToken={getToken} />
+
       {/* Draft Workspace Modal */}
       <Modal
         open={workspaceOpen}
@@ -510,6 +617,7 @@ export function StudentOpenActivitiesSection() {
         }}
         title={submitResult ? t("Biên nhận nộp bài", "Submission Receipt") : activeActivity?.title || t("Không gian làm bài", "Assignment workspace")}
         closeLabel={t("Đóng", "Close")}
+        wide
       >
         {submitResult ? (
           <div className="space-y-6 py-4 text-center">
@@ -993,6 +1101,98 @@ export function StudentOpenActivitiesSection() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Preview Instructions & Rubric Modal */}
+      <Modal
+        open={!!previewActivity}
+        onOpenChange={(open) => {
+          if (!open) setPreviewActivity(null);
+        }}
+        title={previewActivity?.title || t("Chi tiết đề bài & Tiêu chí chấm", "Assignment & Rubric Preview")}
+        subtitle={
+          previewActivity
+            ? previewActivity.kind === "speaking"
+              ? t("Bài tập Nói (Ghi âm / Tải lên tệp âm thanh)", "Speaking Assignment (Record or Upload Audio)")
+              : t("Bài tập Viết (Văn bản chữ Hán / Ảnh viết tay)", "Writing Assignment (Chinese Text / Handwritten Image)")
+            : undefined
+        }
+        closeLabel={t("Đóng", "Close")}
+      >
+        {previewActivity && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-line bg-canvas p-4 space-y-1.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-forest">
+                {t("Đề bài & Hướng dẫn từ giáo viên", "Teacher Instructions")}
+              </p>
+              <p className="text-sm text-ink whitespace-pre-wrap leading-relaxed">
+                {previewActivity.instructions}
+              </p>
+            </div>
+
+            {previewActivity.rubric.length > 0 && (
+              <div className="space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  {t("Bảng tiêu chí chấm điểm (Rubric)", "Grading Rubric Criteria")} ({previewActivity.rubric.length})
+                </p>
+                <div className="divide-y divide-line rounded-xl border border-line bg-white overflow-hidden">
+                  {previewActivity.rubric.map((crit) => (
+                    <div key={crit.id} className="p-3.5 flex items-start justify-between gap-3 text-xs">
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-ink">{crit.name}</p>
+                        {crit.description && (
+                          <p className="text-ink-muted leading-relaxed">{crit.description}</p>
+                        )}
+                      </div>
+                      <span className="badge bg-mint/60 text-forest font-bold shrink-0">
+                        {crit.maxScore}đ · {t("Hệ số", "Weight")} {crit.weight}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-line">
+              <button
+                type="button"
+                onClick={() => setPreviewActivity(null)}
+                className="secondary text-xs min-h-10"
+              >
+                {t("Để sau", "Close")}
+              </button>
+              <button
+                type="button"
+                disabled={isOpeningDraft}
+                onClick={() => {
+                  const summary = safeActivities.find((a) => a.activityId === previewActivity.activityId);
+                  if (summary) {
+                    void handleOpenActivity(summary);
+                  }
+                }}
+                className="primary text-xs min-h-10"
+              >
+                <AppIcon name="edit" size={16} />
+                {t("Bắt đầu làm bài ngay", "Start assignment now")}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Submissions & Teacher Feedback Popup Modal */}
+      <Modal
+        open={historyModalOpen}
+        onOpenChange={setHistoryModalOpen}
+        title={t("Bài đã nộp & Phản hồi của giáo viên", "Submitted Work & Teacher Feedback")}
+        subtitle={t(
+          "Xem toàn bộ lịch sử nộp bài Nói / Viết và điểm chấm theo tiêu chí Rubric.",
+          "Inspect your Speaking / Writing submissions and Rubric feedback."
+        )}
+        closeLabel={t("Đóng", "Close")}
+        wide
+      >
+        <StudentOpenHistory getToken={getToken} embedded />
       </Modal>
     </div>
   );

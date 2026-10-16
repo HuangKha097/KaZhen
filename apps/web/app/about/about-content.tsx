@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useUi } from "../ui-provider";
 import { BrandMark, NavigationIcon } from "../ui/navigation-icon";
+import { AppIcon } from "../ui/app-icon";
+import { Modal } from "../ui/modal";
 
 interface FaqItem {
   id: string;
@@ -66,13 +68,14 @@ export function AboutContent() {
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({
     "what-is-kazhen": true,
   });
+  const [showGuideModal, setShowGuideModal] = useState(false);
 
   const toggleFaq = (id: string) => {
     setOpenIds(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       {/* Hero Brand Section - Centered, borderless, frameless */}
       <section className="text-center" aria-label={t("Giới thiệu KaZhen", "About KaZhen")}>
         <div className="inline-flex items-center justify-center gap-3">
@@ -113,11 +116,90 @@ export function AboutContent() {
           </div>
         </div>
 
-        {/* Action Button */}
-        <div className="mt-8">
+        {/* Action Buttons */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/" className="primary">
             {t("Bắt đầu học ngay", "Start learning now")} <NavigationIcon name="arrow" width={18} height={18} />
           </Link>
+          <button
+            type="button"
+            onClick={() => setShowGuideModal(true)}
+            className="secondary min-h-11 px-4 text-sm font-semibold inline-flex items-center gap-2"
+          >
+            <AppIcon name="idea" size={18} />
+            <span>{t("Cẩm nang sử dụng nhanh", "Quick Start Guide")}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 4-Pillar Learning Ecosystem Grid */}
+      <section className="mt-12 grid gap-4 sm:grid-cols-2" aria-label={t("Các tính năng cốt lõi", "Core Features")}>
+        <div className="surface p-5 space-y-2">
+          <div className="flex items-center gap-2.5 text-forest">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint/50">
+              <AppIcon name="book" size={20} />
+            </span>
+            <h3 className="font-bold text-base text-ink">
+              {t("1. Bài đọc Pinyin & Audio bản xứ", "1. Pinyin Reading & Native Audio")}
+            </h3>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {t(
+              "Tùy chỉnh bật/tắt Pinyin, dịch nghĩa tiếng Việt, chế độ đọc tập trung toàn màn hình và nghe phát âm chuẩn theo từng đoạn hội thoại.",
+              "Toggle Pinyin and translations on demand, enter full-screen Focus Reader mode, and listen to native audio playback."
+            )}
+          </p>
+        </div>
+
+        <div className="surface p-5 space-y-2">
+          <div className="flex items-center gap-2.5 text-forest">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint/50">
+              <AppIcon name="gamepad" size={20} />
+            </span>
+            <h3 className="font-bold text-base text-ink">
+              {t("2. Trắc nghiệm & Game ghép cặp", "2. Quizzes & Matching Mini-Games")}
+            </h3>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {t(
+              "Phản xạ tức thì với lời giải thích chi tiết (BR-05) sau mỗi câu hỏi và ghi nhớ mặt chữ Hán qua trò chơi ghép cặp hỗ trợ phím tắt.",
+              "Instant feedback with detailed explanations (BR-05) and interactive Hanzi-meaning pair matching with keyboard shortcuts."
+            )}
+          </p>
+        </div>
+
+        <div className="surface p-5 space-y-2">
+          <div className="flex items-center gap-2.5 text-forest">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint/50">
+              <AppIcon name="trophy" size={20} />
+            </span>
+            <h3 className="font-bold text-base text-ink">
+              {t("3. Thử thách tuần & Bảng xếp hạng", "3. Weekly Challenges & Leaderboard")}
+            </h3>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {t(
+              "Mỗi lớp có 1 kỳ thi tính hạng mỗi tuần. Công bố bảng xếp hạng minh bạch sau hạn nộp với cơ chế bảo mật danh tính bạn cùng lớp.",
+              "One ranked class challenge per week with fair post-deadline leaderboards and classmate privacy protection."
+            )}
+          </p>
+        </div>
+
+        <div className="surface p-5 space-y-2">
+          <div className="flex items-center gap-2.5 text-forest">
+            <span className="grid size-9 place-items-center rounded-xl bg-mint/50">
+              <AppIcon name="micro" size={20} />
+            </span>
+            <h3 className="font-bold text-base text-ink">
+              {t("4. Luyện Nói & Viết chấm Rubric", "4. Speaking & Writing with Rubrics")}
+            </h3>
+          </div>
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {t(
+              "Thu âm trực tiếp trên trình duyệt hoặc nộp bài viết chữ Hán/ảnh chụp viết tay, nhận điểm thành phần và phản hồi chi tiết từ giáo viên.",
+              "Record voice directly in the browser or submit Hanzi text/handwritten photos for criterion-by-criterion teacher rubric feedback."
+            )}
+          </p>
         </div>
       </section>
 
@@ -203,6 +285,64 @@ export function AboutContent() {
           </a>
         </div>
       </section>
+
+      {/* Quick Start Guide Modal */}
+      <Modal
+        open={showGuideModal}
+        onOpenChange={setShowGuideModal}
+        title={t("Cẩm nang bắt đầu nhanh với KaZhen", "KaZhen Quick Start Guide")}
+        subtitle={t(
+          "Lộ trình 4 bước để tận dụng tối đa hệ sinh thái học tiếng Trung",
+          "4 simple steps to get the most out of KaZhen"
+        )}
+        closeLabel={t("Đóng", "Close")}
+        footer={
+          <Link href="/" className="primary min-h-10 px-5 text-xs font-semibold">
+            {t("Vào bài học ngay", "Go to Lessons")}
+          </Link>
+        }
+      >
+        <div className="space-y-4 text-sm text-ink">
+          <div className="rounded-xl border border-lavender bg-canvas p-4 space-y-3 text-xs leading-relaxed">
+            <div>
+              <p className="font-bold text-forest">{t("Bước 1: Khám phá bài học & Chế độ Đọc tập trung", "Step 1: Explore Lessons & Focus Reader")}</p>
+              <p className="text-ink-muted mt-0.5">
+                {t(
+                  "Tại mục Bài học, bấm 'Xem nhanh' để đọc tóm tắt cấu trúc bài hoặc mở bài học để bật/tắt Pinyin, Nghĩa Việt và phóng to toàn màn hình.",
+                  "In Lessons, click 'Quick Preview' to inspect lesson structure or open a lesson to toggle Pinyin, translation, and full-screen reading."
+                )}
+              </p>
+            </div>
+            <div>
+              <p className="font-bold text-forest">{t("Bước 2: Hoàn thành Trắc nghiệm & Ghép cặp (>= 70%)", "Step 2: Pass Quizzes & Matching (>= 70%)")}</p>
+              <p className="text-ink-muted mt-0.5">
+                {t(
+                  "Mỗi hoạt động vượt qua lần đầu với điểm từ 70% trở lên sẽ mang về +10 EXP và nối dài Chuỗi ngày học (Streak).",
+                  "Passing an activity for the first time with >= 70% awards +10 EXP and extends your daily streak."
+                )}
+              </p>
+            </div>
+            <div>
+              <p className="font-bold text-forest">{t("Bước 3: Tham gia Lớp học bằng Mã mời", "Step 3: Join a Class via Invite Code")}</p>
+              <p className="text-ink-muted mt-0.5">
+                {t(
+                  "Chuyển sang mục Lớp học, bấm 'Tham gia lớp bằng mã mời' để mở khóa bài giảng riêng, Thử thách tuần và Bài tập Nói/Viết của giáo viên.",
+                  "Open Classes and click 'Join with Class Code' to unlock private class lessons, Weekly Challenges, and Speaking/Writing assignments."
+                )}
+              </p>
+            </div>
+            <div>
+              <p className="font-bold text-forest">{t("Bước 4: Theo dõi Phản hồi Rubric & Tiến độ", "Step 4: Track Rubric Feedback & Progress")}</p>
+              <p className="text-ink-muted mt-0.5">
+                {t(
+                  "Bấm vào biểu tượng Chuỗi ngày / EXP trên thanh công cụ bất cứ lúc nào để xem tổng quan tiến độ học tập của bạn.",
+                  "Click the Streak / EXP pill in the top header anytime to inspect your learning progress summary."
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

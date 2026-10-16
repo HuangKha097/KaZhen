@@ -46,6 +46,7 @@ function HeaderProgress() {
   const [snapshot, setSnapshot] = useState<{ owner: string; progress: StudentProgress | null } | null>(null);
   const [celebration, setCelebration] = useState<RewardCelebrationData | null>(null);
   const [hasImpacted, setHasImpacted] = useState(false);
+  const [progressModalOpen, setProgressModalOpen] = useState(false);
   const owner = profile?.clerkUserId;
 
   useEffect(() => {
@@ -121,7 +122,13 @@ function HeaderProgress() {
       />
     )}
     <div className="header-progress" role="group" aria-label={t("Chuỗi học và kinh nghiệm", "Learning streak and experience")}>
-      <span className="header-progress-item" role="img" aria-label={streakLabel} title={streakLabel}>
+      <button
+        type="button"
+        onClick={() => setProgressModalOpen(true)}
+        className="header-progress-item"
+        aria-label={t(`${streakLabel} — Nhấn để xem chi tiết tiến độ`, `${streakLabel} — Click to view progress summary`)}
+        title={t("Xem nhanh tiến độ & chuỗi ngày học", "View learning streak & progress summary")}
+      >
         <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
           <AppIcon name="streak" size={24} animated={Boolean(celebration || (displayStreak && displayStreak > 0))} />
         </span>
@@ -139,8 +146,14 @@ function HeaderProgress() {
           )}
         </span>
         <span className="header-progress-days">{t("ngày", "days")}</span>
-      </span>
-      <span className="header-progress-item" role="img" aria-label={xpLabel} title={xpLabel}>
+      </button>
+      <button
+        type="button"
+        onClick={() => setProgressModalOpen(true)}
+        className="header-progress-item"
+        aria-label={t(`${xpLabel} — Nhấn để xem chi tiết tiến độ`, `${xpLabel} — Click to view progress summary`)}
+        title={t("Xem nhanh điểm kinh nghiệm & tiến độ", "View EXP & learning progress")}
+      >
         <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
           <AppIcon name="xp" size={24} animated={true} className="header-progress-xp-icon" />
         </span>
@@ -158,8 +171,92 @@ function HeaderProgress() {
           )}
         </span>
         <span className="header-progress-unit">EXP</span>
-      </span>
+      </button>
     </div>
+
+    <Modal
+      open={progressModalOpen}
+      onOpenChange={setProgressModalOpen}
+      title={t("Tổng quan tiến độ học tập", "Learning Progress Summary")}
+      subtitle={t("Theo dõi chuỗi ngày học và điểm kinh nghiệm tích lũy của bạn", "Track your daily learning streak and accumulated experience points")}
+      closeLabel={t("Đóng", "Close")}
+      footer={
+        <>
+          <button type="button" onClick={() => setProgressModalOpen(false)} className="secondary text-xs px-4">
+            {t("Đóng", "Close")}
+          </button>
+          <Link href="/profile" onClick={() => setProgressModalOpen(false)} className="primary text-xs px-4">
+            {t("Xem hồ sơ & lịch sử chi tiết →", "View full profile & history →")}
+          </Link>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-line bg-canvas p-4 text-center space-y-1">
+            <div className="mx-auto inline-flex size-10 items-center justify-center rounded-2xl bg-peach/70 text-forest">
+              <AppIcon name="streak" size={24} animated={Boolean(displayStreak && displayStreak > 0)} />
+            </div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              {t("Chuỗi hiện tại", "Current Streak")}
+            </p>
+            <p className="text-2xl font-black text-forest tabular-nums">
+              {format(displayStreak)} <span className="text-xs font-semibold text-ink-muted">{t("ngày", "days")}</span>
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-canvas p-4 text-center space-y-1">
+            <div className="mx-auto inline-flex size-10 items-center justify-center rounded-2xl bg-peach/70 text-forest">
+              <AppIcon name="trophy" size={24} />
+            </div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              {t("Kỷ lục chuỗi", "Longest Streak")}
+            </p>
+            <p className="text-2xl font-black text-ink tabular-nums">
+              {format(progress?.longestStreak)} <span className="text-xs font-semibold text-ink-muted">{t("ngày", "days")}</span>
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-line bg-canvas p-4 text-center space-y-1">
+            <div className="mx-auto inline-flex size-10 items-center justify-center rounded-2xl bg-peach/70 text-forest">
+              <AppIcon name="xp" size={24} animated />
+            </div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              {t("Tổng kinh nghiệm", "Total EXP")}
+            </p>
+            <p className="text-2xl font-black text-forest tabular-nums">
+              {format(displayXp)} <span className="text-xs font-semibold text-ink-muted">EXP</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-lavender/50 p-4 space-y-2 text-xs text-ink-muted leading-relaxed">
+          <p className="font-bold text-ink flex items-center gap-2">
+            <AppIcon name="idea" size={18} />
+            {t("Cách tích lũy EXP & duy trì Streak (BR-02, BR-07)", "How to earn EXP & keep your Streak (BR-02, BR-07)")}
+          </p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>
+              {t(
+                "Hoàn thành bất kỳ hoạt động luyện tập trắc nghiệm, ghép cặp hoặc nộp Thử thách tuần đúng hạn để nhận +10 EXP.",
+                "Complete any quiz, matching game, or on-time Weekly Challenge to earn +10 EXP."
+              )}
+            </li>
+            <li>
+              {t(
+                "Chuỗi ngày học (Streak) được tính theo múi giờ Việt Nam (UTC+7) mỗi khi bạn hoàn thành ít nhất 1 hoạt động trong ngày.",
+                "Your daily streak updates on Vietnam time (UTC+7) whenever you finish at least 1 activity per day."
+              )}
+            </li>
+          </ul>
+          {progress?.lastActivityDate && (
+            <p className="pt-1 text-[11px] font-semibold text-forest">
+              {t("Ngày hoạt động gần nhất:", "Last active date (VN):")} {progress.lastActivityDate}
+            </p>
+          )}
+        </div>
+      </div>
+    </Modal>
   </>;
 }
 
@@ -188,6 +285,20 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   ].filter(item => item.id !== "profile" || !!userId);
 
   const current = isTeacherSpace ? teacherSection(searchParams.get("tab")) : pathname.startsWith("/about") ? "about" : pathname.startsWith("/teacher") ? "teacher" : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/classes") ? "classes" : pathname === "/" || pathname.startsWith("/lessons/") ? "lessons" : undefined;
+
+  const activeNavLabel = (() => {
+    if (isTeacherSpace) {
+      const found = TEACHER_NAVIGATION.find(i => i.id === current);
+      return found ? `${t("Không gian Giáo viên", "Teacher Workspace")} · ${t(found.vi, found.en)}` : t("Không gian Giáo viên", "Teacher Workspace");
+    }
+    if (pathname.startsWith("/lessons/")) return t("Thư viện bài học · Chi tiết bài học", "Lesson Library · Lesson Reader");
+    if (pathname.startsWith("/classes")) return t("Không gian Lớp học & Thử thách", "Class Hub & Weekly Challenges");
+    if (pathname.startsWith("/profile")) return t("Hồ sơ học viên & Thành tích", "Student Profile & Achievements");
+    if (pathname.startsWith("/about")) return t("Giới thiệu nền tảng KaZhen", "About KaZhen Platform");
+    if (pathname.startsWith("/upgrade-plans")) return t("Thông tin gói học tập", "Learning Plans Info");
+    return t("Không gian học tập tiếng Trung", "Chinese Learning Workspace");
+  })();
+
   const renderNav = (
     navItems: Array<{
       id: string;
@@ -224,8 +335,20 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     </aside>
     <div className="workspace-body">
       <header className="workspace-header">
-        <div className="workspace-header-inner justify-end">
+        <div className="workspace-header-inner">
           <div className="workspace-mobile-brand"><Brand /></div>
+          <div className="workspace-header-context hidden lg:flex">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-xs font-bold text-ink-muted">
+              <span className="size-2 rounded-full bg-forest" aria-hidden="true" />
+              <span>{activeNavLabel}</span>
+            </span>
+            {isTeacher && !isTeacherSpace && (
+              <Link href="/teacher" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-peach/50 px-3 py-1.5 text-xs font-bold text-forest hover:bg-peach transition-colors">
+                <AppIcon name="sparkles" size={14} />
+                <span>{t("Quản lý giáo viên", "Teacher Studio")}</span>
+              </Link>
+            )}
+          </div>
           <div className="workspace-header-actions ml-auto">
             <button className="mobile-locale" type="button" onClick={() => setSettingsOpen(true)} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-label={t("Ngôn ngữ giao diện", "Interface language")}>{t("VI", "EN")}</button>
             <BgmPlayer className={profile ? "hidden sm:flex" : "flex"} />

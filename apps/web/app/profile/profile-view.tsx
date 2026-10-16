@@ -5,6 +5,8 @@ import { LocaleSwitch } from "../app-shell";
 import { useUi } from "../ui-provider";
 import { LoadingState } from "../ui/loading-state";
 import { AppIcon } from "../ui/app-icon";
+import { Modal } from "../ui/modal";
+import { StudentOpenHistorySection } from "../student-open-history";
 import { fetchStudentProgress, type StudentProgress } from "../practice-api";
 import { fetchStudentMemberships, type StudentMembership } from "../classes-api";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -19,7 +21,8 @@ export function ProfileView() {
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [memberships, setMemberships] = useState<StudentMembership[]>([]);
   const [loadingData, setLoadingData] = useState(true);
-  const [activeTab, setActiveTab] = useState<"overview" | "security">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "open-history" | "security">("overview");
+  const [showRulesModal, setShowRulesModal] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -118,6 +121,17 @@ export function ProfileView() {
                 </div>
               </div>
             </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowRulesModal(true)}
+                className="secondary min-h-10 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 bg-white/90"
+              >
+                <AppIcon name="idea" size={16} />
+                <span>{t("Cơ chế tính EXP & Streak", "EXP & Streak Rules")}</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -127,7 +141,11 @@ export function ProfileView() {
           className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
         >
           {/* Streak Card */}
-          <div className="surface p-4 transition-transform hover:scale-[1.01]">
+          <button
+            type="button"
+            onClick={() => setShowRulesModal(true)}
+            className="surface p-4 text-left transition-transform hover:scale-[1.01] cursor-pointer"
+          >
             <div className="flex items-center gap-2.5">
               <span className="grid size-10 place-items-center rounded-2xl bg-amber-100/90 text-amber-900 shadow-xs">
                 <AppIcon name="streak" size={26} animated={Boolean(progress?.currentStreak && progress.currentStreak > 0)} />
@@ -146,10 +164,14 @@ export function ProfileView() {
                 ? t(`Kỷ lục: ${progress.longestStreak} ngày`, `Record: ${progress.longestStreak} days`)
                 : t("Duy trì học mỗi ngày", "Learn daily")}
             </p>
-          </div>
+          </button>
 
           {/* XP Card */}
-          <div className="surface p-4 transition-transform hover:scale-[1.01]">
+          <button
+            type="button"
+            onClick={() => setShowRulesModal(true)}
+            className="surface p-4 text-left transition-transform hover:scale-[1.01] cursor-pointer"
+          >
             <div className="flex items-center gap-2.5">
               <span className="grid size-10 place-items-center rounded-2xl bg-mint/50 text-forest shadow-xs">
                 <AppIcon name="xp" size={26} animated={Boolean(progress?.totalXp && progress.totalXp > 0)} />
@@ -166,7 +188,7 @@ export function ProfileView() {
             <p className="mt-2 text-xs text-ink-muted">
               {t("Tích lũy từ bài học", "Earned from lessons")}
             </p>
-          </div>
+          </button>
 
           {/* Classes Card */}
           <div className="surface p-4 transition-transform hover:scale-[1.01]">
@@ -211,15 +233,15 @@ export function ProfileView() {
           </div>
         </section>
 
-        {/* Segmented Tabs: Overview & Security */}
+        {/* Segmented Tabs: Overview, Open History & Security */}
         <Tabs.Root
           value={activeTab}
-          onValueChange={(val) => setActiveTab(val as "overview" | "security")}
+          onValueChange={(val) => setActiveTab(val as "overview" | "open-history" | "security")}
           className="space-y-4"
         >
           <Tabs.List
             aria-label={t("Các mục hồ sơ", "Profile sections")}
-            className="flex w-fit gap-1 rounded-2xl border border-line bg-white p-1 shadow-xs"
+            className="flex flex-wrap w-fit gap-1 rounded-2xl border border-line bg-white p-1 shadow-xs"
           >
             <Tabs.Trigger
               value="overview"
@@ -231,6 +253,18 @@ export function ProfileView() {
             >
               <AppIcon name="progress" size={16} />
               <span>{t("Tổng quan & Lớp học", "Overview & Classes")}</span>
+            </Tabs.Trigger>
+
+            <Tabs.Trigger
+              value="open-history"
+              className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+                activeTab === "open-history"
+                  ? "bg-forest text-white shadow-xs"
+                  : "text-ink-muted hover:bg-lavender/50 hover:text-ink"
+              }`}
+            >
+              <AppIcon name="writing" size={16} />
+              <span>{t("Lịch sử Bài nói & Viết", "Speaking & Writing History")}</span>
             </Tabs.Trigger>
 
             <Tabs.Trigger
@@ -367,7 +401,14 @@ export function ProfileView() {
             </div>
           </Tabs.Content>
 
-          {/* Tab 2: Security & Clerk Settings */}
+          {/* Tab 2: Speaking & Writing History */}
+          <Tabs.Content value="open-history">
+            <div className="surface p-5 sm:p-6">
+              <StudentOpenHistorySection embedded />
+            </div>
+          </Tabs.Content>
+
+          {/* Tab 3: Security & Clerk Settings */}
           <Tabs.Content value="security">
             <div className="surface p-5 sm:p-6">
               <div className="mb-6 border-b border-line/60 pb-4">
@@ -401,6 +442,77 @@ export function ProfileView() {
             </div>
           </Tabs.Content>
         </Tabs.Root>
+
+        {/* EXP & Streak Rules Modal */}
+        <Modal
+          open={showRulesModal}
+          onOpenChange={setShowRulesModal}
+          title={t("Sổ tay tính điểm EXP & Chuỗi ngày (Streak)", "EXP & Daily Streak Guide")}
+          subtitle={t(
+            "Quy tắc cộng điểm kinh nghiệm và duy trì thói quen học tập trên KaZhen",
+            "How experience points and daily streaks are calculated on KaZhen"
+          )}
+          closeLabel={t("Đóng", "Close")}
+          footer={
+            <button
+              type="button"
+              onClick={() => setShowRulesModal(false)}
+              className="primary min-h-10 px-5 text-xs font-semibold"
+            >
+              {t("Đã hiểu", "Got it")}
+            </button>
+          }
+        >
+          <div className="space-y-4 text-sm text-ink">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-lavender bg-canvas p-3.5">
+                <p className="text-xs font-semibold text-ink-muted">{t("Chuỗi ngày hiện tại", "Current Streak")}</p>
+                <p className="mt-1 text-2xl font-extrabold text-forest">{progress?.currentStreak ?? 0} {t("ngày", "days")}</p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  {t(`Kỷ lục cao nhất: ${progress?.longestStreak ?? 0} ngày`, `Best record: ${progress?.longestStreak ?? 0} days`)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-lavender bg-canvas p-3.5">
+                <p className="text-xs font-semibold text-ink-muted">{t("Tổng điểm tích lũy", "Total EXP")}</p>
+                <p className="mt-1 text-2xl font-extrabold text-forest">{progress?.totalXp ?? 0} EXP</p>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  {progress?.lastActivityDate
+                    ? `${t("Học gần nhất:", "Last active:")} ${progress.lastActivityDate}`
+                    : t("Chưa ghi nhận hôm nay", "Not active today")}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-lavender bg-white p-4 space-y-2.5 text-xs leading-relaxed">
+              <p className="font-bold text-forest">
+                {t("Các hoạt động cộng EXP & giữ Streak (múi giờ Việt Nam UTC+7):", "Activities that award EXP & maintain Streak (Vietnam Time UTC+7):")}
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-ink-muted">
+                <li>
+                  <strong className="text-ink">+10 EXP (BR-01):</strong>{" "}
+                  {t(
+                    "Hoàn thành lần đầu một hoạt động luyện tập (Trắc nghiệm hoặc Ghép cặp) với kết quả ĐẠT (>= 70%). Các lần ôn lại sau vẫn lưu lịch sử điểm cao nhất nhưng không cộng trùng EXP.",
+                    "First-time pass (>= 70%) on a Quiz or Matching activity. Retries update best score history without duplicate EXP."
+                  )}
+                </li>
+                <li>
+                  <strong className="text-ink">+10 EXP (BR-07):</strong>{" "}
+                  {t(
+                    "Nộp bài Thử thách tuần đúng hạn (trả lời đầy đủ các câu hỏi trong bộ đề).",
+                    "Submit a Weekly Challenge before the deadline with all questions answered."
+                  )}
+                </li>
+                <li>
+                  <strong className="text-ink">{t("Chuỗi ngày học (BR-06):", "Daily Streak (BR-06):")}</strong>{" "}
+                  {t(
+                    "Mỗi ngày có ít nhất 1 hoạt động hợp lệ (vượt qua bài luyện tập hoặc nộp Thử thách tuần) sẽ cộng 1 ngày vào chuỗi Streak liên tiếp.",
+                    "Completing at least 1 qualifying activity per calendar day increments your consecutive daily streak."
+                  )}
+                </li>
+              </ul>
+            </div>
+          </div>
+        </Modal>
       </div>
   );
 }

@@ -128,6 +128,11 @@ export function TeacherLessonsSection() {
   const [publishing, setPublishing] = useState(false);
   const [publishFeedback, setPublishFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
+  // Confirmation Modals (replacing window.confirm / alert)
+  const [confirmDeleteActId, setConfirmDeleteActId] = useState<string | null>(null);
+  const [confirmArchiveLessonId, setConfirmArchiveLessonId] = useState<string | null>(null);
+  const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
+
   // Load Lessons and Classes
   const loadLessons = useCallback(async () => {
     if (!userId) return;
@@ -162,6 +167,7 @@ export function TeacherLessonsSection() {
       setDetailError("");
       setMetaFeedback(null);
       setPublishFeedback(null);
+      setActionErrorMsg(null);
       setShowAddActivity(false);
 
       try {
@@ -381,18 +387,17 @@ export function TeacherLessonsSection() {
   };
 
   // Delete Activity
-  const handleDeleteActivity = async (activityId: string) => {
+  const executeDeleteActivity = async (activityId: string) => {
     if (!selectedLessonId) return;
-    if (!window.confirm(t("Bạn có chắc chắn muốn xóa hoạt động này?", "Are you sure you want to delete this activity?"))) {
-      return;
-    }
+    setConfirmDeleteActId(null);
+    setActionErrorMsg(null);
     try {
       const token = await getToken();
       if (!token) return;
       await deleteActivity(token, selectedLessonId, activityId);
       await openLessonEditor(selectedLessonId);
     } catch (err: any) {
-      alert(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+      setActionErrorMsg(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
     }
   };
 
@@ -424,17 +429,9 @@ export function TeacherLessonsSection() {
   };
 
   // Archive Lesson
-  const handleArchive = async (lessonId: string) => {
-    if (
-      !window.confirm(
-        t(
-          "Lưu trữ bài học này? Học sinh sẽ không thể mở lượt luyện tập mới.",
-          "Archive this lesson? Students will not be able to start new practice attempts."
-        )
-      )
-    ) {
-      return;
-    }
+  const executeArchive = async (lessonId: string) => {
+    setConfirmArchiveLessonId(null);
+    setActionErrorMsg(null);
     try {
       const token = await getToken();
       if (!token) return;
@@ -444,7 +441,7 @@ export function TeacherLessonsSection() {
         await openLessonEditor(lessonId);
       }
     } catch (err: any) {
-      alert(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
+      setActionErrorMsg(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
     }
   };
 
@@ -603,7 +600,7 @@ export function TeacherLessonsSection() {
                     {item.status === "published" && (
                       <button
                         type="button"
-                        onClick={() => handleArchive(item.id)}
+                        onClick={() => setConfirmArchiveLessonId(item.id)}
                         className="secondary inline-flex min-h-[40px] items-center justify-center text-xs"
                         title={t("Lưu trữ bài học", "Archive lesson")}
                         aria-label={t("Lưu trữ bài học", "Archive lesson")}
@@ -674,100 +671,151 @@ export function TeacherLessonsSection() {
         </div>
       )}
 
+        {actionErrorMsg && (
+          <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 flex items-center justify-between gap-3">
+            <span>{actionErrorMsg}</span>
+            <button type="button" onClick={() => setActionErrorMsg(null)} className="text-xs font-bold underline">
+              {t("Đóng", "Dismiss")}
+            </button>
+          </div>
+        )}
+
         {/* Create Lesson Modal */}
-<Modal open={showCreateModal} onOpenChange={setShowCreateModal} title={t("Tạo bài học mới", "Create a lesson")} closeLabel={t("Đóng", "Close")}>
-              <form onSubmit={handleCreateLesson} className="mt-4 space-y-4">
+        <Modal open={showCreateModal} onOpenChange={setShowCreateModal} title={t("Tạo bài học mới", "Create a lesson")} closeLabel={t("Đóng", "Close")}>
+          <form onSubmit={handleCreateLesson} className="mt-4 space-y-4">
+            <div>
+              <label htmlFor="create-lesson-title" className="block text-sm font-semibold">
+                {t("Tiêu đề bài học", "Lesson Title")} <span className="text-red-700">*</span>
+              </label>
+              <input
+                id="create-lesson-title"
+                type="text"
+                required
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder={t("Ví dụ: Bài 1 - Chào hỏi và Giới thiệu", "e.g., Lesson 1 - Greetings")}
+                className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="create-lesson-desc" className="block text-sm font-semibold">
+                {t("Mô tả ngắn", "Short Description")}
+              </label>
+              <textarea
+                id="create-lesson-desc"
+                rows={2}
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder={t("Mục tiêu bài học, ngữ cảnh…", "Lesson goals, context…")}
+                className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="create-lesson-scope" className="block text-sm font-semibold">
+                  {t("Phạm vi hiển thị", "Visibility scope")}
+                </label>
+                <select
+                  id="create-lesson-scope"
+                  value={newScope}
+                  onChange={(e) => setNewScope(e.target.value as "public" | "class")}
+                  className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                >
+                  <option value="public">{t("Công khai (Mọi người)", "Public (Anyone)")}</option>
+                  <option value="class">{t("Lớp học riêng", "Private class")}</option>
+                </select>
+              </div>
+
+              {newScope === "class" && (
                 <div>
-                  <label htmlFor="create-lesson-title" className="block text-sm font-semibold">
-                    {t("Tiêu đề bài học", "Lesson Title")} <span className="text-red-700">*</span>
+                  <label htmlFor="create-lesson-class" className="block text-sm font-semibold">
+                    {t("Chọn lớp học", "Select class")} <span className="text-red-700">*</span>
                   </label>
-                  <input
-                    id="create-lesson-title"
-                    type="text"
-                    required
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder={t("Ví dụ: Bài 1 - Chào hỏi và Giới thiệu", "e.g., Lesson 1 - Greetings")}
-                    className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="create-lesson-desc" className="block text-sm font-semibold">
-                    {t("Mô tả ngắn", "Short Description")}
-                  </label>
-                  <textarea
-                    id="create-lesson-desc"
-                    rows={2}
-                    value={newDescription}
-                    onChange={(e) => setNewDescription(e.target.value)}
-                    placeholder={t("Mục tiêu bài học, ngữ cảnh…", "Lesson goals, context…")}
-                    className="mt-1.5 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="create-lesson-scope" className="block text-sm font-semibold">
-                      {t("Phạm vi hiển thị", "Visibility scope")}
-                    </label>
-                    <select
-                      id="create-lesson-scope"
-                      value={newScope}
-                      onChange={(e) => setNewScope(e.target.value as "public" | "class")}
-                      className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
-                    >
-                      <option value="public">{t("Công khai (Mọi người)", "Public (Anyone)")}</option>
-                      <option value="class">{t("Lớp học riêng", "Private class")}</option>
-                    </select>
-                  </div>
-
-                  {newScope === "class" && (
-                    <div>
-                      <label htmlFor="create-lesson-class" className="block text-sm font-semibold">
-                        {t("Chọn lớp học", "Select class")} <span className="text-red-700">*</span>
-                      </label>
-                      <select
-                        id="create-lesson-class"
-                        value={newClassId}
-                        onChange={(e) => setNewClassId(e.target.value)}
-                        className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
-                      >
-                        <option value="">{t("-- Chọn lớp học --", "-- Select class --")}</option>
-                        {classes.map((cls) => (
-                          <option key={cls.id} value={cls.id}>
-                            {cls.name} ({cls.code})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </div>
-
-                {createError && (
-                  <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
-                    <AppIcon name="close" size={20} /> {createError}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-end gap-3 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowCreateModal(false)}
-                    className="secondary min-h-[44px]"
+                  <select
+                    id="create-lesson-class"
+                    value={newClassId}
+                    onChange={(e) => setNewClassId(e.target.value)}
+                    className="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
                   >
-                    {t("Hủy", "Cancel")}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={creatingLesson || !newTitle.trim()}
-                    className="primary min-h-[44px]"
-                  >
-                    {creatingLesson ? t("Đang tạo…", "Creating…") : t("Tạo & Soạn bài", "Create & Edit")}
-                  </button>
+                    <option value="">{t("-- Chọn lớp học --", "-- Select class --")}</option>
+                    {classes.map((cls) => (
+                      <option key={cls.id} value={cls.id}>
+                        {cls.name} ({cls.code})
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </form>
-</Modal>
+              )}
+            </div>
+
+            {createError && (
+              <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+                <AppIcon name="close" size={20} /> {createError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="secondary min-h-[44px]"
+              >
+                {t("Hủy", "Cancel")}
+              </button>
+              <button
+                type="submit"
+                disabled={creatingLesson || !newTitle.trim()}
+                className="primary min-h-[44px]"
+              >
+                {creatingLesson ? t("Đang tạo…", "Creating…") : t("Tạo & Soạn bài", "Create & Edit")}
+              </button>
+            </div>
+          </form>
+        </Modal>
+
+        {/* Confirm Archive Lesson Modal */}
+        <Modal
+          open={!!confirmArchiveLessonId}
+          onOpenChange={(open) => {
+            if (!open) setConfirmArchiveLessonId(null);
+          }}
+          title={t("Xác nhận lưu trữ bài học", "Confirm Lesson Archival")}
+          subtitle={t(
+            "Học sinh sẽ không thể mở lượt luyện tập mới trên bài học đã lưu trữ.",
+            "Students will not be able to start new practice attempts on an archived lesson."
+          )}
+          closeLabel={t("Đóng", "Close")}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-ink-muted leading-relaxed">
+              {t(
+                "Các kết quả luyện tập trước đây của học sinh vẫn được giữ nguyên trong lịch sử. Bạn có chắc chắn muốn lưu trữ bài học này?",
+                "Past practice attempts by students will remain in their history. Are you sure you want to archive this lesson?"
+              )}
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
+              <button
+                type="button"
+                onClick={() => setConfirmArchiveLessonId(null)}
+                className="secondary min-h-10 text-xs"
+              >
+                {t("Hủy", "Cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmArchiveLessonId) void executeArchive(confirmArchiveLessonId);
+                }}
+                className="primary min-h-10 text-xs"
+              >
+                <AppIcon name="archive" size={16} />
+                {t("Xác nhận lưu trữ", "Confirm Archive")}
+              </button>
+            </div>
+          </div>
+        </Modal>
       </div>
     );
   }
@@ -780,21 +828,39 @@ export function TeacherLessonsSection() {
   const isArchived = lessonDetail?.status === "archived";
 
   return (
-    <div className="space-y-8">
-      <nav aria-label={t("Các phần soạn bài", "Editor sections")} className="flex flex-wrap gap-2"><a className="secondary" href="#lesson-metadata">{t("1. Thông tin & nội dung", "1. Details & content")}</a><a className="secondary" href="#lesson-activities">{t("2. Hoạt động", "2. Activities")}</a><button className="secondary" onClick={() => setShowPreviewModal(true)} disabled={!lessonDetail}>{t("3. Xem trước & xuất bản", "3. Preview & publish")}</button></nav>
-      {/* Top Navigation Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
-        <button
-          type="button"
-          onClick={() => {
-            setView("list");
-            loadLessons();
-          }}
-          className="secondary inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold"
-        >
-          <span aria-hidden="true">←</span>
-          {t("Quay lại danh sách", "Back to lessons")}
-        </button>
+    <div className="space-y-6">
+      {/* Top Sticky Editor Bar */}
+      <div className="ux-sticky-bar flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setView("list");
+              loadLessons();
+            }}
+            className="secondary inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold"
+          >
+            <span aria-hidden="true">←</span>
+            {t("Quay lại danh sách", "Back to lessons")}
+          </button>
+
+          <nav aria-label={t("Các phần soạn bài", "Editor sections")} className="ux-segmented-tabs">
+            <a className="ux-segmented-tab" href="#lesson-metadata">
+              {t("1. Thông tin & bài đọc", "1. Details & reading")}
+            </a>
+            <a className="ux-segmented-tab" href="#lesson-activities">
+              {t("2. Hoạt động", "2. Activities")} ({lessonDetail?.activities?.length || 0})
+            </a>
+            <button
+              type="button"
+              className="ux-segmented-tab"
+              onClick={() => setShowPreviewModal(true)}
+              disabled={!lessonDetail}
+            >
+              {t("3. Xem trước & xuất bản", "3. Preview & publish")}
+            </button>
+          </nav>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {lessonDetail && <StatusBadge status={lessonDetail.status} />}
@@ -805,10 +871,10 @@ export function TeacherLessonsSection() {
           <button
             type="button"
             onClick={() => setShowPreviewModal(true)}
-            className="secondary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold"
+            className="secondary inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold"
           >
-            <span aria-hidden="true"><AppIcon name="eye" size={20} /></span>
-            {t("Xem trước & Kiểm tra xuất bản", "Preview & Checklist")}
+            <span aria-hidden="true"><AppIcon name="eye" size={18} /></span>
+            {t("Xem trước & Checklist", "Preview & Checklist")}
           </button>
 
           {isDraft && (
@@ -816,7 +882,7 @@ export function TeacherLessonsSection() {
               type="button"
               onClick={handlePublish}
               disabled={publishing || !checklist.canPublish}
-              className={`primary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold ${
+              className={`primary inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold ${
                 !checklist.canPublish ? "opacity-60 cursor-not-allowed" : ""
               }`}
             >
@@ -824,7 +890,7 @@ export function TeacherLessonsSection() {
                 t("Đang xuất bản…", "Publishing…")
               ) : (
                 <>
-                  <span aria-hidden="true"><AppIcon name="rocket" size={20} /></span>
+                  <span aria-hidden="true"><AppIcon name="rocket" size={18} /></span>
                   {t("Xuất bản bài học", "Publish Lesson")}
                 </>
               )}
@@ -835,14 +901,23 @@ export function TeacherLessonsSection() {
             <button
               type="button"
               onClick={handleCreateNewVersion}
-              className="primary inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold"
+              className="primary inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold"
             >
-              <span aria-hidden="true"><AppIcon name="edit" size={20} /></span>
+              <span aria-hidden="true"><AppIcon name="edit" size={18} /></span>
               {t("Tạo bản nháp mới (v+1)", "New Draft Version (v+1)")}
             </button>
           )}
         </div>
       </div>
+
+      {actionErrorMsg && (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 flex items-center justify-between gap-3">
+          <span>{actionErrorMsg}</span>
+          <button type="button" onClick={() => setActionErrorMsg(null)} className="text-xs font-bold underline">
+            {t("Đóng", "Dismiss")}
+          </button>
+        </div>
+      )}
 
       {detailLoading ? (
         <LoadingState scope="page" label={t("Đang tải dữ liệu bài học…", "Loading lesson data…")} />
@@ -1071,7 +1146,7 @@ export function TeacherLessonsSection() {
                 </p>
               </div>
 
-              {isDraft && !showAddActivity && (
+              {isDraft && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1108,7 +1183,7 @@ export function TeacherLessonsSection() {
                       {isDraft && (
                         <button
                           type="button"
-                          onClick={() => handleDeleteActivity(act.id)}
+                          onClick={() => setConfirmDeleteActId(act.id)}
                           className="rounded-lg p-2 text-xs font-semibold text-red-700 hover:bg-red-50"
                           title={t("Xóa hoạt động này", "Delete this activity")}
                         >
@@ -1217,330 +1292,359 @@ export function TeacherLessonsSection() {
               </div>
             )}
 
-            {/* Add Activity Form */}
-            {isDraft && showAddActivity && (
-              <div className="mt-8 rounded-2xl border-2 border-mint/60 bg-mint/10 p-6">
-                <div className="flex items-center justify-between border-b border-mint/40 pb-3">
-                  <h3 className="text-base font-bold text-forest">
-                    {t("Thêm hoạt động mới", "Add New Activity")}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddActivity(false)}
-                    aria-label={t("Đóng form hoạt động", "Close activity form")}
-                    className="rounded-lg p-1.5 text-gray-500 hover:bg-white"
-                  >
-                    <AppIcon name="close" size={20} />
-                  </button>
-                </div>
-
-                <form onSubmit={handleAddActivity} className="mt-4 space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="add-act-type" className="block text-xs font-semibold">
-                        {t("Loại hoạt động", "Activity Type")}
-                      </label>
-                      <select
-                        id="add-act-type"
-                        value={actType}
-                        onChange={(e) => setActType(e.target.value as "quiz" | "matching")}
-                        className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
-                      >
-                        <option value="quiz">{t("Trắc nghiệm (Quiz)", "Quiz")}</option>
-                        <option value="matching">{t("Ghép cặp (Matching)", "Matching")}</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="add-act-title" className="block text-xs font-semibold">
-                        {t("Tiêu đề hoạt động", "Activity Title")} <span className="text-red-700">*</span>
-                      </label>
-                      <input
-                        id="add-act-title"
-                        type="text"
-                        required
-                        value={actTitle}
-                        onChange={(e) => setActTitle(e.target.value)}
-                        placeholder={
-                          actType === "quiz"
-                            ? t("Ví dụ: Trắc nghiệm từ vựng & nghe", "e.g., Vocabulary Quiz")
-                            : t("Ví dụ: Ghép chữ Hán và ý nghĩa", "e.g., Hanzi Meaning Match")
-                        }
-                        className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
-                      />
-                    </div>
+            {/* Add Activity Modal */}
+            <Modal
+              open={isDraft && showAddActivity}
+              onOpenChange={setShowAddActivity}
+              title={t("Thêm hoạt động mới", "Add New Activity")}
+              subtitle={t(
+                "Tạo câu hỏi trắc nghiệm (có lời giải thích BR-05) hoặc trò chơi ghép cặp từ vựng",
+                "Create a quiz question (with BR-05 explanation) or a vocabulary matching game"
+              )}
+              closeLabel={t("Đóng", "Close")}
+              wide
+            >
+              <form onSubmit={handleAddActivity} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="add-act-type" className="block text-xs font-semibold">
+                      {t("Loại hoạt động", "Activity Type")}
+                    </label>
+                    <select
+                      id="add-act-type"
+                      value={actType}
+                      onChange={(e) => setActType(e.target.value as "quiz" | "matching")}
+                      className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                    >
+                      <option value="quiz">{t("Trắc nghiệm (Quiz)", "Quiz")}</option>
+                      <option value="matching">{t("Ghép cặp (Matching)", "Matching")}</option>
+                    </select>
                   </div>
 
                   <div>
-                    <label htmlFor="add-act-instructions" className="block text-xs font-semibold">
-                      {t("Hướng dẫn học sinh", "Instructions")}
+                    <label htmlFor="add-act-title" className="block text-xs font-semibold">
+                      {t("Tiêu đề hoạt động", "Activity Title")} <span className="text-red-700">*</span>
                     </label>
                     <input
-                      id="add-act-instructions"
+                      id="add-act-title"
                       type="text"
-                      value={actInstructions}
-                      onChange={(e) => setActInstructions(e.target.value)}
+                      required
+                      value={actTitle}
+                      onChange={(e) => setActTitle(e.target.value)}
                       placeholder={
                         actType === "quiz"
-                          ? t("Chọn đáp án đúng nhất cho câu hỏi dưới đây.", "Choose the best answer.")
-                          : t("Chạm hoặc nhấn phím để ghép từng cặp tương ứng.", "Match the pairs.")
+                          ? t("Ví dụ: Trắc nghiệm từ vựng & nghe", "e.g., Vocabulary Quiz")
+                          : t("Ví dụ: Ghép chữ Hán và ý nghĩa", "e.g., Hanzi Meaning Match")
                       }
                       className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
                     />
                   </div>
+                </div>
 
-                  {/* Quiz specific fields */}
-                  {actType === "quiz" ? (
-                    <div className="rounded-xl border border-lavender bg-white p-4 space-y-4">
-                      <h4 className="text-xs font-bold text-forest">
-                        {t("Câu hỏi trắc nghiệm (Quiz Unit)", "Quiz Question Unit")}
-                      </h4>
+                <div>
+                  <label htmlFor="add-act-instructions" className="block text-xs font-semibold">
+                    {t("Hướng dẫn học sinh", "Instructions")}
+                  </label>
+                  <input
+                    id="add-act-instructions"
+                    type="text"
+                    value={actInstructions}
+                    onChange={(e) => setActInstructions(e.target.value)}
+                    placeholder={
+                      actType === "quiz"
+                        ? t("Chọn đáp án đúng nhất cho câu hỏi dưới đây.", "Choose the best answer.")
+                        : t("Chạm hoặc nhấn phím để ghép từng cặp tương ứng.", "Match the pairs.")
+                    }
+                    className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                  />
+                </div>
 
+                {/* Quiz specific fields */}
+                {actType === "quiz" ? (
+                  <div className="rounded-xl border border-lavender bg-canvas/40 p-4 space-y-4">
+                    <h4 className="text-xs font-bold text-forest">
+                      {t("Câu hỏi trắc nghiệm (Quiz Unit)", "Quiz Question Unit")}
+                    </h4>
+
+                    <div>
+                      <label htmlFor="quiz-prompt" className="block text-xs font-semibold">
+                        {t("Đề bài / Câu hỏi", "Prompt / Question")} <span className="text-red-700">*</span>
+                      </label>
+                      <input
+                        id="quiz-prompt"
+                        type="text"
+                        required
+                        value={qPrompt}
+                        onChange={(e) => setQPrompt(e.target.value)}
+                        placeholder="你好 có nghĩa là gì?"
+                        className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                      />
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="quiz-prompt" className="block text-xs font-semibold">
-                          {t("Đề bài / Câu hỏi", "Prompt / Question")} <span className="text-red-700">*</span>
+                        <label htmlFor="quiz-pinyin" className="block text-xs font-semibold">
+                          {t("Pinyin (Tùy chọn)", "Pinyin (Optional)")}
                         </label>
                         <input
-                          id="quiz-prompt"
+                          id="quiz-pinyin"
                           type="text"
-                          required
-                          value={qPrompt}
-                          onChange={(e) => setQPrompt(e.target.value)}
-                          placeholder="你好 có nghĩa là gì?"
-                          className="mt-1 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                          value={qPinyin}
+                          onChange={(e) => setQPinyin(e.target.value)}
+                          placeholder="Nǐ hǎo"
+                          className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2 text-sm"
                         />
                       </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <label htmlFor="quiz-pinyin" className="block text-xs font-semibold">
-                            {t("Pinyin (Tùy chọn)", "Pinyin (Optional)")}
-                          </label>
-                          <input
-                            id="quiz-pinyin"
-                            type="text"
-                            value={qPinyin}
-                            onChange={(e) => setQPinyin(e.target.value)}
-                            placeholder="Nǐ hǎo"
-                            className="mt-1 block w-full rounded-xl border border-gray-300 p-2 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="quiz-translation" className="block text-xs font-semibold">
-                            {t("Dịch nghĩa (Tùy chọn)", "Meaning (Optional)")}
-                          </label>
-                          <input
-                            id="quiz-translation"
-                            type="text"
-                            value={qTranslation}
-                            onChange={(e) => setQTranslation(e.target.value)}
-                            placeholder="Xin chào"
-                            className="mt-1 block w-full rounded-xl border border-gray-300 p-2 text-sm"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="rounded-lg border border-lavender bg-lavender/30 p-3">
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={qRequiresAudio}
-                            onChange={(e) => setQRequiresAudio(e.target.checked)}
-                            className="size-4 rounded accent-forest"
-                          />
-                          <span className="text-xs font-semibold">
-                            {t("Đây là câu hỏi nghe (Bắt buộc có file âm thanh theo FR-12)", "Listening question (Audio file required)")}
-                          </span>
-                        </label>
-
-                        <div className="mt-2">
-                          <label htmlFor="quiz-audio-id" className="block text-xs font-medium text-ink-muted">
-                            {t("Mã Asset Audio (Cloudinary Public ID)", "Audio Asset ID")}
-                            {qRequiresAudio && <span className="text-red-700"> *</span>}
-                          </label>
-                          <input
-                            id="quiz-audio-id"
-                            type="text"
-                            value={qAudioId}
-                            onChange={(e) => setQAudioId(e.target.value)}
-                            placeholder="kazhen_audio/asset_..."
-                            className="mt-1 block w-full rounded-lg border border-gray-300 bg-white p-2 font-mono text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Options */}
                       <div>
-                        <label className="block text-xs font-semibold mb-1.5">
-                          {t("Các lựa chọn (Ít nhất 2 lựa chọn)", "Options (Min 2 options)")} <span className="text-red-700">*</span>
+                        <label htmlFor="quiz-translation" className="block text-xs font-semibold">
+                          {t("Dịch nghĩa (Tùy chọn)", "Meaning (Optional)")}
                         </label>
-                        <div className="space-y-2">
-                          {qOptions.map((opt, optIdx) => (
-                            <div key={optIdx} className="flex items-center gap-2">
-                              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-lavender font-bold text-xs">
-                                {String.fromCharCode(65 + optIdx)}
-                              </span>
-                              <input
-                                type="text"
-                                value={opt}
-                                onChange={(e) => {
-                                  const updated = [...qOptions];
-                                  updated[optIdx] = e.target.value;
-                                  setQOptions(updated);
-                                }}
-                                placeholder={t(`Lựa chọn ${optIdx + 1}`, `Option ${optIdx + 1}`)}
-                                className="block w-full rounded-lg border border-gray-300 p-2 text-sm"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Correct answer */}
-                      <div>
-                        <label htmlFor="quiz-correct-ans" className="block text-xs font-semibold">
-                          {t("Đáp án đúng", "Correct Answer")} <span className="text-red-700">*</span>
-                        </label>
-                        <select
-                          id="quiz-correct-ans"
-                          value={qCorrectAnswer}
-                          onChange={(e) => setQCorrectAnswer(e.target.value)}
-                          className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
-                        >
-                          <option value="">{t("-- Chọn đáp án đúng trong các lựa chọn --", "-- Select correct option --")}</option>
-                          {qOptions
-                            .filter((o) => o.trim())
-                            .map((opt, idx) => (
-                              <option key={idx} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-
-                      {/* Explanation (Required by BR-05) */}
-                      <div>
-                        <label htmlFor="quiz-explanation" className="block text-xs font-semibold">
-                          {t("Lời giải thích chi tiết (Bắt buộc theo BR-05 / FR-12)", "Answer Explanation (Required by BR-05)")}{" "}
-                          <span className="text-red-700">*</span>
-                        </label>
-                        <textarea
-                          id="quiz-explanation"
-                          rows={2}
-                          required
-                          value={qExplanation}
-                          onChange={(e) => setQExplanation(e.target.value)}
-                          placeholder={t(
-                            "Giải thích vì sao đáp án này đúng, ngữ cảnh sử dụng…",
-                            "Explain why this answer is correct, usage context…"
-                          )}
-                          className="mt-1 block w-full rounded-xl border border-gray-300 p-2.5 text-sm"
+                        <input
+                          id="quiz-translation"
+                          type="text"
+                          value={qTranslation}
+                          onChange={(e) => setQTranslation(e.target.value)}
+                          placeholder="Xin chào"
+                          className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2 text-sm"
                         />
                       </div>
                     </div>
-                  ) : (
-                    /* Matching specific fields */
-                    <div className="rounded-xl border border-lavender bg-white p-4 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-bold text-forest">
-                          {t("Các cặp ghép (Ít nhất 2 cặp)", "Matching Pairs (Min 2 pairs)")} <span className="text-red-700">*</span>
-                        </h4>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMatchPairs((prev) => [...prev, { prompt: "", pinyin: "", translation: "" }])
-                          }
-                          className="rounded-lg bg-mint/40 px-2.5 py-1 text-xs font-semibold text-forest hover:bg-mint/60"
-                        >
-                          + {t("Thêm cặp", "Add Pair")}
-                        </button>
-                      </div>
 
-                      <div className="space-y-3">
-                        {matchPairs.map((pair, pIdx) => (
-                          <div
-                            key={pIdx}
-                            className="flex flex-wrap items-center gap-2 rounded-lg border border-lavender bg-canvas/30 p-2.5"
-                          >
-                            <span className="badge bg-mint text-forest text-xs font-bold">
-                              #{pIdx + 1}
+                    <div className="rounded-lg border border-lavender bg-lavender/30 p-3">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={qRequiresAudio}
+                          onChange={(e) => setQRequiresAudio(e.target.checked)}
+                          className="size-4 rounded accent-forest"
+                        />
+                        <span className="text-xs font-semibold">
+                          {t("Đây là câu hỏi nghe (Bắt buộc có file âm thanh theo FR-12)", "Listening question (Audio file required)")}
+                        </span>
+                      </label>
+
+                      <div className="mt-2">
+                        <label htmlFor="quiz-audio-id" className="block text-xs font-medium text-ink-muted">
+                          {t("Mã Asset Audio (Cloudinary Public ID)", "Audio Asset ID")}
+                          {qRequiresAudio && <span className="text-red-700"> *</span>}
+                        </label>
+                        <input
+                          id="quiz-audio-id"
+                          type="text"
+                          value={qAudioId}
+                          onChange={(e) => setQAudioId(e.target.value)}
+                          placeholder="kazhen_audio/asset_..."
+                          className="mt-1 block w-full rounded-lg border border-gray-300 bg-white p-2 font-mono text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Options */}
+                    <div>
+                      <label className="block text-xs font-semibold mb-1.5">
+                        {t("Các lựa chọn (Ít nhất 2 lựa chọn)", "Options (Min 2 options)")} <span className="text-red-700">*</span>
+                      </label>
+                      <div className="space-y-2">
+                        {qOptions.map((opt, optIdx) => (
+                          <div key={optIdx} className="flex items-center gap-2">
+                            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-lavender font-bold text-xs">
+                              {String.fromCharCode(65 + optIdx)}
                             </span>
                             <input
                               type="text"
-                              required
-                              value={pair.prompt}
+                              value={opt}
                               onChange={(e) => {
-                                const next = [...matchPairs];
-                                next[pIdx]!.prompt = e.target.value;
-                                setMatchPairs(next);
+                                const updated = [...qOptions];
+                                updated[optIdx] = e.target.value;
+                                setQOptions(updated);
                               }}
-                              placeholder={t("Chữ Hán (Ví dụ: 你好)", "Hanzi (e.g. 你好)")}
-                              className="flex-1 min-w-[120px] rounded-lg border border-gray-300 bg-white p-2 text-xs"
+                              placeholder={t(`Lựa chọn ${optIdx + 1}`, `Option ${optIdx + 1}`)}
+                              className="block w-full rounded-lg border border-gray-300 bg-white p-2 text-sm"
                             />
-                            <input
-                              type="text"
-                              value={pair.pinyin}
-                              onChange={(e) => {
-                                const next = [...matchPairs];
-                                next[pIdx]!.pinyin = e.target.value;
-                                setMatchPairs(next);
-                              }}
-                              placeholder="Pinyin (Nǐ hǎo)"
-                              className="flex-1 min-w-[100px] rounded-lg border border-gray-300 bg-white p-2 text-xs"
-                            />
-                            <input
-                              type="text"
-                              required
-                              value={pair.translation}
-                              onChange={(e) => {
-                                const next = [...matchPairs];
-                                next[pIdx]!.translation = e.target.value;
-                                setMatchPairs(next);
-                              }}
-                              placeholder={t("Nghĩa (Ví dụ: Xin chào)", "Meaning (e.g. Hello)")}
-                              className="flex-1 min-w-[120px] rounded-lg border border-gray-300 bg-white p-2 text-xs font-medium"
-                            />
-                            {matchPairs.length > 2 && (
-                              <button
-                                type="button"
-                                onClick={() => setMatchPairs(matchPairs.filter((_, i) => i !== pIdx))}
-                                aria-label={t(`Xóa cặp ${pIdx + 1}`, `Remove pair ${pIdx + 1}`)}
-                                className="text-red-700 hover:text-red-900 text-sm px-1.5"
-                              >
-                                <AppIcon name="close" size={20} />
-                              </button>
-                            )}
                           </div>
                         ))}
                       </div>
                     </div>
-                  )}
 
-                  {actError && (
-                    <div role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
-                      <AppIcon name="close" size={20} /> {actError}
+                    {/* Correct answer */}
+                    <div>
+                      <label htmlFor="quiz-correct-ans" className="block text-xs font-semibold">
+                        {t("Đáp án đúng", "Correct Answer")} <span className="text-red-700">*</span>
+                      </label>
+                      <select
+                        id="quiz-correct-ans"
+                        value={qCorrectAnswer}
+                        onChange={(e) => setQCorrectAnswer(e.target.value)}
+                        className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm font-medium"
+                      >
+                        <option value="">{t("-- Chọn đáp án đúng trong các lựa chọn --", "-- Select correct option --")}</option>
+                        {qOptions
+                          .filter((o) => o.trim())
+                          .map((opt, idx) => (
+                            <option key={idx} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                      </select>
                     </div>
-                  )}
 
-                  <div className="flex items-center justify-end gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddActivity(false)}
-                      className="secondary min-h-[40px] text-xs"
-                    >
-                      {t("Hủy", "Cancel")}
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={addingActivity}
-                      className="primary min-h-[40px] text-xs font-semibold"
-                    >
-                      {addingActivity ? t("Đang lưu…", "Saving…") : t("Lưu hoạt động", "Save Activity")}
-                    </button>
+                    {/* Explanation (Required by BR-05) */}
+                    <div>
+                      <label htmlFor="quiz-explanation" className="block text-xs font-semibold">
+                        {t("Lời giải thích chi tiết (Bắt buộc theo BR-05 / FR-12)", "Answer Explanation (Required by BR-05)")}{" "}
+                        <span className="text-red-700">*</span>
+                      </label>
+                      <textarea
+                        id="quiz-explanation"
+                        rows={2}
+                        required
+                        value={qExplanation}
+                        onChange={(e) => setQExplanation(e.target.value)}
+                        placeholder={t(
+                          "Giải thích vì sao đáp án này đúng, ngữ cảnh sử dụng…",
+                          "Explain why this answer is correct, usage context…"
+                        )}
+                        className="mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-sm"
+                      />
+                    </div>
                   </div>
-                </form>
-              </div>
-            )}
+                ) : (
+                  /* Matching specific fields */
+                  <div className="rounded-xl border border-lavender bg-canvas/40 p-4 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-forest">
+                        {t("Các cặp ghép (Ít nhất 2 cặp)", "Matching Pairs (Min 2 pairs)")} <span className="text-red-700">*</span>
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMatchPairs((prev) => [...prev, { prompt: "", pinyin: "", translation: "" }])
+                        }
+                        className="rounded-lg bg-mint/40 px-2.5 py-1 text-xs font-semibold text-forest hover:bg-mint/60"
+                      >
+                        + {t("Thêm cặp", "Add Pair")}
+                      </button>
+                    </div>
+
+                    <div className="space-y-3">
+                      {matchPairs.map((pair, pIdx) => (
+                        <div
+                          key={pIdx}
+                          className="flex flex-wrap items-center gap-2 rounded-lg border border-lavender bg-white p-2.5"
+                        >
+                          <span className="badge bg-mint text-forest text-xs font-bold">
+                            #{pIdx + 1}
+                          </span>
+                          <input
+                            type="text"
+                            required
+                            value={pair.prompt}
+                            onChange={(e) => {
+                              const next = [...matchPairs];
+                              next[pIdx]!.prompt = e.target.value;
+                              setMatchPairs(next);
+                            }}
+                            placeholder={t("Chữ Hán (Ví dụ: 你好)", "Hanzi (e.g. 你好)")}
+                            className="flex-1 min-w-[120px] rounded-lg border border-gray-300 bg-white p-2 text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={pair.pinyin}
+                            onChange={(e) => {
+                              const next = [...matchPairs];
+                              next[pIdx]!.pinyin = e.target.value;
+                              setMatchPairs(next);
+                            }}
+                            placeholder="Pinyin (Nǐ hǎo)"
+                            className="flex-1 min-w-[100px] rounded-lg border border-gray-300 bg-white p-2 text-xs"
+                          />
+                          <input
+                            type="text"
+                            required
+                            value={pair.translation}
+                            onChange={(e) => {
+                              const next = [...matchPairs];
+                              next[pIdx]!.translation = e.target.value;
+                              setMatchPairs(next);
+                            }}
+                            placeholder={t("Nghĩa (Ví dụ: Xin chào)", "Meaning (e.g. Hello)")}
+                            className="flex-1 min-w-[120px] rounded-lg border border-gray-300 bg-white p-2 text-xs font-medium"
+                          />
+                          {matchPairs.length > 2 && (
+                            <button
+                              type="button"
+                              onClick={() => setMatchPairs(matchPairs.filter((_, i) => i !== pIdx))}
+                              aria-label={t(`Xóa cặp ${pIdx + 1}`, `Remove pair ${pIdx + 1}`)}
+                              className="text-red-700 hover:text-red-900 text-sm px-1.5"
+                            >
+                              <AppIcon name="close" size={20} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {actError && (
+                  <div role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-800">
+                    <AppIcon name="close" size={20} /> {actError}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddActivity(false)}
+                    className="secondary min-h-[40px] text-xs"
+                  >
+                    {t("Hủy", "Cancel")}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={addingActivity}
+                    className="primary min-h-[40px] text-xs font-semibold"
+                  >
+                    {addingActivity ? t("Đang lưu…", "Saving…") : t("Lưu hoạt động", "Save Activity")}
+                  </button>
+                </div>
+              </form>
+            </Modal>
+
+            {/* Confirm Delete Activity Modal */}
+            <Modal
+              open={!!confirmDeleteActId}
+              onOpenChange={(open) => {
+                if (!open) setConfirmDeleteActId(null);
+              }}
+              title={t("Xác nhận xóa hoạt động", "Confirm Delete Activity")}
+              closeLabel={t("Đóng", "Close")}
+              footer={
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteActId(null)}
+                    className="secondary min-h-10 px-4 text-xs font-semibold"
+                  >
+                    {t("Hủy", "Cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => confirmDeleteActId && executeDeleteActivity(confirmDeleteActId)}
+                    className="min-h-10 rounded-xl bg-red-700 px-4 text-xs font-semibold text-white hover:bg-red-800"
+                  >
+                    {t("Xóa hoạt động", "Delete Activity")}
+                  </button>
+                </>
+              }
+            >
+              <p className="text-sm text-ink leading-relaxed">
+                {t(
+                  "Bạn có chắc chắn muốn xóa hoạt động luyện tập này khỏi bài học không? Thao tác này không thể hoàn tác.",
+                  "Are you sure you want to delete this practice activity from the lesson? This action cannot be undone."
+                )}
+              </p>
+            </Modal>
           </section>
 
           {/* Preview & Pre-Publish Checklist Modal */}

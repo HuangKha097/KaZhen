@@ -21,6 +21,7 @@ import {
 } from "./practice-api";
 import { AnimatedButton } from "./ui/animated-button";
 import { LoadingState } from "./ui/loading-state";
+import { Modal } from "./ui/modal";
 import { useUi } from "./ui-provider";
 
 interface MatchingPracticeViewProps {
@@ -105,6 +106,7 @@ export function MatchingPracticeView({
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [viewCompletedScreen, setViewCompletedScreen] = useState(false);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
 
   const sessionKey = `kazhen_matching_attempt_${userId}_${activityId}`;
 
@@ -608,7 +610,16 @@ export function MatchingPracticeView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowShortcutsModal(true)}
+              className="secondary min-h-10 text-xs font-semibold"
+              title={t("Phím tắt & Quy tắc chấm điểm", "Shortcuts & Scoring Rules")}
+            >
+              <AppIcon name="idea" size={16} />
+              <span className="hidden sm:inline">{t("Hướng dẫn & Phím tắt", "Guide & Keys")}</span>
+            </button>
             {currentStreak !== null && currentStreak !== undefined && (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-xs">
                 <AppIcon name="streak" size={20} />
@@ -836,7 +847,7 @@ export function MatchingPracticeView({
       </div>
 
       {/* Selection and confirmation dock */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card border border-line">
+      <div className="ux-sticky-bar flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-ink-muted">
           <span className="inline-flex flex-wrap items-center gap-2">
             <span className={`size-2.5 rounded-full ${selectedHanziId && selectedMeaningCard ? "bg-forest animate-pulse" : "bg-emerald-500"}`} />
@@ -914,6 +925,56 @@ export function MatchingPracticeView({
         <span className="text-xs text-ink-muted hidden sm:inline">{t("Chạm thẻ hoặc dùng phím để chọn cặp", "Tap cards or use keys to select a pair")}</span>
         <button type="button" disabled={solvedCount !== totalCount} onClick={() => setViewCompletedScreen(true)} className="primary text-xs active:scale-[0.98]">{t("Hoàn tất & xem tổng kết", "Finish and view results")} →</button>
       </div>
+
+      {/* Shortcuts & Scoring Rules Modal */}
+      <Modal
+        open={showShortcutsModal}
+        onOpenChange={setShowShortcutsModal}
+        title={t("Hướng dẫn ghép cặp & Phím tắt", "Matching Guide & Keyboard Shortcuts")}
+        subtitle={t(
+          "Chọn 1 thẻ chữ Hán và 1 thẻ nghĩa tương ứng, sau đó xác nhận ghép cặp.",
+          "Pick 1 Hanzi card and 1 matching meaning card, then confirm the pair."
+        )}
+        closeLabel={t("Đóng", "Close")}
+      >
+        <div className="space-y-4 text-sm">
+          <div className="rounded-xl border border-line bg-canvas p-4 space-y-2.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-forest">
+              {t("Phím tắt thao tác nhanh", "Keyboard Shortcuts")}
+            </p>
+            <div className="grid gap-2 text-xs">
+              <div className="flex items-center justify-between gap-2 py-1 border-b border-line/60">
+                <span className="text-ink-muted">{t("Chọn thẻ chữ Hán (Cột trái)", "Select Hanzi card (Left column)")}</span>
+                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">1 – 9</kbd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1 border-b border-line/60">
+                <span className="text-ink-muted">{t("Chọn thẻ nghĩa / Pinyin (Cột phải)", "Select Meaning card (Right column)")}</span>
+                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">A – I</kbd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1 border-b border-line/60">
+                <span className="text-ink-muted">{t("Xác nhận ghép cặp đã chọn", "Confirm selected pair")}</span>
+                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">Enter</kbd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1">
+                <span className="text-ink-muted">{t("Hủy lựa chọn hiện tại", "Clear current selection")}</span>
+                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">Esc</kbd>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-forest/20 bg-mint/25 p-4 space-y-1.5 text-xs">
+            <p className="font-bold text-forest">
+              {t("Cơ chế tính điểm lần chọn đầu tiên (BR-01)", "First-Choice Scoring Rule (BR-01)")}
+            </p>
+            <p className="text-ink-muted leading-relaxed">
+              {t(
+                "Mỗi cặp từ được tính điểm dựa trên lần ghép đầu tiên của thẻ chữ Hán đó. Nếu ghép sai ở lần đầu, bạn vẫn tiếp tục ghép lại cho đến khi hoàn thành toàn bộ bảng từ vựng để nhận EXP và ghi nhận tiến độ.",
+                "Each pair is scored based on your first attempt for that Hanzi card. If incorrect on the first try, you can continue matching until all pairs are solved to earn EXP and complete the activity."
+              )}
+            </p>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

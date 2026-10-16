@@ -5,6 +5,7 @@ import { AppIcon } from "./ui/app-icon";
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
 import { LoadingState } from "./ui/loading-state";
+import { Modal } from "./ui/modal";
 import { useUi } from "./ui-provider";
 import {
   createClass,
@@ -66,14 +67,15 @@ export function TeacherClassesSection() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
 
-  // Create class form state
+  // Create class modal & form state
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [className, setClassName] = useState("");
   const [customCode, setCustomCode] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
 
-  // Selected class for member management
+  // Selected class for member management modal
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
   const [members, setMembers] = useState<ClassMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
@@ -132,6 +134,7 @@ export function TeacherClassesSection() {
       setMembers([]);
     } else {
       setSelectedClassId(classId);
+      setMemberFilter("all");
       void loadMembers(classId);
     }
   }
@@ -150,6 +153,7 @@ export function TeacherClassesSection() {
       const created = await createClass(token, className, customCode);
       setClassName("");
       setCustomCode("");
+      setShowCreateModal(false);
       setCreateSuccess(
         t(
           `Đã tạo lớp '${created.name}' thành công! Mã lớp: ${created.code}`,
@@ -157,9 +161,6 @@ export function TeacherClassesSection() {
         )
       );
       await loadClasses();
-      // Auto select the new class
-      setSelectedClassId(created.id);
-      void loadMembers(created.id);
     } catch (err: any) {
       setCreateError(
         formatClassError(
@@ -206,6 +207,7 @@ export function TeacherClassesSection() {
   }
 
   const selectedClass = classes.find((c) => c.id === selectedClassId);
+  const totalPendingAcrossClasses = classes.reduce((sum, c) => sum + (c.pendingCount || 0), 0);
 
   const filteredMembers = members.filter((m) => {
     if (memberFilter === "pending") return m.status === "pending";
@@ -214,118 +216,68 @@ export function TeacherClassesSection() {
   });
 
   return (
-    <div className="space-y-8">
-      {/* Create class form */}
-      <section
-        aria-labelledby="create-class-title"
-        className="surface p-4 sm:p-6"
-      >
-        <span className="badge bg-mint text-forest mb-2">
-          {t("Tạo lớp mới", "New Class")}
-        </span>
-        <h2 id="create-class-title" className="text-xl font-bold tracking-tight">
-          {t("Tạo lớp học cho học sinh", "Create a class for students")}
-        </h2>
-        <p className="mt-1 text-sm text-ink-muted leading-6">
-          {t(
-            "Tạo lớp học để cấp mã tham gia cho học sinh. Học sinh cần mã mời này để gửi yêu cầu tham gia lớp của bạn.",
-            "Create a class to issue invite codes. Students use this code to request enrollment in your class."
-          )}
-        </p>
-
-        <form onSubmit={handleCreateClass} className="mt-6 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="teacher-class-name"
-                className="block text-xs font-bold uppercase tracking-wider text-forest"
-              >
-                {t("Tên lớp học *", "Class name *")}
-              </label>
-              <input
-                id="teacher-class-name"
-                type="text"
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                placeholder={t("VD: HSK 1 Cơ Bản - Khóa K12", "e.g. HSK 1 Beginner - Class K12")}
-                maxLength={100}
-                required
-                disabled={creating}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold placeholder:font-normal placeholder:text-gray-400 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="teacher-custom-code"
-                className="block text-xs font-bold uppercase tracking-wider text-forest"
-              >
-                {t("Mã lớp tùy chọn (4-16 ký tự)", "Optional custom code (4-16 chars)")}
-              </label>
-              <input
-                id="teacher-custom-code"
-                type="text"
-                value={customCode}
-                onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
-                placeholder={t("Để trống để tự tạo mã ngẫu nhiên", "Leave blank for auto 6-char code")}
-                maxLength={16}
-                disabled={creating}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold tracking-wider placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
-              />
-            </div>
+    <div className="space-y-6">
+      {createSuccess && (
+        <div
+          role="status"
+          className="rounded-2xl border border-forest/25 bg-mint/40 p-4 text-sm text-forest flex flex-wrap items-center justify-between gap-3 shadow-xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <AppIcon name="check" size={20} />
+            <span className="font-semibold">{createSuccess}</span>
           </div>
+          <button
+            type="button"
+            onClick={() => setCreateSuccess("")}
+            className="text-xs font-bold underline"
+          >
+            {t("Đóng", "Dismiss")}
+          </button>
+        </div>
+      )}
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <button
-              type="submit"
-              disabled={creating || !className.trim()}
-              className="primary"
-            >
-              {creating ? t("Đang tạo lớp…", "Creating…") : t("Tạo lớp học", "Create class")}
-            </button>
-            <p className="text-xs text-ink-muted">
-              {t(
-                "Mã lớp không phân biệt chữ hoa/thường khi học sinh nhập.",
-                "Class codes are case-insensitive when students enter them."
-              )}
-            </p>
-          </div>
-
-          {createError && (
-            <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-              <p className="font-semibold">{t("Không thể tạo lớp", "Could not create class")}</p>
-              <p className="mt-0.5">{createError}</p>
-            </div>
-          )}
-
-          {createSuccess && (
-            <div role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-              <p className="font-semibold">{t("Thành công!", "Success!")}</p>
-              <p className="mt-0.5">{createSuccess}</p>
-            </div>
-          )}
-        </form>
-      </section>
-
-      {/* Classes list */}
+      {/* Classes list & Header */}
       <section
         aria-labelledby="teacher-classes-list-title"
-        className="surface p-4 sm:p-6"
+        className="surface p-5 sm:p-6 space-y-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <span className="badge bg-mint text-forest">
+                {t("Quản lý lớp học", "Class Management")}
+              </span>
+              <span className="badge bg-lavender font-semibold text-forest">
+                {classes.length} {t("lớp học", "classes")}
+              </span>
+              {totalPendingAcrossClasses > 0 && (
+                <span className="badge bg-amber-100 text-amber-900 font-bold">
+                  {totalPendingAcrossClasses} {t("yêu cầu chờ duyệt", "pending requests")}
+                </span>
+              )}
+            </div>
             <h2 id="teacher-classes-list-title" className="text-xl font-bold tracking-tight">
               {t("Danh sách lớp học của bạn", "Your Classes")}
             </h2>
             <p className="text-sm text-ink-muted mt-1">
               {t(
-                "Chọn lớp để xem danh sách học sinh và duyệt yêu cầu tham gia.",
-                "Select a class to view enrolled students and manage join requests."
+                "Cấp mã mời cho học sinh, quản lý danh sách thành viên và phê duyệt yêu cầu tham gia lớp.",
+                "Share invite codes with students, manage members, and approve enrollment requests."
               )}
             </p>
           </div>
-          <span className="badge bg-lavender font-semibold text-forest">
-            {classes.length} {t("lớp học", "classes")}
-          </span>
+
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError("");
+              setShowCreateModal(true);
+            }}
+            className="primary min-h-11"
+          >
+            <span aria-hidden="true" className="text-base font-bold">+</span>
+            {t("Tạo lớp học mới", "Create New Class")}
+          </button>
         </div>
 
         {loading ? (
@@ -348,10 +300,17 @@ export function TeacherClassesSection() {
             <p className="font-semibold text-sm">{t("Chưa có lớp học nào", "No classes created yet")}</p>
             <p className="mt-1 text-xs text-ink-muted max-w-sm">
               {t(
-                "Hãy tạo lớp học đầu tiên ở biểu mẫu phía trên để cấp mã mời cho học sinh của bạn.",
-                "Create your first class using the form above to get an invite code for students."
+                "Hãy tạo lớp học đầu tiên để cấp mã mời cho học sinh của bạn.",
+                "Create your first class to get an invite code for students."
               )}
             </p>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="mt-4 primary text-xs"
+            >
+              + {t("Tạo lớp học đầu tiên", "Create First Class")}
+            </button>
           </div>
         ) : (
           <div className="content-card-grid" role="list">
@@ -375,7 +334,7 @@ export function TeacherClassesSection() {
                           className="min-h-7 px-2.5 rounded-md bg-white border border-gray-200 text-[11px] font-semibold text-forest hover:bg-gray-50 transition-colors"
                           aria-label={t(`Sao chép mã ${cls.code}`, `Copy code ${cls.code}`)}
                         >
-                          <AppIcon name={copiedCode === cls.code ? "check" : "clipboard"} size={20} />{" "}
+                          <AppIcon name={copiedCode === cls.code ? "check" : "clipboard"} size={18} />{" "}
                           {copiedCode === cls.code
                             ? t("Đã sao chép!", "Copied!")
                             : t("Sao chép mã", "Copy code")}
@@ -404,238 +363,320 @@ export function TeacherClassesSection() {
 
                     <div className="content-card-footer content-card-actions">
                       <button
-                      type="button"
-                      onClick={() => handleSelectClass(cls.id)}
-                      className="primary shrink-0"
-                      aria-expanded={isSelected}
-                    >
-                      {isSelected
-                        ? t("Đóng danh sách thành viên", "Close members list")
-                        : cls.pendingCount > 0
-                        ? t(`Duyệt học sinh (${cls.pendingCount} chờ)`, `Manage members (${cls.pendingCount} pending)`)
-                        : t("Quản lý học sinh", "Manage members")}
+                        type="button"
+                        onClick={() => handleSelectClass(cls.id)}
+                        className="primary shrink-0"
+                        aria-expanded={isSelected}
+                      >
+                        <AppIcon name="users" size={18} />
+                        {cls.pendingCount > 0
+                          ? t(`Duyệt học sinh (${cls.pendingCount} chờ)`, `Manage members (${cls.pendingCount} pending)`)
+                          : t("Quản lý học sinh", "Manage members")}
                       </button>
                     </div>
                   </div>
-
-                  {/* Inline member management block */}
-                  {isSelected && (
-                    <div
-                      aria-labelledby={`class-members-title-${cls.id}`}
-                      className="mt-5 border-t border-forest/20 pt-5 space-y-4"
-                    >
-                      <div className="flex flex-col justify-between gap-4 border-b border-forest/10 pb-4 sm:flex-row sm:items-center">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="badge bg-mint text-forest font-semibold">{t("Quản lý học sinh", "Manage Members")}</span>
-                            <span className="badge bg-lavender font-mono text-forest font-bold">{cls.code}</span>
-                          </div>
-                          <h4 id={`class-members-title-${cls.id}`} className="mt-1.5 text-lg font-bold tracking-tight text-ink">
-                            {cls.name}
-                          </h4>
-                          <p className="text-xs text-ink-muted mt-0.5">
-                            {t(
-                              "Phê duyệt học sinh để cấp quyền truy cập bài học và audio riêng của lớp. Có thể thu hồi hoặc phê duyệt lại bất kỳ lúc nào.",
-                              "Approve students to grant access to class lessons and audio. You can revoke or re-approve anytime."
-                            )}
-                          </p>
-                        </div>
-
-                        {/* Filter buttons & Close */}
-                        <div className="flex flex-wrap items-center gap-2">
-                          <div
-                            role="group"
-                            aria-label={t("Lọc danh sách học sinh", "Filter members list")}
-                            className="flex flex-wrap gap-1 rounded-xl bg-lavender/60 p-1 shrink-0"
-                          >
-                            {(
-                              [
-                                ["all", t("Tất cả", "All"), members.length],
-                                [
-                                  "pending",
-                                  t("Chờ duyệt", "Pending"),
-                                  members.filter((m) => m.status === "pending").length,
-                                ],
-                                [
-                                  "approved",
-                                  t("Đã duyệt", "Approved"),
-                                  members.filter((m) => m.status === "approved").length,
-                                ],
-                              ] as const
-                            ).map(([filterKey, label, count]) => (
-                              <button
-                                key={filterKey}
-                                type="button"
-                                onClick={() => setMemberFilter(filterKey)}
-                                aria-pressed={memberFilter === filterKey}
-                                className={`min-h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors ${
-                                  memberFilter === filterKey
-                                    ? "bg-white text-forest shadow-xs"
-                                    : "text-ink-muted hover:text-ink"
-                                }`}
-                              >
-                                {label} ({count})
-                              </button>
-                            ))}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedClassId(null);
-                              setMembers([]);
-                            }}
-                            className="secondary min-h-8 px-2.5 rounded-lg text-xs font-semibold text-ink-muted hover:text-ink hover:bg-white inline-flex items-center gap-1 active:scale-[0.98]"
-                            aria-label={t("Đóng danh sách học sinh", "Close student list")}
-                          >
-                            ✕ {t("Đóng", "Close")}
-                          </button>
-                        </div>
-                      </div>
-
-                      {actionError && (
-                        <div role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-                          <p className="font-semibold">{t("Thao tác thất bại", "Action failed")}</p>
-                          <p className="mt-0.5">{actionError}</p>
-                        </div>
-                      )}
-
-                      <div>
-                        {membersLoading ? (
-                          <LoadingState label={t("Đang tải thành viên…", "Loading members…")} />
-                        ) : membersError ? (
-                          <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
-                            <p className="font-semibold">{t("Không thể tải danh sách học sinh", "Could not load member list")}</p>
-                            <p className="mt-1">{membersError}</p>
-                            <button
-                              type="button"
-                              onClick={() => void loadMembers(cls.id)}
-                              className="mt-3 secondary text-xs"
-                            >
-                              {t("Thử lại", "Try again")}
-                            </button>
-                          </div>
-                        ) : filteredMembers.length === 0 ? (
-                          <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-6 text-center border border-dashed border-gray-200">
-                            <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="users" size={36} /></span>
-                            <p className="font-semibold text-sm">
-                              {memberFilter === "pending"
-                                ? t("Không có học sinh nào chờ duyệt", "No pending requests")
-                                : memberFilter === "approved"
-                                ? t("Chưa có học sinh nào được duyệt", "No approved members yet")
-                                : t("Lớp này chưa có yêu cầu tham gia nào", "No student requests for this class yet")}
-                            </p>
-                            <p className="mt-1 text-xs text-ink-muted max-w-sm">
-                              {t(
-                                `Hãy chia sẻ mã lớp ${cls.code} cho học sinh để các em nhập mã và tham gia lớp học.`,
-                                `Share invite code ${cls.code} with your students so they can join.`
-                              )}
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="space-y-3" role="list">
-                            {filteredMembers.map((member) => (
-                              <div
-                                key={member.id}
-                                role="listitem"
-                                className="flex flex-col justify-between gap-3 rounded-xl border border-gray-100 bg-white p-3.5 transition-all hover:shadow-xs sm:flex-row sm:items-center"
-                              >
-                                <div className="space-y-1">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-bold text-sm text-ink">
-                                      {member.displayName || member.userId}
-                                    </span>
-                                    <span className="badge bg-lavender text-xs uppercase font-mono text-ink-muted">
-                                      {member.locale}
-                                    </span>
-                                    <MemberStatusBadge status={member.status} />
-                                  </div>
-                                  <p className="text-xs text-ink-muted">
-                                    ID: <code className="font-mono text-[11px]">{member.userId}</code>
-                                    {member.statusHistory?.length > 0 && (
-                                      <span className="ml-2">
-                                        · {t("Cập nhật lần cuối:", "Last updated:")}{" "}
-                                        {new Date(
-                                          member.statusHistory[member.statusHistory.length - 1]!.changedAt
-                                        ).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
-                                      </span>
-                                    )}
-                                  </p>
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                                  {member.status === "pending" && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        disabled={updatingMemberId === member.id}
-                                        onClick={() => void handleDecide(member.id, "approved")}
-                                        className="primary min-h-9 text-xs px-3"
-                                      >
-                                        {updatingMemberId !== member.id && <AppIcon name="check" size={20} />}
-                                        {updatingMemberId === member.id
-                                          ? t("Đang xử lý…", "Processing…")
-                                          : t("Phê duyệt", "Approve")}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        disabled={updatingMemberId === member.id}
-                                        onClick={() => void handleDecide(member.id, "rejected")}
-                                        className="secondary min-h-9 text-xs px-3 text-red-700 hover:bg-red-50"
-                                      >
-                                        {updatingMemberId !== member.id && <AppIcon name="close" size={20} />}
-                                        {updatingMemberId === member.id
-                                          ? t("Đang xử lý…", "Processing…")
-                                          : t("Từ chối", "Reject")}
-                                      </button>
-                                    </>
-                                  )}
-
-                                  {member.status === "approved" && (
-                                    <button
-                                      type="button"
-                                      disabled={updatingMemberId === member.id}
-                                      onClick={() => void handleDecide(member.id, "revoked")}
-                                      className="secondary min-h-9 text-xs px-3 text-red-700 hover:bg-red-50"
-                                    >
-                                      {updatingMemberId === member.id
-                                        ? t("Đang xử lý…", "Processing…")
-                                        : t("Thu hồi quyền", "Revoke access")}
-                                    </button>
-                                  )}
-
-                                  {(member.status === "rejected" || member.status === "revoked") && (
-                                    <button
-                                      type="button"
-                                      disabled={updatingMemberId === member.id}
-                                      onClick={() => void handleDecide(member.id, "approved")}
-                                      className="primary min-h-9 text-xs px-3"
-                                    >
-                                      {updatingMemberId === member.id
-                                        ? t("Đang xử lý…", "Processing…")
-                                        : t("Phê duyệt lại", "Re-approve")}
-                                    </button>
-                                  )}
-
-                                  {member.status === "left" && (
-                                    <span className="text-xs text-ink-muted italic">
-                                      {t("Học sinh đã rời lớp", "Student left the class")}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
                 </div>
               );
             })}
           </div>
         )}
       </section>
+
+      {/* Create Class Popup Modal */}
+      <Modal
+        open={showCreateModal}
+        onOpenChange={setShowCreateModal}
+        title={t("Tạo lớp học cho học sinh", "Create a Class for Students")}
+        subtitle={t(
+          "Tạo lớp học mới để cấp mã mời. Học sinh dùng mã này để gửi yêu cầu tham gia lớp của bạn.",
+          "Create a class to issue an invite code. Students use this code to request enrollment."
+        )}
+        closeLabel={t("Đóng", "Close")}
+      >
+        <form onSubmit={handleCreateClass} className="space-y-4">
+          <div>
+            <label
+              htmlFor="teacher-class-name"
+              className="block text-xs font-bold uppercase tracking-wider text-forest"
+            >
+              {t("Tên lớp học *", "Class name *")}
+            </label>
+            <input
+              id="teacher-class-name"
+              type="text"
+              value={className}
+              onChange={(e) => setClassName(e.target.value)}
+              placeholder={t("VD: HSK 1 Cơ Bản - Khóa K12", "e.g. HSK 1 Beginner - Class K12")}
+              maxLength={100}
+              required
+              disabled={creating}
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold placeholder:font-normal placeholder:text-gray-400 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="teacher-custom-code"
+              className="block text-xs font-bold uppercase tracking-wider text-forest"
+            >
+              {t("Mã lớp tùy chọn (4-16 ký tự)", "Optional custom code (4-16 chars)")}
+            </label>
+            <input
+              id="teacher-custom-code"
+              type="text"
+              value={customCode}
+              onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
+              placeholder={t("Để trống để tự tạo mã ngẫu nhiên", "Leave blank for auto 6-char code")}
+              maxLength={16}
+              disabled={creating}
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold tracking-wider placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
+            />
+            <p className="mt-1.5 text-xs text-ink-muted">
+              {t(
+                "Mã lớp không phân biệt chữ hoa/thường khi học sinh nhập.",
+                "Class codes are case-insensitive when students enter them."
+              )}
+            </p>
+          </div>
+
+          {createError && (
+            <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              <p className="font-semibold">{t("Không thể tạo lớp", "Could not create class")}</p>
+              <p className="mt-0.5">{createError}</p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-line">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              className="secondary min-h-11"
+            >
+              {t("Hủy", "Cancel")}
+            </button>
+            <button
+              type="submit"
+              disabled={creating || !className.trim()}
+              className="primary min-h-11"
+            >
+              {creating ? t("Đang tạo lớp…", "Creating…") : t("Tạo lớp học", "Create class")}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Member Management Wide Modal */}
+      <Modal
+        open={!!selectedClass}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedClassId(null);
+            setMembers([]);
+          }
+        }}
+        title={
+          selectedClass
+            ? `${t("Quản lý học sinh:", "Manage Members:")} ${selectedClass.name}`
+            : t("Quản lý học sinh", "Manage Members")
+        }
+        subtitle={
+          selectedClass
+            ? `${t("Mã mời lớp học:", "Class invite code:")} ${selectedClass.code}`
+            : undefined
+        }
+        closeLabel={t("Đóng", "Close")}
+        wide
+      >
+        {selectedClass && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas border border-line p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-ink-muted">
+                  {t("Mã mời học sinh:", "Student invite code:")}
+                </span>
+                <span className="badge bg-mint text-forest font-mono text-xs font-bold">
+                  {selectedClass.code}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleCopy(selectedClass.code)}
+                  className="secondary min-h-8 px-2.5 py-1 text-xs"
+                >
+                  <AppIcon name={copiedCode === selectedClass.code ? "check" : "clipboard"} size={16} />
+                  {copiedCode === selectedClass.code
+                    ? t("Đã sao chép!", "Copied!")
+                    : t("Sao chép mã", "Copy code")}
+                </button>
+              </div>
+
+              <div
+                role="group"
+                aria-label={t("Lọc danh sách học sinh", "Filter members list")}
+                className="ux-filter-pills"
+              >
+                {(
+                  [
+                    ["all", t("Tất cả", "All"), members.length],
+                    [
+                      "pending",
+                      t("Chờ duyệt", "Pending"),
+                      members.filter((m) => m.status === "pending").length,
+                    ],
+                    [
+                      "approved",
+                      t("Đã duyệt", "Approved"),
+                      members.filter((m) => m.status === "approved").length,
+                    ],
+                  ] as const
+                ).map(([filterKey, label, count]) => (
+                  <button
+                    key={filterKey}
+                    type="button"
+                    onClick={() => setMemberFilter(filterKey)}
+                    aria-pressed={memberFilter === filterKey}
+                    className="ux-pill"
+                  >
+                    {label} ({count})
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {actionError && (
+              <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+                <p className="font-semibold">{t("Thao tác thất bại", "Action failed")}</p>
+                <p className="mt-0.5">{actionError}</p>
+              </div>
+            )}
+
+            {membersLoading ? (
+              <LoadingState label={t("Đang tải thành viên…", "Loading members…")} />
+            ) : membersError ? (
+              <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
+                <p className="font-semibold">{t("Không thể tải danh sách học sinh", "Could not load member list")}</p>
+                <p className="mt-1">{membersError}</p>
+                <button
+                  type="button"
+                  onClick={() => void loadMembers(selectedClass.id)}
+                  className="mt-3 secondary text-xs"
+                >
+                  {t("Thử lại", "Try again")}
+                </button>
+              </div>
+            ) : filteredMembers.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-6 text-center border border-dashed border-gray-200">
+                <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="users" size={36} /></span>
+                <p className="font-semibold text-sm">
+                  {memberFilter === "pending"
+                    ? t("Không có học sinh nào chờ duyệt", "No pending requests")
+                    : memberFilter === "approved"
+                    ? t("Chưa có học sinh nào được duyệt", "No approved members yet")
+                    : t("Lớp này chưa có yêu cầu tham gia nào", "No student requests for this class yet")}
+                </p>
+                <p className="mt-1 text-xs text-ink-muted max-w-sm">
+                  {t(
+                    `Hãy chia sẻ mã lớp ${selectedClass.code} cho học sinh để các em nhập mã và tham gia lớp học.`,
+                    `Share invite code ${selectedClass.code} with your students so they can join.`
+                  )}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3" role="list">
+                {filteredMembers.map((member) => (
+                  <div
+                    key={member.id}
+                    role="listitem"
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-white p-3.5 transition-all hover:shadow-xs sm:flex-row sm:items-center"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-sm text-ink">
+                          {member.displayName || member.userId}
+                        </span>
+                        <span className="badge bg-lavender text-xs uppercase font-mono text-ink-muted">
+                          {member.locale}
+                        </span>
+                        <MemberStatusBadge status={member.status} />
+                      </div>
+                      <p className="text-xs text-ink-muted">
+                        ID: <code className="font-mono text-[11px]">{member.userId}</code>
+                        {member.statusHistory?.length > 0 && (
+                          <span className="ml-2">
+                            · {t("Cập nhật lần cuối:", "Last updated:")}{" "}
+                            {new Date(
+                              member.statusHistory[member.statusHistory.length - 1]!.changedAt
+                            ).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {member.status === "pending" && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={updatingMemberId === member.id}
+                            onClick={() => void handleDecide(member.id, "approved")}
+                            className="primary min-h-9 text-xs px-3"
+                          >
+                            {updatingMemberId !== member.id && <AppIcon name="check" size={18} />}
+                            {updatingMemberId === member.id
+                              ? t("Đang xử lý…", "Processing…")
+                              : t("Phê duyệt", "Approve")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={updatingMemberId === member.id}
+                            onClick={() => void handleDecide(member.id, "rejected")}
+                            className="secondary min-h-9 text-xs px-3 text-red-700 hover:bg-red-50"
+                          >
+                            {updatingMemberId !== member.id && <AppIcon name="close" size={18} />}
+                            {updatingMemberId === member.id
+                              ? t("Đang xử lý…", "Processing…")
+                              : t("Từ chối", "Reject")}
+                          </button>
+                        </>
+                      )}
+
+                      {member.status === "approved" && (
+                        <button
+                          type="button"
+                          disabled={updatingMemberId === member.id}
+                          onClick={() => void handleDecide(member.id, "revoked")}
+                          className="secondary min-h-9 text-xs px-3 text-red-700 hover:bg-red-50"
+                        >
+                          {updatingMemberId === member.id
+                            ? t("Đang xử lý…", "Processing…")
+                            : t("Thu hồi quyền", "Revoke access")}
+                        </button>
+                      )}
+
+                      {(member.status === "rejected" || member.status === "revoked") && (
+                        <button
+                          type="button"
+                          disabled={updatingMemberId === member.id}
+                          onClick={() => void handleDecide(member.id, "approved")}
+                          className="primary min-h-9 text-xs px-3"
+                        >
+                          {updatingMemberId === member.id
+                            ? t("Đang xử lý…", "Processing…")
+                            : t("Phê duyệt lại", "Re-approve")}
+                        </button>
+                      )}
+
+                      {member.status === "left" && (
+                        <span className="text-xs text-ink-muted italic">
+                          {t("Học sinh đã rời lớp", "Student left the class")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

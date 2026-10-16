@@ -23,6 +23,7 @@ import {
 } from "./challenges-api";
 import { ChallengeLeaderboardModal } from "./challenge-leaderboard";
 import { AudioPlayer } from "./audio-player";
+import { Modal } from "./ui/modal";
 
 function StatusBadge({
   status,
@@ -78,6 +79,7 @@ export function TeacherChallengesSection() {
   const [challenges, setChallenges] = useState<TeacherChallenge[]>([]);
   const [challengesLoading, setChallengesLoading] = useState(false);
   const [listError, setListError] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "published" | "closed">("all");
 
   // Editor State
   const [editingChallengeId, setEditingChallengeId] = useState<string | null>(null);
@@ -584,6 +586,30 @@ export function TeacherChallengesSection() {
             </button>
           </div>
 
+          {!challengesLoading && challenges.length > 0 && (
+            <div className="ux-filter-pills" role="group" aria-label={t("Lọc theo trạng thái", "Filter by status")}>
+              {(
+                [
+                  { id: "all", label: t("Tất cả", "All"), count: challenges.length },
+                  { id: "draft", label: t("Bản nháp", "Draft"), count: challenges.filter((c) => c.status === "draft").length },
+                  { id: "published", label: t("Đã xuất bản", "Published"), count: challenges.filter((c) => c.status === "published").length },
+                  { id: "closed", label: t("Đã kết thúc", "Closed"), count: challenges.filter((c) => c.status === "closed").length },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className="ux-pill"
+                  aria-pressed={statusFilter === tab.id}
+                >
+                  <span>{tab.label}</span>
+                  <span className="ml-1 opacity-75">({tab.count})</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {challengesLoading && (
             <div role="status" className="space-y-3 py-6">
               <div className="h-6 w-1/3 rounded bg-lavender animate-pulse" />
@@ -631,7 +657,9 @@ export function TeacherChallengesSection() {
 
           {!challengesLoading && challenges.length > 0 && (
             <div className="content-card-grid">
-              {challenges.map((c) => (
+              {challenges
+                .filter((c) => statusFilter === "all" || c.status === statusFilter)
+                .map((c) => (
                 <article
                   key={c.id}
                   className="content-card"
@@ -691,7 +719,7 @@ export function TeacherChallengesSection() {
       {(isCreatingNew || editingChallengeId) && (
         <section className="space-y-6">
           {/* TOP NAV & WORKSPACE BAR */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
+          <div className="ux-sticky-bar flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -725,7 +753,7 @@ export function TeacherChallengesSection() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {activeChallenge && activeChallenge.status !== "draft" && (
                 <button
                   type="button"
@@ -738,32 +766,47 @@ export function TeacherChallengesSection() {
               )}
 
               {/* View Mode Toggle: Edit vs Preview */}
-              <div className="flex items-center gap-1 rounded-xl bg-lavender p-1" role="group">
+              <div className="ux-segmented-tabs" role="group">
                 <button
                   type="button"
                   onClick={() => setViewMode("edit")}
-                  className={`min-h-10 rounded-lg px-4 text-xs font-semibold transition-colors ${
-                    viewMode === "edit"
-                      ? "bg-white text-forest shadow-sm"
-                      : "text-ink-muted hover:text-forest"
-                  }`}
+                  className="ux-segmented-tab min-h-9 px-3 text-xs font-semibold"
                   aria-pressed={viewMode === "edit"}
                 >
-                  <AppIcon name="edit" size={20} /> {t("Soạn thảo", "Authoring")}
+                  <AppIcon name="edit" size={18} /> {t("Soạn thảo", "Authoring")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewMode("preview")}
-                  className={`min-h-10 rounded-lg px-4 text-xs font-semibold transition-colors ${
-                    viewMode === "preview"
-                      ? "bg-white text-forest shadow-sm"
-                      : "text-ink-muted hover:text-forest"
-                  }`}
+                  className="ux-segmented-tab min-h-9 px-3 text-xs font-semibold"
                   aria-pressed={viewMode === "preview"}
                 >
-                  <AppIcon name="eye" size={20} /> {t("Xem trước", "Preview")}
+                  <AppIcon name="eye" size={18} /> {t("Xem trước", "Preview")}
                 </button>
               </div>
+
+              {!isReadOnly && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleSaveDraft}
+                    disabled={saving || publishing}
+                    className="secondary min-h-10 px-4 text-xs font-semibold"
+                  >
+                    {saving ? t("Đang lưu…", "Saving…") : t("Lưu nháp", "Save Draft")}
+                  </button>
+                  {editingChallengeId && activeChallenge?.status !== "published" && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmPublish(true)}
+                      disabled={saving || publishing || formQuestions.length === 0}
+                      className="primary min-h-10 px-4 text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <AppIcon name="rocket" size={16} /> {t("Xuất bản", "Publish")}
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           </div>
 
@@ -958,6 +1001,38 @@ export function TeacherChallengesSection() {
                   )}
                 </div>
 
+                {formQuestions.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-lavender/40 p-3">
+                    <span className="text-xs font-semibold text-ink-muted mr-1">
+                      {t("Đi tới câu:", "Jump to:")}
+                    </span>
+                    {formQuestions.map((q, qIdx) => {
+                      const isComplete =
+                        Boolean(q.prompt.trim()) &&
+                        q.options.filter((o) => o.trim()).length >= 2 &&
+                        Boolean(q.explanation.trim());
+                      return (
+                        <a
+                          key={qIdx}
+                          href={`#challenge-q-${qIdx}`}
+                          className={`inline-flex size-7 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                            isComplete
+                              ? "bg-mint text-forest border border-forest/20 hover:bg-mint/80"
+                              : "bg-white text-ink-muted border border-lavender hover:border-forest"
+                          }`}
+                          title={
+                            isComplete
+                              ? t(`Câu ${qIdx + 1}: Đã điền đủ`, `Q${qIdx + 1}: Complete`)
+                              : t(`Câu ${qIdx + 1}: Còn thiếu thông tin`, `Q${qIdx + 1}: Incomplete`)
+                          }
+                        >
+                          {qIdx + 1}
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {formQuestions.length === 0 && (
                   <div className="rounded-xl border border-dashed border-lavender p-8 text-center">
                     <p className="text-sm text-ink-muted">
@@ -970,8 +1045,9 @@ export function TeacherChallengesSection() {
                 <div className="space-y-6">
                   {formQuestions.map((q, qIndex) => (
                     <article
+                      id={`challenge-q-${qIndex}`}
                       key={q.questionId || `q-${qIndex}`}
-                      className="rounded-xl border border-lavender bg-canvas p-5 space-y-4 shadow-sm"
+                      className="rounded-xl border border-lavender bg-canvas p-5 space-y-4 shadow-sm scroll-mt-24"
                     >
                       {/* Question Header */}
                       <div className="flex items-center justify-between gap-2 border-b border-lavender/80 pb-2">
@@ -1185,42 +1261,58 @@ export function TeacherChallengesSection() {
                 </div>
               )}
 
-              {/* CONFIRM PUBLISH DIALOG */}
-              {confirmPublish && (
-                <div
-                  role="dialog"
-                  aria-modal="true"
-                  className="rounded-2xl border-2 border-forest bg-mint/20 p-6 shadow-card space-y-4"
-                >
-                  <h4 className="text-base font-bold text-forest">
-                    {t("Xác nhận xuất bản thử thách tuần?", "Confirm publishing weekly challenge?")}
-                  </h4>
-                  <p className="text-sm leading-relaxed text-ink-muted">
-                    {t(
-                      "Sau khi xuất bản, học sinh trong lớp sẽ nhìn thấy thử thách và có thể tham gia khi đến giờ mở đề. Đề thi sẽ tự động khóa bất biến ngay khi có học sinh đầu tiên bắt đầu làm bài.",
-                      "Once published, students in the class can see and participate when the challenge opens. The challenge will automatically lock permanently once the first student starts."
-                    )}
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={handlePublish}
-                      disabled={publishing}
-                      className="primary min-h-11 px-6 text-sm font-bold"
-                    >
-                      {publishing ? t("Đang xuất bản…", "Publishing…") : t("Đồng ý xuất bản", "Yes, Publish")}
-                    </button>
+              {/* CONFIRM PUBLISH MODAL */}
+              <Modal
+                open={confirmPublish}
+                onOpenChange={setConfirmPublish}
+                title={t("Xác nhận xuất bản thử thách tuần", "Confirm Weekly Challenge Publication")}
+                subtitle={`${formTitle} • ${t(`Tuần ${formWeekNumber}/${formYear}`, `Week ${formWeekNumber}/${formYear}`)}`}
+                closeLabel={t("Đóng", "Close")}
+                footer={
+                  <>
                     <button
                       type="button"
                       onClick={() => setConfirmPublish(false)}
                       disabled={publishing}
-                      className="secondary min-h-11 px-4 text-sm font-semibold"
+                      className="secondary min-h-10 px-4 text-xs font-semibold"
                     >
-                      {t("Hủy bỏ", "Cancel")}
+                      {t("Kiểm tra lại", "Review Again")}
                     </button>
+                    <button
+                      type="button"
+                      onClick={handlePublish}
+                      disabled={publishing}
+                      className="primary min-h-10 px-5 text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <AppIcon name="rocket" size={16} />
+                      {publishing ? t("Đang xuất bản…", "Publishing…") : t("Đồng ý xuất bản", "Yes, Publish")}
+                    </button>
+                  </>
+                }
+              >
+                <div className="space-y-4 text-sm text-ink">
+                  <div className="rounded-xl border border-lavender bg-canvas p-4 space-y-2 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">{t("Số câu hỏi:", "Total questions:")}</span>
+                      <strong className="text-forest">{formQuestions.length} {t("câu", "questions")}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">{t("Thời gian mở đề:", "Opens at:")}</span>
+                      <strong>{formStartAt ? formatVietnamDateTime(vietnamDateTimeLocalToUtc(formStartAt), locale) : "—"}</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-ink-muted">{t("Hạn chót nộp bài:", "Deadline:")}</span>
+                      <strong className="text-[#991b1b]">{formDeadline ? formatVietnamDateTime(vietnamDateTimeLocalToUtc(formDeadline), locale) : "—"}</strong>
+                    </div>
                   </div>
+                  <p className="leading-relaxed text-ink-muted">
+                    {t(
+                      "Sau khi xuất bản, học sinh trong lớp sẽ nhìn thấy thử thách và có thể tham gia khi đến giờ mở đề. Đề thi sẽ tự động khóa bất biến (BR-07) ngay khi có học sinh đầu tiên bắt đầu làm bài.",
+                      "Once published, students in the class can see and participate when the challenge opens. The challenge will automatically lock permanently (BR-07) once the first student starts."
+                    )}
+                  </p>
                 </div>
-              )}
+              </Modal>
             </div>
           )}
 

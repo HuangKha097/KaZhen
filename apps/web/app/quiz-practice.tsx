@@ -21,6 +21,7 @@ import {
 } from "./practice-api";
 import { AnimatedButton } from "./ui/animated-button";
 import { LoadingState } from "./ui/loading-state";
+import { Modal } from "./ui/modal";
 import { useUi } from "./ui-provider";
 
 interface QuizPracticeViewProps {
@@ -69,6 +70,10 @@ export function QuizPracticeView({
 
   // Complete screen flag
   const [viewCompletedScreen, setViewCompletedScreen] = useState(false);
+
+  // UX Popup Modals
+  const [showPaletteModal, setShowPaletteModal] = useState(false);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
 
   // Current unit
   const currentUnit = units[currentIndex] as PracticeUnit | undefined;
@@ -559,7 +564,26 @@ export function QuizPracticeView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPaletteModal(true)}
+              className="secondary min-h-10 text-xs font-semibold"
+              title={t("Mở bảng danh sách câu hỏi", "Open question palette")}
+            >
+              <AppIcon name="progress" size={16} />
+              <span className="hidden sm:inline">{t("Bảng câu hỏi", "Questions")}</span>
+              <span className="font-bold">({answeredCount}/{totalCount})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowShortcutsModal(true)}
+              className="secondary min-h-10 text-xs font-semibold"
+              title={t("Phím tắt & Quy tắc chấm điểm", "Shortcuts & Scoring Rules")}
+            >
+              <AppIcon name="idea" size={16} />
+              <span className="hidden sm:inline">{t("Hướng dẫn", "Guide")}</span>
+            </button>
             {currentStreak !== null && currentStreak !== undefined && (
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-xs">
                 <AppIcon name="streak" size={20} />
@@ -585,11 +609,15 @@ export function QuizPracticeView({
             {units.map((unit, idx) => {
               const answer = answersMap.get(unit.id);
               return (
-                <span
+                <button
                   key={unit.id}
-                  className={`h-2 min-w-0 flex-1 rounded-full transition-colors duration-300 ${
+                  type="button"
+                  onClick={() => setCurrentIndex(idx)}
+                  aria-label={t(`Chuyển tới câu ${idx + 1}`, `Jump to question ${idx + 1}`)}
+                  title={t(`Câu ${idx + 1}`, `Question ${idx + 1}`)}
+                  className={`h-2.5 min-w-0 flex-1 rounded-full border-0 p-0 cursor-pointer transition-all duration-300 hover:opacity-80 ${
                     answer ? (answer.isCorrect ? "bg-emerald-500" : "bg-rose-500") : "bg-lavender"
-                  } ${idx === currentIndex ? "ring-2 ring-forest ring-offset-1" : ""}`}
+                  } ${idx === currentIndex ? "ring-2 ring-forest ring-offset-1 scale-y-110" : ""}`}
                 />
               );
             })}
@@ -925,7 +953,7 @@ export function QuizPracticeView({
       </div>
 
         {/* Bottom Actions Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card border border-line">
+        <div className="ux-sticky-bar flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -934,6 +962,14 @@ export function QuizPracticeView({
               className="secondary text-xs active:scale-[0.98]"
             >
               ← {t("Câu trước", "Previous")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPaletteModal(true)}
+              className="secondary text-xs active:scale-[0.98]"
+            >
+              <AppIcon name="progress" size={16} />
+              {t(`Câu ${currentIndex + 1}/${units.length}`, `Q ${currentIndex + 1}/${units.length}`)}
             </button>
           </div>
 
@@ -969,6 +1005,106 @@ export function QuizPracticeView({
             )}
           </div>
         </div>
+
+      {/* Question Palette Modal */}
+      <Modal
+        open={showPaletteModal}
+        onOpenChange={setShowPaletteModal}
+        title={t("Bảng danh sách câu hỏi", "Question Palette")}
+        subtitle={t(
+          `Đã hoàn thành ${answeredCount} / ${totalCount} câu hỏi. Chạm vào số câu để chuyển nhanh.`,
+          `Completed ${answeredCount} / ${totalCount} questions. Tap any number to jump.`
+        )}
+        closeLabel={t("Đóng", "Close")}
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-3 rounded-full bg-emerald-500" />
+              {t("Trả lời đúng", "Correct")}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-3 rounded-full bg-rose-500" />
+              {t("Trả lời sai", "Incorrect")}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-3 rounded-full bg-lavender border border-line" />
+              {t("Chưa trả lời", "Unanswered")}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-5 sm:grid-cols-6 gap-2.5">
+            {units.map((unit, idx) => {
+              const ans = answersMap.get(unit.id);
+              const isCurrent = idx === currentIndex;
+              let btnClass = "bg-canvas border-line text-ink hover:border-forest/50";
+              if (ans) {
+                btnClass = ans.isCorrect
+                  ? "bg-emerald-50 border-emerald-400 text-emerald-900 font-bold"
+                  : "bg-rose-50 border-rose-400 text-rose-900 font-bold";
+              }
+              if (isCurrent) {
+                btnClass += " ring-2 ring-forest ring-offset-1";
+              }
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  onClick={() => {
+                    setCurrentIndex(idx);
+                    setShowPaletteModal(false);
+                  }}
+                  className={`min-h-11 rounded-xl border p-2 text-center text-sm font-semibold transition ${btnClass}`}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Modal>
+
+      {/* Keyboard Shortcuts & Scoring Rules Modal */}
+      <Modal
+        open={showShortcutsModal}
+        onOpenChange={setShowShortcutsModal}
+        title={t("Phím tắt & Quy tắc tính điểm", "Keyboard Shortcuts & Scoring Rules")}
+        subtitle={t(
+          "Tối ưu tốc độ luyện tập với bàn phím và nắm rõ cơ chế chấm điểm BR-01.",
+          "Practice faster with keyboard shortcuts and understand BR-01 scoring."
+        )}
+        closeLabel={t("Đóng", "Close")}
+      >
+        <div className="space-y-4 text-sm">
+          <div className="rounded-xl border border-line bg-canvas p-4 space-y-2.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-forest">
+              {t("Phím tắt bàn phím", "Keyboard Shortcuts")}
+            </p>
+            <div className="grid gap-2 text-xs">
+              <div className="flex items-center justify-between gap-2 py-1 border-b border-line/60">
+                <span className="text-ink-muted">{t("Chọn phương án trả lời", "Select answer choice")}</span>
+                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">1 – 4 / A – D</kbd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-1 border-b border-line/60">
+                <span className="text-ink-muted">{t("Kiểm tra đáp án / Câu tiếp theo", "Check answer / Next question")}</span>
+                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">Enter</kbd>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-forest/20 bg-mint/25 p-4 space-y-1.5 text-xs">
+            <p className="font-bold text-forest">
+              {t("Quy tắc tính điểm câu trả lời đầu tiên (BR-01)", "First-Answer Scoring Rule (BR-01)")}
+            </p>
+            <p className="text-ink-muted leading-relaxed">
+              {t(
+                "Điểm số chính thức của lượt luyện tập được ghi nhận dựa trên câu trả lời đầu tiên của bạn ở mỗi câu hỏi. Nếu chọn sai, bạn vẫn có thể bấm 'Thử chọn lại câu này' để ôn lại kiến thức mà không làm thay đổi điểm.",
+                "Your official attempt score is recorded based on your first answer to each question. If incorrect, you can still click 'Retry question' to review without altering your score."
+              )}
+            </p>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

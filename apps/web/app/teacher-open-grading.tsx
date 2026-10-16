@@ -8,6 +8,7 @@ import { Modal } from "./ui/modal";
 export function TeacherOpenGrading({ classId, getToken }: { classId: string; getToken: () => Promise<string | null> }) {
   const { t, locale } = useUi();
   const [rows, setRows] = useState<OpenSubmissionSummary[]>([]), [page, setPage] = useState(1), [totalPages, setTotalPages] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "assessed">("all");
   const [detail, setDetail] = useState<OpenSubmissionDetail | null>(null), [assessment, setAssessment] = useState<OpenAssessment | null>(null);
   const [scores, setScores] = useState<Record<string, string>>({}), [comments, setComments] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState(""), [reason, setReason] = useState("");
@@ -82,23 +83,110 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
     }
     finally { busyRef.current = false; setBusy(false); }
   };
+
+  const filteredRows = rows.filter(r =>
+    statusFilter === "all"
+      ? true
+      : statusFilter === "assessed"
+        ? r.status === "assessed"
+        : r.status !== "assessed"
+  );
+
   return <section className="rounded-2xl bg-white p-6 shadow-card space-y-4">
-    <div className="flex flex-wrap justify-between gap-3"><h3 className="text-lg font-bold">{t("Bài nộp & chấm rubric", "Submissions & rubric grading")}</h3><button className="secondary min-h-11" type="button" disabled={loading || busy} onClick={() => void loadQueue()}>{t("Tải lại bài nộp", "Refresh submissions")}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 className="text-lg font-bold">{t("Bài nộp & chấm rubric", "Submissions & rubric grading")}</h3>
+        <p className="text-xs text-ink-muted">
+          {t("Chọn bài nộp của học sinh để nghe/đọc và chấm điểm theo tiêu chí Rubric.", "Select a student submission to review and grade against rubric criteria.")}
+        </p>
+      </div>
+      <button className="secondary min-h-11 text-xs font-semibold" type="button" disabled={loading || busy} onClick={() => void loadQueue()}>{t("Tải lại bài nộp", "Refresh submissions")}</button>
+    </div>
+
+    {rows.length > 0 && (
+      <div className="ux-filter-pills" role="group" aria-label={t("Lọc trạng thái chấm bài", "Filter grading status")}>
+        {(
+          [
+            { id: "all", label: t("Tất cả", "All"), count: rows.length },
+            { id: "pending", label: t("Chờ chấm / Chưa công bố", "Pending / Unpublished"), count: rows.filter(r => r.status !== "assessed").length },
+            { id: "assessed", label: t("Đã công bố", "Published"), count: rows.filter(r => r.status === "assessed").length },
+          ] as const
+        ).map(tab => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setStatusFilter(tab.id)}
+            className="ux-pill"
+            aria-pressed={statusFilter === tab.id}
+          >
+            <span>{tab.label}</span>
+            <span className="ml-1 opacity-75">({tab.count})</span>
+          </button>
+        ))}
+      </div>
+    )}
+
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {loading && <p role="status">{t("Đang tải bài nộp…", "Loading submissions…")}</p>}
     {!loading && !rows.length && <p className="text-ink-muted">{t("Chưa có bài nộp trong lớp này.", "No submissions in this class yet.")}</p>}
-    {rows.map(row => <div key={row.submissionId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"><div><p className="font-semibold">{row.displayName} · {t("Lượt nộp", "Submission")} #{row.submissionRevision}</p><p className="text-sm text-ink-muted">{new Date(row.submittedAt).toLocaleString(locale === "vi" ? "vi-VN" : "en-US")} · {row.status === "assessed" ? t("Đã công bố", "Published") : t("Chờ chấm / chưa công bố", "Pending / unpublished")}</p></div><button type="button" className="secondary min-h-11" disabled={busy || loading} onClick={() => void openSubmission(row.submissionId)}>{t("Mở bài & chấm", "Open & grade")}</button></div>)}
-    <div className="flex gap-3 items-center"><button type="button" className="secondary min-h-11" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)}>{t("Trước", "Previous")}</button><span>{page} / {totalPages}</span><button type="button" className="secondary min-h-11" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)}>{t("Sau", "Next")}</button></div>
+    <div className="space-y-3">
+      {filteredRows.map(row => (
+        <div key={row.submissionId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-lavender bg-canvas/40 p-4 hover:border-forest/40 transition-colors">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-bold text-ink">{row.displayName} · {t("Lượt nộp", "Submission")} #{row.submissionRevision}</p>
+              <span className={`badge text-xs font-semibold ${row.status === "assessed" ? "bg-mint text-forest" : "bg-[#fef3c7] text-[#92400e]"}`}>
+                {row.status === "assessed" ? t("Đã công bố", "Published") : t("Chờ chấm / chưa công bố", "Pending / unpublished")}
+              </span>
+            </div>
+            <p className="text-xs text-ink-muted">{new Date(row.submittedAt).toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}</p>
+          </div>
+          <button type="button" className="secondary min-h-11 text-xs font-semibold" disabled={busy || loading} onClick={() => void openSubmission(row.submissionId)}>
+            {t("Mở bài & chấm", "Open & grade")}
+          </button>
+        </div>
+      ))}
+    </div>
+    {totalPages > 1 && (
+      <div className="flex gap-3 items-center"><button type="button" className="secondary min-h-11" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)}>{t("Trước", "Previous")}</button><span>{page} / {totalPages}</span><button type="button" className="secondary min-h-11" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)}>{t("Sau", "Next")}</button></div>
+    )}
     <Modal open={!!detail} onOpenChange={open => { if (!open && !busyRef.current) setDetail(null); }} title={t("Chấm bài nói / viết", "Grade speaking / writing")} closeLabel={t("Đóng", "Close")} wide>
-      {detail && <div className="space-y-5"><SubmittedOpenWork submission={detail} getToken={getToken} />
-        <form className="space-y-4" onSubmit={e => { e.preventDefault(); void save(false); }}>
-          {detail.versionSnapshot.rubric.map(c => <fieldset key={c.id} disabled={busy || !!pendingPublication.current} className="rounded-xl border p-4 space-y-2"><legend className="font-semibold">{c.name} ({t("trọng số", "weight")} {c.weight})</legend><p className="text-sm text-ink-muted">{c.description}</p><label className="block space-y-1"><span>{t("Điểm", "Score")} (0–{c.maxScore})</span><input className="min-h-11 rounded-lg border p-2 w-full" type="number" min={0} max={c.maxScore} step="any" value={scores[c.id] ?? ""} onChange={e => setScores(s => ({ ...s, [c.id]: e.target.value }))} /></label><label className="block space-y-1"><span>{t("Nhận xét tiêu chí", "Criterion feedback")}</span><textarea className="w-full rounded-lg border p-2" maxLength={2000} value={comments[c.id] || ""} onChange={e => setComments(s => ({ ...s, [c.id]: e.target.value }))} /></label></fieldset>)}
-          <label className="block space-y-1"><span className="font-semibold">{t("Nhận xét tổng (bắt buộc khi công bố)", "Overall feedback (required for publication)")}</span><textarea disabled={busy || !!pendingPublication.current} className="w-full rounded-lg border p-3" maxLength={5000} value={feedback} onChange={e => setFeedback(e.target.value)} /></label>
-          {assessment?.status === "published" && <label className="block space-y-1"><span>{t("Lý do chấm lại (bắt buộc)", "Regrade reason (required)")}</span><textarea disabled={busy || !!pendingPublication.current} className="w-full rounded-lg border p-3" maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></label>}
-          <p role="status">{t("Điểm server đã lưu:", "Saved server score:")} {assessment?.displayTotal != null ? `${assessment.displayTotal}/100` : t("Chưa chấm đủ", "Incomplete")} · {assessment?.status === "published" ? t("Đã công bố", "Published") : t("Chưa công bố", "Unpublished")}</p>
-          {notice && <p role="status" className="text-forest">{notice}</p>}{error && <p role="alert" className="text-red-700">{error} {t("Nếu có xung đột, mở lại bài để lấy phiên bản mới.", "For conflicts, reopen the submission to refresh its revision.")}</p>}
-          <div className="flex flex-wrap gap-3"><button type="submit" className="secondary min-h-11" disabled={busy}>{t("Lưu chấm nháp", "Save assessment draft")}</button><button type="button" className="primary min-h-11" disabled={busy} onClick={() => void save(true)}>{t("Lưu & công bố", "Save & publish")}</button></div>
-        </form></div>}
+      {detail && (
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+          <div className="lg:col-span-5 lg:sticky lg:top-0 space-y-4">
+            <SubmittedOpenWork submission={detail} getToken={getToken} />
+          </div>
+          <form className="lg:col-span-7 space-y-4" onSubmit={e => { e.preventDefault(); void save(false); }}>
+            <div className="rounded-xl border border-lavender bg-canvas p-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
+              <p role="status">{t("Điểm server đã lưu:", "Saved server score:")} <strong>{assessment?.displayTotal != null ? `${assessment.displayTotal}/100` : t("Chưa chấm đủ", "Incomplete")}</strong> · {assessment?.status === "published" ? t("Đã công bố", "Published") : t("Chưa công bố", "Unpublished")}</p>
+            </div>
+            {detail.versionSnapshot.rubric.map(c => (
+              <fieldset key={c.id} disabled={busy || !!pendingPublication.current} className="rounded-xl border border-lavender bg-white p-4 space-y-2">
+                <legend className="font-bold text-forest px-1">{c.name} ({t("trọng số", "weight")} {c.weight})</legend>
+                {c.description && <p className="text-xs text-ink-muted">{c.description}</p>}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <label className="block space-y-1 text-xs font-semibold sm:col-span-1">
+                    <span>{t("Điểm", "Score")} (0–{c.maxScore})</span>
+                    <input className="min-h-11 rounded-lg border border-lavender p-2 w-full text-sm font-bold" type="number" min={0} max={c.maxScore} step="any" value={scores[c.id] ?? ""} onChange={e => setScores(s => ({ ...s, [c.id]: e.target.value }))} />
+                  </label>
+                  <label className="block space-y-1 text-xs font-semibold sm:col-span-2">
+                    <span>{t("Nhận xét tiêu chí", "Criterion feedback")}</span>
+                    <textarea rows={2} className="w-full rounded-lg border border-lavender p-2 text-sm font-normal" maxLength={2000} value={comments[c.id] || ""} onChange={e => setComments(s => ({ ...s, [c.id]: e.target.value }))} />
+                  </label>
+                </div>
+              </fieldset>
+            ))}
+            <label className="block space-y-1 text-sm"><span className="font-semibold">{t("Nhận xét tổng (bắt buộc khi công bố)", "Overall feedback (required for publication)")}</span><textarea rows={3} disabled={busy || !!pendingPublication.current} className="w-full rounded-lg border border-lavender p-3" maxLength={5000} value={feedback} onChange={e => setFeedback(e.target.value)} /></label>
+            {assessment?.status === "published" && <label className="block space-y-1 text-sm"><span>{t("Lý do chấm lại (bắt buộc)", "Regrade reason (required)")}</span><textarea rows={2} disabled={busy || !!pendingPublication.current} className="w-full rounded-lg border border-lavender p-3" maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></label>}
+            {notice && <p role="status" className="rounded-xl bg-mint/40 p-3 text-sm font-semibold text-forest">{notice}</p>}
+            {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} {t("Nếu có xung đột, mở lại bài để lấy phiên bản mới.", "For conflicts, reopen the submission to refresh its revision.")}</p>}
+            <div className="ux-sticky-bar flex flex-wrap justify-end gap-3 rounded-xl border border-lavender bg-white p-3">
+              <button type="submit" className="secondary min-h-11 text-xs font-semibold" disabled={busy}>{t("Lưu chấm nháp", "Save assessment draft")}</button>
+              <button type="button" className="primary min-h-11 text-xs font-bold" disabled={busy} onClick={() => void save(true)}>{t("Lưu & công bố", "Save & publish")}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </Modal>
   </section>;
 }

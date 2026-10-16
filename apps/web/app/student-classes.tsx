@@ -17,27 +17,29 @@ import {
   type StudentMembership,
 } from "./classes-api";
 
+import { Modal } from "./ui/modal";
+
 function StatusBadge({ status }: { status: MembershipStatus }) {
   const { t } = useUi();
   switch (status) {
     case "approved":
       return (
         <span className="badge bg-mint text-forest font-medium">
-          <span aria-hidden="true"><AppIcon name="check" size={20} /></span>
+          <span aria-hidden="true"><AppIcon name="check" size={18} /></span>
           {t("Đã duyệt · Thành viên", "Approved · Member")}
         </span>
       );
     case "pending":
       return (
         <span className="badge bg-[#fef3c7] text-[#92400e] font-medium">
-          <span aria-hidden="true"><AppIcon name="clock" size={20} /></span>
+          <span aria-hidden="true"><AppIcon name="clock" size={18} /></span>
           {t("Đang chờ duyệt", "Pending approval")}
         </span>
       );
     case "rejected":
       return (
         <span className="badge bg-[#fee2e2] text-[#991b1b] font-medium">
-          <span aria-hidden="true"><AppIcon name="close" size={20} /></span>
+          <span aria-hidden="true"><AppIcon name="close" size={18} /></span>
           {t("Bị từ chối", "Rejected")}
         </span>
       );
@@ -60,24 +62,34 @@ function StatusBadge({ status }: { status: MembershipStatus }) {
 
 export function StudentClassesSection() {
   const { getToken, userId } = useAuth();
-  const { t, locale, profile, state: authState } = useUi();
+  const { t, locale, state: authState } = useUi();
 
   const [memberships, setMemberships] = useState<StudentMembership[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "approved" | "pending">("all");
 
+  // Join Class Popup Modal state
+  const [joinModalOpen, setJoinModalOpen] = useState(false);
   const [code, setCode] = useState("");
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState("");
   const [joinSuccess, setJoinSuccess] = useState("");
 
+  // Leave Class Confirmation Modal state
   const [leavingId, setLeavingId] = useState<string | null>(null);
-  const [confirmLeaveId, setConfirmLeaveId] = useState<string | null>(null);
+  const [confirmLeaveMembership, setConfirmLeaveMembership] = useState<StudentMembership | null>(null);
   const [actionError, setActionError] = useState("");
-  const [showDetails, setShowDetails] = useState(false);
+
   const safeMemberships = Array.isArray(memberships) ? memberships : [];
-  const expanded = showDetails || safeMemberships.length === 0 || Boolean(joinError || joinSuccess || confirmLeaveId);
-  const visibleMemberships = safeMemberships;
+  const approvedCount = safeMemberships.filter((m) => m.status === "approved").length;
+  const pendingCount = safeMemberships.filter((m) => m.status === "pending").length;
+
+  const visibleMemberships = safeMemberships.filter((m) => {
+    if (statusFilter === "approved") return m.status === "approved";
+    if (statusFilter === "pending") return m.status === "pending";
+    return true;
+  });
 
   const loadMemberships = useCallback(async () => {
     if (!userId) return;
@@ -182,7 +194,7 @@ export function StudentClassesSection() {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
       await leaveClass(token, classId);
-      setConfirmLeaveId(null);
+      setConfirmLeaveMembership(null);
       await loadMemberships();
     } catch (err: any) {
       setActionError(
@@ -198,7 +210,7 @@ export function StudentClassesSection() {
       <section
         id="classes-guest"
         aria-labelledby="classes-guest-title"
-        className="surface p-4 sm:p-6"
+        className="surface p-5 sm:p-6"
       >
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
           <div>
@@ -227,77 +239,95 @@ export function StudentClassesSection() {
     <section
       id="classes"
       aria-labelledby="classes-title"
-      className="space-y-4 surface p-4 sm:p-6"
+      className="space-y-5 surface p-5 sm:p-6"
     >
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="badge bg-mint text-forest">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="badge bg-mint text-forest font-bold">
+              <AppIcon name="school" size={16} />
               {t("Lớp học của bạn", "Your Classes")}
             </span>
             <span className="badge bg-lavender text-ink-muted">
-              {safeMemberships.filter((m) => m.status === "approved").length}{" "}
-              {t("đã duyệt", "approved")}
+              {approvedCount} {t("đã duyệt", "approved")}
             </span>
-          </div>
-          <h2 id="classes-title" className="mt-2 text-base font-bold tracking-tight">
-            {t("Lớp học & Trạng thái duyệt", "Classes & Membership Status")}
-          </h2>
-          {expanded && <p className="mt-1 text-sm text-ink-muted">
-            {t(
-              "Nhập mã mời do giáo viên cung cấp để tham gia lớp. Nội dung bài học riêng sẽ khả dụng khi giáo viên duyệt yêu cầu của bạn.",
-              "Enter the invite code from your teacher. Exclusive class content unlocks once your teacher approves your request."
+            {pendingCount > 0 && (
+              <span className="badge bg-[#fef3c7] text-[#92400e]">
+                {pendingCount} {t("chờ duyệt", "pending")}
+              </span>
             )}
-          </p>}
+          </div>
+          <h2 id="classes-title" className="mt-2 text-lg sm:text-xl font-bold tracking-tight text-ink">
+            {t("Lớp học & Trạng thái thành viên", "Classes & Membership Status")}
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-ink-muted">
+            {t(
+              "Quản lý các lớp học bạn đã tham gia hoặc nhập mã mời 6 ký tự từ giáo viên để vào lớp mới.",
+              "Manage your enrolled classes or enter a 6-character invite code from your teacher to join a new class."
+            )}
+          </p>
         </div>
-        <button type="button" className="secondary shrink-0" aria-expanded={expanded} aria-controls="class-management" disabled={joining || Boolean(leavingId)} onClick={() => { setShowDetails(!expanded); if (expanded) { setJoinError(""); setJoinSuccess(""); setConfirmLeaveId(null); } }}>
-          {expanded ? t("Thu gọn lớp học", "Collapse classes") : t("Tham gia / Quản lý lớp", "Join / Manage classes")}
+        <button
+          type="button"
+          className="primary shrink-0 text-xs sm:text-sm"
+          onClick={() => {
+            setJoinError("");
+            setJoinSuccess("");
+            setJoinModalOpen(true);
+          }}
+        >
+          <span aria-hidden="true">+</span>
+          <span>{t("Tham gia lớp bằng mã mời", "Join Class by Code")}</span>
         </button>
       </div>
 
-      {/* Join class form */}
-      <div id="class-management" hidden={!expanded}><form onSubmit={handleJoin} className="rounded-xl bg-canvas p-4 sm:p-5 border border-lavender">
-        <label htmlFor="class-code-input" className="block text-xs font-bold uppercase tracking-wider text-forest">
-          {t("Nhập mã mời lớp học", "Enter class invite code")}
-        </label>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-          <input
-            id="class-code-input"
-            type="text"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder={t("VD: HSK101 hoặc mã 6 ký tự", "e.g. HSK101 or 6-char code")}
-            maxLength={16}
-            disabled={joining}
-            className="min-h-11 flex-1 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold tracking-wider placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
-          />
+      {/* Filter pills if user has memberships */}
+      {safeMemberships.length > 0 && (
+        <div className="ux-filter-pills" role="group" aria-label={t("Lọc trạng thái lớp học", "Filter class status")}>
           <button
-            type="submit"
-            disabled={joining || !code.trim()}
-            className="primary shrink-0"
+            type="button"
+            aria-pressed={statusFilter === "all"}
+            onClick={() => setStatusFilter("all")}
+            className="ux-pill"
           >
-            {joining ? t("Đang gửi yêu cầu…", "Submitting…") : t("Tham gia lớp", "Join class")}
+            {t("Tất cả", "All")} ({safeMemberships.length})
           </button>
+          <button
+            type="button"
+            aria-pressed={statusFilter === "approved"}
+            onClick={() => setStatusFilter("approved")}
+            className="ux-pill"
+          >
+            {t("Đã duyệt", "Approved")} ({approvedCount})
+          </button>
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              aria-pressed={statusFilter === "pending"}
+              onClick={() => setStatusFilter("pending")}
+              className="ux-pill"
+            >
+              {t("Chờ duyệt", "Pending")} ({pendingCount})
+            </button>
+          )}
         </div>
+      )}
 
-        {joinError && (
-          <div role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-            <p className="font-semibold">{t("Không thể tham gia lớp", "Could not join class")}</p>
-            <p className="mt-0.5">{joinError}</p>
-          </div>
-        )}
-
-        {joinSuccess && (
-          <div role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-            <p className="font-semibold">{t("Thành công!", "Success!")}</p>
+      {/* Global status notices */}
+      {joinSuccess && !joinModalOpen && (
+        <div role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs sm:text-sm text-emerald-900 flex items-center justify-between gap-3">
+          <div>
+            <p className="font-bold">{t("Gửi yêu cầu thành công!", "Request submitted!")}</p>
             <p className="mt-0.5">{joinSuccess}</p>
           </div>
-        )}
-      </form></div>
+          <button type="button" onClick={() => setJoinSuccess("")} className="secondary min-h-8 px-2.5 text-xs">
+            {t("Đóng", "Dismiss")}
+          </button>
+        </div>
+      )}
 
-      {/* Action error display */}
       {actionError && (
-        <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs sm:text-sm text-red-800">
           <p className="font-semibold">{t("Thao tác thất bại", "Action failed")}</p>
           <p className="mt-0.5">{actionError}</p>
         </div>
@@ -305,10 +335,6 @@ export function StudentClassesSection() {
 
       {/* Memberships list */}
       <div>
-        {expanded && <p className="text-sm font-bold uppercase tracking-wider text-ink-muted mb-3">
-          {t("Danh sách lớp đã gửi yêu cầu", "Your Enrolled Classes")}
-        </p>}
-
         {loading ? (
           <LoadingState label={t("Đang tải lớp học…", "Loading classes…")} />
         ) : loadError ? (
@@ -323,16 +349,30 @@ export function StudentClassesSection() {
               {t("Thử lại", "Try again")}
             </button>
           </div>
-        ) : memberships.length === 0 && expanded ? (
-          <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-8 text-center border border-dashed border-gray-200">
-            <span aria-hidden="true" className="text-3xl mb-2"><AppIcon name="book" size={40} /></span>
-            <p className="font-semibold text-sm">{t("Chưa tham gia lớp học nào", "No classes joined yet")}</p>
-            <p className="mt-1 text-xs text-ink-muted max-w-sm">
+        ) : safeMemberships.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-2xl bg-canvas p-8 text-center border border-dashed border-line">
+            <span aria-hidden="true" className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-peach/70 text-forest">
+              <AppIcon name="school" size={32} />
+            </span>
+            <p className="font-bold text-base text-ink">{t("Chưa tham gia lớp học nào", "No classes joined yet")}</p>
+            <p className="mt-1 text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">
               {t(
-                "Bạn chưa có yêu cầu vào lớp nào. Hãy nhập mã mời do giáo viên cung cấp ở khung phía trên.",
-                "You haven't requested to join any class yet. Enter an invite code from your teacher above."
+                "Hãy nhập mã lớp 6 ký tự do giáo viên cung cấp để mở khóa bài học riêng, thử thách tuần và bài tập Nói/Viết.",
+                "Enter the 6-character class code provided by your teacher to unlock private lessons, weekly challenges, and Speaking/Writing assignments."
               )}
             </p>
+            <button
+              type="button"
+              onClick={() => setJoinModalOpen(true)}
+              className="primary mt-4 text-xs"
+            >
+              <span aria-hidden="true">+</span>
+              <span>{t("Nhập mã tham gia lớp ngay", "Enter Class Invite Code")}</span>
+            </button>
+          </div>
+        ) : visibleMemberships.length === 0 ? (
+          <div className="rounded-2xl bg-canvas p-6 text-center text-xs sm:text-sm text-ink-muted">
+            {t("Không có lớp học nào ở trạng thái đã chọn.", "No classes match the selected status filter.")}
           </div>
         ) : (
           <div className="content-card-grid" role="list">
@@ -349,12 +389,12 @@ export function StudentClassesSection() {
                     </span>
                     <StatusBadge status={m.status} />
                   </div>
-                  <h3 className="content-card-title mt-4">{m.className}</h3>
+                  <h3 className="content-card-title mt-3">{m.className}</h3>
                   <p className="content-card-description">
                     {m.status === "approved" &&
                       t(
-                        "Bạn đã là thành viên chính thức. Bạn có quyền xem bài học và nghe audio riêng của lớp.",
-                        "You are an active member. You have access to class lessons and private audio."
+                        "Bạn đã là thành viên chính thức. Bạn có quyền xem bài học, làm thử thách tuần và nộp bài tập mở của lớp.",
+                        "You are an active member with access to class lessons, weekly challenges, and open assignments."
                       )}
                     {m.status === "pending" &&
                       t(
@@ -377,55 +417,32 @@ export function StudentClassesSection() {
                         "You left this class. Your personal scores and history remain intact."
                       )}
                   </p>
-                  {m.status === "approved" && (
-                    <div className="mt-2 text-xs font-medium text-forest flex items-center gap-1.5">
-                      <span>↓</span>
-                      <span>{t("Xem Thử thách tuần và Bài tập mở của lớp ở khu vực bên dưới", "View Weekly Challenges and Open Activities below")}</span>
-                    </div>
-                  )}
                 </div>
 
-                {expanded && <div className="content-card-footer content-card-actions">
-                  {/* Actions for pending / approved */}
-                  {(m.status === "approved" || m.status === "pending") && (
-                    <>
-                      {confirmLeaveId === m.classId ? (
-                        <div className="flex items-center gap-2 bg-red-50 p-2 rounded-xl border border-red-200">
-                          <span className="text-xs text-red-800 font-semibold">
-                            {t("Rời lớp?", "Leave?")}
-                          </span>
-                          <button
-                            type="button"
-                            disabled={leavingId === m.classId}
-                            onClick={() => void handleLeave(m.classId)}
-                            className="min-h-9 px-3 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
-                          >
-                            {leavingId === m.classId
-                              ? t("Đang rời…", "Leaving…")
-                              : t("Xác nhận", "Confirm")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={leavingId === m.classId}
-                            onClick={() => setConfirmLeaveId(null)}
-                            className="min-h-9 px-3 rounded-lg bg-white text-ink text-xs font-semibold hover:bg-gray-100"
-                          >
-                            {t("Hủy", "Cancel")}
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmLeaveId(m.classId)}
-                          className="secondary min-h-10 text-xs text-red-700 hover:bg-red-50"
-                        >
-                          {t("Rời lớp", "Leave class")}
-                        </button>
-                      )}
-                    </>
+                <div className="content-card-footer content-card-actions">
+                  {m.status === "approved" && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a href="#weekly-challenges" className="secondary min-h-10 px-3 text-xs font-bold inline-flex items-center gap-1.5">
+                        <AppIcon name="trophy" size={15} />
+                        <span>{t("Thử thách tuần", "Challenge")}</span>
+                      </a>
+                      <a href="#open-activities" className="secondary min-h-10 px-3 text-xs font-bold inline-flex items-center gap-1.5">
+                        <AppIcon name="edit" size={15} />
+                        <span>{t("Bài Nói/Viết", "Assignments")}</span>
+                      </a>
+                    </div>
                   )}
 
-                  {/* Actions for rejected / revoked / left */}
+                  {(m.status === "approved" || m.status === "pending") && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmLeaveMembership(m)}
+                      className="secondary min-h-10 px-3 text-xs text-red-700 hover:bg-red-50 ml-auto"
+                    >
+                      {t("Rời lớp", "Leave class")}
+                    </button>
+                  )}
+
                   {(m.status === "rejected" ||
                     m.status === "revoked" ||
                     m.status === "left") && (
@@ -438,12 +455,126 @@ export function StudentClassesSection() {
                       {t("Tham gia lại", "Re-apply")}
                     </button>
                   )}
-                </div>}
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Join Class Popup Modal */}
+      <Modal
+        open={joinModalOpen}
+        onOpenChange={setJoinModalOpen}
+        title={t("Tham gia lớp học mới", "Join a Class")}
+        subtitle={t("Nhập mã mời 6 ký tự từ giáo viên của bạn (BR-03)", "Enter the 6-character invite code from your teacher (BR-03)")}
+        closeLabel={t("Đóng", "Close")}
+      >
+        <form onSubmit={handleJoin} className="space-y-4">
+          <div>
+            <label htmlFor="class-code-input" className="block text-xs font-bold uppercase tracking-wider text-forest">
+              {t("Mã mời lớp học", "Class Invite Code")} *
+            </label>
+            <input
+              id="class-code-input"
+              type="text"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder={t("VD: HSK101", "e.g. HSK101")}
+              maxLength={16}
+              disabled={joining}
+              autoFocus
+              className="mt-2 min-h-12 w-full rounded-xl border border-line bg-canvas px-4 text-base font-extrabold tracking-widest uppercase text-ink placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-muted/60 focus:border-forest focus:bg-white focus:outline-none"
+            />
+            <p className="mt-1.5 text-xs text-ink-muted">
+              {t(
+                "Sau khi gửi mã, giáo viên phụ trách lớp sẽ phê duyệt yêu cầu để mở khóa học liệu riêng của lớp.",
+                "Once submitted, the class teacher will approve your request to unlock private class materials."
+              )}
+            </p>
+          </div>
+
+          {joinError && (
+            <div role="alert" className="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800">
+              <p className="font-bold">{t("Không thể tham gia lớp", "Could not join class")}</p>
+              <p className="mt-0.5">{joinError}</p>
+            </div>
+          )}
+
+          {joinSuccess && (
+            <div role="status" className="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900">
+              <p className="font-bold">{t("Thành công!", "Success!")}</p>
+              <p className="mt-0.5">{joinSuccess}</p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-line">
+            <button
+              type="button"
+              onClick={() => setJoinModalOpen(false)}
+              className="secondary text-xs px-4"
+            >
+              {t("Đóng", "Close")}
+            </button>
+            <button
+              type="submit"
+              disabled={joining || !code.trim()}
+              className="primary text-xs px-5"
+            >
+              {joining ? t("Đang gửi yêu cầu…", "Submitting…") : t("Gửi yêu cầu tham gia", "Send Join Request")}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Leave Class Confirmation Modal */}
+      <Modal
+        open={Boolean(confirmLeaveMembership)}
+        onOpenChange={(open) => { if (!open) setConfirmLeaveMembership(null); }}
+        title={t("Xác nhận rời lớp học", "Confirm Leaving Class")}
+        subtitle={confirmLeaveMembership ? `${confirmLeaveMembership.className} (${confirmLeaveMembership.classCode})` : undefined}
+        closeLabel={t("Đóng", "Close")}
+      >
+        {confirmLeaveMembership && (
+          <div className="space-y-4 text-xs sm:text-sm text-ink leading-relaxed">
+            <p>
+              {t(
+                `Bạn có chắc chắn muốn rời khỏi lớp "${confirmLeaveMembership.className}" không?`,
+                `Are you sure you want to leave "${confirmLeaveMembership.className}"?`
+              )}
+            </p>
+            <div className="rounded-xl border border-line bg-canvas p-3.5 text-xs text-ink-muted">
+              <strong className="text-forest block mb-1">
+                {t("Bảo lưu thành tích cá nhân (BR-04):", "Personal History Preservation (BR-04):")}
+              </strong>
+              {t(
+                "Toàn bộ EXP, chuỗi ngày học (Streak) và lịch sử điểm số của bạn vẫn được giữ nguyên. Tuy nhiên, bạn sẽ không còn quyền truy cập vào bài học riêng hoặc thử thách tuần của lớp này.",
+                "All your EXP, learning streak, and personal score history remain safely preserved. However, you will lose access to this class's private lessons and weekly challenges."
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-line">
+              <button
+                type="button"
+                disabled={Boolean(leavingId)}
+                onClick={() => setConfirmLeaveMembership(null)}
+                className="secondary text-xs px-4"
+              >
+                {t("Hủy", "Cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(leavingId)}
+                onClick={() => void handleLeave(confirmLeaveMembership.classId)}
+                className="min-h-10 rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white hover:bg-red-700 transition-colors"
+              >
+                {leavingId === confirmLeaveMembership.classId
+                  ? t("Đang rời lớp…", "Leaving…")
+                  : t("Xác nhận rời lớp", "Confirm Leave")}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </section>
   );
 }

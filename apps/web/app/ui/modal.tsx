@@ -10,8 +10,10 @@ interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  subtitle?: string;
   closeLabel: string;
   children: ReactNode;
+  footer?: ReactNode;
   sheet?: boolean;
   wide?: boolean;
 }
@@ -20,7 +22,7 @@ interface ModalProps {
  * https://animate-ui.com/docs/components/radix/dialog (see ANIMATE-UI-LICENSE.txt).
  * Radix owns focus trapping, Escape, outside interaction and scroll locking.
  */
-export const Modal: FC<ModalProps> = ({ open, onOpenChange, title, closeLabel, children, sheet, wide }) => {
+export const Modal: FC<ModalProps> = ({ open, onOpenChange, title, subtitle, closeLabel, children, footer, sheet, wide }) => {
   const reduced = useReducedMotion();
   const returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -42,10 +44,14 @@ export const Modal: FC<ModalProps> = ({ open, onOpenChange, title, closeLabel, c
           <motion.div className={`ui-modal ${sheet ? "ui-sheet" : ""} ${wide ? "ui-modal--wide" : ""}`}
             initial={{ opacity: 0, y: reduced ? 0 : 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : 8 }} transition={{ duration: reduced ? 0 : 0.2 }}>
             <div className="ui-modal-heading">
-              <Dialog.Title className="text-lg font-bold">{title}</Dialog.Title>
-              <Dialog.Close className="secondary shrink-0" aria-label={closeLabel}><AppIcon name="close" size={20} /></Dialog.Close>
+              <div className="min-w-0">
+                <Dialog.Title className="text-lg font-bold leading-snug text-ink">{title}</Dialog.Title>
+                {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
+              </div>
+              <Dialog.Close className="secondary shrink-0 px-3 min-h-10" aria-label={closeLabel}><AppIcon name="close" size={20} /></Dialog.Close>
             </div>
             <div className="ui-modal-body">{children}</div>
+            {footer && <div className="ui-modal-footer">{footer}</div>}
           </motion.div>
         </Dialog.Content>
       </Dialog.Portal>}

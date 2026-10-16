@@ -51,6 +51,7 @@ export function StudentChallengesSection() {
   const [isRunning, setIsRunning] = useState(false);
   const [submitResult, setSubmitResult] = useState<SubmitChallengeResponse | null>(null);
   const [startingAttempt, setStartingAttempt] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
 
   // Load student approved classes
@@ -129,6 +130,7 @@ export function StudentChallengesSection() {
   const handleStartChallenge = async () => {
     if (!currentChallenge) return;
     setStartingAttempt(true);
+    setStartError(null);
     try {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
@@ -138,7 +140,7 @@ export function StudentChallengesSection() {
       setShowRulesModal(false);
       setIsRunning(true);
     } catch (err: any) {
-      alert(formatChallengeError(err?.code || "ERROR", err?.message || "", locale));
+      setStartError(formatChallengeError(err?.code || "ERROR", err?.message || "", locale));
     } finally {
       setStartingAttempt(false);
     }
@@ -148,7 +150,6 @@ export function StudentChallengesSection() {
   const now = new Date();
   const isStarted = currentChallenge ? new Date(currentChallenge.startAt) <= now : false;
   const isExpired = currentChallenge ? new Date(currentChallenge.deadline) < now : false;
-  const isActive = isStarted && !isExpired;
 
   if (!userId || classes.length === 0) {
     return null;
@@ -161,20 +162,25 @@ export function StudentChallengesSection() {
       <section
         id="weekly-challenges"
         aria-labelledby="weekly-challenge-heading"
-        className="lesson-list-box relative"
+        className="surface overflow-hidden"
         aria-busy={loadingChallenge}
       >
         <div className="flex flex-col justify-between gap-4 border-b border-line bg-white p-5 sm:p-6 shrink-0 sm:flex-row sm:items-center">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="badge bg-mint/50 font-bold text-forest">
-                <span aria-hidden="true">🎯</span> Weekly Challenge
+                <AppIcon name="trophy" size={16} /> Weekly Challenge
               </span>
+              {selectedClass && (
+                <span className="badge bg-lavender text-ink-muted font-semibold">
+                  {selectedClass.className} ({selectedClass.classCode})
+                </span>
+              )}
             </div>
-            <h2 id="weekly-challenge-heading" className="mt-2 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            <h2 id="weekly-challenge-heading" className="mt-2 text-lg sm:text-xl font-bold tracking-tight text-ink">
               {t("Thử thách tuần trong lớp", "Class Weekly Challenge")}
             </h2>
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 text-xs sm:text-sm text-ink-muted">
               {t(
                 "Mỗi tuần 1 bộ đề riêng duy nhất tính hạng. 1 lượt làm, nộp đủ câu nhận ngay 10 XP & streak.",
                 "1 ranked challenge per week. Single attempt, submit all questions to earn 10 XP & streak."
@@ -182,276 +188,245 @@ export function StudentChallengesSection() {
             </p>
           </div>
 
-          {/* Class selector if student belongs to multiple classes */}
-          {classes.length > 1 && (
-            <div className="flex items-center gap-2">
-              <label htmlFor="challenge-class-dropdown" className="text-xs font-semibold text-ink-muted">
-                {t("Lớp:", "Class:")}
-              </label>
-              <select
-                id="challenge-class-dropdown"
-                value={selectedClassId}
-                onChange={(e) => setSelectedClassId(e.target.value)}
-                className="min-h-10 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-xs focus:border-forest focus:outline-none"
-              >
-                {classes.map((c) => (
-                  <option key={c.classId} value={c.classId}>
-                    {c.className} ({c.classCode})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Class selector if student belongs to multiple classes */}
+            {classes.length > 1 && (
+              <div className="flex items-center gap-2">
+                <label htmlFor="challenge-class-dropdown" className="text-xs font-semibold text-ink-muted">
+                  {t("Lớp:", "Class:")}
+                </label>
+                <select
+                  id="challenge-class-dropdown"
+                  value={selectedClassId}
+                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  className="min-h-10 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-xs focus:border-forest focus:outline-none"
+                >
+                  {classes.map((c) => (
+                    <option key={c.classId} value={c.classId}>
+                      {c.className} ({c.classCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
-        <div className="lesson-list-content flex-1 min-h-0 overflow-y-auto p-5 sm:p-6">
-          {loadingChallenge ? (
-            <div className="flex h-full items-center justify-center">
-              <LoadingState label={t("Đang kiểm tra thử thách tuần…", "Checking weekly challenge…")} />
-            </div>
-          ) : challengeError ? (
-          <div role="alert" className="rounded-xl bg-red-50 p-4 text-xs font-medium text-red-800">
-            {challengeError}
             <button
               type="button"
-              onClick={loadChallengeData}
-              className="ml-3 underline font-bold"
+              onClick={() => {
+                setStartError(null);
+                setShowRulesModal(true);
+              }}
+              className="secondary min-h-10 px-3 text-xs font-bold inline-flex items-center gap-1.5"
             >
-              {t("Thử lại", "Retry")}
+              <AppIcon name="idea" size={16} />
+              <span>{t("Quy chế thi", "Exam Rules")}</span>
             </button>
           </div>
-        ) : !currentChallenge ? (
-          <div className="rounded-xl border border-dashed border-line bg-canvas/40 p-6 text-center">
-            <span aria-hidden="true" className="mx-auto mb-2 grid size-12 place-items-center rounded-2xl bg-lavender/50 text-forest">
-              <AppIcon name="calendar" size={28} />
-            </span>
-            <h3 className="text-sm font-bold text-ink">
-              {t("Chưa có thử thách tuần này", "No challenge for this week yet")}
-            </h3>
-            <p className="mt-1 text-xs text-ink-muted max-w-sm mx-auto">
-              {t(
-                `Giáo viên lớp '${selectedClass?.className || ""}' chưa mở thử thách tính hạng cho tuần này. Vui lòng quay lại sau!`,
-                `Teacher has not opened a ranked challenge for this week yet. Please check back later!`
-              )}
-            </p>
-          </div>
-        ) : (
-          <div className="content-card challenge-card">
-            <div className="content-card-layout">
-              <div className="content-card-body space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="badge bg-mint text-forest font-bold text-xs">
-                    {t(
-                      `Tuần ${currentChallenge.weekNumber} / ${currentChallenge.year}`,
-                      `Week ${currentChallenge.weekNumber} / ${currentChallenge.year}`
+        </div>
+
+        <div className="p-5 sm:p-6 bg-[#fffdfb]">
+          {loadingChallenge ? (
+            <LoadingState label={t("Đang kiểm tra thử thách tuần…", "Checking weekly challenge…")} />
+          ) : challengeError ? (
+            <div role="alert" className="rounded-xl bg-red-50 p-4 text-xs font-medium text-red-800">
+              {challengeError}
+              <button
+                type="button"
+                onClick={loadChallengeData}
+                className="ml-3 underline font-bold"
+              >
+                {t("Thử lại", "Retry")}
+              </button>
+            </div>
+          ) : !currentChallenge ? (
+            <div className="rounded-2xl border border-dashed border-line bg-canvas p-8 text-center">
+              <span aria-hidden="true" className="mx-auto mb-2.5 grid size-12 place-items-center rounded-2xl bg-peach/70 text-forest">
+                <AppIcon name="calendar" size={28} />
+              </span>
+              <h3 className="text-sm sm:text-base font-bold text-ink">
+                {t("Chưa có thử thách tuần này", "No challenge for this week yet")}
+              </h3>
+              <p className="mt-1 text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
+                {t(
+                  `Giáo viên lớp '${selectedClass?.className || ""}' chưa mở thử thách tính hạng cho tuần này. Vui lòng quay lại sau!`,
+                  `Teacher has not opened a ranked challenge for this week yet. Please check back later!`
+                )}
+              </p>
+            </div>
+          ) : (
+            <div className="content-card challenge-card">
+              <div className="content-card-layout">
+                <div className="content-card-body space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="badge bg-mint text-forest font-bold text-xs">
+                      {t(
+                        `Tuần ${currentChallenge.weekNumber} / ${currentChallenge.year}`,
+                        `Week ${currentChallenge.weekNumber} / ${currentChallenge.year}`
+                      )}
+                    </span>
+                    <span className="text-xs font-bold text-ink-muted">
+                      • {currentChallenge.totalQuestions} {t("câu trắc nghiệm", "quiz questions")}
+                    </span>
+
+                    {challengeAttempt?.status === "submitted" ? (
+                      <span className="badge bg-emerald-100 text-emerald-800 font-bold text-xs">
+                        ✓ {t("Đã nộp bài", "Submitted")}
+                      </span>
+                    ) : challengeAttempt?.status === "in_progress" ? (
+                      <span className="badge bg-amber-100 text-amber-900 font-bold text-xs animate-pulse">
+                        ⏳ {t("Đang làm dở", "In progress")}
+                      </span>
+                    ) : isExpired ? (
+                      <span className="badge bg-gray-100 text-gray-700 font-bold text-xs">
+                        {t("Đã hết hạn", "Expired")}
+                      </span>
+                    ) : !isStarted ? (
+                      <span className="badge bg-lavender text-ink-muted font-bold text-xs">
+                        {t("Chưa mở đề", "Upcoming")}
+                      </span>
+                    ) : (
+                      <span className="badge bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                        ● {t("Đang mở nộp bài", "Active")}
+                      </span>
                     )}
-                  </span>
-                  <span className="text-xs font-bold text-ink-muted">
-                    • {currentChallenge.totalQuestions} {t("câu trắc nghiệm", "quiz questions")}
-                  </span>
+                  </div>
 
+                  <h3 className="content-card-title">
+                    {currentChallenge.title}
+                  </h3>
+
+                  <div className="grid gap-2 sm:grid-cols-2 rounded-xl bg-canvas border border-line/70 p-3.5 text-xs text-ink-muted">
+                    <div>
+                      <strong className="text-forest block">{t("Thời gian mở đề:", "Opens at:")}</strong>
+                      <span>{formatVietnamDateTime(currentChallenge.startAt, locale)}</span>
+                    </div>
+                    <div>
+                      <strong className="text-red-700 block">{t("Hạn chót nộp bài:", "Submission deadline:")}</strong>
+                      <span>{formatVietnamDateTime(currentChallenge.deadline, locale)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="content-card-footer content-card-actions">
                   {challengeAttempt?.status === "submitted" ? (
-                    <span className="badge bg-emerald-100 text-emerald-800 font-bold text-xs">
-                      ✓ {t("Đã nộp bài", "Submitted")}
-                    </span>
+                    isExpired ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShowLeaderboardModal(true)}
+                          className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
+                        >
+                          🏆 {t("Xem bảng xếp hạng & kết quả", "View leaderboard & results")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSubmitResult({
+                              status: "submitted",
+                              attemptId: challengeAttempt.id,
+                              challengeId: challengeAttempt.challengeId,
+                              submittedAt: challengeAttempt.submittedAt || new Date().toISOString(),
+                              publishAt: currentChallenge.deadline,
+                              reward: {
+                                xpAwarded: 10,
+                                isNewReward: false,
+                                streakActive: true,
+                              },
+                            });
+                          }}
+                          className="secondary min-h-10 text-xs px-3 font-semibold active:scale-[0.98]"
+                        >
+                          {t("Biên nhận", "Receipt")}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShowLeaderboardModal(true)}
+                          className="secondary min-h-10 text-xs px-3 font-semibold active:scale-[0.98] inline-flex items-center gap-1.5"
+                        >
+                          <span>⏳</span>
+                          <span>{t("Trạng thái công bố", "Publication status")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSubmitResult({
+                              status: "submitted",
+                              attemptId: challengeAttempt.id,
+                              challengeId: challengeAttempt.challengeId,
+                              submittedAt: challengeAttempt.submittedAt || new Date().toISOString(),
+                              publishAt: currentChallenge.deadline,
+                              reward: {
+                                xpAwarded: 10,
+                                isNewReward: false,
+                                streakActive: true,
+                              },
+                            });
+                          }}
+                          className="primary min-h-10 text-xs px-4 font-semibold active:scale-[0.98]"
+                        >
+                          ✓ {t("Xem biên nhận bài nộp", "View submission receipt")}
+                        </button>
+                      </>
+                    )
                   ) : challengeAttempt?.status === "in_progress" ? (
-                    <span className="badge bg-amber-100 text-amber-900 font-bold text-xs animate-pulse">
-                      ⏳ {t("Đang làm dở", "In progress")}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsRunning(true)}
+                      className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
+                    >
+                      ▶ {t("Tiếp tục làm bài (Resume)", "Resume challenge")}
+                    </button>
                   ) : isExpired ? (
-                    <span className="badge bg-gray-100 text-gray-700 font-bold text-xs">
-                      {t("Đã hết hạn", "Expired")}
-                    </span>
-                  ) : !isStarted ? (
-                    <span className="badge bg-lavender text-ink-muted font-bold text-xs">
-                      {t("Chưa mở đề", "Upcoming")}
-                    </span>
-                  ) : (
-                    <span className="badge bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
-                      ● {t("Đang mở nộp bài", "Active")}
-                    </span>
-                  )}
-                </div>
-
-                <h3 className="content-card-title">
-                  {currentChallenge.title}
-                </h3>
-
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
-                  <span>
-                    <strong className="text-forest">{t("Mở đề:", "Opens:")}</strong>{" "}
-                    {formatVietnamDateTime(currentChallenge.startAt, locale)}
-                  </span>
-                  <span>
-                    <strong className="text-red-700">{t("Hạn nộp:", "Deadline:")}</strong>{" "}
-                    {formatVietnamDateTime(currentChallenge.deadline, locale)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="content-card-footer content-card-actions">
-                {challengeAttempt?.status === "submitted" ? (
-                  isExpired ? (
-                    <>
+                    <div className="flex flex-wrap items-center justify-between w-full gap-2">
+                      <span className="text-xs text-ink-muted italic font-medium">
+                        {t("Đã hết hạn nộp bài (BR-07)", "Submission deadline passed (BR-07)")}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setShowLeaderboardModal(true)}
                         className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
                       >
-                        🏆 {t("Xem bảng xếp hạng & kết quả", "View leaderboard & results")}
+                        🏆 {t("Bảng xếp hạng & Đáp án", "Leaderboard & Answers")}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSubmitResult({
-                            status: "submitted",
-                            attemptId: challengeAttempt.id,
-                            challengeId: challengeAttempt.challengeId,
-                            submittedAt: challengeAttempt.submittedAt || new Date().toISOString(),
-                            publishAt: currentChallenge.deadline,
-                            reward: {
-                              xpAwarded: 10,
-                              isNewReward: false,
-                              streakActive: true,
-                            },
-                          });
-                        }}
-                        className="secondary min-h-10 text-xs px-3 font-semibold active:scale-[0.98]"
-                      >
-                        {t("Biên nhận", "Receipt")}
-                      </button>
-                    </>
+                    </div>
+                  ) : !isStarted ? (
+                    <span className="text-xs text-ink-muted font-medium">
+                      {t("Đề sẽ mở đúng thời gian trên", "Challenge opens at start time")}
+                    </span>
                   ) : (
-                    <>
+                    <div className="flex flex-wrap items-center justify-between w-full gap-2">
                       <button
                         type="button"
                         onClick={() => setShowLeaderboardModal(true)}
-                        className="secondary min-h-10 text-xs px-3 font-semibold active:scale-[0.98] inline-flex items-center gap-1.5"
+                        className="secondary min-h-10 text-xs px-3.5 font-semibold active:scale-[0.98] inline-flex items-center gap-1.5"
                       >
-                        <span>⏳</span>
-                        <span>{t("Trạng thái công bố", "Publication status")}</span>
+                        <AppIcon name="trophy" size={16} />
+                        <span>{t("Bảng xếp hạng", "Leaderboard")}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          setSubmitResult({
-                            status: "submitted",
-                            attemptId: challengeAttempt.id,
-                            challengeId: challengeAttempt.challengeId,
-                            submittedAt: challengeAttempt.submittedAt || new Date().toISOString(),
-                            publishAt: currentChallenge.deadline,
-                            reward: {
-                              xpAwarded: 10,
-                              isNewReward: false,
-                              streakActive: true,
-                            },
-                          });
+                          setStartError(null);
+                          setShowRulesModal(true);
                         }}
-                        className="primary min-h-10 text-xs px-4 font-semibold active:scale-[0.98]"
+                        className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
                       >
-                        ✓ {t("Xem biên nhận bài nộp", "View submission receipt")}
+                        {t("Xem quy chế & Bắt đầu", "Read rules & Start")} →
                       </button>
-                    </>
-                  )
-                ) : challengeAttempt?.status === "in_progress" ? (
-                  <button
-                    type="button"
-                    onClick={() => setIsRunning(true)}
-                    className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98] bg-amber-600 hover:bg-amber-700"
-                  >
-                    ▶ {t("Tiếp tục làm bài (Resume)", "Resume challenge")}
-                  </button>
-                ) : isExpired ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-ink-muted italic font-medium hidden sm:inline">
-                      {t("Đã hết hạn nộp bài (BR-07)", "Submission deadline passed (BR-07)")}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowLeaderboardModal(true)}
-                      className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
-                    >
-                      🏆 {t("Bảng xếp hạng & Đáp án", "Leaderboard & Answers")}
-                    </button>
-                  </div>
-                ) : !isStarted ? (
-                  <span className="text-xs text-ink-muted font-medium">
-                    {t("Đề sẽ mở đúng thời gian trên", "Challenge opens at start time")}
-                  </span>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowLeaderboardModal(true)}
-                      className="secondary min-h-10 text-xs px-3 font-semibold active:scale-[0.98] inline-flex items-center gap-1.5"
-                    >
-                      <AppIcon name="trophy" size={16} />
-                      <span className="hidden sm:inline">{t("Bảng xếp hạng", "Leaderboard")}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowRulesModal(true)}
-                      className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
-                    >
-                      {t("Xem quy chế & Bắt đầu", "Read rules & Start")} →
-                    </button>
-                  </div>
-                )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
-
-      {/* Pinned Pagination at Bottom */}
-      <nav aria-label={t("Phân trang thử thách tuần", "Weekly challenges pagination")} className="lesson-pagination">
-        <p className="lesson-pagination-summary">
-          {loadingChallenge ? (
-            t("Đang kiểm tra thử thách tuần…", "Checking weekly challenge…")
-          ) : challengeError ? (
-            t("Không tải được thử thách", "Challenge unavailable")
-          ) : !currentChallenge ? (
-            t("0 thử thách tuần", "0 weekly challenges")
-          ) : (
-            t("Hiển thị 1 trong 1 thử thách tuần", "Showing 1 of 1 weekly challenge")
           )}
-        </p>
-        <div className="lesson-pagination-controls">
-          <button
-            type="button"
-            className="secondary"
-            disabled={true}
-            aria-label={t("Trang trước", "Previous page")}
-          >
-            ‹ {t("Trước", "Prev")}
-          </button>
-          <div className="lesson-page-numbers">
-            <span className="lesson-page-slot">
-              <button
-                type="button"
-                disabled={!currentChallenge}
-                aria-label={t("Trang 1", "Page 1")}
-                aria-current={currentChallenge ? "page" : undefined}
-                className="lesson-page-button"
-              >
-                1
-              </button>
-            </span>
-          </div>
-          <button
-            type="button"
-            className="secondary"
-            disabled={true}
-            aria-label={t("Trang tiếp", "Next page")}
-          >
-            {t("Sau", "Next")} ›
-          </button>
         </div>
-      </nav>
-    </section>
+      </section>
 
-    {/* Rules Modal before starting attempt */}
+      {/* Rules Modal before starting attempt */}
       <Modal
         open={showRulesModal}
         onOpenChange={setShowRulesModal}
@@ -465,6 +440,12 @@ export function StudentChallengesSection() {
               "Please read the following examination rules carefully before starting."
             )}
           </div>
+
+          {startError && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-bold text-red-800">
+              {startError}
+            </div>
+          )}
 
           <div className="space-y-3">
             <div className="flex items-start gap-2.5">
@@ -552,18 +533,20 @@ export function StudentChallengesSection() {
               onClick={() => setShowRulesModal(false)}
               className="secondary text-xs px-4"
             >
-              {t("Hủy bỏ", "Cancel")}
+              {t("Đóng", "Close")}
             </button>
-            <button
-              type="button"
-              disabled={startingAttempt}
-              onClick={handleStartChallenge}
-              className="primary text-xs px-5 py-2.5 font-bold shadow-xs active:scale-[0.98]"
-            >
-              {startingAttempt
-                ? t("Đang khởi tạo…", "Starting…")
-                : t("Tôi đã hiểu quy chế & Bắt đầu làm bài", "I understand rules & Start challenge")} →
-            </button>
+            {currentChallenge && isStarted && !isExpired && challengeAttempt?.status !== "submitted" && (
+              <button
+                type="button"
+                disabled={startingAttempt}
+                onClick={handleStartChallenge}
+                className="primary text-xs px-5 py-2.5 font-bold shadow-xs active:scale-[0.98]"
+              >
+                {startingAttempt
+                  ? t("Đang khởi tạo…", "Starting…")
+                  : t("Tôi đã hiểu quy chế & Bắt đầu làm bài", "I understand rules & Start challenge")} →
+              </button>
+            )}
           </div>
         </div>
       </Modal>
