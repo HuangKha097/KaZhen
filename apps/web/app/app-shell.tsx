@@ -249,9 +249,10 @@ function HeaderProgress() {
               )}
             </li>
           </ul>
-          {progress?.lastActivityDate && (
+          {progress?.todayLocalDate && (
             <p className="pt-1 text-[11px] font-semibold text-forest">
-              {t("Ngày hoạt động gần nhất:", "Last active date (VN):")} {progress.lastActivityDate}
+              {t("Ngày hiện tại (VN):", "Current date (VN):")} {progress.todayLocalDate} ·{" "}
+              {progress.hasCompletedToday ? t("Đã hoàn thành hôm nay", "Completed today") : t("Chưa hoàn thành hôm nay", "Pending today")}
             </p>
           )}
         </div>
@@ -344,7 +345,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
             </span>
             {isTeacher && !isTeacherSpace && (
               <Link href="/teacher" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-peach/50 px-3 py-1.5 text-xs font-bold text-forest hover:bg-peach transition-colors">
-                <AppIcon name="sparkles" size={14} />
+                <AppIcon name="star" size={14} />
                 <span>{t("Quản lý giáo viên", "Teacher Studio")}</span>
               </Link>
             )}

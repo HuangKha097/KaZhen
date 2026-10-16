@@ -300,7 +300,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
               onClick={() => setScopeFilter("class")}
               className="ux-pill"
             >
-              <AppIcon name="school" size={14} />
+              <AppIcon name="academy" size={14} />
               <span>{t("Trong lớp của tôi", "My Classes")}</span>
               <span className="opacity-75">({classCount})</span>
             </button>
@@ -379,7 +379,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
               {paginatedLessons.map(lesson => <div key={lesson.id} role="listitem" className="content-card lesson-card" aria-labelledby={`lesson-title-${lesson.id}`}>
                 <div className="content-card-header">
                   <span className="badge bg-lavender text-ink-muted inline-flex items-center gap-1.5">
-                    <AppIcon name={lesson.scope === "public" ? "globe" : "school"} size={14} />
+                    <AppIcon name={lesson.scope === "public" ? "globe" : "academy"} size={14} />
                     {lesson.scope === "public" ? t("Bài học công khai", "Public lesson") : t("Bài học trong lớp", "Class lesson")}
                   </span>
                   <span className="content-card-meta">v{lesson.publishedVersion ?? lesson.currentVersion}</span>

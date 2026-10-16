@@ -245,7 +245,7 @@ export function StudentClassesSection() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="badge bg-mint text-forest font-bold">
-              <AppIcon name="school" size={16} />
+              <AppIcon name="academy" size={16} />
               {t("Lớp học của bạn", "Your Classes")}
             </span>
             <span className="badge bg-lavender text-ink-muted">
@@ -352,7 +352,7 @@ export function StudentClassesSection() {
         ) : safeMemberships.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl bg-canvas p-8 text-center border border-dashed border-line">
             <span aria-hidden="true" className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-peach/70 text-forest">
-              <AppIcon name="school" size={32} />
+              <AppIcon name="academy" size={32} />
             </span>
             <p className="font-bold text-base text-ink">{t("Chưa tham gia lớp học nào", "No classes joined yet")}</p>
             <p className="mt-1 text-xs sm:text-sm text-ink-muted max-w-md leading-relaxed">

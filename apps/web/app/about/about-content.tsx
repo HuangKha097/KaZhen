@@ -154,7 +154,7 @@ export function AboutContent() {
         <div className="surface p-5 space-y-2">
           <div className="flex items-center gap-2.5 text-forest">
             <span className="grid size-9 place-items-center rounded-xl bg-mint/50">
-              <AppIcon name="gamepad" size={20} />
+              <AppIcon name="puzzle" size={20} />
             </span>
             <h3 className="font-bold text-base text-ink">
               {t("2. Trắc nghiệm & Game ghép cặp", "2. Quizzes & Matching Mini-Games")}

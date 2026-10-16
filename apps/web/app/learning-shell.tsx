@@ -75,7 +75,7 @@ export function ClassesHome() {
             onClick={() => setActiveWorkspaceTab("all")}
             className="ux-segmented-tab"
           >
-            <AppIcon name="sparkle" size={16} />
+            <AppIcon name="star" size={16} />
             <span>{t("Tổng quan", "All Sections")}</span>
           </button>
           <button
@@ -85,7 +85,7 @@ export function ClassesHome() {
             onClick={() => setActiveWorkspaceTab("classes")}
             className="ux-segmented-tab"
           >
-            <AppIcon name="school" size={16} />
+            <AppIcon name="academy" size={16} />
             <span>{t("Lớp học của tôi", "My Classes")}</span>
           </button>
           <button
@@ -143,7 +143,7 @@ export function ClassesHome() {
       <div className="space-y-4 text-xs sm:text-sm text-ink leading-relaxed">
         <div className="rounded-2xl border border-line bg-canvas p-4 space-y-1.5">
           <p className="font-bold text-forest flex items-center gap-2">
-            <AppIcon name="school" size={18} />
+            <AppIcon name="academy" size={18} />
             {t("1. Lớp học & Học liệu riêng (BR-03)", "1. Classes & Class-Scoped Lessons (BR-03)")}
           </p>
           <p className="text-ink-muted text-xs">
@@ -211,7 +211,7 @@ export function TeacherHome() {
               className="ux-segmented-tab"
             >
               <NavigationIcon name={item.icon} />
-              <span>{t(item.shortVi || item.vi, item.shortEn || item.en)}</span>
+              <span>{t(item.shortVi, item.shortEn)}</span>
             </Link>
           ))}
         </nav>

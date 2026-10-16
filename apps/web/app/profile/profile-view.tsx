@@ -6,7 +6,7 @@ import { useUi } from "../ui-provider";
 import { LoadingState } from "../ui/loading-state";
 import { AppIcon } from "../ui/app-icon";
 import { Modal } from "../ui/modal";
-import { StudentOpenHistorySection } from "../student-open-history";
+import { StudentOpenHistory } from "../student-open-history";
 import { fetchStudentProgress, type StudentProgress } from "../practice-api";
 import { fetchStudentMemberships, type StudentMembership } from "../classes-api";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -404,7 +404,7 @@ export function ProfileView() {
           {/* Tab 2: Speaking & Writing History */}
           <Tabs.Content value="open-history">
             <div className="surface p-5 sm:p-6">
-              <StudentOpenHistorySection embedded />
+              <StudentOpenHistory getToken={getToken} embedded />
             </div>
           </Tabs.Content>
 
@@ -476,8 +476,8 @@ export function ProfileView() {
                 <p className="text-xs font-semibold text-ink-muted">{t("Tổng điểm tích lũy", "Total EXP")}</p>
                 <p className="mt-1 text-2xl font-extrabold text-forest">{progress?.totalXp ?? 0} EXP</p>
                 <p className="mt-0.5 text-[11px] text-ink-muted">
-                  {progress?.lastActivityDate
-                    ? `${t("Học gần nhất:", "Last active:")} ${progress.lastActivityDate}`
+                  {progress?.hasCompletedToday
+                    ? `${t("Đã học hôm nay:", "Completed today:")} ${progress.todayLocalDate}`
                     : t("Chưa ghi nhận hôm nay", "Not active today")}
                 </p>
               </div>
