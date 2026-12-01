@@ -37,6 +37,7 @@ export interface ClassMember {
   status: MembershipStatus;
   statusHistory: StatusHistoryEntry[];
   displayName: string;
+  email?: string | null;
   locale: "vi" | "en";
   createdAt: string;
   updatedAt: string;
@@ -50,7 +51,12 @@ export interface ApiError {
 }
 
 export function formatClassError(code: string, message: string, locale: "vi" | "en"): string {
-  switch (code) {
+  switch (message === "AUTH_REQUIRED" ? "AUTH_REQUIRED" : code) {
+    case "AUTH_REQUIRED":
+    case "UNAUTHORIZED":
+    case "UNAUTHENTICATED":
+    case "SESSION_EXPIRED":
+      return locale === "vi" ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." : "Your session has expired. Please sign in again.";
     case "CLASS_NOT_FOUND":
     case "NOT_FOUND":
       return locale === "vi"
@@ -88,8 +94,10 @@ export function formatClassError(code: string, message: string, locale: "vi" | "
       return locale === "vi"
         ? "Bạn không có quyền thực hiện thao tác này."
         : "You do not have permission to perform this action.";
+    case "VALIDATION_ERROR":
+      return locale === "vi" ? "Vui lòng kiểm tra thông tin đã nhập rồi thử lại." : "Check the information you entered and try again.";
     default:
-      return message || (locale === "vi" ? "Có lỗi xảy ra. Vui lòng thử lại." : "An error occurred. Please try again.");
+      return locale === "vi" ? "Có lỗi xảy ra. Vui lòng thử lại." : "An error occurred. Please try again.";
   }
 }
 

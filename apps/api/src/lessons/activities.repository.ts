@@ -33,6 +33,12 @@ export class ActivitiesRepository {
       .exec();
   }
 
+  findReviewQuizzes(versionIds: string[]) {
+    return this.model.find({ lessonVersionId: { $in: versionIds }, type: "quiz" })
+      .select("lessonVersionId readingText title units.audioAssetId units.requiresAudio")
+      .lean().exec();
+  }
+
   update(id: string, updateData: Partial<Activity>, session?: ClientSession) {
     const filter = isValidObjectId(id) ? { _id: id } : { _id: id };
     return this.model

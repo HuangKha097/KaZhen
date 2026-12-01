@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "./app-icon";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
     <div className="auth-story">
       <div className="auth-story-links">
       <Link href="/" className="workspace-brand"><BrandMark /><span>KaZhen</span></Link>
-      <Link className="workspace-back" href="/">← {t("Về bài học", "Back to lessons")}</Link>
+      <Link className="workspace-back" href="/"><AppIcon name="back" size={16} /> {t("Về bài học", "Back to lessons")}</Link>
       </div>
       <AuthSlogan />
       <Image src="/images/mo-kem/study-book.png" width={768} height={432} alt="" className="auth-illustration" />

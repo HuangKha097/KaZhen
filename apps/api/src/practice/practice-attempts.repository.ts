@@ -69,6 +69,14 @@ export class PracticeAttemptsRepository {
     return this.model.countDocuments(query).session(session ?? null).exec();
   }
 
+  async listCompletedReviews(lessonId: string, versionIds: string[], activityIds: string[], userIds: string[], skip: number, limit: number) {
+    const filter = { lessonId, lessonVersionId: { $in: versionIds }, activityId: { $in: activityIds }, userId: { $in: userIds }, status: "completed" as const };
+    const [rows, total] = await Promise.all([
+      this.model.find(filter).select("userId activityId version score completedAt").sort({ completedAt: -1, _id: -1 }).skip(skip).limit(limit).lean().exec(),
+      this.model.countDocuments(filter).exec(),
+    ]);
+    return { rows, total };
+  }
 
   update(id: string, data: Partial<PracticeAttempt>, session?: ClientSession) {
     const query = isValidObjectId(id) ? { _id: id } : { _id: id };

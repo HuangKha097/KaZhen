@@ -89,7 +89,7 @@ export class ClassesController {
     @Req() req: HttpRequest,
     @Param("classId") classId: string
   ) {
-    return this.classesService.listClassMembers(req.user!.clerkUserId, classId);
+    return this.classesService.listClassMembers(req.user!.clerkUserId, classId, true);
   }
 
   @Patch(":classId/members/:memberId")

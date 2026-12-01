@@ -162,8 +162,8 @@ export function AboutContent() {
           </div>
           <p className="text-xs leading-relaxed text-ink-muted">
             {t(
-              "Phản xạ tức thì với lời giải thích chi tiết (BR-05) sau mỗi câu hỏi và ghi nhớ mặt chữ Hán qua trò chơi ghép cặp hỗ trợ phím tắt.",
-              "Instant feedback with detailed explanations (BR-05) and interactive Hanzi-meaning pair matching with keyboard shortcuts."
+              "Phản xạ tức thì với lời giải thích chi tiết sau mỗi câu hỏi và ghi nhớ mặt chữ Hán qua trò chơi ghép cặp hỗ trợ phím tắt.",
+              "Instant feedback with detailed explanations and interactive Hanzi-meaning pair matching with keyboard shortcuts."
             )}
           </p>
         </div>
@@ -245,18 +245,7 @@ export function AboutContent() {
                     }`}
                     aria-hidden="true"
                   >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
+                    <AppIcon name="down" size={20} />
                   </span>
                 </button>
 

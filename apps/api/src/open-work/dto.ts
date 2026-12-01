@@ -17,6 +17,7 @@ import {
   MinLength,
   ValidateNested,
 } from "class-validator";
+import { WRITING_STYLES, type WritingMark } from "./writing-marks.js";
 
 export const OBJECT_ID_REGEX = /^[a-fA-F0-9]{24}$/;
 export const OPERATION_KEY_REGEX = /^[A-Za-z0-9_-]{1,128}$/;
@@ -226,12 +227,36 @@ export class CreateOpenDraftDto {
   operationKey!: string;
 }
 
+class WritingMarkDto implements WritingMark {
+  @ApiProperty({ minimum: 0, description: "Start offset in NFC Unicode code points (inclusive)" })
+  @IsInt()
+  @Min(0)
+  from!: number;
+
+  @ApiProperty({ minimum: 1, description: "End offset in NFC Unicode code points (exclusive)" })
+  @IsInt()
+  @Min(1)
+  to!: number;
+
+  @ApiProperty({ enum: WRITING_STYLES })
+  @IsIn(WRITING_STYLES)
+  style!: WritingMark["style"];
+}
+
 export class OpenDraftContentDto {
   @ApiPropertyOptional({ description: "Draft response text in NFC", maxLength: 5000 })
   @IsOptional()
   @IsString()
   @MaxLength(5000)
   text?: string;
+
+  @ApiPropertyOptional({ type: [WritingMarkDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(15000)
+  @ValidateNested({ each: true })
+  @Type(() => WritingMarkDto)
+  textMarks?: WritingMarkDto[];
 
   @ApiPropertyOptional({ description: "Referenced audio asset ID", pattern: "^[a-fA-F0-9]{24}$" })
   @IsOptional()

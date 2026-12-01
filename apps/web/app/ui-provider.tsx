@@ -4,7 +4,6 @@ import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { enUS, viVN } from "@clerk/localizations";
 import { MotionConfig } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { BgmProvider } from "./bgm-provider";
 
 export type Locale = "vi" | "en";
 type Profile = { clerkUserId: string; displayName: string; role: "student" | "teacher"; locale: Locale; status: "active" };
@@ -22,7 +21,7 @@ function remember(locale: Locale) {
 export function AppProviders({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
   const [locale, setLocale] = useState(initialLocale);
   return <ClerkProvider appearance={{ variables: { colorPrimary: "#B75022", colorBackground: "#ffffff", borderRadius: "1rem", fontFamily: "var(--font-sans)" } }} localization={locale === "vi" ? viVN : enUS} signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/profile" signUpFallbackRedirectUrl="/profile">
-    <MotionConfig reducedMotion="user"><UiProvider initialLocale={initialLocale} onLocaleChange={setLocale}><BgmProvider>{children}</BgmProvider></UiProvider></MotionConfig>
+    <MotionConfig reducedMotion="user"><UiProvider initialLocale={initialLocale} onLocaleChange={setLocale}>{children}</UiProvider></MotionConfig>
   </ClerkProvider>;
 }
 

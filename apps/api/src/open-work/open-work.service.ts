@@ -25,6 +25,7 @@ import { OpenWorkReconciliationService } from "./reconciliation.service.js";
 import { initialOpenPolicySnapshot } from "./policy.js";
 import { snapshotChecksum } from "./schemas.js";
 import { scoreOpenRubric } from "./scoring.js";
+import { validWritingMarks } from "./writing-marks.js";
 import type {
   ArchiveOpenActivityDto,
   ConfirmMediaIntentDto,
@@ -209,7 +210,7 @@ export class OpenWorkService {
           title: dto.title.trim(),
           instructions: dto.instructions.trim(),
           rubric: [],
-          methodPolicy: dto.kind === "speaking" ? "audio" : "text",
+          methodPolicy: dto.kind === "speaking" ? "audio" : "text_image",
         },
       };
       const activity = session ? (await this.activityModel.create([activityData], { session }))[0] : await this.activityModel.create(activityData);
@@ -669,6 +670,11 @@ export class OpenWorkService {
         });
       }
 
+      const textMarks = dto.content.textMarks ?? (normalizedText === draft.content.text ? draft.content.textMarks : undefined);
+      if (textMarks?.length && !validWritingMarks(normalizedText, textMarks)) {
+        throw new BadRequestException({ code: "OPEN_CONTENT_INVALID", message: "Invalid text formatting ranges." });
+      }
+
       const draftHead = await this.sessionRead(this.headModel.findById(draft.slotId), session);
       if (draftHead?.activityId) {
         const parentActivity = await this.sessionRead(this.activityModel.findById(draftHead.activityId), session);
@@ -759,6 +765,7 @@ export class OpenWorkService {
 
       draft.content = {
         text: normalizedText,
+        ...(textMarks?.length ? { textMarks } : {}),
         audioAssetId: dto.content.audioAssetId ? new Types.ObjectId(dto.content.audioAssetId) : null,
         imageAssetIds: (dto.content.imageAssetIds || []).map((id) => new Types.ObjectId(id)),
       };
@@ -799,6 +806,7 @@ export class OpenWorkService {
       expectedRevision: dto.expectedRevision,
       content: {
         text: draft.content.text,
+        textMarks: draft.content.textMarks,
         audioAssetId: draft.content.audioAssetId?.toString() === assetId ? undefined : draft.content.audioAssetId?.toString(),
         imageAssetIds: (draft.content.imageAssetIds || []).map(String).filter((id: string) => id !== assetId),
       },

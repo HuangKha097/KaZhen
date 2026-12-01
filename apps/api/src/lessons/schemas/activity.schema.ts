@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { Schema as MongooseSchema, type HydratedDocument } from "mongoose";
+import { PDF_REVIEW_MAX_READING_CHARS } from "../pdf-review-document.js";
 
 export type ActivityDocument = HydratedDocument<Activity>;
 
@@ -23,6 +24,9 @@ export class ActivityUnit {
   @Prop({ type: String, default: null })
   audioAssetId?: string | null;
 
+  @Prop({ type: String })
+  pdfImageId?: string;
+
   @Prop({ type: [String], default: [] })
   options?: string[];
 
@@ -44,6 +48,9 @@ export class Activity {
 
   @Prop({ required: true, enum: ACTIVITY_TYPES })
   type!: ActivityType;
+
+  @Prop({ type: String, maxlength: PDF_REVIEW_MAX_READING_CHARS })
+  readingText?: string;
 
   @Prop({ required: true, trim: true, maxlength: 200 })
   title!: string;

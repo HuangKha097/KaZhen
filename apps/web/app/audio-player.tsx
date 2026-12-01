@@ -6,8 +6,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
-import { grantAudioAccess, type AudioGrantResponse } from "./lessons-api";
-import { audioCoordinator } from "./audio-coordinator";
+import { formatLessonError, grantAudioAccess, type AudioGrantResponse } from "./lessons-api";
 
 interface AudioPlayerProps {
   assetId: string;
@@ -18,7 +17,8 @@ interface AudioPlayerProps {
 
 export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps) {
   const { getToken, userId } = useAuth();
-  const { t } = useUi();
+  const { t, locale } = useUi();
+  const playerTitle = title || t("Âm thanh bài học", "Lesson audio");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,16 +28,6 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
   const [duration, setDuration] = useState(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const isNotifiedForegroundRef = useRef(false);
-
-  useEffect(() => {
-    return () => {
-      if (isNotifiedForegroundRef.current) {
-        isNotifiedForegroundRef.current = false;
-        audioCoordinator.notifyForegroundPause();
-      }
-    };
-  }, []);
 
   const loadGrant = useCallback(async () => {
     if (!assetId) return;
@@ -48,11 +38,11 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
       const res = await grantAudioAccess(token, assetId, userId || "guest");
       setGrant(res);
     } catch (err: any) {
-      setError(err?.message || t("Không thể tải quyền phát âm thanh", "Failed to grant audio access"));
+      setError(err?.code ? formatLessonError(err.code, err.message, locale) : t("Không mở được âm thanh. Vui lòng thử lại.", "Could not open the audio. Please try again."));
     } finally {
       setLoading(false);
     }
-  }, [assetId, getToken, userId, t]);
+  }, [assetId, getToken, userId, locale, t]);
 
   useEffect(() => {
     loadGrant();
@@ -100,7 +90,7 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
   return (
     <div
       className={`rounded-xl border border-mint/60 bg-white p-3 shadow-xs ${className}`}
-      aria-label={t(`Trình phát âm thanh: ${title || assetId}`, `Audio player: ${title || assetId}`)}
+      aria-label={t(`Trình phát âm thanh: ${playerTitle}`, `Audio player: ${playerTitle}`)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -120,11 +110,11 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
             )}
           </button>
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-forest">
+              <span className="text-xs font-semibold text-forest [overflow-wrap:anywhere]">
                 <span aria-hidden="true"><AppIcon name="speaker" size={20} /> </span>
-                {title || t("Audio bài học", "Lesson audio")}
+                {playerTitle}
               </span>
               <span className="rounded bg-mint/50 px-1.5 py-0.5 font-mono text-[10px] text-forest">
                 MP3
@@ -160,25 +150,9 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
           ref={audioRef}
           src={getFullStreamUrl(grant.streamUrl)}
           preload="metadata"
-          onPlay={() => {
-            if (!isNotifiedForegroundRef.current) {
-              isNotifiedForegroundRef.current = true;
-              audioCoordinator.notifyForegroundPlay();
-            }
-            setIsPlaying(true);
-          }}
-          onPause={() => {
-            if (isNotifiedForegroundRef.current) {
-              isNotifiedForegroundRef.current = false;
-              audioCoordinator.notifyForegroundPause();
-            }
-            setIsPlaying(false);
-          }}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
           onEnded={() => {
-            if (isNotifiedForegroundRef.current) {
-              isNotifiedForegroundRef.current = false;
-              audioCoordinator.notifyForegroundPause();
-            }
             setIsPlaying(false);
             setCurrentTime(0);
           }}
@@ -188,13 +162,9 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
           onLoadedMetadata={() => {
             if (audioRef.current) setDuration(audioRef.current.duration);
           }}
-          onError={async () => {
-            if (isNotifiedForegroundRef.current) {
-              isNotifiedForegroundRef.current = false;
-              audioCoordinator.notifyForegroundPause();
-            }
+          onError={() => {
             setIsPlaying(false);
-            setError(t("Vé phát hết hạn hoặc quyền bị thu hồi.", "Playback grant expired or revoked."));
+            setError(t("Không phát được âm thanh. Hãy thử tải lại.", "Audio could not play. Try loading it again."));
           }}
           className="hidden"
         />

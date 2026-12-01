@@ -104,10 +104,10 @@ test("formatChallengeError translates all domain error codes for VI and EN", () 
     assert.notEqual(vi, en, `VI and EN should differ for code ${code}`);
   }
 
-  // Fallback
+  // Unknown API details stay out of the UI.
   assert.equal(
     formatChallengeError("UNKNOWN_ERROR", "Custom server error", "vi"),
-    "Custom server error"
+    "Có lỗi xảy ra khi xử lý thử thách. Vui lòng thử lại."
   );
 });
 

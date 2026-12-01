@@ -69,7 +69,11 @@ export class ContractExceptionFilter implements ExceptionFilter {
     if (status === 400 && structured?.code === "VALIDATION_ERROR") {
       code = "VALIDATION_ERROR"; fields = structured.fields;
     }
-    if (structured?.code && structured.code.startsWith("OPEN_")) {
+    if (status === 400 && structured?.code === "MEDIA_DURATION_TOO_LONG") {
+      code = structured.code;
+      message = "Audio exceeds the five-minute limit.";
+    }
+    if (structured?.code && (structured.code.startsWith("OPEN_") || structured.code.startsWith("PDF_REVIEW_"))) {
       code = structured.code;
       if (typeof structured.message === "string") message = structured.message;
       if (structured.fields) fields = structured.fields;

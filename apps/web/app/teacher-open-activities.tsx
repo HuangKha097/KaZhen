@@ -20,10 +20,12 @@ import {
 } from "./open-activities-api";
 import { AppIcon } from "./ui/app-icon";
 import { LoadingState } from "./ui/loading-state";
+import { Mascot } from "./mascot/mascot";
 import { Modal } from "./ui/modal";
 import { TeacherOpenGrading } from "./teacher-open-grading";
 import { useUi } from "./ui-provider";
 import { fromLocalDateTimeInput, toLocalDateTimeInput } from "./open-schedule";
+import { openActivityEditSchema, openActivityFormSchema } from "./form-validation";
 
 function StatusBadge({ status }: { status: OpenActivityStatus }) {
   const { t } = useUi();
@@ -45,7 +47,7 @@ function StatusBadge({ status }: { status: OpenActivityStatus }) {
     case "archived":
       return (
         <span className="badge bg-lavender text-ink-muted font-medium">
-          <span aria-hidden="true">📦</span>
+          <span aria-hidden="true"><AppIcon name="archive" size={16} /></span>
           {t("Đã lưu trữ", "Archived")}
         </span>
       );
@@ -76,7 +78,7 @@ export function TeacherOpenActivitiesSection() {
 
   const [classes, setClasses] = useState<TeacherClass[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>("");
-  const [classesLoading, setClassesLoading] = useState(false);
+  const [classesLoading, setClassesLoading] = useState(true);
 
   const [activities, setActivities] = useState<OpenActivitySummary[]>([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
@@ -119,15 +121,15 @@ export function TeacherOpenActivitiesSection() {
       if (!token) throw new Error("AUTH_REQUIRED");
       const list = await fetchTeacherClasses(token);
       setClasses(list);
-      if (list.length > 0 && !selectedClassId) {
-        setSelectedClassId(list[0]!.id);
+      if (list.length > 0) {
+        setSelectedClassId(current => current || list[0]!.id);
       }
     } catch (err: any) {
       setErrorMessage(formatOpenActivityError(err?.code || "ERROR", err?.message, locale));
     } finally {
       setClassesLoading(false);
     }
-  }, [getToken, userId, selectedClassId, locale]);
+  }, [getToken, userId, locale]);
 
   // Load activities for selected class
   const loadActivities = useCallback(async (classId: string) => {
@@ -185,7 +187,12 @@ export function TeacherOpenActivitiesSection() {
   // Handle create activity
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedClassId || !createTitle.trim() || !createInstructions.trim()) return;
+    if (!selectedClassId) return;
+    const result = openActivityFormSchema(t).safeParse({ title: createTitle, instructions: createInstructions });
+    if (!result.success) {
+      setErrorMessage(result.error.issues[0].message);
+      return;
+    }
     setSubmittingCreate(true);
     setErrorMessage("");
     try {
@@ -194,9 +201,8 @@ export function TeacherOpenActivitiesSection() {
       const opKey = `create_act_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
       const created = await createOpenActivity(token, selectedClassId, {
         operationKey: opKey,
-        title: createTitle.trim(),
+        ...result.data,
         kind: createKind,
-        instructions: createInstructions.trim(),
       });
       setSuccessMessage(t("Đã tạo bài tập mới! Đang mở chi tiết để bạn kiểm tra Rubric và Xuất bản ngay.", "Activity created! Opening details to review rubric and publish."));
       setIsCreating(false);
@@ -216,6 +222,18 @@ export function TeacherOpenActivitiesSection() {
   // Handle update activity draft
   const handleSaveEdit = async () => {
     if (!activityDetail) return;
+    if ([editOpensAt, editDeadline].some(value => value && !Number.isFinite(new Date(value).getTime()))) {
+      setErrorMessage(t("Kiểm tra lại giờ mở bài và hạn nộp.", "Check the opening time and deadline."));
+      return;
+    }
+    const result = openActivityEditSchema(t).safeParse({
+      title: editTitle, instructions: editInstructions, rubric: editRubric,
+      opensAt: fromLocalDateTimeInput(editOpensAt), deadline: fromLocalDateTimeInput(editDeadline),
+    });
+    if (!result.success) {
+      setErrorMessage(result.error.issues[0].message);
+      return;
+    }
     setSavingEdit(true);
     setErrorMessage("");
     try {
@@ -223,12 +241,8 @@ export function TeacherOpenActivitiesSection() {
       if (!token) throw new Error("AUTH_REQUIRED");
       await updateOpenActivity(token, activityDetail.activityId, {
         expectedRevision: activityDetail.editingRevision,
-        title: editTitle.trim(),
-        instructions: editInstructions.trim(),
+        ...result.data,
         methodPolicy: editMethodPolicy,
-        rubric: editRubric,
-        opensAt: fromLocalDateTimeInput(editOpensAt),
-        deadline: fromLocalDateTimeInput(editDeadline),
       });
       setSuccessMessage(t("Đã lưu thay đổi bản nháp thành công!", "Draft updated successfully!"));
       setIsEditing(false);
@@ -290,7 +304,7 @@ export function TeacherOpenActivitiesSection() {
 
   // Rubric helper
   const addCriterion = () => {
-    const id = `crit_${Date.now().toString(36)}`;
+    const id = `crit_${crypto.randomUUID()}`;
     setEditRubric([
       ...editRubric,
       { id, name: t("Tiêu chí mới", "New criterion"), description: "", maxScore: 10, weight: 1 },
@@ -317,11 +331,11 @@ export function TeacherOpenActivitiesSection() {
               </span>
             </div>
             <h2 className="mt-2 text-xl font-bold tracking-tight">
-              {t("Quản lý bài nói & bài viết (V3)", "Speaking & Writing Activities")}
+              {t("Bài nói và bài viết", "Speaking & Writing Activities")}
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
               {t(
-                "Soạn đề bài mở, thiết lập tiêu chí chấm Rubric, kiểm soát phiên bản và lưu trữ.",
+                "Giao bài cho lớp và đặt tiêu chí chấm.",
                 "Author open-ended speaking and writing assignments with rubrics and versioning."
               )}
             </p>
@@ -336,13 +350,16 @@ export function TeacherOpenActivitiesSection() {
                 <select
                   id="class-select"
                   value={selectedClassId}
-                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  onChange={(e) => {
+                    setActivitiesLoading(Boolean(e.target.value));
+                    setSelectedClassId(e.target.value);
+                  }}
                   disabled={classesLoading}
                   className="min-h-11 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-forest focus:outline-none w-full sm:w-auto max-w-full min-w-0 truncate"
                 >
                   {classes.map((cls) => (
                     <option key={cls.id} value={cls.id}>
-                      {cls.name} ({cls.code})
+                      {cls.name}
                     </option>
                   ))}
                 </select>
@@ -390,16 +407,16 @@ export function TeacherOpenActivitiesSection() {
       </section>
 
       {/* Alerts */}
-      {errorMessage && (
+      {errorMessage && !isCreating && !selectedActivityId && (
         <div className="surface p-4 border border-red-300 bg-red-50 text-red-800 rounded-lg text-sm flex items-center justify-between" role="alert">
           <span>{errorMessage}</span>
-          <button type="button" onClick={() => setErrorMessage("")} className="text-red-600 font-bold ml-4">✕</button>
+          <button type="button" aria-label={t("Đóng thông báo", "Dismiss notice")} onClick={() => setErrorMessage("")} className="text-red-600 font-bold ml-4"><AppIcon name="close" size={16} /></button>
         </div>
       )}
       {successMessage && (
         <div className="surface p-4 border border-mint bg-emerald-50 text-emerald-800 rounded-lg text-sm flex items-center justify-between" role="status">
           <span>{successMessage}</span>
-          <button type="button" onClick={() => setSuccessMessage("")} className="text-emerald-600 font-bold ml-4">✕</button>
+          <button type="button" aria-label={t("Đóng thông báo", "Dismiss notice")} onClick={() => setSuccessMessage("")} className="text-emerald-600 font-bold ml-4"><AppIcon name="close" size={16} /></button>
         </div>
       )}
 
@@ -436,8 +453,8 @@ export function TeacherOpenActivitiesSection() {
           )}
         </div>
 
-        {activitiesLoading ? (
-          <LoadingState scope="action" label={t("Đang tải danh sách bài tập…", "Loading activities…")} />
+        {classesLoading || activitiesLoading ? (
+          <LoadingState label={t("Đang tải danh sách bài tập…", "Loading activities…")} />
         ) : activities.length === 0 ? (
           <div className="text-center py-10 text-ink-muted">
             <p className="text-base">{t("Chưa có bài tập nói hoặc viết nào trong lớp này.", "No speaking or writing activities found in this class.")}</p>
@@ -474,7 +491,7 @@ export function TeacherOpenActivitiesSection() {
                       onClick={() => void openDetail(act.activityId)}
                       className="primary min-h-9 text-xs px-3 bg-mint text-forest hover:bg-mint/80 border-mint font-semibold"
                     >
-                      <span aria-hidden="true">🚀</span> {t("Xuất bản ngay", "Publish Now")}
+                      <span aria-hidden="true"><AppIcon name="rocket" size={16} /></span> {t("Xuất bản ngay", "Publish Now")}
                     </button>
                   )}
                   <button
@@ -499,11 +516,11 @@ export function TeacherOpenActivitiesSection() {
       {/* Modal Create Activity */}
       <Modal
         open={isCreating}
-        onOpenChange={setIsCreating}
+        onOpenChange={open => { setIsCreating(open); setErrorMessage(""); }}
         title={t("Tạo bài tập mở mới", "Create New Open Activity")}
         closeLabel={t("Đóng", "Close")}
       >
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form noValidate onSubmit={handleCreate} className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">{t("Loại hoạt động", "Activity Kind")}</label>
             <div className="flex gap-4">
@@ -529,8 +546,9 @@ export function TeacherOpenActivitiesSection() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">{t("Tiêu đề bài tập *", "Title *")}</label>
+            <label htmlFor="create-open-title" className="block text-sm font-medium mb-1">{t("Tiêu đề bài tập *", "Title *")}</label>
             <input
+              id="create-open-title"
               type="text"
               required
               value={createTitle}
@@ -541,8 +559,9 @@ export function TeacherOpenActivitiesSection() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">{t("Hướng dẫn dành cho học sinh *", "Instructions *")}</label>
+            <label htmlFor="create-open-instructions" className="block text-sm font-medium mb-1">{t("Hướng dẫn dành cho học sinh *", "Instructions *")}</label>
             <textarea
+              id="create-open-instructions"
               required
               rows={4}
               value={createInstructions}
@@ -552,10 +571,12 @@ export function TeacherOpenActivitiesSection() {
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
+          {errorMessage && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{errorMessage}</p>}
+          <div className="flex flex-wrap justify-end gap-3 pt-2">
+            {submittingCreate && <div className="mr-auto flex items-center gap-2 text-sm text-ink-muted" role="status"><Mascot activity="lesson-writing" size={48} />{t("Đang tạo bài tập…", "Creating the assignment…")}</div>}
             <button
               type="button"
-              onClick={() => setIsCreating(false)}
+              onClick={() => { setIsCreating(false); setErrorMessage(""); }}
               className="secondary min-h-10 text-sm px-4"
               disabled={submittingCreate}
             >
@@ -585,8 +606,9 @@ export function TeacherOpenActivitiesSection() {
         closeLabel={t("Đóng", "Close")}
         wide
       >
+        {errorMessage && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{errorMessage}</p>}
         {detailLoading ? (
-          <LoadingState scope="action" label={t("Đang tải dữ liệu bài tập…", "Loading assignment details…")} />
+          <LoadingState label={t("Đang tải dữ liệu bài tập…", "Loading assignment details…")} />
         ) : activityDetail && (
           <div className="space-y-6">
             <div className="flex items-center gap-2 -mt-2 mb-2">
@@ -731,13 +753,13 @@ export function TeacherOpenActivitiesSection() {
                             onClick={addCriterion}
                             className="secondary min-h-8 text-xs px-2"
                           >
-                            + {t("Thêm tiêu chí", "Add Criterion")}
+                            <AppIcon name="plus" size={16} /> {t("Thêm tiêu chí", "Add Criterion")}
                           </button>
                         </div>
 
                         {editRubric.length === 0 ? (
                           <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg">
-                            ⚠️ {t("Chưa có tiêu chí nào. Đề bài cần ít nhất 1 tiêu chí rubric hợp lệ để xuất bản.", "No criteria defined. An assignment requires at least 1 valid rubric criterion before publish.")}
+                            <AppIcon name="warning" size={16} /> {t("Chưa có tiêu chí nào. Đề bài cần ít nhất 1 tiêu chí rubric hợp lệ để xuất bản.", "No criteria defined. An assignment requires at least 1 valid rubric criterion before publish.")}
                           </p>
                         ) : (
                           <div className="space-y-3">
@@ -746,54 +768,54 @@ export function TeacherOpenActivitiesSection() {
                                 <div className="flex items-center justify-between gap-2">
                                   <input
                                     type="text"
-                                    placeholder={t("Mã ID (vd: pronunciation)", "ID code")}
-                                    value={criterion.id}
-                                    onChange={(e) => updateCriterion(idx, { id: e.target.value })}
-                                    className="input min-h-8 text-xs font-mono w-1/3"
-                                  />
-                                  <input
-                                    type="text"
                                     placeholder={t("Tên tiêu chí (vd: Phát âm chuẩn)", "Criterion Name")}
                                     value={criterion.name}
                                     onChange={(e) => updateCriterion(idx, { name: e.target.value })}
-                                    className="input min-h-8 text-xs font-semibold flex-1"
+                                    aria-label={t("Tên tiêu chí", "Criterion name")}
+                                    className="input min-h-8 min-w-0 flex-1 text-xs font-semibold"
                                   />
                                   <button
                                     type="button"
+                                    aria-label={t("Gỡ tiêu chí", "Remove criterion")}
                                     onClick={() => removeCriterion(idx)}
                                     className="text-red-600 hover:text-red-800 text-xs px-2"
                                   >
-                                    ✕
+                                    <AppIcon name="close" size={16} />
                                   </button>
                                 </div>
-                                <div className="flex items-center gap-3">
+                                <div className="grid gap-3 sm:grid-cols-2">
                                   <input
                                     type="text"
+                                    aria-label={t("Hướng dẫn chấm", "Scoring guide")}
                                     placeholder={t("Mô tả hướng dẫn chấm…", "Description / guide…")}
                                     value={criterion.description || ""}
                                     onChange={(e) => updateCriterion(idx, { description: e.target.value })}
-                                    className="input min-h-8 text-xs flex-1"
+                                    className="input min-h-8 min-w-0 w-full text-xs sm:col-span-2"
                                   />
-                                  <div className="flex items-center gap-1 text-xs">
+                                  <label className="flex flex-wrap items-center gap-1.5 text-xs">
                                     <span>{t("Điểm tối đa:", "Max:")}</span>
                                     <input
                                       type="number"
-                                      min={1}
-                                      value={criterion.maxScore}
-                                      onChange={(e) => updateCriterion(idx, { maxScore: Number(e.target.value) || 10 })}
+                                      min={0.1}
+                                      max={100}
+                                      step="any"
+                                      value={Number.isNaN(criterion.maxScore) ? "" : criterion.maxScore}
+                                      onChange={event => updateCriterion(idx, { maxScore: event.target.valueAsNumber })}
                                       className="input min-h-8 text-xs w-16"
                                     />
-                                  </div>
-                                  <div className="flex items-center gap-1 text-xs">
+                                  </label>
+                                  <label className="flex flex-wrap items-center gap-1.5 text-xs">
                                     <span>{t("Trọng số:", "Weight:")}</span>
                                     <input
                                       type="number"
-                                      min={1}
-                                      value={criterion.weight}
-                                      onChange={(e) => updateCriterion(idx, { weight: Number(e.target.value) || 1 })}
+                                      min={0.1}
+                                      max={100}
+                                      step="any"
+                                      value={Number.isNaN(criterion.weight) ? "" : criterion.weight}
+                                      onChange={event => updateCriterion(idx, { weight: event.target.valueAsNumber })}
                                       className="input min-h-8 text-xs w-16"
                                     />
-                                  </div>
+                                  </label>
                                 </div>
                               </div>
                             ))}
@@ -838,7 +860,7 @@ export function TeacherOpenActivitiesSection() {
                             {activityDetail.rubric.map((crit) => (
                               <div key={crit.id} className="p-3 bg-white flex justify-between items-center text-sm">
                                 <div>
-                                  <div className="font-semibold">{crit.name} <span className="font-mono text-xs text-ink-muted">({crit.id})</span></div>
+                                  <div className="font-semibold">{crit.name}</div>
                                   {crit.description && <p className="text-xs text-ink-muted mt-0.5">{crit.description}</p>}
                                 </div>
                                 <div className="text-right shrink-0">

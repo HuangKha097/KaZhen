@@ -653,7 +653,8 @@ test('V2-P1-01 Weekly Challenges HTTP contract, authoring, schedule & privacy va
     assert.equal(published.json.data.version, 3);
   });
 
-  await t.test('8. Student privacy: published view projection strictly hides answers and explanations', async () => {
+  await t.test('8. Student privacy: published view projection strictly hides answers and explanations', async (currentWeek) => {
+    currentWeek.mock.timers.enable({ apis: ['Date'], now: new Date(validStartAt) });
     const studentView = await apiRequest('/classes/class_1/challenges/current', {
       user: 'student_approved',
     });

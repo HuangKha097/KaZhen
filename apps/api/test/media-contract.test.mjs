@@ -153,6 +153,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
 
   let simulateCloudinaryQuota = false;
   let simulateCloudinaryDown = false;
+  let uploadedAudioDuration = 1.5;
 
   cloudinary.uploader.upload = async (dataUri, options) => {
     if (simulateCloudinaryQuota) {
@@ -169,7 +170,7 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
       resource_type: options?.resource_type ?? 'video',
       type: options?.type ?? 'authenticated',
       bytes: 1024,
-      duration: options?.testDuration ?? 1.5,
+      duration: uploadedAudioDuration,
       format: 'mp3',
     };
     cloudinaryStorage.set(publicId, record);
@@ -549,6 +550,20 @@ test('P2-04 Media upload/confirm/playback, limits, teacher auth, protected asset
     });
     assert.equal(resOversized.status, 400);
     assert.equal(resOversized.json.error.code, 'BAD_REQUEST');
+
+    uploadedAudioDuration = 301;
+    try {
+      const tooLong = await request('/media/upload', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer teacher_1' },
+        body: { fileBase64: validBase64Audio, mimetype: 'audio/mpeg', scope: 'public', ownerId: 'teacher_1' },
+      });
+      assert.equal(tooLong.status, 400);
+      assert.equal(tooLong.json.error.code, 'MEDIA_DURATION_TOO_LONG');
+      assert.equal(tooLong.json.error.message, 'Audio exceeds the five-minute limit.');
+    } finally {
+      uploadedAudioDuration = 1.5;
+    }
 
     // 2.2 Video MIME type (video/mp4) rejected with 400
     const resVideo = await request('/media/upload', {

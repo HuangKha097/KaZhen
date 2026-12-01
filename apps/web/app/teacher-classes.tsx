@@ -1,5 +1,6 @@
 "use client";
 
+import { classFormSchema } from "./form-validation";
 import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
@@ -52,7 +53,7 @@ function MemberStatusBadge({ status }: { status: MembershipStatus }) {
     case "left":
       return (
         <span className="badge bg-[#f3f4f6] text-[#4b5563] font-medium">
-          <span aria-hidden="true">↩</span>
+          <span aria-hidden="true"><AppIcon name="back" size={16} /></span>
           {t("Đã rời lớp", "Left")}
         </span>
       );
@@ -64,7 +65,7 @@ export function TeacherClassesSection() {
   const { t, locale } = useUi();
 
   const [classes, setClasses] = useState<TeacherClass[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
   // Create class modal & form state
@@ -141,7 +142,11 @@ export function TeacherClassesSection() {
 
   async function handleCreateClass(e: React.FormEvent) {
     e.preventDefault();
-    if (!className.trim()) return;
+    const result = classFormSchema(t).safeParse({ name: className, code: customCode });
+    if (!result.success) {
+      setCreateError(result.error.issues[0].message);
+      return;
+    }
 
     setCreating(true);
     setCreateError("");
@@ -150,7 +155,7 @@ export function TeacherClassesSection() {
     try {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
-      const created = await createClass(token, className, customCode);
+      const created = await createClass(token, result.data.name, result.data.code);
       setClassName("");
       setCustomCode("");
       setShowCreateModal(false);
@@ -275,7 +280,7 @@ export function TeacherClassesSection() {
             }}
             className="primary min-h-11"
           >
-            <span aria-hidden="true" className="text-base font-bold">+</span>
+            <span aria-hidden="true" className="text-base font-bold"><AppIcon name="plus" size={16} /></span>
             {t("Tạo lớp học mới", "Create New Class")}
           </button>
         </div>
@@ -309,7 +314,7 @@ export function TeacherClassesSection() {
               onClick={() => setShowCreateModal(true)}
               className="mt-4 primary text-xs"
             >
-              + {t("Tạo lớp học đầu tiên", "Create First Class")}
+              <AppIcon name="plus" size={16} /> {t("Tạo lớp học đầu tiên", "Create First Class")}
             </button>
           </div>
         ) : (
@@ -393,7 +398,7 @@ export function TeacherClassesSection() {
         )}
         closeLabel={t("Đóng", "Close")}
       >
-        <form onSubmit={handleCreateClass} className="space-y-4">
+        <form noValidate onSubmit={handleCreateClass} className="space-y-4">
           <div>
             <label
               htmlFor="teacher-class-name"
@@ -455,7 +460,7 @@ export function TeacherClassesSection() {
             </button>
             <button
               type="submit"
-              disabled={creating || !className.trim()}
+              disabled={creating}
               className="primary min-h-11"
             >
               {creating ? t("Đang tạo lớp…", "Creating…") : t("Tạo lớp học", "Create class")}
@@ -587,27 +592,18 @@ export function TeacherClassesSection() {
                     role="listitem"
                     className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-white p-3.5 transition-all hover:shadow-xs sm:flex-row sm:items-center"
                   >
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-ink">
-                          {member.displayName || member.userId}
-                        </span>
-                        <span className="badge bg-lavender text-xs uppercase font-mono text-ink-muted">
-                          {member.locale}
+                        <span className="text-sm font-bold text-ink [overflow-wrap:anywhere]">
+                          {member.displayName || t("Chưa có tên", "Name unavailable")}
                         </span>
                         <MemberStatusBadge status={member.status} />
                       </div>
-                      <p className="text-xs text-ink-muted">
-                        ID: <code className="font-mono text-[11px]">{member.userId}</code>
-                        {member.statusHistory?.length > 0 && (
-                          <span className="ml-2">
-                            · {t("Cập nhật lần cuối:", "Last updated:")}{" "}
-                            {new Date(
-                              member.statusHistory[member.statusHistory.length - 1]!.changedAt
-                            ).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
-                          </span>
-                        )}
-                      </p>
+                      {member.email ? (
+                        <p className="text-sm text-ink-muted [overflow-wrap:anywhere]">{member.email}</p>
+                      ) : (member.status === "pending" || member.status === "approved") && (
+                        <p className="text-sm text-ink-muted">{t("Chưa lấy được email", "Email unavailable")}</p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">

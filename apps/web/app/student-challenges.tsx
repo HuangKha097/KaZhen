@@ -18,7 +18,6 @@ import {
   type StudentChallengeQuestion,
   type SubmitChallengeResponse,
 } from "./challenges-api";
-import { fetchStudentMemberships, type StudentMembership } from "./classes-api";
 import { ChallengeLeaderboardModal } from "./challenge-leaderboard";
 import { useUi } from "./ui-provider";
 import { AppIcon } from "./ui/app-icon";
@@ -33,17 +32,12 @@ function formatDuration(totalSeconds: number): string {
   return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }
 
-export function StudentChallengesSection() {
+export function StudentChallengesSection({ classId }: { classId: string }) {
   const { getToken, userId } = useAuth();
   const { t, locale, profile } = useUi();
-
-  const [classes, setClasses] = useState<StudentMembership[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
-  const [loadingClasses, setLoadingClasses] = useState(false);
-
   const [currentChallenge, setCurrentChallenge] = useState<StudentChallenge | null>(null);
   const [challengeAttempt, setChallengeAttempt] = useState<StudentAttempt | null>(null);
-  const [loadingChallenge, setLoadingChallenge] = useState(false);
+  const [loadingChallenge, setLoadingChallenge] = useState(true);
   const [challengeError, setChallengeError] = useState<string | null>(null);
 
   // Modal states
@@ -54,33 +48,9 @@ export function StudentChallengesSection() {
   const [startError, setStartError] = useState<string | null>(null);
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
 
-  // Load student approved classes
-  const loadApprovedClasses = useCallback(async () => {
-    if (!userId) return;
-    setLoadingClasses(true);
-    try {
-      const token = await getToken();
-      if (!token) return;
-      const list = await fetchStudentMemberships(token);
-      const approved = Array.isArray(list) ? list.filter((m) => m.status === "approved") : [];
-      setClasses(approved);
-      if (approved.length > 0 && !selectedClassId) {
-        setSelectedClassId(approved[0]!.classId);
-      }
-    } catch {
-      // silent fallback
-    } finally {
-      setLoadingClasses(false);
-    }
-  }, [getToken, selectedClassId, userId]);
-
-  useEffect(() => {
-    void loadApprovedClasses();
-  }, [loadApprovedClasses]);
-
   // Load current challenge and attempt for selected class
   const loadChallengeData = useCallback(async () => {
-    if (!userId || !selectedClassId) {
+    if (!userId || !classId) {
       setCurrentChallenge(null);
       setChallengeAttempt(null);
       return;
@@ -93,7 +63,7 @@ export function StudentChallengesSection() {
       const token = await getToken();
       if (!token) return;
 
-      const challenge = await fetchCurrentChallenge(token, selectedClassId);
+      const challenge = await fetchCurrentChallenge(token, classId);
       setCurrentChallenge(challenge);
 
       if (challenge) {
@@ -120,7 +90,7 @@ export function StudentChallengesSection() {
     } finally {
       setLoadingChallenge(false);
     }
-  }, [getToken, locale, selectedClassId, userId]);
+  }, [getToken, locale, classId, userId]);
 
   useEffect(() => {
     void loadChallengeData();
@@ -151,12 +121,7 @@ export function StudentChallengesSection() {
   const isStarted = currentChallenge ? new Date(currentChallenge.startAt) <= now : false;
   const isExpired = currentChallenge ? new Date(currentChallenge.deadline) < now : false;
 
-  if (!userId || classes.length === 0) {
-    return null;
-  }
-
-  const selectedClass = classes.find((c) => c.classId === selectedClassId);
-
+  if (!userId) return null;
   return (
     <>
       <section
@@ -167,49 +132,18 @@ export function StudentChallengesSection() {
       >
         <div className="flex flex-col justify-between gap-4 border-b border-line bg-white p-5 sm:p-6 shrink-0 sm:flex-row sm:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="badge bg-mint/50 font-bold text-forest">
-                <AppIcon name="trophy" size={16} /> Weekly Challenge
-              </span>
-              {selectedClass && (
-                <span className="badge bg-lavender text-ink-muted font-semibold">
-                  {selectedClass.className} ({selectedClass.classCode})
-                </span>
-              )}
-            </div>
-            <h2 id="weekly-challenge-heading" className="mt-2 text-lg sm:text-xl font-bold tracking-tight text-ink">
-              {t("Thử thách tuần trong lớp", "Class Weekly Challenge")}
+            <h2 id="weekly-challenge-heading" className="text-lg sm:text-xl font-bold tracking-tight text-ink">
+              {t("Thử thách tuần", "Weekly challenge")}
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-ink-muted">
               {t(
-                "Mỗi tuần 1 bộ đề riêng duy nhất tính hạng. 1 lượt làm, nộp đủ câu nhận ngay 10 XP & streak.",
-                "1 ranked challenge per week. Single attempt, submit all questions to earn 10 XP & streak."
+                "Mỗi tuần có một lượt làm. Kết quả công bố sau hạn nộp.",
+                "One attempt each week. Results are available after the deadline."
               )}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Class selector if student belongs to multiple classes */}
-            {classes.length > 1 && (
-              <div className="flex items-center gap-2">
-                <label htmlFor="challenge-class-dropdown" className="text-xs font-semibold text-ink-muted">
-                  {t("Lớp:", "Class:")}
-                </label>
-                <select
-                  id="challenge-class-dropdown"
-                  value={selectedClassId}
-                  onChange={(e) => setSelectedClassId(e.target.value)}
-                  className="min-h-10 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-xs focus:border-forest focus:outline-none"
-                >
-                  {classes.map((c) => (
-                    <option key={c.classId} value={c.classId}>
-                      {c.className} ({c.classCode})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
             <button
               type="button"
               onClick={() => {
@@ -248,7 +182,7 @@ export function StudentChallengesSection() {
               </h3>
               <p className="mt-1 text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
                 {t(
-                  `Giáo viên lớp '${selectedClass?.className || ""}' chưa mở thử thách tính hạng cho tuần này. Vui lòng quay lại sau!`,
+                  `Giáo viên chưa mở thử thách cho tuần này.`,
                   `Teacher has not opened a ranked challenge for this week yet. Please check back later!`
                 )}
               </p>
@@ -270,11 +204,11 @@ export function StudentChallengesSection() {
 
                     {challengeAttempt?.status === "submitted" ? (
                       <span className="badge bg-emerald-100 text-emerald-800 font-bold text-xs">
-                        ✓ {t("Đã nộp bài", "Submitted")}
+                        <AppIcon name="check" size={16} /> {t("Đã nộp bài", "Submitted")}
                       </span>
                     ) : challengeAttempt?.status === "in_progress" ? (
                       <span className="badge bg-amber-100 text-amber-900 font-bold text-xs animate-pulse">
-                        ⏳ {t("Đang làm dở", "In progress")}
+                        <AppIcon name="hourglass" size={16} /> {t("Đang làm dở", "In progress")}
                       </span>
                     ) : isExpired ? (
                       <span className="badge bg-gray-100 text-gray-700 font-bold text-xs">
@@ -317,7 +251,7 @@ export function StudentChallengesSection() {
                           onClick={() => setShowLeaderboardModal(true)}
                           className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
                         >
-                          🏆 {t("Xem bảng xếp hạng & kết quả", "View leaderboard & results")}
+                          <AppIcon name="trophy" size={16} /> {t("Xem bảng xếp hạng & kết quả", "View leaderboard & results")}
                         </button>
                         <button
                           type="button"
@@ -347,7 +281,7 @@ export function StudentChallengesSection() {
                           onClick={() => setShowLeaderboardModal(true)}
                           className="secondary min-h-10 text-xs px-3 font-semibold active:scale-[0.98] inline-flex items-center gap-1.5"
                         >
-                          <span>⏳</span>
+                          <span><AppIcon name="hourglass" size={16} /></span>
                           <span>{t("Trạng thái công bố", "Publication status")}</span>
                         </button>
                         <button
@@ -368,7 +302,7 @@ export function StudentChallengesSection() {
                           }}
                           className="primary min-h-10 text-xs px-4 font-semibold active:scale-[0.98]"
                         >
-                          ✓ {t("Xem biên nhận bài nộp", "View submission receipt")}
+                          <AppIcon name="check" size={16} /> {t("Xem biên nhận bài nộp", "View submission receipt")}
                         </button>
                       </>
                     )
@@ -378,19 +312,19 @@ export function StudentChallengesSection() {
                       onClick={() => setIsRunning(true)}
                       className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
                     >
-                      ▶ {t("Tiếp tục làm bài (Resume)", "Resume challenge")}
+                      <AppIcon name="play" size={16} /> {t("Tiếp tục làm bài (Resume)", "Resume challenge")}
                     </button>
                   ) : isExpired ? (
                     <div className="flex flex-wrap items-center justify-between w-full gap-2">
                       <span className="text-xs text-ink-muted italic font-medium">
-                        {t("Đã hết hạn nộp bài (BR-07)", "Submission deadline passed (BR-07)")}
+                        {t("Đã hết hạn nộp bài", "Submission deadline passed")}
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowLeaderboardModal(true)}
                         className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
                       >
-                        🏆 {t("Bảng xếp hạng & Đáp án", "Leaderboard & Answers")}
+                        <AppIcon name="trophy" size={16} /> {t("Bảng xếp hạng & Đáp án", "Leaderboard & Answers")}
                       </button>
                     </div>
                   ) : !isStarted ? (
@@ -415,7 +349,7 @@ export function StudentChallengesSection() {
                         }}
                         className="primary min-h-10 text-xs px-4 font-bold shadow-xs active:scale-[0.98]"
                       >
-                        {t("Xem quy chế & Bắt đầu", "Read rules & Start")} →
+                        {t("Xem quy chế & Bắt đầu", "Read rules & Start")} <AppIcon name="next" size={16} />
                       </button>
                     </div>
                   )}
@@ -435,7 +369,7 @@ export function StudentChallengesSection() {
       >
         <div className="space-y-4 text-xs sm:text-sm text-ink leading-relaxed">
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-amber-950 font-medium">
-            ⚠️ {t(
+            <AppIcon name="warning" size={16} /> {t(
               "Vui lòng đọc kỹ quy chế thi bên dưới trước khi bấm bắt đầu làm bài.",
               "Please read the following examination rules carefully before starting."
             )}
@@ -455,8 +389,8 @@ export function StudentChallengesSection() {
               <p>
                 <strong>{t("Đúng một lượt làm duy nhất:", "Strict single attempt:")}</strong>{" "}
                 {t(
-                  "Mỗi học sinh chỉ có duy nhất 1 lượt làm bài cho mỗi thử thách tuần. Không thể làm lại hay tạo lượt thứ hai (BR-07).",
-                  "Each student has exactly 1 attempt per weekly challenge. Replays and duplicate attempts are strictly blocked (BR-07)."
+                  "Mỗi học sinh chỉ có duy nhất 1 lượt làm bài cho mỗi thử thách tuần. Không thể làm lại hay tạo lượt thứ hai.",
+                  "Each student has exactly 1 attempt per weekly challenge. Replays and duplicate attempts are strictly blocked."
                 )}
               </p>
             </div>
@@ -468,8 +402,8 @@ export function StudentChallengesSection() {
               <p>
                 <strong>{t("Đồng hồ tính giờ liên tục:", "Server-synchronized timer:")}</strong>{" "}
                 {t(
-                  "Thời gian làm bài bắt đầu đếm ngay khi bạn bấm nút Bắt đầu, tính liên tục kể cả khi bạn đóng trình duyệt hoặc mất kết nối mạng (BR-07).",
-                  "Elapsed time starts immediately when clicking Start and counts continuously on the server, including page reloads or disconnection (BR-07)."
+                  "Thời gian làm bài bắt đầu đếm ngay khi bạn bấm nút Bắt đầu, tính liên tục kể cả khi bạn đóng trình duyệt hoặc mất kết nối mạng.",
+                  "Elapsed time starts immediately when clicking Start and counts continuously on the server, including page reloads or disconnection."
                 )}
               </p>
             </div>
@@ -494,8 +428,8 @@ export function StudentChallengesSection() {
               <p>
                 <strong>{t("Không lộ kết quả trong lúc làm:", "No instant feedback during test:")}</strong>{" "}
                 {t(
-                  "Hệ thống tuyệt đối không hiển thị đúng/sai hay lời giải trong khi làm bài để bảo đảm tính bảo mật và công bằng (BR-07).",
-                  "No right/wrong feedback or explanations are shown during the challenge to protect integrity (BR-07)."
+                  "Hệ thống tuyệt đối không hiển thị đúng/sai hay lời giải trong khi làm bài để bảo đảm tính bảo mật và công bằng.",
+                  "No right/wrong feedback or explanations are shown during the challenge to protect integrity."
                 )}
               </p>
             </div>
@@ -507,8 +441,8 @@ export function StudentChallengesSection() {
               <p>
                 <strong>{t("Bắt buộc nộp đủ 100% câu hỏi:", "All questions required:")}</strong>{" "}
                 {t(
-                  "Học sinh phải chọn đáp án cho toàn bộ câu hỏi và nộp bài trước hạn chót (BR-07, AC-07).",
-                  "You must answer all questions and successfully submit before the deadline (BR-07, AC-07)."
+                  "Học sinh phải chọn đáp án cho toàn bộ câu hỏi và nộp bài trước hạn chót.",
+                  "You must answer all questions and successfully submit before the deadline."
                 )}
               </p>
             </div>
@@ -520,8 +454,8 @@ export function StudentChallengesSection() {
               <p>
                 <strong>{t("Thưởng nộp hợp lệ:", "Immediate reward:")}</strong>{" "}
                 {t(
-                  "Nộp bài hợp lệ trước hạn nhận ngay 10 XP và kích hoạt streak trong ngày (BR-02, BR-03).",
-                  "Valid on-time submission instantly awards 10 XP and maintains your daily streak (BR-02, BR-03)."
+                  "Nộp bài hợp lệ trước hạn nhận ngay 10 XP và kích hoạt streak trong ngày.",
+                  "Valid on-time submission instantly awards 10 XP and maintains your daily streak."
                 )}
               </p>
             </div>
@@ -544,7 +478,7 @@ export function StudentChallengesSection() {
               >
                 {startingAttempt
                   ? t("Đang khởi tạo…", "Starting…")
-                  : t("Tôi đã hiểu quy chế & Bắt đầu làm bài", "I understand rules & Start challenge")} →
+                  : t("Tôi đã hiểu quy chế & Bắt đầu làm bài", "I understand rules & Start challenge")} <AppIcon name="next" size={16} />
               </button>
             )}
           </div>
@@ -629,7 +563,7 @@ export function StudentChallengesSection() {
             {/* Publication Countdown / Secrecy Notice */}
             <div className="rounded-2xl border border-line bg-canvas/60 p-4 text-left text-xs space-y-2">
               <p className="font-semibold text-ink">
-                🔒 {t("Quy chế công bố kết quả (BR-08):", "Publication policy (BR-08):")}
+                <AppIcon name="lock" size={16} /> {t("Quy chế công bố kết quả:", "Publication policy:")}
               </p>
               <p className="text-ink-muted leading-relaxed">
                 {t(
@@ -867,7 +801,7 @@ function ChallengeRunnerView({
             className="secondary min-h-9 px-3 text-xs inline-flex items-center gap-1.5"
             aria-label={t("Tạm dừng & Quay lại trang học", "Pause & Back to lessons")}
           >
-            ← {t("Tạm dừng", "Pause")}
+            <AppIcon name="back" size={16} /> {t("Tạm dừng", "Pause")}
           </button>
           <div className="hidden sm:block">
             <h2 className="text-sm font-bold text-ink truncate max-w-xs sm:max-w-md">
@@ -875,7 +809,7 @@ function ChallengeRunnerView({
             </h2>
             <p className="text-[11px] text-ink-muted">
               {t(`Tuần ${challenge.weekNumber}`, `Week ${challenge.weekNumber}`)} ·{" "}
-              {t("Một lượt duy nhất (BR-07)", "Single attempt (BR-07)")}
+              {t("Một lượt duy nhất", "Single attempt")}
             </p>
           </div>
         </div>
@@ -891,7 +825,7 @@ function ChallengeRunnerView({
               </span>
             ) : saveStatus === "error" ? (
               <span className="text-red-700 font-semibold flex items-center gap-1">
-                ⚠️ {t("Chưa lưu được", "Save failed")}
+                <AppIcon name="warning" size={16} /> {t("Chưa lưu được", "Save failed")}
                 {autosaveRef.current.isDirty && (
                   <button
                     type="button"
@@ -997,7 +931,7 @@ function ChallengeRunnerView({
                   </span>
                   {answers[currentQuestion.questionId] !== undefined ? (
                     <span className="badge bg-emerald-100 text-emerald-800 font-semibold text-xs">
-                      ✓ {t("Đã chọn đáp án", "Answer selected")}
+                      <AppIcon name="check" size={16} /> {t("Đã chọn đáp án", "Answer selected")}
                     </span>
                   ) : (
                     <span className="badge bg-amber-100 text-amber-900 font-semibold text-xs">
@@ -1071,7 +1005,7 @@ function ChallengeRunnerView({
               onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
               className="secondary min-h-11 px-5 text-xs font-semibold disabled:opacity-40"
             >
-              ← {t("Câu trước", "Previous")}
+              <AppIcon name="back" size={16} /> {t("Câu trước", "Previous")}
             </button>
 
             {currentIndex < totalQuestions - 1 ? (
@@ -1080,7 +1014,7 @@ function ChallengeRunnerView({
                 onClick={() => setCurrentIndex((i) => Math.min(totalQuestions - 1, i + 1))}
                 className="primary min-h-11 px-6 text-xs font-semibold shadow-xs"
               >
-                {t("Câu tiếp theo", "Next")} →
+                {t("Câu tiếp theo", "Next")} <AppIcon name="next" size={16} />
               </button>
             ) : (
               <button
@@ -1093,7 +1027,7 @@ function ChallengeRunnerView({
                     : "border border-line bg-gray-100 text-ink-muted cursor-not-allowed"
                 }`}
               >
-                {t("Nộp bài thi", "Submit Challenge")} ✓
+                {t("Nộp bài thi", "Submit Challenge")} <AppIcon name="check" size={16} />
               </button>
             )}
           </div>
@@ -1109,7 +1043,7 @@ function ChallengeRunnerView({
       >
         <div className="space-y-4 text-xs sm:text-sm text-ink leading-relaxed">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950 font-medium">
-            ✓ {t(
+            <AppIcon name="check" size={16} /> {t(
               `Bạn đã hoàn thành ${answeredCount}/${totalQuestions} câu hỏi của thử thách tuần.`,
               `You have completed ${answeredCount}/${totalQuestions} questions of this weekly challenge.`
             )}
@@ -1117,8 +1051,8 @@ function ChallengeRunnerView({
 
           <p className="text-ink-muted">
             {t(
-              "Theo quy chế thi (BR-07), mỗi học sinh chỉ có đúng một lượt duy nhất. Sau khi nhấn xác nhận nộp bài, bạn sẽ không thể chỉnh sửa đáp án hoặc bắt đầu lại lượt thứ hai.",
-              "Per rule BR-07, each student has exactly one attempt. After submitting, you cannot edit answers or start another attempt."
+              "Theo quy chế thi, mỗi học sinh chỉ có đúng một lượt duy nhất. Sau khi nhấn xác nhận nộp bài, bạn sẽ không thể chỉnh sửa đáp án hoặc bắt đầu lại lượt thứ hai.",
+              "Each student has one attempt. Submitting locks your answers."
             )}
           </p>
 

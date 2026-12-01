@@ -77,8 +77,11 @@ export interface PageResult<T> {
   };
 }
 
+export type WritingMark = { from: number; to: number; style: "bold" | "italic" | "underline" };
+
 export interface OpenDraftContent {
   text: string;
+  textMarks?: WritingMark[];
   audioAssetId: string | null;
   imageAssetIds: string[];
 }
@@ -101,6 +104,7 @@ export interface UpdateOpenDraftPayload {
   expectedRevision: number;
   content: {
     text?: string;
+    textMarks?: WritingMark[];
     audioAssetId?: string | null;
     imageAssetIds?: string[];
   };
@@ -207,7 +211,7 @@ export async function createOrResumeStudentDraft(
   content: OpenDraftContent;
 }> {
   return apiRequest(
-    `/open-activities/${activityId}/draft`,
+    `/open-activities/${encodeURIComponent(activityId)}/draft`,
     token,
     {
       method: "POST",
@@ -413,9 +417,8 @@ export async function fetchOpenActivityDetail(
   activityId: string,
   versionId?: string
 ): Promise<OpenActivityDetail> {
-  const url = versionId
-    ? `/open-activities/${activityId}?versionId=${versionId}`
-    : `/open-activities/${activityId}`;
+  const path = `/open-activities/${encodeURIComponent(activityId)}`;
+  const url = versionId ? `${path}?${new URLSearchParams({ versionId })}` : path;
   return apiRequest<OpenActivityDetail>(url, token);
 }
 
@@ -525,11 +528,16 @@ export function formatOpenActivityError(
   message: string,
   locale: "vi" | "en"
 ): string {
-  switch (code) {
+  switch (message === "AUTH_REQUIRED" ? "AUTH_REQUIRED" : code) {
+    case "AUTH_REQUIRED":
+    case "UNAUTHORIZED":
+    case "UNAUTHENTICATED":
+    case "SESSION_EXPIRED":
+      return locale === "vi" ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." : "Your session has expired. Please sign in again.";
     case "OPEN_RUBRIC_INVALID":
       return locale === "vi"
-        ? "Bảng tiêu chí chấm (Rubric) không hợp lệ. Vui lòng kiểm tra mã tiêu chí (không trùng), tên và trọng số dương."
-        : "Invalid rubric. Please ensure criteria IDs are unique, and names and weights are positive numbers.";
+        ? "Kiểm tra tên, điểm tối đa và trọng số của các tiêu chí chấm."
+        : "Check each criterion’s name, maximum score, and weight.";
     case "OPEN_CONTENT_INVALID":
       if (message && (message.includes("dimensions") || message.includes("Kích thước"))) {
         return locale === "vi"
@@ -579,8 +587,8 @@ export function formatOpenActivityError(
         : "Attached file exceeds maximum allowed size.";
     case "OPERATION_KEY_CONFLICT":
       return locale === "vi"
-        ? "Xung đột khóa thao tác lặp lại. Vui lòng thử lại với một lượt mới."
-        : "Operation key conflict. Please try again with a new request.";
+        ? "Bài đã thay đổi. Hãy tải lại để tiếp tục."
+        : "The work has changed. Refresh the page to continue.";
     case "OPEN_NOT_YET_OPEN":
       return locale === "vi"
         ? "Chưa đến thời gian mở nộp bài."
@@ -608,6 +616,6 @@ export function formatOpenActivityError(
     case "SERVICE_UNAVAILABLE":
       return locale === "vi" ? "Dịch vụ lưu trữ media chưa sẵn sàng. Bản nháp của bạn được giữ lại; vui lòng thử lại sau." : "Media storage is unavailable. Your draft is retained; please retry later.";
     default:
-      return message || (locale === "vi" ? "Đã xảy ra lỗi không mong muốn." : "An unexpected error occurred.");
+      return locale === "vi" ? "Đã xảy ra lỗi không mong muốn." : "An unexpected error occurred.";
   }
 }

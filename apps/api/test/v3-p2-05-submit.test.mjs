@@ -299,11 +299,12 @@ test('V3-P2-05 Submit immutable, receipt, streak nguyên tử và XP D08', async
       operationKey: 'init_writing_draft_s1',
     });
     writingDraftId = draftSlot.draftId;
+    const textMarks = [{ from: 0, to: 5, style: 'underline' }];
 
     // Save essay text (bumps revision to 2)
     const updateRes = await service.updateDraft(student1.clerkUserId, 'student', writingDraftId, {
       expectedRevision: 1,
-      content: { text: '我是越南人，我正在努力学习汉语。' },
+      content: { text: '我是越南人，我正在努力学习汉语。', textMarks },
     });
     writingDraftRevision = updateRes.revision;
     assert.equal(writingDraftRevision, 2);
@@ -333,6 +334,7 @@ test('V3-P2-05 Submit immutable, receipt, streak nguyên tử và XP D08', async
     assert.ok(subDoc);
     assert.equal(subDoc.userId, student1.clerkUserId);
     assert.equal(subDoc.content.text, '我是越南人，我正在努力学习汉语。');
+    assert.deepEqual(subDoc.content.textMarks, textMarks);
     assert.equal(subDoc.submissionRevision, 1);
 
     // Verify daily activity recorded for Vietnam date (UTC 10:00 -> Vietnam 17:00 => 2026-10-06)

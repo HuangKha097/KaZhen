@@ -14,15 +14,18 @@ function single(value: Query[string]): string | null {
 
 export default async function PracticePage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
+  const skill = single(query.skill);
+  const classId = single(query.classId);
   const locale = (await cookies()).get("kazhen-locale")?.value === "en" ? "en" : "vi";
   return (
     <>
       <a className="skip-link" href="#main-content">{locale === "vi" ? "Đến nội dung chính" : "Skip to content"}</a>
-      <main id="main-content" tabIndex={-1} className="mx-auto min-h-screen max-w-[1240px] px-4 py-5 sm:px-8 sm:py-6">
+      <main id="main-content" tabIndex={-1} className="practice-page">
       <PracticePageContent
         activityId={single(query.activityId)}
         lessonId={single(query.lessonId)}
         attemptId={single(query.attemptId)}
+        review={classId && (skill === "listening" || skill === "reading") ? { classId, skill } : undefined}
       />
       </main>
     </>

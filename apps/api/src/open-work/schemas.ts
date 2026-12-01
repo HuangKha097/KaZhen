@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Schema, Types, type SchemaDefinition } from "mongoose";
+import { validWritingMarks, WRITING_STYLES, type WritingMark } from "./writing-marks.js";
 
 const objectId = () => ({ type: Schema.Types.ObjectId, required: true });
 const text = () => ({ type: String, required: true, trim: true });
@@ -83,6 +84,10 @@ const DraftAuthoringSchema = sub({
 });
 export const OpenContentSchema = sub({
   text: { type: String, default: "", set: (v: string) => v.normalize("NFC") },
+  textMarks: {
+    type: [sub({ from: integer(0), to: integer(), style: { type: String, required: true, enum: WRITING_STYLES } })],
+    default: undefined,
+  },
   audioAssetId: nullableId(), imageAssetIds: { type: [Schema.Types.ObjectId], default: [] },
 });
 const ProviderIdentitySchema = sub({
@@ -132,7 +137,7 @@ type ContentPolicy = {
   maxTextCodePoints: number; maxImages: number; audioMaxBytes: number; audioMaxDurationSeconds: number;
   audioFormats: string[]; audioCodecs: string[]; audioVariants: { format: string; codecs: string[] }[]; imageMaxBytes: number; imageFormats: string[]; imageMaxWidth: number; imageMaxHeight: number; imageMaxPixels: number;
 };
-type SavedContent = { text: string; audioAssetId: Types.ObjectId | null; imageAssetIds: Types.ObjectId[] };
+type SavedContent = { text: string; textMarks?: WritingMark[]; audioAssetId: Types.ObjectId | null; imageAssetIds: Types.ObjectId[] };
 type SavedMedia = { assetId: Types.ObjectId; ownerUserId: string; metadata: { kind: string; bytes: number; durationSeconds: number; codec: string; format: string; width: number; height: number } };
 function contentValidation(schema: Schema, submitted: boolean) {
   schema.pre("validate", function () {
@@ -140,6 +145,9 @@ function contentValidation(schema: Schema, submitted: boolean) {
     const policy = (submitted ? snapshot?.policy : this.get("policySnapshot")) as ContentPolicy | undefined;
     const content = this.get("content") as SavedContent | undefined; if (!policy || !content) return;
     if (Array.from(content.text ?? "").length > policy.maxTextCodePoints) this.invalidate("content.text", "Text limit exceeded");
+    if (content.textMarks?.length && !validWritingMarks(content.text ?? "", content.textMarks)) {
+      this.invalidate("content.textMarks", "Formatting ranges exceed the text");
+    }
     const images = content.imageAssetIds ?? [];
     if (images.length > policy.maxImages || new Set(images.map(String)).size !== images.length) this.invalidate("content.imageAssetIds", "Invalid image refs");
     if (!submitted) return;

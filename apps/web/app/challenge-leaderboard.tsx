@@ -48,7 +48,7 @@ export function ChallengeLeaderboardModal({
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
 
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<LeaderboardResponse | null>(null);
   const [activeTab, setActiveTab] = useState<"leaderboard" | "review">("leaderboard");
@@ -115,7 +115,7 @@ export function ChallengeLeaderboardModal({
         {error && (
           <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-xs text-red-900 sm:text-sm">
             <div className="flex items-start gap-3">
-              <span className="text-xl" aria-hidden="true">⚠️</span>
+              <span className="text-xl" aria-hidden="true"><AppIcon name="warning" size={16} /></span>
               <div className="space-y-2">
                 <p className="font-bold">{t("Không thể tải thông tin bảng xếp hạng", "Could not load leaderboard")}</p>
                 <p>{error}</p>
@@ -139,15 +139,15 @@ export function ChallengeLeaderboardModal({
               </span>
               <div className="space-y-1">
                 <span className="badge bg-amber-100 text-amber-900 font-bold text-xs">
-                  ⏳ {t("Đang chờ thời điểm công bố (BR-08)", "Pending Publication (BR-08)")}
+                  <AppIcon name="hourglass" size={16} /> {t("Đang chờ thời điểm công bố", "Pending Publication")}
                 </span>
                 <h3 className="text-base font-bold text-ink sm:text-lg">
                   {t("Kết quả & Bảng xếp hạng đang được bảo mật", "Results & Leaderboard Are Securely Protected")}
                 </h3>
                 <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">
                   {t(
-                    "Theo quy chế bảo mật đề thi (BR-08 / AC-08), toàn bộ điểm số, thứ hạng và lời giải chi tiết sẽ được tự động công bố cho cả lớp sau thời hạn nộp bài.",
-                    "Under examination rules (BR-08 / AC-08), all scores, rankings, and detailed explanations are automatically published after the submission deadline."
+                    "Theo quy chế bảo mật đề thi, toàn bộ điểm số, thứ hạng và lời giải chi tiết sẽ được tự động công bố cho cả lớp sau thời hạn nộp bài.",
+                    "Under examination rules, all scores, rankings, and detailed explanations are automatically published after the submission deadline."
                   )}
                 </p>
               </div>
@@ -316,21 +316,21 @@ export function ChallengeLeaderboardModal({
                                       className="inline-flex items-center justify-center rounded-xl bg-amber-100 px-2 py-0.5 font-black text-amber-950 shadow-2xs border border-amber-200"
                                       title={t("Hạng 1 (Đồng hạng 1, 1, 3 nếu bằng điểm & thời gian)", "Rank 1")}
                                     >
-                                      🥇 1
+                                      <AppIcon name="medal" size={16} /> 1
                                     </span>
                                   ) : isSecond ? (
                                     <span
                                       className="inline-flex items-center justify-center rounded-xl bg-slate-200 px-2 py-0.5 font-bold text-slate-800 shadow-2xs border border-slate-300"
                                       title={t("Hạng 2", "Rank 2")}
                                     >
-                                      🥈 2
+                                      <AppIcon name="medal" size={16} /> 2
                                     </span>
                                   ) : isThird ? (
                                     <span
                                       className="inline-flex items-center justify-center rounded-xl bg-amber-700/15 px-2 py-0.5 font-bold text-amber-900 shadow-2xs border border-amber-600/30"
                                       title={t("Hạng 3", "Rank 3")}
                                     >
-                                      🥉 3
+                                      <AppIcon name="medal" size={16} /> 3
                                     </span>
                                   ) : (
                                     <span className="font-bold text-ink-muted">
@@ -387,7 +387,7 @@ export function ChallengeLeaderboardModal({
                           onClick={() => loadLeaderboard(data.pagination.page - 1)}
                           className="rounded-xl border border-line bg-white px-3 py-1.5 font-semibold text-ink shadow-xs hover:bg-canvas disabled:opacity-50"
                         >
-                          ← {t("Trước", "Prev")}
+                          <AppIcon name="back" size={16} /> {t("Trước", "Prev")}
                         </button>
                         <button
                           type="button"
@@ -398,7 +398,7 @@ export function ChallengeLeaderboardModal({
                           onClick={() => loadLeaderboard(data.pagination.page + 1)}
                           className="rounded-xl border border-line bg-white px-3 py-1.5 font-semibold text-ink shadow-xs hover:bg-canvas disabled:opacity-50"
                         >
-                          {t("Sau", "Next")} →
+                          {t("Sau", "Next")} <AppIcon name="next" size={16} />
                         </button>
                       </div>
                     </div>
@@ -410,15 +410,15 @@ export function ChallengeLeaderboardModal({
                   <p>
                     <strong className="text-ink">{t("Quy tắc xếp hạng:", "Ranking rules:")}</strong>{" "}
                     {t(
-                      "Xếp theo điểm thô chưa làm tròn (giảm dần) và thời gian hoàn thành (tăng dần). Bằng cả hai được tính đồng hạng theo chuẩn 1, 1, 3 (BR-08).",
-                      "Ranked by unrounded raw score (descending) and completion duration (ascending). Ties share the same rank e.g. 1, 1, 3 (BR-08)."
+                      "Xếp theo điểm thô chưa làm tròn (giảm dần) và thời gian hoàn thành (tăng dần). Bằng cả hai được tính đồng hạng theo chuẩn 1, 1, 3.",
+                      "Ranked by unrounded raw score (descending) and completion duration (ascending). Ties share the same rank e.g. 1, 1, 3."
                     )}
                   </p>
                   <p>
                     <strong className="text-ink">{t("Bảo mật danh tính:", "Identity privacy:")}</strong>{" "}
                     {t(
-                      "Chỉ hiển thị tên công khai, điểm số, thời gian và thứ hạng. Email và thông tin xác thực hoàn toàn được bảo mật (BR-04, AC-08).",
-                      "Only public display names, scores, durations, and ranks are displayed. Emails and credentials are fully protected (BR-04, AC-08)."
+                      "Chỉ hiển thị tên công khai, điểm số, thời gian và thứ hạng. Email và thông tin xác thực hoàn toàn được bảo mật.",
+                      "Only public display names, scores, durations, and ranks are displayed. Emails and credentials are fully protected."
                     )}
                   </p>
                 </div>
@@ -431,7 +431,7 @@ export function ChallengeLeaderboardModal({
                 {!data.myResult && !isTeacher && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs sm:text-sm text-amber-950">
                     <p className="font-bold">
-                      {t("Bạn chưa hoàn thành bài thi trước hạn (BR-07)", "You did not submit an attempt before the deadline (BR-07)")}
+                      {t("Bạn chưa hoàn thành bài thi trước hạn", "You did not submit an attempt before the deadline")}
                     </p>
                     <p className="mt-1 text-ink-muted">
                       {t(
@@ -468,9 +468,8 @@ export function ChallengeLeaderboardModal({
                                     : "bg-red-100 text-red-800"
                                 }`}
                               >
-                                {studentAnswer.isCorrect
-                                  ? `✓ ${t("Chính xác (+1)", "Correct (+1)")}`
-                                  : `✕ ${t("Chưa đúng (0)", "Incorrect (0)")}`}
+                                <AppIcon name={studentAnswer.isCorrect ? "check" : "close"} size={14} />
+                                {studentAnswer.isCorrect ? t("Chính xác (+1)", "Correct (+1)") : t("Chưa đúng (0)", "Incorrect (0)")}
                               </span>
                             )}
                           </div>
@@ -503,7 +502,7 @@ export function ChallengeLeaderboardModal({
                                   "border-emerald-500 bg-emerald-50/80 text-emerald-950 font-bold ring-1 ring-emerald-500";
                                 badge = (
                                   <span className="badge bg-emerald-200/90 text-emerald-900 text-[10px] font-bold">
-                                    ✓ {t("Bạn chọn đúng", "Your correct answer")}
+                                    <AppIcon name="check" size={16} /> {t("Bạn chọn đúng", "Your correct answer")}
                                   </span>
                                 );
                               } else if (isCorrectOption) {
@@ -511,7 +510,7 @@ export function ChallengeLeaderboardModal({
                                   "border-emerald-500 bg-emerald-50/60 text-emerald-950 font-bold";
                                 badge = (
                                   <span className="badge bg-emerald-200/80 text-emerald-900 text-[10px] font-bold">
-                                    ✓ {t("Đáp án đúng", "Correct answer")}
+                                    <AppIcon name="check" size={16} /> {t("Đáp án đúng", "Correct answer")}
                                   </span>
                                 );
                               } else if (isStudentSelected) {
@@ -519,7 +518,7 @@ export function ChallengeLeaderboardModal({
                                   "border-red-400 bg-red-50 text-red-950 font-bold";
                                 badge = (
                                   <span className="badge bg-red-200 text-red-900 text-[10px] font-bold">
-                                    ✕ {t("Lựa chọn của bạn", "Your choice")}
+                                    <AppIcon name="close" size={16} /> {t("Lựa chọn của bạn", "Your choice")}
                                   </span>
                                 );
                               }

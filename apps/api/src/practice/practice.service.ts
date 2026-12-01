@@ -13,11 +13,13 @@ import { PracticeAnswersRepository } from "./practice-answers.repository.js";
 import { ActivitiesRepository } from "../lessons/activities.repository.js";
 import { LessonVersionsRepository } from "../lessons/lesson-versions.repository.js";
 import { LessonsRepository } from "../lessons/lessons.repository.js";
+import { readPdfQuestionImage } from "../lessons/pdf-review-images.js";
 import { ClassesService } from "../classes/classes.service.js";
 import { XpEventsRepository } from "../progress/xp-events.repository.js";
 import { StreakService } from "../progress/streak.service.js";
 import { operationFingerprint, replayOperation } from "../contract/operations.js";
-import { pageResult } from "../contract/pagination.js";
+import { pageResult, paginationWindow } from "../contract/pagination.js";
+import type { PaginationDto } from "../contract/dto.js";
 import { calculateScore, evaluateUnitAnswer } from "./scoring.js";
 import type {
   CompleteAttemptDto,
@@ -41,6 +43,39 @@ export class PracticeService {
     @Optional() private readonly streakService?: StreakService,
     @Optional() @InjectConnection() private readonly connection?: Connection
   ) {}
+
+  async listClassReviewResults(teacherId: string, lessonId: string, query: PaginationDto) {
+    const lesson = await this.lessonsRepository.findById(lessonId);
+    if (!lesson || lesson.teacherId !== teacherId || lesson.scope !== "class" || !lesson.classId) {
+      throw new NotFoundException({ code: "NOT_FOUND", message: "Class lesson not found." });
+    }
+    const access = await this.classesService.checkAccess(teacherId, lesson.classId);
+    if (access.role !== "teacher" || !access.hasAccess) {
+      throw new ForbiddenException({ code: "FORBIDDEN", message: "Only the current teacher of the class can view results." });
+    }
+    const versions = (await this.lessonVersionsRepository.findByLessonId(lessonId)).filter(version =>
+      version.status !== "draft" && version.visibility === "class" && version.allowedClassIds.includes(lesson.classId!)
+    );
+    const versionIds = versions.map(version => version._id.toString());
+    if (!versionIds.length) return pageResult([], 0, query);
+
+    const quizzes = await this.activitiesRepository.findReviewQuizzes(versionIds);
+    const titles = new Map(quizzes.map(quiz => [quiz._id.toString(), quiz.title]));
+    if (!titles.size) return pageResult([], 0, query);
+    const members = await this.classesService.listClassMembers(teacherId, lesson.classId);
+    const names = new Map(members.map(member => [member.userId, member.displayName]));
+    if (!names.size) return pageResult([], 0, query);
+    const { skip, limit } = paginationWindow(query);
+    const { rows, total } = await this.practiceAttemptsRepository.listCompletedReviews(lessonId, versionIds, [...titles.keys()], [...names.keys()], skip, limit);
+    return pageResult(rows.map(row => ({
+      id: row._id.toString(),
+      displayName: names.get(row.userId) || "",
+      activityTitle: titles.get(String(row.activityId)) || "",
+      version: row.version,
+      score: row.score ?? null,
+      completedAt: row.completedAt ?? null,
+    })), total, query);
+  }
 
   /**
    * Start a new practice attempt with operation key idempotency and version snapshot.
@@ -371,7 +406,7 @@ export class PracticeService {
    * - Retains student results even after leaving class.
    * - BUT protects private materials: if user lost class access, redact units to avoid leaking private content.
    */
-  async getAttempt(userId: string, attemptId: string) {
+  private async readAttemptContext(userId: string, attemptId: string) {
     const attempt = await this.practiceAttemptsRepository.findById(attemptId);
     if (!attempt) {
       throw new NotFoundException({
@@ -403,6 +438,19 @@ export class PracticeService {
     const hasContentAccess = isClassScope
       ? await this.classesService.canAccessClassContent(userId, lesson!.classId!)
       : true;
+    return { attempt, activity, lesson, hasContentAccess };
+  }
+
+  async getQuestionImage(userId: string, attemptId: string, unitId: string) {
+    const { activity, lesson, hasContentAccess } = await this.readAttemptContext(userId, attemptId);
+    if (!hasContentAccess) throw new ForbiddenException({ code: "FORBIDDEN", message: "Class content is no longer available." });
+    const publicId = lesson && activity.units.find(unit => unit.id === unitId)?.pdfImageId;
+    if (!publicId) throw new NotFoundException({ code: "NOT_FOUND", message: "Question image not found." });
+    return readPdfQuestionImage(publicId);
+  }
+
+  async getAttempt(userId: string, attemptId: string) {
+    const { attempt, activity, hasContentAccess } = await this.readAttemptContext(userId, attemptId);
 
     const answers = await this.practiceAnswersRepository.findByAttemptId(attemptId);
     const answersMap = new Map(answers.map((a) => [a.unitId, a]));
@@ -432,6 +480,7 @@ export class PracticeService {
             pinyin: u.pinyin ?? "",
             translation: u.translation ?? "",
             audioAssetId: u.audioAssetId ?? null,
+            ...(u.pdfImageId ? { hasPdfImage: true } : {}),
             options: u.options ?? [],
             requiresAudio: Boolean(u.requiresAudio),
             answered,

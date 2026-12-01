@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./audio-player";
 import { fetchStudentProgress, listPracticeAttempts, type PracticeAttemptSummary, type StudentProgress } from "./practice-api";
-import { practiceHref } from "./practice-route";
+import { practiceHref, type ClassReviewRoute } from "./practice-route";
 import {
   fetchAvailableLessons,
   fetchStudentLessonDetail,
@@ -20,6 +20,7 @@ import {
 } from "./lessons-api";
 import { Modal } from "./ui/modal";
 import { LoadingState } from "./ui/loading-state";
+import { LessonCardsSkeleton, LessonReaderSkeleton } from "./ui/workspace-skeletons";
 import { useUi } from "./ui-provider";
 import { FeaturedLessonSlider } from "./featured-lesson-slider";
 
@@ -31,16 +32,19 @@ interface StudentLessonsProps {
 
 export function StudentLessonsSection({ initialClassId, onReaderChange }: StudentLessonsProps) {
   const { getToken, userId } = useAuth();
-  const { t, locale, profile, state: authState } = useUi();
+  const { t, locale, state: authState } = useUi();
 
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ code: string; message: string } | null>(null);
+  const error = loadError && formatLessonError(loadError.code, loadError.message, locale);
   const lessonRequest = useRef(0);
 
   useEffect(() => {
     lessonRequest.current += 1;
     setLessons([]);
+    setLoadError(null);
+    setLoading(true);
     setScopeFilter("all");
   }, [userId]);
 
@@ -119,7 +123,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
         }
       }
     } catch (err: any) {
-      setHistoryError(err?.message || "Không thể tải lịch sử luyện tập");
+      setHistoryError(t("Không tải được lịch sử luyện tập. Vui lòng thử lại.", "Could not load practice history. Please try again."));
     } finally {
       setLoadingHistory(false);
     }
@@ -128,17 +132,17 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   const loadLessons = useCallback(async () => {
     const request = ++lessonRequest.current;
     setLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const token = await getToken();
       const data = await fetchAvailableLessons(token, initialClassId || undefined);
       if (request === lessonRequest.current) setLessons(data);
     } catch (err: any) {
-      if (request === lessonRequest.current) setError(formatLessonError(err?.code || "FETCH_FAILED", err?.message, locale));
+      if (request === lessonRequest.current) setLoadError({ code: err?.code || "FETCH_FAILED", message: err?.message || "" });
     } finally {
       if (request === lessonRequest.current) setLoading(false);
     }
-  }, [getToken, initialClassId, locale, userId]);
+  }, [getToken, initialClassId, userId]);
 
   useEffect(() => {
     if (authState === "ready") void loadLessons();
@@ -235,7 +239,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="lessons-title">{t("Chọn bài học", "Choose a lesson")}</h2>
           {!loading && lessons.length > 0 && (
-            <span className="badge bg-peach text-forest font-bold text-xs">
+            <span className="badge hidden bg-peach text-xs font-bold text-forest md:inline-flex">
               {filteredLessons.length} {t("bài học", "lessons")}
             </span>
           )}
@@ -265,7 +269,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
               className="text-xs text-ink-muted hover:text-forest font-bold px-1 min-h-0"
               aria-label={t("Xóa tìm kiếm", "Clear search")}
             >
-              ✕
+              <AppIcon name="close" size={16} />
             </button>
           )}
         </div>
@@ -327,7 +331,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
       <section className="lesson-list-box" aria-label={t("Danh sách và phân trang bài học", "Lesson feed and pagination")} aria-busy={loading}>
         <div className="lesson-list-content" ref={lessonListRef} tabIndex={0} role="region" aria-label={t("Danh sách bài học", "Lesson feed")}>
           {loading ? (
-            <LoadingState scope="cards" label={t("Đang tải danh sách bài học…", "Loading lesson feed…")} />
+            <LessonCardsSkeleton label={t("Đang tải danh sách bài học…", "Loading lesson feed…")} />
           ) : error ? (
             <div className="rounded-2xl border border-[#fee2e2] bg-[#fef2f2] p-6 text-center shadow-xs">
               <p className="text-sm font-semibold text-[#991b1b]">{error}</p>
@@ -413,19 +417,19 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
             )}
           </p>
           <div className="lesson-pagination-controls">
-            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === 1} onClick={() => selectPage(visiblePage - 1)} aria-label={t("Trang trước", "Previous page")}>‹ {t("Trước", "Prev")}</button>
+            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === 1} onClick={() => selectPage(visiblePage - 1)} aria-label={t("Trang trước", "Previous page")}><AppIcon name="previous" size={16} /> {t("Trước", "Prev")}</button>
             <div className="lesson-page-numbers">
               {pageNumbers.map((page, index) => <span key={page} className="lesson-page-slot">
                 {index > 0 && page - pageNumbers[index - 1] > 1 && <span className="lesson-page-ellipsis" aria-hidden="true">…</span>}
                 <button type="button" disabled={loading || Boolean(error) || filteredLessons.length === 0} aria-label={t(`Trang ${page}`, `Page ${page}`)} aria-current={visiblePage === page ? "page" : undefined} onClick={() => selectPage(page)} className="lesson-page-button">{page}</button>
               </span>)}
             </div>
-            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === totalPages} onClick={() => selectPage(visiblePage + 1)} aria-label={t("Trang tiếp", "Next page")}>{t("Sau", "Next")} ›</button>
+            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === totalPages} onClick={() => selectPage(visiblePage + 1)} aria-label={t("Trang tiếp", "Next page")}>{t("Sau", "Next")} <AppIcon name="forward" size={16} /></button>
           </div>
         </nav>
       </section>
 
-      {!userId && authState === "ready" && <div className="guest-learning-note"><p>{t("Bạn có thể đọc và nghe các bài công khai. Đăng nhập để tham gia lớp và lưu kết quả luyện tập.", "Read and listen to public lessons. Sign in to join a class and save your practice results.")}</p><Link href="/sign-in">{t("Đăng nhập", "Sign in")} ↗</Link></div>}
+      {!userId && authState === "ready" && <div className="guest-learning-note"><p>{t("Bạn có thể đọc và nghe các bài công khai. Đăng nhập để tham gia lớp và lưu kết quả luyện tập.", "Read and listen to public lessons. Sign in to join a class and save your practice results.")}</p><Link href="/sign-in">{t("Đăng nhập", "Sign in")} <AppIcon name="external" size={16} /></Link></div>}
 
       {/* Lesson Quick Preview Modal */}
       <Modal
@@ -522,7 +526,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                                 onClick={() => setPreviewLesson(null)}
                                 className="secondary text-xs py-1.5 px-3 w-full justify-center font-bold"
                               >
-                                {act.type === "quiz" ? t("Luyện trắc nghiệm ngay", "Start Quiz") : t("Chơi ghép cặp ngay", "Play Matching")} →
+                                {act.type === "quiz" ? t("Luyện trắc nghiệm ngay", "Start Quiz") : t("Chơi ghép cặp ngay", "Play Matching")} <AppIcon name="next" size={16} />
                               </Link>
                             ) : (
                               <Link
@@ -663,8 +667,8 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                       <span
                         className="badge bg-lavender text-ink-muted text-xs cursor-not-allowed"
                         title={t(
-                          "Học liệu riêng của lớp học đã rời. Điểm số được bảo lưu an toàn nhưng không thể xem lại đề bài (BR-04).",
-                          "Private material from a class you left. Score is retained safely but questions are not shown (BR-04)."
+                          "Học liệu riêng của lớp học đã rời. Điểm số được bảo lưu an toàn nhưng không thể xem lại đề bài.",
+                          "Private material from a class you left. Score is retained safely but questions are not shown."
                         )}
                       >
                         <AppIcon name="lock" size={20} /> {t("Lớp đã rời", "Left class")}
@@ -678,7 +682,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                       >
                         {item.status === "in_progress"
                           ? t("Tiếp tục", "Resume")
-                          : t("Xem kết quả", "View result")} →
+                          : t("Xem kết quả", "View result")} <AppIcon name="next" size={16} />
                       </Link>
                     ) : null}
                   </div>
@@ -701,15 +705,20 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
 interface LessonReaderProps {
   lessonId: string;
   onBack: () => void;
+  review?: ClassReviewRoute;
 }
 
-export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
+type LessonReaderResult = {
+  lessonId: string;
+  userId: string | null | undefined;
+} & ({ lesson: LessonDetail } | { error: { code: string; message: string } });
+
+export function LessonReaderView({ lessonId, onBack, review }: LessonReaderProps) {
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
 
-  const [lesson, setLesson] = useState<LessonDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<LessonReaderResult | null>(null);
+  const [retry, setRetry] = useState(0);
 
   // Toggles for reading assist & layout ergonomics
   const [showPinyin, setShowPinyin] = useState(true);
@@ -718,31 +727,30 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
   const [sideBySideReading, setSideBySideReading] = useState(false);
   const [focusModalOpen, setFocusModalOpen] = useState(false);
 
-  const loadDetail = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const token = await getToken();
-      const data = await fetchStudentLessonDetail(token, lessonId);
-      setLesson(data);
-    } catch (err: any) {
-      setError(formatLessonError(err?.code || "FETCH_FAILED", err?.message, locale));
-    } finally {
-      setLoading(false);
-    }
-  }, [getToken, lessonId, locale]);
-
   useEffect(() => {
-    loadDetail();
-  }, [loadDetail]);
+    let active = true;
+    void (async () => {
+      try {
+        const token = await getToken();
+        if (!active) return;
+        const lesson = await fetchStudentLessonDetail(token, lessonId);
+        if (active) setResult({ lessonId, userId, lesson });
+      } catch (err: any) {
+        if (active) setResult({ lessonId, userId, error: { code: err?.code || "FETCH_FAILED", message: err?.message || "" } });
+      }
+    })();
+    return () => { active = false; };
+  }, [getToken, lessonId, retry, userId]);
 
-  if (loading) return <LoadingState label={t("Đang tải bài học…", "Loading lesson…")} scope="page" />;
+  if (!result || result.lessonId !== lessonId || result.userId !== userId) {
+    return <LessonReaderSkeleton label={t("Đang tải bài học…", "Loading lesson…")} guest={userId === null} />;
+  }
 
-  if (error || !lesson) {
+  if ("error" in result || !result.lesson) {
     return (
       <div className="rounded-2xl border border-[#fee2e2] bg-[#fef2f2] p-8 text-center">
         <h3 className="text-base font-bold text-[#991b1b]">
-          {error || t("Không tìm thấy bài học", "Lesson not found")}
+          {"error" in result ? formatLessonError(result.error.code, result.error.message, locale) : t("Không tìm thấy bài học", "Lesson not found")}
         </h3>
         <p className="mt-2 text-sm text-[#7f1d1d]">
           {t(
@@ -752,9 +760,9 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <button type="button" onClick={onBack} className="secondary text-xs">
-            ← {t("Quay lại danh sách", "Back to list")}
+            <AppIcon name="back" size={16} /> {t("Quay lại danh sách", "Back to list")}
           </button>
-          <button type="button" onClick={loadDetail} className="primary text-xs">
+          <button type="button" onClick={() => { setResult(null); setRetry(value => value + 1); }} className="primary text-xs">
             {t("Thử lại", "Try again")}
           </button>
         </div>
@@ -762,10 +770,18 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
     );
   }
 
+  const { lesson } = result;
   const isArchived = lesson.status === "archived";
   const version = lesson.version;
   const content = version?.content;
-  const activities = lesson.activities || [];
+  const classReview = lesson.scope === "class" && lesson.classId === review?.classId ? review : undefined;
+  const activities = (lesson.activities || []).filter(activity => {
+    if (!classReview) return true;
+    if (activity.type !== "quiz" || !activity.units.length) return false;
+    if (classReview.skill === "listening") return Boolean(content?.audioAssetId) || activity.units.some(unit => unit.audioAssetId);
+    return Boolean(activity.readingText?.trim() || content?.text?.trim()) && activity.units.some(unit => !unit.requiresAudio && !unit.audioAssetId);
+  });
+  const hasInlineReading = classReview?.skill === "reading" && !content?.text?.trim() && activities.some(activity => activity.readingText?.trim());
 
   return (
     <div className="space-y-6" id="lesson-reader-root">
@@ -776,8 +792,8 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
           onClick={onBack}
           className="secondary inline-flex items-center gap-2 text-xs py-2 px-3.5 font-bold"
         >
-          <span aria-hidden="true">←</span>
-          {t("Quay lại danh sách bài học", "Back to lessons")}
+          <span aria-hidden="true"><AppIcon name="back" size={16} /></span>
+          {classReview ? t("Về bài ôn tập của lớp", "Back to class assignments") : t("Quay lại danh sách bài học", "Back to lessons")}
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -831,7 +847,7 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
           )}
           {activities.length > 0 && !isArchived && userId && (
             <Link
-              href={practiceHref(activities[0].id, lesson.id)}
+              href={practiceHref(activities[0].id, lesson.id, undefined, classReview)}
               className="primary text-xs font-bold px-4 py-2.5 inline-flex items-center gap-1.5"
             >
               <AppIcon name="target" size={18} />
@@ -856,8 +872,8 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
             </h4>
             <p className="mt-1 text-xs leading-5">
               {t(
-                "Bài học này đã được giáo viên lưu trữ và không mở lượt luyện tập mới (BR-05). Bạn vẫn có thể xem lại bài đọc và nghe audio học liệu.",
-                "This lesson has been archived by the teacher and does not allow new practice attempts (BR-05). You can still review the reading text and listen to audio."
+                "Bài học này đã được giáo viên lưu trữ và không mở lượt luyện tập mới. Bạn vẫn có thể xem lại bài đọc và nghe audio học liệu.",
+                "This lesson has been archived by the teacher and does not allow new practice attempts. You can still review the reading text and listen to audio."
               )}
             </p>
           </div>
@@ -888,9 +904,9 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
       )}
 
       {/* Main Content Area: Reading & Audio + Sticky Practice Sidebar */}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.15fr)]">
+      <div className={`grid items-start gap-6 ${hasInlineReading ? "" : "lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1.15fr)]"}`}>
         {/* Left Column: Reading Content */}
-        <section
+        {!hasInlineReading && <section
           className="rounded-2xl bg-white p-6 shadow-card space-y-5"
           aria-labelledby="reading-section-title"
         >
@@ -1033,7 +1049,7 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
               {t("Bài học này chưa có nội dung văn bản đọc.", "This lesson has no reading text content.")}
             </div>
           )}
-        </section>
+        </section>}
 
         {/* Right Column: Sticky Practice Activities Overview (FR-04, FR-05, BR-05) */}
         <section
@@ -1110,7 +1126,7 @@ export function LessonReaderView({ lessonId, onBack }: LessonReaderProps) {
                         </Link>
                       ) : (
                         <Link
-                          href={practiceHref(act.id, lesson.id)}
+                          href={practiceHref(act.id, lesson.id, undefined, classReview)}
                           className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
                         >
                           {t("Luyện tập trắc nghiệm", "Practice Quiz")}

@@ -177,6 +177,11 @@ test('P2-01 Classes and Memberships HTTP contract & authorization', async (t) =>
   })(ClassesTestModule);
 
   const app = await NestFactory.create(ClassesTestModule, { logger: false });
+  const contactLookups = [];
+  app.get(ClassesService).fetchMemberContacts = async ids => {
+    contactLookups.push(ids);
+    return new Map([['student_1', { name: 'An Nguyễn', email: 'an@example.test' }]]);
+  };
   configureHttpContract(app);
   await app.listen(0, '127.0.0.1');
   t.after(() => app.close());
@@ -352,6 +357,7 @@ test('P2-01 Classes and Memberships HTTP contract & authorization', async (t) =>
       user: 'student_1',
     });
     assert.equal(studentRes.status, 403);
+    assert.equal(contactLookups.length, 0);
 
     // Owner teacher -> 200 OK with members list
     const membersRes = await apiRequest(`/classes/${createdClassId}/members`, {
@@ -362,6 +368,8 @@ test('P2-01 Classes and Memberships HTTP contract & authorization', async (t) =>
     assert.equal(membersRes.body.data[0].userId, 'student_1');
     assert.equal(membersRes.body.data[0].status, 'pending');
     assert.equal(membersRes.body.data[0].displayName, 'Học sinh An');
+    assert.equal(membersRes.body.data[0].email, 'an@example.test');
+    assert.deepEqual(contactLookups, [['student_1']]);
   });
 
   // 9. Teacher approves student membership
@@ -462,5 +470,6 @@ test('P2-01 Classes and Memberships HTTP contract & authorization', async (t) =>
     assert.equal(myMembershipsRes.body.data[0].classId, createdClassId);
     assert.equal(myMembershipsRes.body.data[0].className, 'Tiếng Trung Sơ Cấp K1');
     assert.equal(myMembershipsRes.body.data[0].status, 'revoked');
+    assert.equal('email' in myMembershipsRes.body.data[0], false);
   });
 });

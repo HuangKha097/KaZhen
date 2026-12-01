@@ -51,11 +51,12 @@ export class LessonsController {
   @ApiData()
   async listLessons(
     @Req() req: HttpRequest,
-    @Query("classId") classId?: string
+    @Query("classId") classId?: string,
+    @Query("review") review?: string
   ) {
     const userId = req.user?.clerkUserId ?? null;
     const role = req.dbUser?.role ?? null;
-    return this.lessonsService.listLessons(userId, role, classId);
+    return this.lessonsService.listLessons(userId, role, classId, review === "1");
   }
 
   @Get(":lessonId")

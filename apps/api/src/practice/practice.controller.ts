@@ -1,7 +1,10 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, Post, Query, Res, UseGuards } from "@nestjs/common";
+import type { ServerResponse } from "node:http";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { AuthGuard } from "../auth/auth.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
+import { Roles } from "../auth/roles.decorator.js";
+import { ObjectIdDto, PaginationDto } from "../contract/dto.js";
 import { CurrentUser } from "../auth/current-user.decorator.js";
 import { PracticeService } from "./practice.service.js";
 import {
@@ -27,6 +30,18 @@ export class PracticeAttemptsController {
     @Query() query: ListAttemptsQueryDto
   ) {
     return this.practiceService.listUserAttempts(userId, query);
+  }
+
+  @Get("class-lesson/:id/results")
+  @Roles("teacher")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "List completed quiz results from the teacher's class lesson" })
+  async listClassReviewResults(
+    @CurrentUser("clerkUserId") userId: string,
+    @Param() params: ObjectIdDto,
+    @Query() query: PaginationDto,
+  ) {
+    return this.practiceService.listClassReviewResults(userId, params.id, query);
   }
 
   @Post()
@@ -71,6 +86,18 @@ export class PracticeAttemptsController {
     @Body() dto: CompleteAttemptDto
   ) {
     return this.practiceService.completeAttempt(userId, attemptId, dto);
+  }
+
+  @Get(":attemptId/units/:unitId/image")
+  async getQuestionImage(
+    @CurrentUser("clerkUserId") userId: string,
+    @Param("attemptId") attemptId: string,
+    @Param("unitId") unitId: string,
+    @Res() response: ServerResponse,
+  ) {
+    const image = await this.practiceService.getQuestionImage(userId, attemptId, unitId);
+    response.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    response.end(image);
   }
 
   @Get(":attemptId")

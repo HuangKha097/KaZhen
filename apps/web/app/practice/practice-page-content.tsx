@@ -7,20 +7,21 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchStudentLessonDetail } from "../lessons-api";
 import { MatchingPracticeView } from "../matching-practice";
 import { fetchStudentProgress, getPracticeAttempt } from "../practice-api";
-import { lessonHref } from "../practice-route";
+import { lessonHref, type ClassReviewRoute } from "../practice-route";
 import { QuizPracticeView } from "../quiz-practice";
-import { LoadingState } from "../ui/loading-state";
+import { PracticeSkeleton } from "../ui/workspace-skeletons";
 import { useUi } from "../ui-provider";
 
 interface Props {
   activityId: string | null;
   lessonId: string | null;
   attemptId: string | null;
+  review?: ClassReviewRoute;
 }
 
-type PracticeInfo = { type: "quiz" | "matching"; lessonTitle: string };
+type PracticeInfo = { type: "quiz" | "matching"; lessonTitle: string; lessonAudio?: string; readingText?: string };
 
-export function PracticePageContent({ activityId, lessonId, attemptId }: Props) {
+export function PracticePageContent({ activityId, lessonId, attemptId, review }: Props) {
   const router = useRouter();
   const { getToken, isLoaded, userId } = useAuth();
   const { t, state } = useUi();
@@ -28,6 +29,8 @@ export function PracticePageContent({ activityId, lessonId, attemptId }: Props) 
   const [error, setError] = useState<string | null>(null);
   const [currentStreak, setCurrentStreak] = useState<number | null>(null);
   const [retry, setRetry] = useState(0);
+  const reviewClassId = review?.classId;
+  const reviewSkill = review?.skill;
   const onStartNewAttempt = useCallback(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("attemptId");
@@ -37,7 +40,7 @@ export function PracticePageContent({ activityId, lessonId, attemptId }: Props) 
   useEffect(() => {
     if (!isLoaded || state !== "ready" || !userId) return;
     if (!activityId || !lessonId) {
-      setError(t("Liên kết bài luyện tập thiếu ID hoạt động hoặc bài học.", "Practice link is missing the activity or lesson ID."));
+      setError(t("Liên kết chưa đủ thông tin. Hãy mở bài luyện tập từ trang bài học.", "Open this practice activity from its lesson page."));
       return;
     }
 
@@ -65,7 +68,15 @@ export function PracticePageContent({ activityId, lessonId, attemptId }: Props) 
           }
         }
         if (active) {
-          setInfo({ type: activity.type, lessonTitle: lesson.title });
+          const reviewContent = !attemptId && lesson.scope === "class" && lesson.classId === reviewClassId
+            ? lesson.version?.content
+            : undefined;
+          setInfo({
+            type: activity.type,
+            lessonTitle: lesson.title,
+            lessonAudio: reviewSkill === "listening" ? reviewContent?.audioAssetId ?? undefined : undefined,
+            readingText: activity.readingText || (reviewSkill === "reading" ? reviewContent?.text : undefined),
+          });
           void fetchStudentProgress(token)
             .then((progress) => { if (active) setCurrentStreak(progress.currentStreak); })
             .catch(() => { /* The practice screen remains available without this optional metric. */ });
@@ -78,14 +89,14 @@ export function PracticePageContent({ activityId, lessonId, attemptId }: Props) 
       }
     })();
     return () => { active = false; };
-  }, [activityId, attemptId, getToken, isLoaded, lessonId, retry, state, t, userId]);
+  }, [activityId, attemptId, getToken, isLoaded, lessonId, retry, reviewClassId, reviewSkill, state, t, userId]);
 
-  const backHref = lessonId ? lessonHref(lessonId) : "/";
-  if (!isLoaded || state === "loading" || (userId && state === "ready" && !info && !error)) {
-    return <LoadingState scope="page" label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
-  }
+  const backHref = lessonId ? `${lessonHref(lessonId)}${review ? `?${new URLSearchParams(review)}` : ""}` : "/";
   if (state === "error") {
     return <div className="rounded-2xl bg-white p-8 shadow-card" role="alert">{t("Không thể xác nhận hồ sơ. Hãy tải lại trang để thử lại.", "Unable to verify your profile. Reload to try again.")}</div>;
+  }
+  if (!isLoaded || state === "loading" || (userId && !info && !error)) {
+    return <PracticeSkeleton label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
   }
   if (!userId) {
     return <div className="rounded-2xl bg-white p-8 shadow-card space-y-4">
@@ -108,5 +119,5 @@ export function PracticePageContent({ activityId, lessonId, attemptId }: Props) 
   const props = { activityId, lessonTitle: info.lessonTitle, currentStreak, onExit, onStartNewAttempt, ...(attemptId ? { attemptId } : {}) };
   return info.type === "matching"
     ? <MatchingPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} />
-    : <QuizPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} />;
+    : <QuizPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} lessonAudio={info.lessonAudio} readingText={info.readingText} />;
 }

@@ -1,0 +1,34 @@
+{
+  "format": "PNG RGBA",
+  "size": [
+    512,
+    512
+  ],
+  "grading": {
+    "working_frames": [
+      "grading/frame-01.png",
+      "grading/frame-02.png",
+      "grading/frame-03.png"
+    ],
+    "completion_frame": "grading/frame-04.png"
+  },
+  "lesson_writing": {
+    "working_frames": [
+      "lesson-writing/frame-01.png",
+      "lesson-writing/frame-02.png",
+      "lesson-writing/frame-03.png"
+    ],
+    "completion_frame": "lesson-writing/frame-04.png"
+  },
+  "states": {
+    "happy": "states/happy.png",
+    "excited": "states/excited.png",
+    "regret": "states/regret.png",
+    "thinking": "states/thinking.png",
+    "completed": "states/completed.png",
+    "processing": "states/processing.png",
+    "suggestion": "states/suggestion.png",
+    "hello": "states/hello.png",
+    "support": "states/support.png"
+  }
+}

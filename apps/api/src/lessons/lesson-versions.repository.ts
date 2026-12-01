@@ -56,6 +56,12 @@ export class LessonVersionsRepository {
       .exec();
   }
 
+  findPublishedForLessons(lessonIds: string[]) {
+    return this.model.find({ lessonId: { $in: lessonIds }, status: "published" })
+      .select("lessonId version content.text content.audioAssetId")
+      .lean().exec();
+  }
+
   update(id: string, updateData: Partial<LessonVersion>, session?: ClientSession) {
     const filter = isValidObjectId(id) ? { _id: id } : { _id: id };
     return this.model

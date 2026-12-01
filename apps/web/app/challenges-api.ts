@@ -292,7 +292,12 @@ export function formatChallengeError(
   message: string,
   locale: "vi" | "en"
 ): string {
-  switch (code) {
+  switch (message === "AUTH_REQUIRED" ? "AUTH_REQUIRED" : code) {
+    case "AUTH_REQUIRED":
+    case "UNAUTHORIZED":
+    case "UNAUTHENTICATED":
+    case "SESSION_EXPIRED":
+      return locale === "vi" ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." : "Your session has expired. Please sign in again.";
     case "CHALLENGE_ALREADY_EXISTS_FOR_WEEK":
       return locale === "vi"
         ? "Thử thách cho tuần này trong lớp đã tồn tại. Mỗi lớp chỉ có duy nhất 1 thử thách tính hạng trong một tuần lịch."
@@ -419,7 +424,7 @@ export function formatChallengeError(
         ? "Lựa chọn đáp án không hợp lệ."
         : "Invalid option selected.";
     default:
-      return message || (locale === "vi" ? "Có lỗi xảy ra khi xử lý thử thách. Vui lòng thử lại." : "An unexpected error occurred. Please try again.");
+      return locale === "vi" ? "Có lỗi xảy ra khi xử lý thử thách. Vui lòng thử lại." : "An unexpected error occurred. Please try again.";
   }
 }
 

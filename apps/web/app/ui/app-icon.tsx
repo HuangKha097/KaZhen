@@ -1,111 +1,57 @@
-import Image from "next/image";
+import NextImage from "next/image";
+import {
+  Archive, ArrowDownUp, ArrowLeft, ArrowRight, ArrowUpRight,
+  BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
+  ClipboardList, Clock, Eye, FolderOpen, Globe2, GraduationCap, Headphones,
+  Hourglass, House, Image, Info, Lightbulb, Lock, Medal, Menu, Mic, Pause, PenLine,
+  Pencil, Play, Plus, Puzzle, RefreshCw, Rocket, ScrollText, Settings, ShieldCheck,
+  Square, Star, Target, Trash2, TriangleAlert, Trophy, Unlock, Upload, UserRound, Users,
+  Volume2, X,
+} from "lucide-react";
 import { appIconSources } from "./app-icon-assets";
 
-export type AppIconName = keyof typeof appIconSources;
+const icons = {
+  academy: GraduationCap, archive: Archive, book: BookOpen, calendar: CalendarDays,
+  check: Check, clipboard: ClipboardList, clock: Clock, close: X, edit: Pencil,
+  eye: Eye, globe: Globe2, headphones: Headphones, home: House, idea: Lightbulb,
+  lock: Lock, menu: Menu, micro: Mic, next: ArrowRight, pause: Pause, play: Play,
+  profile: UserRound, progress: ArrowDownUp, puzzle: Puzzle, refresh: RefreshCw,
+  rocket: Rocket, scroll: ScrollText, settings: Settings, shield: ShieldCheck,
+  speaker: Volume2, star: Star, target: Target, trophy: Trophy,
+  unlock: Unlock, users: Users, writing: PenLine, warning: TriangleAlert,
+  hourglass: Hourglass, medal: Medal, folder: FolderOpen, upload: Upload, image: Image, trash: Trash2,
+  back: ArrowLeft, external: ArrowUpRight, stop: Square, info: Info, plus: Plus,
+  down: ChevronDown, up: ChevronUp, previous: ChevronLeft, forward: ChevronRight,
+} as const;
 
-interface AppIconProps {
+export type AppIconName = keyof typeof icons | "streak" | "xp";
+
+const animations: Partial<Record<AppIconName, string>> = {
+  streak: "anim-icon-streak",
+  xp: "anim-icon-lightning",
+  star: "anim-icon-star",
+  trophy: "anim-icon-trophy",
+};
+
+export function AppIcon({ name, size = 24, alt, className = "", animated = false }: {
   name: AppIconName;
   size?: number;
-  /** Leave empty beside text; icon-only controls need their own accessible label. */
   alt?: string;
   className?: string;
-  /** Opt-in GPU-accelerated micro-animation for supported icons (streak, xp, star). */
   animated?: boolean;
-}
-
-export function AppIcon({ name, size = 24, alt = "", className = "", animated = false }: AppIconProps) {
-  if (animated && name === "star") {
-    return (
-      <span
-        className={`relative inline-flex items-center justify-center shrink-0 self-center leading-none ${className}`}
-        style={{ width: size, height: size }}
-      >
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-          viewBox="0 0 50 50"
-          aria-hidden="true"
-        >
-          <path
-            className="anim-icon-sparkle-1"
-            transform="translate(8, 8)"
-            d="M0 -4 C0.5 -1 1 -0.5 4 0 C1 0.5 0.5 1 0 4 C-0.5 1 -1 0.5 -4 0 C-1 -0.5 -0.5 -1 0 -4 Z"
-            fill="#FDE047"
-          />
-          <path
-            className="anim-icon-sparkle-2"
-            transform="translate(38, 12)"
-            d="M0 -3 C0.4 -0.8 0.8 -0.4 3 0 C0.8 0.4 0.4 0.8 0 3 C-0.4 0.8 -0.8 0.4 -3 0 C-0.8 -0.4 -0.4 -0.8 0 -3 Z"
-            fill="#FBBF24"
-          />
-        </svg>
-        <Image
-          src={appIconSources[name]}
-          width={size}
-          height={size}
-          alt={alt}
-          aria-hidden={alt ? undefined : true}
-          draggable={false}
-          className="anim-icon-star block h-full w-full object-contain"
-        />
-      </span>
-    );
+}) {
+  const iconClass = `inline-block shrink-0 align-middle ${animated ? animations[name] ?? "" : ""} ${className}`;
+  if (name === "streak" || name === "xp") {
+    return <NextImage src={appIconSources[name]} width={size} height={size} alt={alt ?? ""}
+      aria-hidden={alt ? undefined : true} draggable={false} className={`object-contain ${iconClass}`}
+      style={{ width: size, height: size }} />;
   }
-
-  if (animated && name === "trophy") {
-    return (
-      <span
-        className={`relative inline-flex items-center justify-center shrink-0 self-center leading-none ${className}`}
-        style={{ width: size, height: size }}
-      >
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-          viewBox="0 0 50 50"
-          aria-hidden="true"
-        >
-          <path
-            className="anim-icon-sparkle-1"
-            transform="translate(6, 10)"
-            d="M0 -3 C0.4 -0.8 0.8 -0.4 3 0 C0.8 0.4 0.4 0.8 0 3 C-0.4 0.8 -0.8 0.4 -3 0 C-0.8 -0.4 -0.4 -0.8 0 -3 Z"
-            fill="#FDE047"
-          />
-          <path
-            className="anim-icon-sparkle-2"
-            transform="translate(42, 8)"
-            d="M0 -3.5 C0.5 -0.9 0.9 -0.5 3.5 0 C0.9 0.5 0.5 0.9 0 3.5 C-0.5 0.9 -0.9 0.5 -3.5 0 C-0.9 -0.5 -0.5 -0.9 0 -3.5 Z"
-            fill="#FBBF24"
-          />
-        </svg>
-        <Image
-          src={appIconSources[name]}
-          width={size}
-          height={size}
-          alt={alt}
-          aria-hidden={alt ? undefined : true}
-          draggable={false}
-          className="anim-icon-trophy block h-full w-full object-contain"
-        />
-      </span>
-    );
-  }
-
-  const animationClass = animated
-    ? name === "streak"
-      ? "anim-icon-streak"
-      : name === "xp"
-      ? "anim-icon-lightning"
-      : name === "trophy"
-      ? "anim-icon-trophy"
-      : ""
-    : "";
-
-  return <Image
-    src={appIconSources[name]}
-    width={size}
-    height={size}
-    alt={alt}
+  const Icon = icons[name];
+  return <Icon
+    size={size}
+    role={alt ? "img" : undefined}
+    aria-label={alt || undefined}
     aria-hidden={alt ? undefined : true}
-    draggable={false}
-    className={`inline-block shrink-0 object-contain align-middle ${animationClass} ${className}`.trim()}
-    style={{ width: size, height: size }}
+    className={iconClass}
   />;
 }

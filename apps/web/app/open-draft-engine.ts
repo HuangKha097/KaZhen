@@ -2,9 +2,14 @@ import {
   type OpenDraftContent,
   type OpenSubmissionDraft,
   type RevisionConflictError,
+  type WritingMark,
   updateStudentDraft,
   fetchStudentDraft,
 } from "./open-activities-api";
+
+function sameDraftText(left: Pick<OpenDraftContent, "text" | "textMarks">, right: Pick<OpenDraftContent, "text" | "textMarks">) {
+  return left.text === right.text && JSON.stringify(left.textMarks ?? []) === JSON.stringify(right.textMarks ?? []);
+}
 
 export type DraftSaveStatus =
   | "idle"
@@ -91,11 +96,13 @@ export class OpenDraftEngine {
     this.savedAt = initialDraft.savedAt;
     this.serverContent = {
       text: initialDraft.content.text || "",
+      textMarks: initialDraft.content.textMarks,
       audioAssetId: initialDraft.content.audioAssetId || null,
       imageAssetIds: [...(initialDraft.content.imageAssetIds || [])],
     };
     this.localContent = {
       text: this.serverContent.text,
+      textMarks: this.serverContent.textMarks,
       audioAssetId: this.serverContent.audioAssetId,
       imageAssetIds: [...this.serverContent.imageAssetIds],
     };
@@ -106,7 +113,7 @@ export class OpenDraftEngine {
 
   public getState(): DraftEngineState {
     const isDirty =
-      this.localContent.text !== this.serverContent.text ||
+      !sameDraftText(this.localContent, this.serverContent) ||
       this.localContent.audioAssetId !== this.serverContent.audioAssetId ||
       JSON.stringify(this.localContent.imageAssetIds) !== JSON.stringify(this.serverContent.imageAssetIds);
 
@@ -118,6 +125,7 @@ export class OpenDraftEngine {
       savedAt: this.savedAt,
       localContent: {
         text: this.localContent.text,
+        textMarks: this.localContent.textMarks,
         audioAssetId: this.localContent.audioAssetId,
         imageAssetIds: [...this.localContent.imageAssetIds],
       },
@@ -137,9 +145,10 @@ export class OpenDraftEngine {
   /**
    * User edits draft text.
    */
-  public updateText(text: string) {
+  public updateText(text: string, textMarks: WritingMark[] = []) {
     if (this.status === "revoked") return;
     this.localContent.text = text;
+    this.localContent.textMarks = textMarks;
     this.status = "editing";
     this.errorMessage = null;
     this.conflictInfo = null;
@@ -210,7 +219,7 @@ export class OpenDraftEngine {
     this.savePromiseChain = this.savePromiseChain.then(async () => {
       // Check if there are changes to save
       const isDirty =
-        this.localContent.text !== this.serverContent.text ||
+        !sameDraftText(this.localContent, this.serverContent) ||
         this.localContent.audioAssetId !== this.serverContent.audioAssetId ||
         JSON.stringify(this.localContent.imageAssetIds) !== JSON.stringify(this.serverContent.imageAssetIds);
 
@@ -225,6 +234,7 @@ export class OpenDraftEngine {
 
       const snapshotToSave = {
         text: this.localContent.text,
+        textMarks: this.localContent.textMarks,
         audioAssetId: this.localContent.audioAssetId,
         imageAssetIds: [...this.localContent.imageAssetIds],
       };
@@ -250,14 +260,16 @@ export class OpenDraftEngine {
         this.savedAt = response.savedAt;
         this.serverContent = {
           text: response.content.text || "",
+          textMarks: response.content.textMarks,
           audioAssetId: response.content.audioAssetId || null,
           imageAssetIds: [...(response.content.imageAssetIds || [])],
         };
 
         // Accept server normalization only for fields unchanged since this request.
         // Edits made while the save was in flight must remain local and dirty.
-        if (this.localContent.text === snapshotToSave.text) {
+        if (sameDraftText(this.localContent, snapshotToSave)) {
           this.localContent.text = this.serverContent.text;
+          this.localContent.textMarks = this.serverContent.textMarks;
         }
         if (this.localContent.audioAssetId === snapshotToSave.audioAssetId) {
           this.localContent.audioAssetId = this.serverContent.audioAssetId;
@@ -267,7 +279,7 @@ export class OpenDraftEngine {
         }
 
         const stillDirty =
-          this.localContent.text !== this.serverContent.text ||
+          !sameDraftText(this.localContent, this.serverContent) ||
           this.localContent.audioAssetId !== this.serverContent.audioAssetId ||
           JSON.stringify(this.localContent.imageAssetIds) !== JSON.stringify(this.serverContent.imageAssetIds);
 
@@ -293,7 +305,7 @@ export class OpenDraftEngine {
           this.notify();
         } else {
           this.status = "error";
-          this.errorMessage = err.message || "Không thể kết nối máy chủ để lưu nháp.";
+          this.errorMessage = "Không thể kết nối máy chủ để lưu nháp.";
           this.notify();
         }
       } finally {
@@ -337,11 +349,13 @@ export class OpenDraftEngine {
       this.savedAt = serverDraft.savedAt;
       this.serverContent = {
         text: serverDraft.content.text || "",
+        textMarks: serverDraft.content.textMarks,
         audioAssetId: serverDraft.content.audioAssetId || null,
         imageAssetIds: [...(serverDraft.content.imageAssetIds || [])],
       };
       this.localContent = {
         text: this.serverContent.text,
+        textMarks: this.serverContent.textMarks,
         audioAssetId: this.serverContent.audioAssetId,
         imageAssetIds: [...this.serverContent.imageAssetIds],
       };
@@ -352,7 +366,7 @@ export class OpenDraftEngine {
       this.notify();
     } catch (err: any) {
       this.status = "error";
-      this.errorMessage = err.message || "Không thể tải lại bản nháp từ máy chủ.";
+      this.errorMessage = "Không thể tải lại bản nháp từ máy chủ.";
       this.notify();
     }
   }

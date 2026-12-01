@@ -372,6 +372,7 @@ test('V3-P2-04 Writing text/image UI, Hanzi IME, Unicode persistence, private im
     const draftId = resDraft.body.data.draftId;
     assert.ok(draftId);
 
+    const textMarks = [{ from: 0, to: 4, style: 'bold' }, { from: 2, to: 8, style: 'italic' }];
     // 1. Hanzi Text & Unicode NFC Persistence
     await t.test('1. Hanzi IME and Unicode NFC: Full Chinese characters with punctuation saved and reloaded accurately', async () => {
       // Hanzi text with full-width punctuation and varied CJK ideographs
@@ -379,7 +380,7 @@ test('V3-P2-04 Writing text/image UI, Hanzi IME, Unicode persistence, private im
 
       const resSave = await request('PATCH', `/open-submission-drafts/${draftId}`, {
         expectedRevision: 1,
-        content: { text: hanziText },
+        content: { text: hanziText, textMarks },
       }, studentA.clerkUserId);
 
       assert.equal(resSave.status, 200);
@@ -391,6 +392,14 @@ test('V3-P2-04 Writing text/image UI, Hanzi IME, Unicode persistence, private im
       const resReload = await request('GET', `/open-submission-drafts/${draftId}`, null, studentA.clerkUserId);
       assert.equal(resReload.status, 200);
       assert.equal(resReload.body.data.content.text, hanziText);
+      assert.deepEqual(resReload.body.data.content.textMarks, textMarks);
+
+      const invalid = await request('PATCH', `/open-submission-drafts/${draftId}`, {
+        expectedRevision: 2,
+        content: { text: '你𠀀', textMarks: [{ from: 0, to: 3, style: 'underline' }] },
+      }, studentA.clerkUserId);
+      assert.equal(invalid.status, 400);
+      assert.equal(draftsDb.get(draftId).revision, 2);
     });
 
     // 2. Image Media Intent: Issue image upload intent (<= 2MB, allowed image MIME)
@@ -581,6 +590,9 @@ test('V3-P2-04 Writing text/image UI, Hanzi IME, Unicode persistence, private im
       const draftAfter = draftsDb.get(draftId);
       assert.equal(draftAfter.content.imageAssetIds.length, 2);
       assert.equal(draftAfter.content.imageAssetIds.includes(imageAsset1Id), false);
+      const refreshed = await request('GET', `/open-submission-drafts/${draftId}`, null, studentA.clerkUserId);
+      assert.equal(refreshed.status, 200);
+      assert.deepEqual(refreshed.body.data.content.textMarks, textMarks);
 
       // Now draft has 2 images -> can issue image intent again!
       const resIntentNew = await request('POST', `/open-submission-drafts/${draftId}/media-intents`, {

@@ -1,4 +1,6 @@
 "use client";
+
+import { FormattedWriting } from "./writing-format";
 import { useEffect, useState } from "react";
 import { buildMediaStreamUrl, issueMediaGrant, formatOpenActivityError, type OpenSubmissionDetail } from "./open-activities-api";
 import { useUi } from "./ui-provider";
@@ -12,7 +14,7 @@ export function SubmittedOpenWork({ submission, getToken }: { submission: OpenSu
   const loadMedia = async () => {
     setLoading(true); setError("");
     try {
-      const token = await getToken(); if (!token) throw new Error(t("Vui lòng đăng nhập lại.", "Please sign in again."));
+      const token = await getToken(); if (!token) throw { code: "SESSION_EXPIRED" };
       const refs = [...(submission.content.audioAssetId ? [{ id: submission.content.audioAssetId, purpose: "submission_audio" as const }] : []), ...submission.content.imageAssetIds.map(id => ({ id, purpose: "submission_image" as const }))];
       const pairs = await Promise.all(refs.map(async ref => {
         const grant = await issueMediaGrant(token, ref.id, { referenceKind: "submission", referenceId: submission.submissionId, purpose: ref.purpose });
@@ -23,12 +25,16 @@ export function SubmittedOpenWork({ submission, getToken }: { submission: OpenSu
     finally { setLoading(false); }
   };
   const audioId = submission.content.audioAssetId;
+  const hasImages = submission.content.imageAssetIds.length > 0;
+  const mediaLabel = Object.keys(urls).length > 0 ? t("Tải lại tệp bài nộp", "Reload submission files")
+    : audioId && hasImages ? t("Mở âm thanh và ảnh", "Open audio and images")
+    : audioId ? t("Mở bản ghi âm", "Open recording") : t("Xem ảnh bài viết", "View writing images");
   const seconds = submission.mediaSnapshots.find(m => m.assetId === audioId)?.metadata.durationSeconds;
   return <div className="space-y-4">
     <p className="font-semibold">{submission.versionSnapshot.title} · {t("Lượt nộp", "Submission")} #{submission.submissionRevision}</p>
     <p className="whitespace-pre-wrap text-sm text-ink-muted">{submission.versionSnapshot.instructions}</p>
-    {submission.content.text && <p lang="zh" className="rounded-xl bg-stone-50 p-4 whitespace-pre-wrap break-words">{submission.content.text}</p>}
-    {(audioId || submission.content.imageAssetIds.length > 0) && <button type="button" className="secondary min-h-11" disabled={loading} onClick={() => void loadMedia()}>{loading ? t("Đang tải…", "Loading…") : t("Mở / tải lại audio và ảnh", "Open / refresh audio and images")}</button>}
+    {submission.content.text && <FormattedWriting text={submission.content.text} marks={submission.content.textMarks} />}
+    {(audioId || hasImages) && <button type="button" className="secondary min-h-11" disabled={loading} onClick={() => void loadMedia()}>{loading ? t("Đang tải…", "Loading…") : mediaLabel}</button>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {audioId && urls[audioId] && <div className="space-y-2">
       {seconds != null && <p className="text-sm">{t("Thời lượng bản nộp:", "Submitted duration:")} {seconds.toFixed(1)} {t("giây", "seconds")}</p>}

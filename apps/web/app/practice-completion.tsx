@@ -11,7 +11,7 @@ import {
   type PracticeAttempt,
   type StudentProgress,
 } from "./practice-api";
-import { LoadingState } from "./ui/loading-state";
+import { KaZhenMascot } from "./mascot/kazhen-mascot";
 import { useUi } from "./ui-provider";
 import { AppIcon } from "./ui/app-icon";
 import { CountUp } from "./ui/count-up";
@@ -21,6 +21,12 @@ interface Props {
   attempt: PracticeAttempt;
   onExit: () => void;
   children: (result: CompleteAttemptResponse) => ReactNode;
+}
+
+export function PracticeResultMascot({ score }: { score: number }) {
+  return (
+    <KaZhenMascot state={score > 50 ? "practice-celebrate" : "practice-encourage"} size={128} />
+  );
 }
 
 export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
@@ -107,7 +113,12 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
   if (!result) {
     return (
       <div className="mx-auto max-w-2xl rounded-2xl bg-white p-6 text-center shadow-card border border-line" aria-busy={busy}>
-        {busy ? <LoadingState scope="section" label={t("Đang ghi nhận kết quả…", "Saving your result…")} /> : <h2 className="text-lg font-bold text-ink">{t("Chưa xác nhận hoàn thành", "Completion not confirmed")}</h2>}
+        {busy ? (
+          <div role="status" className="grid justify-items-center gap-2 text-sm font-semibold text-ink-muted">
+            <KaZhenMascot state="processing" size={112} />
+            <p>{t("Đang ghi nhận kết quả…", "Saving your result…")}</p>
+          </div>
+        ) : <h2 className="text-lg font-bold text-ink">{t("Chưa xác nhận hoàn thành", "Completion not confirmed")}</h2>}
         <p role={error ? "alert" : undefined} className="mt-2 text-sm text-ink-muted">
           {error || t("Các câu trả lời đã lưu. Hãy thử ghi nhận kết quả để nhận XP.", "Your answers are saved. Retry completion to receive XP.")}
         </p>

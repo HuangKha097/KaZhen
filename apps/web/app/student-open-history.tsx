@@ -18,9 +18,11 @@ import { Modal } from "./ui/modal";
 export function StudentOpenHistory({
   getToken,
   embedded = false,
+  showHeading = true,
 }: {
   getToken: () => Promise<string | null>;
   embedded?: boolean;
+  showHeading?: boolean;
 }) {
   const { t, locale } = useUi();
   const [rows, setRows] = useState<OpenSubmissionSummary[]>([]);
@@ -84,7 +86,7 @@ export function StudentOpenHistory({
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+        {showHeading && <div className="flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-xl bg-mint/50 text-forest">
             <AppIcon name="progress" size={20} />
           </span>
@@ -99,10 +101,10 @@ export function StudentOpenHistory({
               )}
             </p>
           </div>
-        </div>
+        </div>}
         <button
           type="button"
-          className="secondary min-h-10 text-xs"
+          className="secondary ml-auto min-h-10 text-xs"
           disabled={loading}
           onClick={() => void load()}
         >
@@ -154,9 +156,6 @@ export function StudentOpenHistory({
                     )}
                   </span>
                 </div>
-                <p className="text-[11px] font-mono text-ink-muted">
-                  ID: {row.submissionId.slice(-8)}
-                </p>
               </div>
               <button
                 type="button"
@@ -180,7 +179,7 @@ export function StudentOpenHistory({
             disabled={page <= 1 || loading}
             onClick={() => setPage((p) => p - 1)}
           >
-            ← {t("Trang trước", "Previous")}
+            <AppIcon name="back" size={16} /> {t("Trang trước", "Previous")}
           </button>
           <span className="text-xs font-semibold text-ink-muted">
             {t("Trang", "Page")} {page} / {totalPages}
@@ -191,7 +190,7 @@ export function StudentOpenHistory({
             disabled={page >= totalPages || loading}
             onClick={() => setPage((p) => p + 1)}
           >
-            {t("Trang sau", "Next")} →
+            {t("Trang sau", "Next")} <AppIcon name="next" size={16} />
           </button>
         </div>
       )}

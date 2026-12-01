@@ -1,5 +1,5 @@
 export const TEACHER_NAVIGATION = [
-  { id: "lessons", icon: "book", vi: "Học liệu", en: "Lessons", shortVi: "Học liệu", shortEn: "Lessons" },
+  { id: "lessons", icon: "book", vi: "Bài Nghe & Đọc", en: "Listening & Reading", shortVi: "Nghe & Đọc", shortEn: "Listen & Read" },
   { id: "classes", icon: "classes", vi: "Lớp học", en: "Classes", shortVi: "Lớp học", shortEn: "Classes" },
   { id: "audio", icon: "audio", vi: "Audio", en: "Audio", shortVi: "Audio", shortEn: "Audio" },
   { id: "challenges", icon: "calendar", vi: "Thử thách tuần", en: "Challenges", shortVi: "Thử thách", shortEn: "Challenges" },

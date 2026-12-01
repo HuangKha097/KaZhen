@@ -233,9 +233,7 @@ export class MediaService {
         resource_type: "video",
         type: "authenticated",
       }).catch(() => {});
-      throw new BadRequestException(
-        `Audio duration ${uploadRes.duration}s exceeds maximum allowed limit of 300 seconds (5 minutes)`
-      );
+      throw new BadRequestException({ code: "MEDIA_DURATION_TOO_LONG" });
     }
 
     const asset = await this.assetModel.create({

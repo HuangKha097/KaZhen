@@ -562,6 +562,17 @@ test('P2-05 Teacher authoring, quiz & matching activities, preview validation, a
     );
     assert.equal(editV2.status, 200);
     assert.equal(editV2.json.data.title, 'Bài 1: Chào hỏi tiếng Hán (Bản cập nhật v2)');
+
+    const clearAudio = await api(
+      `/lessons/${lessonId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ content: { audioAssetId: null } }),
+      },
+      'teacher_1'
+    );
+    assert.equal(clearAudio.status, 200);
+    assert.equal(clearAudio.json.data.activeVersion.content.audioAssetId, null);
   });
 
   // --------------------------------------------------------------------------

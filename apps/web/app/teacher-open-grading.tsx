@@ -4,6 +4,9 @@ import { createOpenAssessment, fetchOpenSubmission, fetchTeacherSubmissionQueue,
 import { SubmittedOpenWork } from "./submitted-open-work";
 import { useUi } from "./ui-provider";
 import { Modal } from "./ui/modal";
+import { Mascot } from "./mascot/mascot";
+import { LoadingState } from "./ui/loading-state";
+import { assessmentFormSchema } from "./form-validation";
 
 export function TeacherOpenGrading({ classId, getToken }: { classId: string; getToken: () => Promise<string | null> }) {
   const { t, locale } = useUi();
@@ -13,22 +16,23 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
   const [scores, setScores] = useState<Record<string, string>>({}), [comments, setComments] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState(""), [reason, setReason] = useState("");
   const [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false), [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState("");
   const operationRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const pendingPublication = useRef<{ id: string; expectedRevision: number; operationKey: string } | null>(null);
   const busyRef = useRef(false);
   const loadQueue = useCallback(async () => {
     if (!classId) return;
     setLoading(true); setError("");
-    try { const token = await getToken(); if (!token) throw new Error(t("Vui lòng đăng nhập lại.", "Please sign in again.")); const result = await fetchTeacherSubmissionQueue(token, classId, page); setRows(result.data); setTotalPages(result.meta.totalPages || 1); }
+    try { const token = await getToken(); if (!token) throw { code: "SESSION_EXPIRED" }; const result = await fetchTeacherSubmissionQueue(token, classId, page); setRows(result.data); setTotalPages(result.meta.totalPages || 1); }
     catch (e: any) { setError(formatOpenActivityError(e.code, e.message, locale)); }
     finally { setLoading(false); }
   }, [classId, getToken, page, locale, t]);
   useEffect(() => { void loadQueue(); }, [loadQueue]);
   const openSubmission = async (id: string) => {
     if (busyRef.current) return;
-    setLoading(true); setError(""); setNotice("");
+    setLoading(true); setError(""); setNotice(""); setFormError("");
     try {
-      const token = await getToken(); if (!token) throw new Error(t("Vui lòng đăng nhập lại.", "Please sign in again."));
+      const token = await getToken(); if (!token) throw { code: "SESSION_EXPIRED" };
       const result = await fetchOpenSubmission(token, id); setDetail(result);
       const current = result.assessment || null; setAssessment(current);
       setScores(Object.fromEntries((current?.criterionScores || []).map(s => [s.criterionId, String(s.score)])));
@@ -39,9 +43,26 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
   };
   const save = async (publish: boolean) => {
     if (!detail || busyRef.current) return;
+    const result = assessmentFormSchema(t, publish, assessment?.status === "published").safeParse({
+      criteria: detail.versionSnapshot.rubric.map(criterion => ({
+        criterionId: criterion.id,
+        name: criterion.name,
+        maxScore: criterion.maxScore,
+        score: scores[criterion.id] ?? "",
+        feedback: comments[criterion.id] ?? "",
+      })),
+      overallFeedback: feedback,
+      reason,
+    });
+    if (!result.success && !pendingPublication.current) {
+      setFormError(result.error.issues[0].message);
+      setNotice("");
+      return;
+    }
+    setFormError("");
     busyRef.current = true; setBusy(true); setError(""); setNotice("");
     try {
-      const token = await getToken(); if (!token) throw new Error(t("Vui lòng đăng nhập lại.", "Please sign in again."));
+      const token = await getToken(); if (!token) throw { code: "SESSION_EXPIRED" };
       if (pendingPublication.current) {
         const pending = pendingPublication.current;
         const confirmed = await publishOpenAssessment(token, pending.id, { expectedRevision: pending.expectedRevision, operationKey: pending.operationKey });
@@ -50,16 +71,21 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
         setNotice(t("Đã xác minh công bố thành công.", "Publication confirmed."));
         await loadQueue(); return;
       }
-      const criterionScores = detail.versionSnapshot.rubric.filter(c => scores[c.id]?.trim()).map(c => ({ criterionId: c.id, score: Number(scores[c.id]), feedback: comments[c.id] || "" }));
-      if (publish && (criterionScores.length !== detail.versionSnapshot.rubric.length || !feedback.trim())) throw new Error(t("Cần chấm đủ tiêu chí và nhập nhận xét tổng để công bố.", "Complete all criteria and overall feedback before publishing."));
+      if (!result.success) return;
+      const { overallFeedback } = result.data;
+      const criterionScores = result.data.criteria.filter(criterion => criterion.score !== "").map(criterion => ({
+        criterionId: criterion.criterionId,
+        score: Number(criterion.score),
+        feedback: criterion.feedback,
+      }));
       let saved = assessment;
       if (!saved || saved.status === "published") {
-        const payload = { expectedSubmissionHeadRevision: detail.submissionHeadRevision!, criterionScores, overallFeedback: feedback, ...(saved ? { regradeReason: reason } : {}) };
+        const payload = { expectedSubmissionHeadRevision: detail.submissionHeadRevision!, criterionScores, overallFeedback, ...(saved ? { regradeReason: result.data.reason } : {}) };
         const fingerprint = JSON.stringify({ id: detail.submissionId, ...payload });
         if (operationRef.current?.fingerprint !== fingerprint) operationRef.current = { fingerprint, key: `assessment_${crypto.randomUUID()}` };
         saved = await createOpenAssessment(token, detail.submissionId, { ...payload, operationKey: operationRef.current!.key });
       } else {
-        saved = await updateOpenAssessment(token, saved.assessmentId, { expectedRevision: saved.revision, criterionScores, overallFeedback: feedback });
+        saved = await updateOpenAssessment(token, saved.assessmentId, { expectedRevision: saved.revision, criterionScores, overallFeedback });
       }
       setAssessment(saved);
       if (publish) {
@@ -126,8 +152,8 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
       </div>
     )}
 
-    {error && <p role="alert" className="text-red-700">{error}</p>}
-    {loading && <p role="status">{t("Đang tải bài nộp…", "Loading submissions…")}</p>}
+    {error && !detail && <p role="alert" className="text-red-700">{error}</p>}
+    {loading && <LoadingState label={t("Đang tải bài nộp…", "Loading submissions…")} />}
     {!loading && !rows.length && <p className="text-ink-muted">{t("Chưa có bài nộp trong lớp này.", "No submissions in this class yet.")}</p>}
     <div className="space-y-3">
       {filteredRows.map(row => (
@@ -156,20 +182,25 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
           <div className="lg:col-span-5 lg:sticky lg:top-0 space-y-4">
             <SubmittedOpenWork submission={detail} getToken={getToken} />
           </div>
-          <form className="lg:col-span-7 space-y-4" onSubmit={e => { e.preventDefault(); void save(false); }}>
+          <form noValidate className="min-w-0 space-y-4 lg:col-span-7" onSubmit={e => { e.preventDefault(); void save(false); }}>
             <div className="rounded-xl border border-lavender bg-canvas p-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
-              <p role="status">{t("Điểm server đã lưu:", "Saved server score:")} <strong>{assessment?.displayTotal != null ? `${assessment.displayTotal}/100` : t("Chưa chấm đủ", "Incomplete")}</strong> · {assessment?.status === "published" ? t("Đã công bố", "Published") : t("Chưa công bố", "Unpublished")}</p>
+              <p role="status">
+                <strong>{assessment?.displayTotal != null
+                  ? t(`Đã lưu điểm ${assessment.displayTotal}/100`, `Saved score ${assessment.displayTotal}/100`)
+                  : t("Chưa chấm đủ tiêu chí", "Grading incomplete")}</strong>
+                {" · "}{assessment?.status === "published" ? t("Đã công bố", "Published") : t("Chưa công bố", "Unpublished")}
+              </p>
             </div>
             {detail.versionSnapshot.rubric.map(c => (
-              <fieldset key={c.id} disabled={busy || !!pendingPublication.current} className="rounded-xl border border-lavender bg-white p-4 space-y-2">
-                <legend className="font-bold text-forest px-1">{c.name} ({t("trọng số", "weight")} {c.weight})</legend>
+              <fieldset key={c.id} disabled={busy || !!pendingPublication.current} className="min-w-0 space-y-3 rounded-xl border border-lavender bg-white p-4">
+                <legend className="max-w-full px-1 font-bold text-forest [overflow-wrap:anywhere]">{c.name} ({t("trọng số", "weight")} {c.weight})</legend>
                 {c.description && <p className="text-xs text-ink-muted">{c.description}</p>}
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="block space-y-1 text-xs font-semibold sm:col-span-1">
+                  <label className="grid min-w-0 content-start gap-2 text-xs font-semibold sm:col-span-1">
                     <span>{t("Điểm", "Score")} (0–{c.maxScore})</span>
                     <input className="min-h-11 rounded-lg border border-lavender p-2 w-full text-sm font-bold" type="number" min={0} max={c.maxScore} step="any" value={scores[c.id] ?? ""} onChange={e => setScores(s => ({ ...s, [c.id]: e.target.value }))} />
                   </label>
-                  <label className="block space-y-1 text-xs font-semibold sm:col-span-2">
+                  <label className="grid min-w-0 content-start gap-2 text-xs font-semibold sm:col-span-2">
                     <span>{t("Nhận xét tiêu chí", "Criterion feedback")}</span>
                     <textarea rows={2} className="w-full rounded-lg border border-lavender p-2 text-sm font-normal" maxLength={2000} value={comments[c.id] || ""} onChange={e => setComments(s => ({ ...s, [c.id]: e.target.value }))} />
                   </label>
@@ -178,9 +209,10 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
             ))}
             <label className="block space-y-1 text-sm"><span className="font-semibold">{t("Nhận xét tổng (bắt buộc khi công bố)", "Overall feedback (required for publication)")}</span><textarea rows={3} disabled={busy || !!pendingPublication.current} className="w-full rounded-lg border border-lavender p-3" maxLength={5000} value={feedback} onChange={e => setFeedback(e.target.value)} /></label>
             {assessment?.status === "published" && <label className="block space-y-1 text-sm"><span>{t("Lý do chấm lại (bắt buộc)", "Regrade reason (required)")}</span><textarea rows={2} disabled={busy || !!pendingPublication.current} className="w-full rounded-lg border border-lavender p-3" maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></label>}
-            {notice && <p role="status" className="rounded-xl bg-mint/40 p-3 text-sm font-semibold text-forest">{notice}</p>}
-            {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} {t("Nếu có xung đột, mở lại bài để lấy phiên bản mới.", "For conflicts, reopen the submission to refresh its revision.")}</p>}
-            <div className="ux-sticky-bar flex flex-wrap justify-end gap-3 rounded-xl border border-lavender bg-white p-3">
+            {notice && <div role="status" className="flex items-center gap-3 rounded-xl bg-mint/40 p-3 text-sm font-semibold text-forest"><Mascot activity="grading" done size={64} />{notice}</div>}
+            {(formError || error) && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError || error}</p>}
+            <div className="flex flex-wrap justify-end gap-3 rounded-xl border border-lavender bg-canvas p-3">
+              {busy && <div className="mr-auto flex items-center gap-2 text-sm text-ink-muted" role="status"><Mascot activity="grading" size={48} />{t("Đang ghi nhận bài chấm…", "Saving the assessment…")}</div>}
               <button type="submit" className="secondary min-h-11 text-xs font-semibold" disabled={busy}>{t("Lưu chấm nháp", "Save assessment draft")}</button>
               <button type="button" className="primary min-h-11 text-xs font-bold" disabled={busy} onClick={() => void save(true)}>{t("Lưu & công bố", "Save & publish")}</button>
             </div>

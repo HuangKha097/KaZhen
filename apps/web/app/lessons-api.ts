@@ -2,7 +2,7 @@ export interface LessonContent {
   text?: string;
   pinyin?: string;
   translation?: string;
-  audioAssetId?: string;
+  audioAssetId?: string | null;
 }
 
 export interface ActivityUnit {
@@ -21,6 +21,7 @@ export interface Activity {
   id: string;
   lessonVersionId?: string;
   type: "quiz" | "matching";
+  readingText?: string;
   title: string;
   instructions?: string;
   order: number;
@@ -48,6 +49,7 @@ export interface Lesson {
   status: "draft" | "published" | "archived";
   currentVersion: number;
   publishedVersion?: number | null;
+  reviewSkills?: ("listening" | "reading")[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -80,12 +82,47 @@ export interface ApiError {
   requestId?: string;
 }
 
+export interface PdfReviewQuestion {
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  sourcePage: number;
+  sourceQuote: string;
+}
+
+export interface PdfReview {
+  questions: PdfReviewQuestion[];
+  readingText: string;
+  skippedPages: number[];
+  ocrPages: number[];
+  interrupted?: boolean;
+}
+
+export type PdfReviewProgress =
+  | { type: "ready" }
+  | { type: "page"; page: number; processed: number; total: number; stage: "read" | "ocr" | "skipped" }
+  | { type: "batch"; batch: number; total: number; firstPage: number; lastPage: number; questions: number }
+  | { type: "question"; index: number; page: number; prompt: string };
+
 export function formatLessonError(code: string, message: string, locale: "vi" | "en"): string {
-  switch (code) {
+  switch (message === "AUTH_REQUIRED" ? "AUTH_REQUIRED" : code) {
+    case "AUTH_REQUIRED":
+    case "UNAUTHORIZED":
+    case "UNAUTHENTICATED":
+    case "SESSION_EXPIRED":
+      return locale === "vi" ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." : "Your session has expired. Please sign in again.";
+    case "BAD_REQUEST":
     case "VALIDATION_ERROR":
-      return locale === "vi"
-        ? `Lỗi dữ liệu: ${message || "Vui lòng kiểm tra lại các trường thông tin."}`
-        : `Validation error: ${message || "Please check all required fields."}`;
+      return locale === "vi" ? "Vui lòng kiểm tra thông tin đã nhập rồi thử lại." : "Check the information you entered and try again.";
+    case "MEDIA_DURATION_TOO_LONG":
+      return locale === "vi" ? "Tệp âm thanh dài hơn 5 phút. Hãy chọn tệp ngắn hơn." : "The audio exceeds 5 minutes. Choose a shorter file.";
+    case "MEDIA_NOT_FOUND":
+      return locale === "vi" ? "Không tìm thấy tệp âm thanh." : "The audio file could not be found.";
+    case "UPLOAD_FAILED":
+    case "UPSTREAM_MEDIA_ERROR":
+    case "UPSTREAM_ERROR":
+      return locale === "vi" ? "Chưa tải được âm thanh. Vui lòng chọn lại tệp và thử lại." : "The audio could not be uploaded. Choose the file and try again.";
     case "LESSON_NOT_FOUND":
     case "NOT_FOUND":
       return locale === "vi"
@@ -97,14 +134,15 @@ export function formatLessonError(code: string, message: string, locale: "vi" | 
         : "You do not have permission to modify this lesson.";
     case "MEDIA_QUOTA_EXCEEDED":
       return locale === "vi"
-        ? "Đã vượt hạn ngạch lưu trữ Cloudinary. Vui lòng thử lại sau."
-        : "Cloudinary storage quota exceeded. Please try again later.";
+        ? "Kho âm thanh đã đầy. Vui lòng thử lại sau."
+        : "Audio storage is full. Please try again later.";
     case "LIMIT_FILE_SIZE":
+    case "PAYLOAD_TOO_LARGE":
       return locale === "vi"
         ? "Kích thước file vượt quá 20MB. Vui lòng chọn file nhỏ hơn."
         : "File size exceeds 20MB. Please select a smaller file.";
     default:
-      return message || (locale === "vi" ? "Có lỗi xảy ra. Vui lòng thử lại." : "An error occurred. Please try again.");
+      return locale === "vi" ? "Có lỗi xảy ra. Vui lòng thử lại." : "An error occurred. Please try again.";
   }
 }
 
@@ -182,15 +220,15 @@ export function evaluatePublishChecklist(
         if (!unit.explanation?.trim()) {
           quizExplanationsProvided = false;
           errors.push({
-            vi: `Hoạt động "${act.title}" - Câu ${num}: Bắt buộc phải có lời giải thích đáp án (BR-05).`,
-            en: `Activity "${act.title}" - Question ${num}: Answer explanation is required (BR-05).`,
+            vi: `Hoạt động "${act.title}" - Câu ${num}: Bắt buộc phải có lời giải thích đáp án.`,
+            en: `Activity "${act.title}" - Question ${num}: Answer explanation is required.`,
           });
         }
         if (unit.requiresAudio && !unit.audioAssetId?.trim()) {
           audioQuestionsAttached = false;
           errors.push({
-            vi: `Hoạt động "${act.title}" - Câu ${num}: Đánh dấu yêu cầu nghe nhưng chưa gắn file audio (FR-12).`,
-            en: `Activity "${act.title}" - Question ${num}: Audio question requires an attached audio file (FR-12).`,
+            vi: `Hoạt động "${act.title}" - Câu ${num}: Đánh dấu yêu cầu nghe nhưng chưa gắn file audio.`,
+            en: `Activity "${act.title}" - Question ${num}: Audio question requires an attached audio file.`,
           });
         }
       }
@@ -198,8 +236,8 @@ export function evaluatePublishChecklist(
       if (act.units.length < 2) {
         matchingPairsComplete = false;
         errors.push({
-          vi: `Hoạt động ghép cặp "${act.title}" cần ít nhất 2 cặp ghép hoàn chỉnh (BR-05).`,
-          en: `Matching activity "${act.title}" must have at least 2 matching pairs (BR-05).`,
+          vi: `Hoạt động ghép cặp "${act.title}" cần ít nhất 2 cặp ghép hoàn chỉnh.`,
+          en: `Matching activity "${act.title}" must have at least 2 matching pairs.`,
         });
       }
       for (const [idx, unit] of act.units.entries()) {
@@ -244,12 +282,12 @@ export function evaluatePublishChecklist(
   };
 }
 
-async function apiRequest<T>(
+async function lessonResponse(
   endpoint: string,
   token: string | null,
   options: RequestInit = {},
   allowAnonymous: boolean = false
-): Promise<T> {
+): Promise<Response> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL;
   if (!base) {
     throw {
@@ -285,18 +323,23 @@ async function apiRequest<T>(
     cache: "no-store",
   });
 
-  const json = await response.json();
   if (!response.ok) {
+    const json = await response.json().catch(() => null);
     const error: ApiError = {
       statusCode: response.status,
-      code: json.code || json.error?.code || "UNKNOWN_ERROR",
-      message: json.message || json.error?.message || "An unexpected error occurred",
-      requestId: json.requestId,
+      code: json?.code || json?.error?.code || "UNKNOWN_ERROR",
+      message: json?.message || json?.error?.message || "An unexpected error occurred",
+      requestId: json?.requestId,
     };
     throw error;
   }
 
-  return json.data as T;
+  return response;
+}
+
+async function apiRequest<T>(endpoint: string, token: string | null, options: RequestInit = {}, allowAnonymous = false): Promise<T> {
+  const response = await lessonResponse(endpoint, token, options, allowAnonymous);
+  return (await response.json()).data as T;
 }
 
 export async function fetchTeacherLessons(token: string): Promise<Lesson[]> {
@@ -305,10 +348,14 @@ export async function fetchTeacherLessons(token: string): Promise<Lesson[]> {
 
 export async function fetchAvailableLessons(
   token: string | null,
-  classId?: string
+  classId?: string,
+  includeReview = false,
+  signal?: AbortSignal
 ): Promise<Lesson[]> {
-  const query = classId ? `?classId=${encodeURIComponent(classId)}` : "";
-  return apiRequest<Lesson[]>(`/lessons${query}`, token, {}, true);
+  const query = new URLSearchParams();
+  if (classId) query.set("classId", classId);
+  if (includeReview) query.set("review", "1");
+  return apiRequest<Lesson[]>(`/lessons${query.size ? `?${query}` : ""}`, token, { signal }, true);
 }
 
 export async function fetchLessonDetail(token: string, lessonId: string): Promise<LessonDetail> {
@@ -348,8 +395,8 @@ export async function updateLesson(
     classId?: string;
     content?: LessonContent;
   }
-): Promise<LessonDetail> {
-  return apiRequest<LessonDetail>(`/lessons/${lessonId}`, token, {
+): Promise<Lesson & { activeVersion: LessonVersionSummary }> {
+  return apiRequest<Lesson & { activeVersion: LessonVersionSummary }>(`/lessons/${lessonId}`, token, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });
@@ -371,16 +418,83 @@ export async function addActivity(
   lessonId: string,
   payload: {
     type: "quiz" | "matching";
+    readingText?: string;
     title: string;
     instructions?: string;
     order?: number;
-    units: ActivityUnit[];
+    expectedDraftVersionId?: string;
+    units: (ActivityUnit & { pdfImage?: string })[];
   }
 ): Promise<Activity> {
   return apiRequest<Activity>(`/lessons/${lessonId}/activities`, token, {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export async function generatePdfReview(
+  token: string,
+  lessonId: string,
+  draftVersionId: string,
+  file: File,
+  options: { language: "vi" | "en"; count: number; startPage?: string; endPage?: string },
+  signal: AbortSignal,
+  onProgress: (event: PdfReviewProgress) => void,
+): Promise<PdfReview> {
+  const body = new FormData();
+  body.set("file", file);
+  body.set("draftVersionId", draftVersionId);
+  body.set("language", options.language);
+  body.set("count", String(options.count));
+  if (options.startPage) body.set("startPage", options.startPage);
+  if (options.endPage) body.set("endPage", options.endPage);
+  const watchdog = new AbortController();
+  const requestSignal = AbortSignal.any([signal, watchdog.signal]);
+  let timer = setTimeout(() => watchdog.abort(), 120_000);
+  try {
+    const response = await lessonResponse(`/lessons/${lessonId}/pdf-review/stream`, token, { method: "POST", body, signal: requestSignal });
+    if (!response.body || !response.headers.get("Content-Type")?.includes("application/x-ndjson")) {
+      throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffered = "";
+    try {
+      for (;;) {
+        clearTimeout(timer);
+        timer = setTimeout(() => watchdog.abort(), 40_000);
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffered += decoder.decode(value, { stream: true });
+        const lines = buffered.split("\n");
+        buffered = lines.pop()!;
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line) as PdfReviewProgress | { type: "heartbeat" } | { type: "result"; result: PdfReview } | ({ type: "error" } & ApiError);
+          if (event.type === "result") return event.result;
+          if (event.type === "error") throw event;
+          if (event.type !== "heartbeat") onProgress(event);
+        }
+      }
+      throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
+    } finally {
+      void reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    }
+  } catch (error) {
+    if (watchdog.signal.aborted && !signal.aborted) throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 504 };
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function renderPdfReviewPage(token: string, lessonId: string, draftVersionId: string, file: File, page: number, signal: AbortSignal) {
+  const body = new FormData();
+  body.set("file", file);
+  body.set("draftVersionId", draftVersionId);
+  const response = await lessonResponse(`/lessons/${lessonId}/pdf-review/pages/${page}`, token, { method: "POST", body, signal });
+  return response.blob();
 }
 
 export async function updateActivity(

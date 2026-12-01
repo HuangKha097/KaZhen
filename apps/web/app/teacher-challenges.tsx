@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "./ui/loading-state";
+
 import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
@@ -23,6 +25,8 @@ import {
 } from "./challenges-api";
 import { ChallengeLeaderboardModal } from "./challenge-leaderboard";
 import { AudioPlayer } from "./audio-player";
+import { TeacherAudioField } from "./teacher-audio-field";
+import { challengeFormSchema } from "./form-validation";
 import { Modal } from "./ui/modal";
 
 function StatusBadge({
@@ -50,7 +54,7 @@ function StatusBadge({
       )}
       {status === "closed" && (
         <span className="badge bg-lavender text-ink-muted font-medium">
-          <span aria-hidden="true">⏹</span>
+          <span aria-hidden="true"><AppIcon name="stop" size={16} /></span>
           {t("Đã kết thúc", "Closed")}
         </span>
       )}
@@ -72,12 +76,12 @@ export function TeacherChallengesSection() {
 
   // Class Selection State
   const [classes, setClasses] = useState<TeacherClass[]>([]);
-  const [classesLoading, setClassesLoading] = useState(false);
+  const [classesLoading, setClassesLoading] = useState(true);
   const [selectedClassId, setSelectedClassId] = useState<string>("");
 
   // Challenges List State
   const [challenges, setChallenges] = useState<TeacherChallenge[]>([]);
-  const [challengesLoading, setChallengesLoading] = useState(false);
+  const [challengesLoading, setChallengesLoading] = useState(true);
   const [listError, setListError] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "published" | "closed">("all");
 
@@ -99,6 +103,7 @@ export function TeacherChallengesSection() {
 
   // Operations state
   const [saving, setSaving] = useState(false);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [operationError, setOperationError] = useState("");
   const [operationSuccess, setOperationSuccess] = useState("");
@@ -114,15 +119,13 @@ export function TeacherChallengesSection() {
       if (!token) return;
       const list = await fetchTeacherClasses(token);
       setClasses(list);
-      if (list.length > 0 && !selectedClassId) {
-        setSelectedClassId(list[0]!.id);
-      }
+      setSelectedClassId(current => current || list[0]?.id || "");
     } catch {
       // non-fatal
     } finally {
       setClassesLoading(false);
     }
-  }, [userId, getToken, selectedClassId]);
+  }, [userId, getToken]);
 
   useEffect(() => {
     loadClasses();
@@ -331,55 +334,36 @@ export function TeacherChallengesSection() {
     });
   };
 
+  function validateForm() {
+    const localDateToIso = (date: string) => /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(date) ? vietnamDateTimeLocalToUtc(date) : "";
+    const result = challengeFormSchema(t).safeParse({
+      weekNumber: formWeekNumber,
+      year: formYear,
+      title: formTitle,
+      startAt: localDateToIso(formStartAt),
+      deadline: localDateToIso(formDeadline),
+      questions: formQuestions.map(question => ({ ...question, questionId: question.questionId || undefined })),
+    });
+    if (result.success) return result.data;
+    const issue = result.error.issues[0];
+    const index = issue.path[0] === "questions" ? issue.path[1] : undefined;
+    setOperationError(typeof index === "number" ? t("Câu " + (index + 1) + ". ", "Question " + (index + 1) + ". ") + issue.message : issue.message);
+    return null;
+  }
+
   // Save Challenge Draft
   const handleSaveDraft = async () => {
+    if (uploadingAudio) return;
     setOperationError("");
     setOperationSuccess("");
 
-    if (!formTitle.trim()) {
-      setOperationError(
-        t("Tiêu đề thử thách không được để trống.", "Challenge title cannot be empty.")
-      );
-      return;
-    }
-
-    if (!formStartAt || !formDeadline) {
-      setOperationError(
-        t("Vui lòng thiết lập giờ mở đề và hạn chót.", "Please specify start time and deadline.")
-      );
-      return;
-    }
-
-    const startAtUtc = vietnamDateTimeLocalToUtc(formStartAt);
-    const deadlineUtc = vietnamDateTimeLocalToUtc(formDeadline);
-
-    if (new Date(deadlineUtc) <= new Date(startAtUtc)) {
-      setOperationError(
-        t("Hạn chót nộp bài phải diễn ra sau giờ mở đề.", "Deadline must be after start time.")
-      );
-      return;
-    }
+    const payload = validateForm();
+    if (!payload) return;
 
     setSaving(true);
     try {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
-
-      const payload = {
-        weekNumber: formWeekNumber,
-        year: formYear,
-        title: formTitle.trim(),
-        startAt: startAtUtc,
-        deadline: deadlineUtc,
-        questions: formQuestions.map((q) => ({
-          questionId: q.questionId || undefined,
-          prompt: q.prompt.trim(),
-          audioAssetId: q.audioAssetId ? q.audioAssetId.trim() : null,
-          options: q.options.map((opt) => opt.trim()),
-          correctIndex: q.correctIndex,
-          explanation: q.explanation.trim(),
-        })),
-      };
 
       let result: TeacherChallenge;
       if (isCreatingNew || !editingChallengeId) {
@@ -426,9 +410,11 @@ export function TeacherChallengesSection() {
 
   // Publish Challenge
   const handlePublish = async () => {
-    if (!editingChallengeId) return;
+    if (uploadingAudio || !editingChallengeId) return;
     setOperationError("");
     setOperationSuccess("");
+    const payload = validateForm();
+    if (!payload) return;
     setPublishing(true);
 
     try {
@@ -436,24 +422,7 @@ export function TeacherChallengesSection() {
       if (!token) throw new Error("AUTH_REQUIRED");
 
       // First save pending changes before publishing
-      const startAtUtc = vietnamDateTimeLocalToUtc(formStartAt);
-      const deadlineUtc = vietnamDateTimeLocalToUtc(formDeadline);
-
-      await updateChallenge(token, selectedClassId, editingChallengeId, {
-        weekNumber: formWeekNumber,
-        year: formYear,
-        title: formTitle.trim(),
-        startAt: startAtUtc,
-        deadline: deadlineUtc,
-        questions: formQuestions.map((q) => ({
-          questionId: q.questionId || undefined,
-          prompt: q.prompt.trim(),
-          audioAssetId: q.audioAssetId ? q.audioAssetId.trim() : null,
-          options: q.options.map((opt) => opt.trim()),
-          correctIndex: q.correctIndex,
-          explanation: q.explanation.trim(),
-        })),
-      });
+      await updateChallenge(token, selectedClassId, editingChallengeId, payload);
 
       // Then call publish
       const published = await publishChallenge(
@@ -528,17 +497,18 @@ export function TeacherChallengesSection() {
               id="challenge-class-select"
               value={selectedClassId}
               onChange={(e) => {
+                setChallengesLoading(Boolean(e.target.value));
                 setSelectedClassId(e.target.value);
                 setEditingChallengeId(null);
                 setIsCreatingNew(false);
                 setActiveChallenge(null);
               }}
-              disabled={classesLoading || classes.length === 0}
+              disabled={classesLoading || classes.length === 0 || uploadingAudio}
               className="min-h-11 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-forest focus:outline-none w-full sm:w-auto max-w-full min-w-0 truncate"
             >
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} ({c.code})
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -581,7 +551,7 @@ export function TeacherChallengesSection() {
               onClick={handleStartCreateNew}
               className="primary min-h-11 inline-flex items-center gap-2"
             >
-              <span aria-hidden="true">+</span>
+              <span aria-hidden="true"><AppIcon name="plus" size={16} /></span>
               {t("Tạo thử thách mới", "Create New Challenge")}
             </button>
           </div>
@@ -610,13 +580,7 @@ export function TeacherChallengesSection() {
             </div>
           )}
 
-          {challengesLoading && (
-            <div role="status" className="space-y-3 py-6">
-              <div className="h-6 w-1/3 rounded bg-lavender animate-pulse" />
-              <div className="h-16 w-full rounded-xl bg-lavender/50 animate-pulse" />
-              <div className="h-16 w-full rounded-xl bg-lavender/50 animate-pulse" />
-            </div>
-          )}
+          {challengesLoading && <LoadingState label={t("Đang tải thử thách…", "Loading challenges…")} />}
 
           {listError && (
             <div role="alert" className="rounded-xl bg-[#fee2e2] p-4 text-sm text-[#991b1b]">
@@ -649,7 +613,7 @@ export function TeacherChallengesSection() {
                 onClick={handleStartCreateNew}
                 className="primary mt-4 inline-flex items-center gap-2"
               >
-                <span aria-hidden="true">+</span>
+                <span aria-hidden="true"><AppIcon name="plus" size={16} /></span>
                 {t("Soạn thử thách đầu tiên", "Create First Challenge")}
               </button>
             </div>
@@ -719,10 +683,11 @@ export function TeacherChallengesSection() {
       {(isCreatingNew || editingChallengeId) && (
         <section className="space-y-6">
           {/* TOP NAV & WORKSPACE BAR */}
-          <div className="ux-sticky-bar flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-card">
+          <div className="ux-sticky-bar ux-editor-toolbar flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
                 type="button"
+                disabled={uploadingAudio}
                 onClick={() => {
                   setIsCreatingNew(false);
                   setEditingChallengeId(null);
@@ -733,7 +698,7 @@ export function TeacherChallengesSection() {
                 className="secondary min-h-11 px-3 text-xs font-semibold inline-flex items-center gap-1.5"
                 aria-label={t("Quay lại danh sách", "Back to list")}
               >
-                <span aria-hidden="true">←</span>
+                <span aria-hidden="true"><AppIcon name="back" size={16} /></span>
                 {t("Danh sách", "List")}
               </button>
               <div>
@@ -790,7 +755,7 @@ export function TeacherChallengesSection() {
                   <button
                     type="button"
                     onClick={handleSaveDraft}
-                    disabled={saving || publishing}
+                    disabled={saving || publishing || uploadingAudio}
                     className="secondary min-h-10 px-4 text-xs font-semibold"
                   >
                     {saving ? t("Đang lưu…", "Saving…") : t("Lưu nháp", "Save Draft")}
@@ -799,7 +764,7 @@ export function TeacherChallengesSection() {
                     <button
                       type="button"
                       onClick={() => setConfirmPublish(true)}
-                      disabled={saving || publishing || formQuestions.length === 0}
+                      disabled={saving || publishing || uploadingAudio || formQuestions.length === 0}
                       className="primary min-h-10 px-4 text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <AppIcon name="rocket" size={16} /> {t("Xuất bản", "Publish")}
@@ -832,8 +797,8 @@ export function TeacherChallengesSection() {
                 )}
                 <strong>{formatVietnamDateTime(activeChallenge.firstAttemptAt || "", locale)}</strong>.
                 {t(
-                  " Theo Quy tắc Nghiệp vụ BR-07, toàn bộ nội dung câu hỏi, thang điểm, đáp án đúng và thời gian làm bài đã được khóa nguyên tử để đảm bảo tính công bằng tuyệt đối cho tất cả thí sinh. Mọi thao tác chỉnh sửa đề hoặc thay đổi lịch thi đều bị vô hiệu hóa hoàn toàn.",
-                  " According to Business Rule BR-07, all questions, scoring scale, correct answers, and scheduling bounds are atomically locked to ensure absolute fairness for all students. Modifying questions or schedule is completely disabled."
+                  "Khi có học viên bắt đầu, câu hỏi và lịch làm bài sẽ được giữ nguyên cho cả lớp.",
+                  "Once a student starts, the questions and schedule are fixed for the whole class."
                 )}
               </p>
             </div>
@@ -920,7 +885,7 @@ export function TeacherChallengesSection() {
                 <div className="rounded-xl bg-canvas p-4 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-forest">
-                      🕒 {t("Khung thời gian tuần lịch Việt Nam:", "Vietnam Calendar Week Window:")}
+                      <AppIcon name="clock" size={16} /> {t("Khung thời gian tuần lịch Việt Nam:", "Vietnam Calendar Week Window:")}
                     </p>
                     {!isReadOnly && (
                       <button
@@ -966,8 +931,8 @@ export function TeacherChallengesSection() {
                   </div>
                   <p className="text-[11px] text-ink-muted">
                     {t(
-                      "* Theo BR-07: Giờ mở đề phải >= Thứ Hai 00:00:00 và Hạn chót nộp bài phải <= Chủ nhật 23:59:59 của tuần đã chọn. Sau hạn chót, server đóng cổng nộp bài.",
-                      "* Under BR-07: Start time must be >= Monday 00:00:00 and Deadline must be <= Sunday 23:59:59 of the selected week. The server rejects submissions after the deadline."
+                      "Chọn giờ mở đề và hạn nộp trong tuần, từ 00:00 thứ Hai đến hết Chủ nhật. Bài nộp được nhận trước hạn.",
+                      "Set the schedule within the selected week, from Monday at midnight through Sunday night. Submissions close at the deadline."
                     )}
                   </p>
                 </div>
@@ -995,7 +960,7 @@ export function TeacherChallengesSection() {
                       disabled={formQuestions.length >= 50}
                       className="primary min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold"
                     >
-                      <span aria-hidden="true">+</span>
+                      <span aria-hidden="true"><AppIcon name="plus" size={16} /></span>
                       {t("Thêm câu hỏi", "Add Question")}
                     </button>
                   )}
@@ -1065,27 +1030,27 @@ export function TeacherChallengesSection() {
                             <button
                               type="button"
                               onClick={() => handleMoveQuestion(qIndex, "up")}
-                              disabled={qIndex === 0}
+                              disabled={uploadingAudio || qIndex === 0}
                               className="secondary min-h-8 min-w-8 p-1 text-xs disabled:opacity-40"
                               title={t("Di chuyển lên", "Move up")}
                               aria-label={t(`Di chuyển câu ${qIndex + 1} lên`, `Move question ${qIndex + 1} up`)}
                             >
-                              ↑
+                              <AppIcon name="up" size={16} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleMoveQuestion(qIndex, "down")}
-                              disabled={qIndex === formQuestions.length - 1}
+                              disabled={uploadingAudio || qIndex === formQuestions.length - 1}
                               className="secondary min-h-8 min-w-8 p-1 text-xs disabled:opacity-40"
                               title={t("Di chuyển xuống", "Move down")}
                               aria-label={t(`Di chuyển câu ${qIndex + 1} xuống`, `Move question ${qIndex + 1} down`)}
                             >
-                              ↓
+                              <AppIcon name="down" size={16} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleRemoveQuestion(qIndex)}
-                              disabled={formQuestions.length <= 1}
+                              disabled={uploadingAudio || formQuestions.length <= 1}
                               className="danger min-h-8 px-2 text-xs disabled:opacity-40"
                               aria-label={t(`Xóa câu hỏi ${qIndex + 1}`, `Delete question ${qIndex + 1}`)}
                             >
@@ -1117,26 +1082,16 @@ export function TeacherChallengesSection() {
 
                       {/* Audio Asset ID (Optional) */}
                       <div>
-                        <label
-                          htmlFor={`q-audio-${qIndex}`}
-                          className="block text-xs font-semibold text-ink-muted"
-                        >
-                          {t("Cloudinary Audio Public ID (Tùy chọn cho câu hỏi nghe)", "Cloudinary Audio Public ID (Optional for listening)")}
-                        </label>
-                        <input
-                          id={`q-audio-${qIndex}`}
-                          type="text"
-                          value={q.audioAssetId || ""}
-                          disabled={isReadOnly}
-                          onChange={(e) => handleUpdateQuestionField(qIndex, "audioAssetId", e.target.value.trim() || null)}
-                          placeholder={t("Ví dụ: kazhen/audio/lesson1-q1", "e.g., kazhen/audio/lesson1-q1")}
-                          className="mt-1 w-full min-h-10 rounded-xl border border-lavender bg-white px-3 py-2 text-sm shadow-sm focus:border-forest focus:outline-none disabled:bg-lavender/40"
+                        <TeacherAudioField
+                          title={t("Âm thanh câu hỏi (tùy chọn)", "Question audio (optional)")}
+                          getToken={getToken}
+                          scope="class"
+                          classId={selectedClassId}
+                          assetId={q.audioAssetId}
+                          disabled={isReadOnly || saving || publishing || uploadingAudio}
+                          onBusyChange={setUploadingAudio}
+                          onChange={id => handleUpdateQuestionField(qIndex, "audioAssetId", id)}
                         />
-                        {q.audioAssetId && (
-                          <div className="mt-2">
-                            <AudioPlayer assetId={q.audioAssetId} />
-                          </div>
-                        )}
                       </div>
 
                       {/* Options */}
@@ -1206,7 +1161,7 @@ export function TeacherChallengesSection() {
                             onClick={() => handleAddOption(qIndex)}
                             className="secondary min-h-9 px-3 text-xs font-semibold inline-flex items-center gap-1"
                           >
-                            <span aria-hidden="true">+</span>
+                            <span aria-hidden="true"><AppIcon name="plus" size={16} /></span>
                             {t("Thêm lựa chọn", "Add Option")}
                           </button>
                         )}
@@ -1242,7 +1197,7 @@ export function TeacherChallengesSection() {
                   <button
                     type="button"
                     onClick={handleSaveDraft}
-                    disabled={saving || publishing}
+                    disabled={saving || publishing || uploadingAudio}
                     className="secondary min-h-11 px-5 text-sm font-semibold"
                   >
                     {saving ? t("Đang lưu…", "Saving…") : t("Lưu bản nháp", "Save Draft")}
@@ -1252,7 +1207,7 @@ export function TeacherChallengesSection() {
                     <button
                       type="button"
                       onClick={() => setConfirmPublish(true)}
-                      disabled={saving || publishing || formQuestions.length === 0}
+                      disabled={saving || publishing || uploadingAudio || formQuestions.length === 0}
                       className="primary min-h-11 px-6 text-sm font-bold"
                     >
                       <AppIcon name="rocket" size={20} /> {t("Xuất bản thử thách", "Publish Challenge")}
@@ -1307,8 +1262,8 @@ export function TeacherChallengesSection() {
                   </div>
                   <p className="leading-relaxed text-ink-muted">
                     {t(
-                      "Sau khi xuất bản, học sinh trong lớp sẽ nhìn thấy thử thách và có thể tham gia khi đến giờ mở đề. Đề thi sẽ tự động khóa bất biến (BR-07) ngay khi có học sinh đầu tiên bắt đầu làm bài.",
-                      "Once published, students in the class can see and participate when the challenge opens. The challenge will automatically lock permanently (BR-07) once the first student starts."
+                      "Sau khi xuất bản, học sinh trong lớp sẽ nhìn thấy thử thách và có thể tham gia khi đến giờ mở đề. Đề thi sẽ tự động khóa bất biến ngay khi có học sinh đầu tiên bắt đầu làm bài.",
+                      "Once published, students in the class can see and participate when the challenge opens. The challenge will automatically lock permanently once the first student starts."
                     )}
                   </p>
                 </div>
@@ -1343,8 +1298,8 @@ export function TeacherChallengesSection() {
                   <p>
                     <AppIcon name="idea" size={24} />{" "}
                     {t(
-                      "Ghi chú dành cho Giáo viên: Ở chế độ xem trước, bạn thấy trước đáp án đúng và phần giải thích. Học sinh khi làm bài sẽ KHÔNG thấy đáp án đúng hay giải thích trước hạn nộp bài (BR-07, BR-08).",
-                      "Teacher Note: In preview mode, you see the correct answer indicators and explanations. Students will NOT see correct answers or explanations prior to the deadline (BR-07, BR-08)."
+                      "Ghi chú dành cho Giáo viên: Ở chế độ xem trước, bạn thấy trước đáp án đúng và phần giải thích. Học sinh khi làm bài sẽ KHÔNG thấy đáp án đúng hay giải thích trước hạn nộp bài.",
+                      "Teacher Note: In preview mode, you see the correct answer indicators and explanations. Students will NOT see correct answers or explanations prior to the deadline."
                     )}
                   </p>
                 </div>

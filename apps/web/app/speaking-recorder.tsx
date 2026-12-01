@@ -20,8 +20,6 @@ export interface SpeakingRecorderProps {
   expectedRevision: number;
   currentAudioAssetId: string | null;
   getToken: () => Promise<string | null>;
-  /** Pause background music; returned callback rolls back a failed attempt. */
-  onRecordingStart: () => () => void;
   prepareMutation: () => Promise<number>;
   onMutationFinished: () => void;
   onAssetAttached: (assetId: string, newRevision: number) => void;
@@ -83,7 +81,6 @@ export function SpeakingRecorder({
   expectedRevision,
   currentAudioAssetId,
   getToken,
-  onRecordingStart,
   prepareMutation,
   onMutationFinished,
   onAssetAttached,
@@ -202,7 +199,6 @@ export function SpeakingRecorder({
 
     setErrorMessage(null);
     setState("requesting_permission");
-    const cancelMusicPause = onRecordingStart();
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -215,7 +211,6 @@ export function SpeakingRecorder({
 
       if (!mounted.current) {
         stream.getTracks().forEach((track) => track.stop());
-        cancelMusicPause();
         return;
       }
 
@@ -235,7 +230,6 @@ export function SpeakingRecorder({
 
       recorder.onerror = (e) => {
         cleanupResources();
-        cancelMusicPause();
         setState("idle");
         setErrorMessage(t("Quá trình ghi âm bị lỗi gián đoạn.", "Recording interrupted with an error."));
       };
@@ -279,7 +273,6 @@ export function SpeakingRecorder({
       }, 1000);
     } catch (err: any) {
       cleanupResources();
-      cancelMusicPause();
       setState("idle");
       if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
         setErrorMessage(
@@ -523,7 +516,7 @@ export function SpeakingRecorder({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white text-xs">
-                ✓
+                <AppIcon name="check" size={16} />
               </span>
               <span className="text-xs font-bold text-emerald-900">
                 {t("Đã lưu bản ghi âm trong bài làm", "Audio attached to draft")}
@@ -629,7 +622,7 @@ export function SpeakingRecorder({
 
               {recordingSeconds >= 50 && (
                 <p className="text-xs font-bold text-red-600 animate-bounce">
-                  ⚠️ {t("Sắp hết thời gian thu âm (tối đa 60s)!", "Approaching 60-second recording limit!")}
+                  <AppIcon name="warning" size={16} /> {t("Sắp hết thời gian thu âm (tối đa 60s)!", "Approaching 60-second recording limit!")}
                 </p>
               )}
 
@@ -638,7 +631,7 @@ export function SpeakingRecorder({
                 onClick={handleStopRecording}
                 className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 active:scale-95"
               >
-                ■ {t("Dừng thu âm", "Stop recording")}
+                <AppIcon name="stop" size={16} /> {t("Dừng thu âm", "Stop recording")}
               </button>
             </div>
           )}
@@ -707,7 +700,7 @@ export function SpeakingRecorder({
               disabled={disabled || state === "uploading"}
               className="inline-flex items-center gap-2 rounded-xl bg-forest/10 px-4 py-2.5 text-xs font-bold text-forest transition hover:bg-forest/20 active:scale-95 disabled:opacity-50"
             >
-              📁 {t("Chọn tệp âm thanh từ thiết bị", "Choose audio file from device")}
+              <AppIcon name="folder" size={16} /> {t("Chọn tệp âm thanh từ thiết bị", "Choose audio file from device")}
             </button>
 
             <p className="text-xs text-ink-muted">

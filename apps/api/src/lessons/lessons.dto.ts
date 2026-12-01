@@ -6,14 +6,18 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsMongoId,
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
   ValidateNested,
 } from "class-validator";
+import { PDF_REVIEW_MAX_QUESTIONS, PDF_REVIEW_MAX_READING_CHARS } from "./pdf-review-document.js";
 
 export class LessonContentDto {
   @ApiPropertyOptional({ description: "Văn bản bài học (chữ Hán / bài đọc / hội thoại)" })
@@ -31,10 +35,10 @@ export class LessonContentDto {
   @IsString()
   translation?: string;
 
-  @ApiPropertyOptional({ description: "Mã định danh file audio Cloudinary đính kèm bài" })
+  @ApiPropertyOptional({ description: "Mã định danh tệp âm thanh đính kèm bài. Dùng null để gỡ tệp.", type: String, nullable: true })
   @IsOptional()
   @IsString()
-  audioAssetId?: string;
+  audioAssetId?: string | null;
 }
 
 export class CreateLessonDto {
@@ -162,7 +166,27 @@ export class ActivityUnitDto {
   requiresAudio?: boolean;
 }
 
+export class CreateActivityUnitDto extends ActivityUnitDto {
+  @ApiPropertyOptional({ description: "Ảnh JPEG cắt từ trang nguồn của câu hỏi ôn PDF" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(160_000)
+  @Matches(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/u)
+  pdfImage?: string;
+}
+
 export class CreateActivityDto {
+  @ApiPropertyOptional({ description: "Chỉ thêm hoạt động nếu bản nháp hiện tại khớp ID này" })
+  @IsOptional()
+  @IsMongoId()
+  expectedDraftVersionId?: string;
+
+  @ApiPropertyOptional({ description: "Đoạn đọc hiển thị cùng bài trắc nghiệm" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(PDF_REVIEW_MAX_READING_CHARS)
+  readingText?: string;
+
   @ApiProperty({
     description: "Loại hoạt động luyện tập",
     enum: ["quiz", "matching"],
@@ -191,11 +215,39 @@ export class CreateActivityDto {
   @Min(0)
   order?: number;
 
-  @ApiProperty({ description: "Danh sách câu hỏi hoặc cặp ghép", type: [ActivityUnitDto] })
+  @ApiProperty({ description: "Danh sách câu hỏi hoặc cặp ghép", type: [CreateActivityUnitDto] })
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => ActivityUnitDto)
-  units!: ActivityUnitDto[];
+  @Type(() => CreateActivityUnitDto)
+  units!: CreateActivityUnitDto[];
+}
+
+export class PdfReviewDraftDto {
+  @IsMongoId()
+  draftVersionId!: string;
+}
+
+export class GeneratePdfReviewDto extends PdfReviewDraftDto {
+  @IsIn(["vi", "en"])
+  language!: "vi" | "en";
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(PDF_REVIEW_MAX_QUESTIONS)
+  count!: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  startPage?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  endPage?: number;
 }
 
 export class UpdateActivityDto {

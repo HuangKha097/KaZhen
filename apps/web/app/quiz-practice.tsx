@@ -6,11 +6,12 @@ import { CountUp } from "./ui/count-up";
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioPlayer } from "./audio-player";
-import { PracticeCompletionGate } from "./practice-completion";
+import { PracticeCompletionGate, PracticeResultMascot } from "./practice-completion";
 import {
   formatPracticeError,
   generateOperationKey,
   getPracticeAttempt,
+  getPracticeQuestionImage,
   startPracticeAttempt,
   submitPracticeAnswer,
   type PracticeAttempt,
@@ -20,7 +21,7 @@ import {
   type SubmitAnswerFeedback,
 } from "./practice-api";
 import { AnimatedButton } from "./ui/animated-button";
-import { LoadingState } from "./ui/loading-state";
+import { PracticeSkeleton } from "./ui/workspace-skeletons";
 import { Modal } from "./ui/modal";
 import { useUi } from "./ui-provider";
 
@@ -31,6 +32,34 @@ interface QuizPracticeViewProps {
   onExit: () => void;
   onStartNewAttempt?: () => void;
   attemptId?: string;
+  lessonAudio?: string;
+  readingText?: string;
+}
+
+function PdfQuestionImage({ attemptId, unitId }: { attemptId: string; unitId: string }) {
+  const { getToken } = useAuth();
+  const { t } = useUi();
+  const [source, setSource] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const request = new AbortController();
+    let url = "";
+    async function load() {
+      const token = await getToken();
+      request.signal.throwIfAborted();
+      if (!token) throw new Error("Missing session");
+      const image = await getPracticeQuestionImage(token, attemptId, unitId, request.signal);
+      request.signal.throwIfAborted();
+      url = URL.createObjectURL(image);
+      setSource(url);
+    }
+    void load().catch(() => { if (!request.signal.aborted) setFailed(true); });
+    return () => { request.abort(); if (url) URL.revokeObjectURL(url); };
+  }, [attemptId, getToken, unitId]);
+
+  if (failed) return <p role="status" className="text-sm text-ink-muted">{t("Chưa tải được hình của câu hỏi.", "The question image could not load.")}</p>;
+  if (!source) return <p role="status" className="text-sm text-ink-muted">{t("Đang tải hình câu hỏi…", "Loading question image…")}</p>;
+  return <img src={source} className="mx-auto max-h-80 max-w-full rounded-lg object-contain" alt={t("Hình minh họa từ tài liệu của câu hỏi", "Reference image for this question")} />;
 }
 
 export function QuizPracticeView({
@@ -40,6 +69,8 @@ export function QuizPracticeView({
   onExit,
   onStartNewAttempt,
   attemptId,
+  lessonAudio,
+  readingText,
 }: QuizPracticeViewProps) {
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
@@ -365,7 +396,7 @@ export function QuizPracticeView({
   // -------------------------------------------------------------
   // Render: Loading
   // -------------------------------------------------------------
-  if (loading) return <LoadingState scope="page" label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
+  if (loading) return <PracticeSkeleton label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
 
   if (error || !attempt || units.length === 0) {
     return (
@@ -402,9 +433,7 @@ export function QuizPracticeView({
       {(completion) => (
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-6">
-          <div className="mx-auto grid size-20 place-items-center rounded-full bg-mint/50 text-4xl animate-bump">
-            <AppIcon name="trophy" size={64} animated />
-          </div>
+          <PracticeResultMascot score={completion.score} />
 
           <div className="space-y-2">
             <span className="badge bg-mint text-forest text-xs font-semibold">
@@ -429,8 +458,8 @@ export function QuizPracticeView({
             </div>
             <p className="text-xs text-ink-muted pt-1 leading-relaxed">
               {t(
-                `Trả lời đúng ${completion.progress.correctUnits} / ${totalUnits} câu (tính theo câu trả lời đầu tiên - BR-01)`,
-                `Answered ${completion.progress.correctUnits} / ${totalUnits} correct (based on first answer - BR-01)`
+                `Trả lời đúng ${completion.progress.correctUnits} / ${totalUnits} câu (tính theo câu trả lời đầu tiên)`,
+                `Answered ${completion.progress.correctUnits} / ${totalUnits} correct (based on first answer)`
               )}
             </p>
           </div>
@@ -557,7 +586,7 @@ export function QuizPracticeView({
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="badge bg-mint/50 text-forest font-bold">{t("QUIZ PRACTICE", "QUIZ PRACTICE")}</span>
+                <span className="badge bg-mint/50 text-forest font-bold">{t("Trắc nghiệm", "Quiz")}</span>
                 <span className="text-[11px] text-ink-muted">{activityTitle}</span>
               </div>
               <h1 className="truncate text-base font-bold text-ink sm:text-lg">{lessonTitle}</h1>
@@ -605,19 +634,15 @@ export function QuizPracticeView({
             </span>
             <span>{t(`Hoàn thành ${progressPercent}%`, `${progressPercent}% complete`)}</span>
           </div>
-          <div className="flex gap-1.5" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={totalCount} aria-label={t("Tiến độ hoàn thành", "Completion progress")}>
+          <div className="flex h-2 gap-1" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={totalCount} aria-label={t("Tiến độ hoàn thành", "Completion progress")}>
             {units.map((unit, idx) => {
               const answer = answersMap.get(unit.id);
               return (
-                <button
+                <span
                   key={unit.id}
-                  type="button"
-                  onClick={() => setCurrentIndex(idx)}
-                  aria-label={t(`Chuyển tới câu ${idx + 1}`, `Jump to question ${idx + 1}`)}
-                  title={t(`Câu ${idx + 1}`, `Question ${idx + 1}`)}
-                  className={`h-2.5 min-w-0 flex-1 rounded-full border-0 p-0 cursor-pointer transition-all duration-300 hover:opacity-80 ${
-                    answer ? (answer.isCorrect ? "bg-emerald-500" : "bg-rose-500") : "bg-lavender"
-                  } ${idx === currentIndex ? "ring-2 ring-forest ring-offset-1 scale-y-110" : ""}`}
+                  className={`min-w-0 flex-1 rounded-full ${
+                    answer ? (answer.isCorrect ? "bg-emerald-600" : "bg-rose-600") : "bg-lavender"
+                  } ${idx === currentIndex ? "ring-1 ring-forest ring-offset-1" : ""}`}
                 />
               );
             })}
@@ -646,7 +671,7 @@ export function QuizPracticeView({
               )}
               {saveStatus === "saved" && (
                 <span className="text-emerald-700 font-medium">
-                  <AppIcon name="check" size={16} /> {t("Đã lưu trên hệ thống", "Saved on server")}
+                  <AppIcon name="check" size={16} /> {t("Đã lưu câu trả lời", "Answer saved")}
                 </span>
               )}
               {saveStatus === "error" && (
@@ -661,6 +686,14 @@ export function QuizPracticeView({
               )}
             </div>
           </div>
+
+          {lessonAudio && <AudioPlayer assetId={lessonAudio} title={t("Audio bài giáo viên giao", "Assignment recording")} />}
+          {readingText && (
+            <details className="rounded-2xl border border-line bg-canvas p-4 text-sm">
+              <summary className="cursor-pointer font-bold text-forest">{t("Đọc lại bài giáo viên giao", "Reread the assigned passage")}</summary>
+              <div lang="zh-Hans" className="mt-3 whitespace-pre-wrap break-words leading-relaxed">{readingText}</div>
+            </details>
+          )}
 
           {/* Audio Player for listening questions */}
           {(currentUnit.requiresAudio || currentUnit.audioAssetId) && (
@@ -689,6 +722,8 @@ export function QuizPracticeView({
             >
               {currentUnit.prompt}
             </h2>
+
+            {currentUnit.hasPdfImage && attempt && <PdfQuestionImage key={`${attempt.id}:${currentUnit.id}`} attemptId={attempt.id} unitId={currentUnit.id} />}
 
             {currentUnit.pinyin && (
               <p className="text-sm font-semibold text-forest/90" lang="zh-Latn">
@@ -923,8 +958,8 @@ export function QuizPracticeView({
             </p>
             <p className="text-[11px] opacity-90">
               {t(
-                "Lưu ý: Điểm số của bài luyện được giữ nguyên theo câu trả lời đầu tiên (BR-01).",
-                "Note: Your practice score is preserved from your first answer (BR-01)."
+                "Lưu ý: Điểm số của bài luyện được giữ nguyên theo câu trả lời đầu tiên.",
+                "Note: Your practice score is preserved from your first answer."
               )}
             </p>
           </div>
@@ -953,7 +988,7 @@ export function QuizPracticeView({
       </div>
 
         {/* Bottom Actions Bar */}
-        <div className="ux-sticky-bar flex flex-wrap items-center justify-between gap-3">
+        <div className="ux-sticky-bar ux-practice-actions flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -961,7 +996,7 @@ export function QuizPracticeView({
               onClick={handlePrevious}
               className="secondary text-xs active:scale-[0.98]"
             >
-              ← {t("Câu trước", "Previous")}
+              <AppIcon name="back" size={16} /> {t("Câu trước", "Previous")}
             </button>
             <button
               type="button"
@@ -985,7 +1020,7 @@ export function QuizPracticeView({
                     setRetryFeedback(null);
                   }}
                   className="secondary text-xs active:scale-[0.98]"
-                  title={t("Chọn lại để ôn tập kiến thức (BR-01)", "Retry to practice understanding (BR-01)")}
+                  title={t("Chọn lại để ôn tập kiến thức", "Retry to practice understanding")}
                 >
                   <span aria-hidden="true"><AppIcon name="refresh" size={16} /></span>
                   {t("Thử chọn lại câu này", "Retry question")}
@@ -997,8 +1032,9 @@ export function QuizPracticeView({
                   className="primary text-xs active:scale-[0.98]"
                 >
                   {currentIndex === units.length - 1
-                    ? t("Xem kết quả bài luyện →", "View results →")
-                    : t("Câu tiếp theo →", "Next question →")}
+                    ? t("Xem kết quả bài luyện", "View results")
+                    : t("Câu tiếp theo", "Next question")}
+                  <AppIcon name="next" size={16} />
                   <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
                 </button>
               </>
@@ -1070,8 +1106,8 @@ export function QuizPracticeView({
         onOpenChange={setShowShortcutsModal}
         title={t("Phím tắt & Quy tắc tính điểm", "Keyboard Shortcuts & Scoring Rules")}
         subtitle={t(
-          "Tối ưu tốc độ luyện tập với bàn phím và nắm rõ cơ chế chấm điểm BR-01.",
-          "Practice faster with keyboard shortcuts and understand BR-01 scoring."
+          "Dùng phím tắt để chọn đáp án hoặc chuyển câu.",
+          "Use keyboard shortcuts to choose an answer or move between questions."
         )}
         closeLabel={t("Đóng", "Close")}
       >
@@ -1094,7 +1130,7 @@ export function QuizPracticeView({
 
           <div className="rounded-xl border border-forest/20 bg-mint/25 p-4 space-y-1.5 text-xs">
             <p className="font-bold text-forest">
-              {t("Quy tắc tính điểm câu trả lời đầu tiên (BR-01)", "First-Answer Scoring Rule (BR-01)")}
+              {t("Quy tắc tính điểm câu trả lời đầu tiên", "First-Answer Scoring Rule")}
             </p>
             <p className="text-ink-muted leading-relaxed">
               {t(

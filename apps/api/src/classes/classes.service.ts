@@ -6,12 +6,14 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { randomBytes } from "node:crypto";
+import { createClerkClient } from "@clerk/backend";
 import { ClassesRepository } from "./classes.repository.js";
 import { MembershipsRepository } from "./memberships.repository.js";
 import { UsersRepository } from "../users/users.repository.js";
 import type { CreateClassDto } from "./classes.dto.js";
 
 const CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+type MemberContact = { name: string; email: string | null };
 
 @Injectable()
 export class ClassesService {
@@ -206,7 +208,31 @@ export class ClassesService {
     };
   }
 
-  async listClassMembers(teacherId: string, classId: string) {
+  protected async fetchMemberContacts(userIds: string[]): Promise<Map<string, MemberContact>> {
+    const secretKey = process.env.CLERK_SECRET_KEY;
+    const contacts = new Map<string, MemberContact>();
+    if (!secretKey || !userIds.length) return contacts;
+
+    const clerk = createClerkClient({ secretKey });
+    for (let offset = 0; offset < userIds.length; offset += 100) {
+      const ids = userIds.slice(offset, offset + 100);
+      try {
+        const { data } = await clerk.users.getUserList({ userId: ids, limit: ids.length });
+        for (const user of data) {
+          if (!ids.includes(user.id)) continue;
+          contacts.set(user.id, {
+            name: [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || user.username || "",
+            email: user.emailAddresses.find(address => address.id === user.primaryEmailAddressId)?.emailAddress ?? null,
+          });
+        }
+      } catch {
+        // The roster remains available when Clerk cannot return contact information.
+      }
+    }
+    return contacts;
+  }
+
+  async listClassMembers(teacherId: string, classId: string, includeContact = false) {
     const cls = await this.classesRepository.findById(classId);
     if (!cls) {
       throw new NotFoundException({
@@ -223,22 +249,27 @@ export class ClassesService {
     }
 
     const memberships = await this.membershipsRepository.findByClassId(classId);
-    return Promise.all(
-      memberships.map(async (m) => {
-        const user = await this.usersRepository.findByClerkId(m.userId);
-        return {
-          id: m._id.toString(),
-          userId: m.userId,
-          classId: m.classId,
-          status: m.status,
-          statusHistory: m.statusHistory,
-          displayName: user?.displayName || "",
-          locale: user?.locale || "vi",
-          createdAt: (m as any).createdAt,
-          updatedAt: (m as any).updatedAt,
-        };
-      })
-    );
+    const members = await Promise.all(memberships.map(async (membership) => ({
+      membership, user: await this.usersRepository.findByClerkId(membership.userId),
+    })));
+    const contacts = includeContact ? await this.fetchMemberContacts([...new Set(members
+      .filter(({ membership, user }) => ["pending", "approved"].includes(membership.status) && user?.status !== "deleted")
+      .map(({ membership }) => membership.userId))]) : new Map<string, MemberContact>();
+    return members.map(({ membership: m, user }) => {
+      const contact = contacts.get(m.userId);
+      return {
+        id: m._id.toString(),
+        userId: m.userId,
+        classId: m.classId,
+        status: m.status,
+        statusHistory: m.statusHistory,
+        displayName: user?.displayName?.trim() || contact?.name || "",
+        ...(includeContact ? { email: contact?.email ?? null } : {}),
+        locale: user?.locale || "vi",
+        createdAt: (m as any).createdAt,
+        updatedAt: (m as any).updatedAt,
+      };
+    });
   }
 
   async decideMembership(

@@ -20,6 +20,7 @@ export interface PracticeUnit {
   pinyin?: string;
   translation?: string;
   audioAssetId?: string | null;
+  hasPdfImage?: boolean;
   options: string[];
   requiresAudio?: boolean;
   answered?: boolean;
@@ -133,11 +134,9 @@ export function generateOperationKey(prefix: string = "op"): string {
 }
 
 export function formatPracticeError(code: string, message: string, locale: "vi" | "en"): string {
-  switch (code) {
+  switch (message === "AUTH_REQUIRED" ? "AUTH_REQUIRED" : code) {
     case "VALIDATION_ERROR":
-      return locale === "vi"
-        ? `Dữ liệu không hợp lệ: ${message || "Vui lòng kiểm tra lại thao tác."}`
-        : `Validation error: ${message || "Please check your action."}`;
+      return locale === "vi" ? "Vui lòng kiểm tra câu trả lời rồi thử lại." : "Check your answer and try again.";
     case "NOT_FOUND":
       return locale === "vi"
         ? "Không tìm thấy lượt làm bài hoặc câu hỏi yêu cầu."
@@ -150,12 +149,15 @@ export function formatPracticeError(code: string, message: string, locale: "vi" 
       return locale === "vi"
         ? "Thao tác gửi câu trả lời bị xung đột. Vui lòng thử lại."
         : "Operation conflict. Please try again.";
+    case "AUTH_REQUIRED":
+    case "UNAUTHORIZED":
+    case "UNAUTHENTICATED":
     case "SESSION_EXPIRED":
       return locale === "vi"
         ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục luyện tập."
         : "Session expired. Please sign in again to continue.";
     default:
-      return message || (locale === "vi" ? "Có lỗi xảy ra trong quá trình luyện tập. Vui lòng thử lại." : "An error occurred during practice. Please try again.");
+      return locale === "vi" ? "Có lỗi xảy ra trong quá trình luyện tập. Vui lòng thử lại." : "An error occurred during practice. Please try again.";
   }
 }
 
@@ -211,6 +213,21 @@ async function apiRequest<T>(
   return (paginated ? json : json.data) as T;
 }
 
+export interface ClassReviewResult {
+  id: string;
+  displayName: string;
+  activityTitle: string;
+  version: number;
+  score: number | null;
+  completedAt: string | null;
+}
+
+export function fetchClassReviewResults(token: string, lessonId: string, page: number, signal?: AbortSignal) {
+  return apiRequest<{ data: ClassReviewResult[]; meta: { page: number; totalPages: number } }>(
+    `/practice-attempts/class-lesson/${encodeURIComponent(lessonId)}/results?page=${page}`, token, { signal }, true
+  );
+}
+
 export async function startPracticeAttempt(
   token: string,
   activityId: string,
@@ -253,6 +270,16 @@ export async function getPracticeAttempt(
   return apiRequest<GetAttemptResponse>(`/practice-attempts/${attemptId}`, token, {
     method: "GET",
   });
+}
+
+export async function getPracticeQuestionImage(token: string, attemptId: string, unitId: string, signal: AbortSignal) {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!base) throw new Error("API service is unavailable");
+  const response = await fetch(`${base}/practice-attempts/${encodeURIComponent(attemptId)}/units/${encodeURIComponent(unitId)}/image`, {
+    headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal,
+  });
+  if (!response.ok) throw new Error("Could not load the question image");
+  return response.blob();
 }
 
 export async function listPracticeAttempts(

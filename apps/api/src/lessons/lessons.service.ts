@@ -15,6 +15,8 @@ import type {
   UpdateActivityDto,
   UpdateLessonDto,
 } from "./lessons.dto.js";
+import { pdfReviewError } from "./pdf-review-document.js";
+import { deletePdfQuestionImage, uploadPdfQuestionImage } from "./pdf-review-images.js";
 
 function slugify(text: string): string {
   return text
@@ -188,7 +190,7 @@ export class LessonsService {
         text: dto.content.text ?? draftVersion.content?.text ?? "",
         pinyin: dto.content.pinyin ?? draftVersion.content?.pinyin ?? "",
         translation: dto.content.translation ?? draftVersion.content?.translation ?? "",
-        audioAssetId: dto.content.audioAssetId ?? draftVersion.content?.audioAssetId ?? null,
+        audioAssetId: dto.content.audioAssetId === undefined ? draftVersion.content?.audioAssetId ?? null : dto.content.audioAssetId,
       };
     }
 
@@ -274,10 +276,11 @@ export class LessonsService {
         await this.activitiesRepository.create({
           lessonVersionId: newDraftVersion._id.toString(),
           type: act.type,
+          ...(act.readingText ? { readingText: act.readingText } : {}),
           title: act.title,
           instructions: act.instructions,
           order: act.order,
-          units: act.units.map((u) => ({ ...u })),
+          units: typeof act.toObject === "function" ? act.toObject().units : act.units.map((u) => ({ ...u })),
         });
       }
     }
@@ -293,7 +296,7 @@ export class LessonsService {
     };
   }
 
-  async addActivity(teacherId: string, lessonId: string, dto: CreateActivityDto) {
+  async getActivityDraft(teacherId: string, lessonId: string, expectedDraftVersionId?: string) {
     const lesson = await this.lessonsRepository.findById(lessonId);
     if (!lesson) {
       throw new NotFoundException({
@@ -310,6 +313,9 @@ export class LessonsService {
     }
 
     const draftVersion = await this.lessonVersionsRepository.findDraft(lessonId);
+    if (expectedDraftVersionId && (lesson.status === "archived" || draftVersion?._id.toString() !== expectedDraftVersionId)) {
+      throw pdfReviewError("DRAFT_CHANGED", "The lesson draft has changed. Reopen the draft before continuing.", 409);
+    }
     if (!draftVersion) {
       throw new BadRequestException({
         code: "VALIDATION_ERROR",
@@ -317,29 +323,52 @@ export class LessonsService {
       });
     }
 
-    const created = await this.activitiesRepository.create({
-      lessonVersionId: draftVersion._id.toString(),
-      type: dto.type,
-      title: dto.title.trim(),
-      instructions: dto.instructions?.trim() ?? "",
-      order: dto.order ?? 0,
-      units: dto.units.map((u) => ({
-        id: u.id,
-        prompt: u.prompt.trim(),
-        pinyin: u.pinyin?.trim() ?? "",
-        translation: u.translation?.trim() ?? "",
-        audioAssetId: u.audioAssetId?.trim() ?? null,
-        options: u.options?.map((o) => o.trim()) ?? [],
-        correctAnswer: u.correctAnswer.trim(),
-        explanation: u.explanation?.trim() ?? "",
-        requiresAudio: Boolean(u.requiresAudio),
-      })),
-    });
+    return draftVersion;
+  }
+
+  async addActivity(teacherId: string, lessonId: string, dto: CreateActivityDto) {
+    const draftVersion = await this.getActivityDraft(teacherId, lessonId, dto.expectedDraftVersionId);
+    const readingText = dto.type === "quiz" ? dto.readingText?.trim() : undefined;
+    const images = [...new Set(dto.units.flatMap(unit => unit.pdfImage ? [unit.pdfImage] : []))];
+    const uploaded = new Map<string, string>();
+    if (images.length && (dto.type !== "quiz" || !dto.expectedDraftVersionId)) {
+      throw pdfReviewError("IMAGE_INVALID", "Attach PDF crops to a specific quiz draft.");
+    }
+
+    let created;
+    try {
+      for (const image of images) uploaded.set(image, await uploadPdfQuestionImage(image));
+      if (uploaded.size) await this.getActivityDraft(teacherId, lessonId, dto.expectedDraftVersionId);
+      created = await this.activitiesRepository.create({
+        lessonVersionId: draftVersion._id.toString(),
+        type: dto.type,
+        ...(readingText ? { readingText } : {}),
+        title: dto.title.trim(),
+        instructions: dto.instructions?.trim() ?? "",
+        order: dto.order ?? 0,
+        units: dto.units.map((u) => ({
+          id: u.id,
+          prompt: u.prompt.trim(),
+          pinyin: u.pinyin?.trim() ?? "",
+          translation: u.translation?.trim() ?? "",
+          audioAssetId: u.audioAssetId?.trim() ?? null,
+          options: u.options?.map((o) => o.trim()) ?? [],
+          correctAnswer: u.correctAnswer.trim(),
+          explanation: u.explanation?.trim() ?? "",
+          requiresAudio: Boolean(u.requiresAudio),
+          ...(u.pdfImage ? { pdfImageId: uploaded.get(u.pdfImage) } : {}),
+        })),
+      });
+    } catch (error) {
+      await Promise.all([...uploaded.values()].map(deletePdfQuestionImage));
+      throw error;
+    }
 
     return {
       id: created._id.toString(),
       lessonVersionId: created.lessonVersionId,
       type: created.type,
+      ...(created.readingText ? { readingText: created.readingText } : {}),
       title: created.title,
       instructions: created.instructions,
       order: created.order,
@@ -390,6 +419,7 @@ export class LessonsService {
     if (dto.instructions !== undefined) updateData.instructions = dto.instructions.trim();
     if (dto.order !== undefined) updateData.order = dto.order;
     if (dto.units !== undefined) {
+      const imageIds = new Map(activity.units.filter(unit => unit.pdfImageId).map(unit => [unit.id, unit.pdfImageId]));
       updateData.units = dto.units.map((u) => ({
         id: u.id,
         prompt: u.prompt.trim(),
@@ -400,6 +430,7 @@ export class LessonsService {
         correctAnswer: u.correctAnswer.trim(),
         explanation: u.explanation?.trim() ?? "",
         requiresAudio: Boolean(u.requiresAudio),
+        ...(imageIds.has(u.id) ? { pdfImageId: imageIds.get(u.id) } : {}),
       })) as any;
     }
 
@@ -735,17 +766,28 @@ export class LessonsService {
       activities: activities.map((act) => ({
         id: act._id.toString(),
         type: act.type,
+        ...(act.readingText ? { readingText: act.readingText } : {}),
         title: act.title,
         instructions: act.instructions,
         order: act.order,
-        units: act.units,
+        units: act.units.map(unit => ({
+          id: unit.id,
+          prompt: unit.prompt,
+          pinyin: unit.pinyin,
+          translation: unit.translation,
+          audioAssetId: unit.audioAssetId,
+          options: unit.options,
+          requiresAudio: unit.requiresAudio,
+          ...(unit.pdfImageId ? { hasPdfImage: true } : {}),
+          ...(isTeacherOwner || lesson.scope !== "class" ? { correctAnswer: unit.correctAnswer, explanation: unit.explanation } : {}),
+        })),
       })),
       createdAt: (lesson as any).createdAt,
       updatedAt: (lesson as any).updatedAt,
     };
   }
 
-  async listLessons(userId: string | null, role: string | null, classId?: string) {
+  async listLessons(userId: string | null, role: string | null, classId?: string, includeReview = false) {
     if (role === "teacher" && userId) {
       const lessons = await this.lessonsRepository.findByTeacherId(userId);
       return lessons.map((l) => ({
@@ -785,6 +827,23 @@ export class LessonsService {
     }
 
     const lessons = await this.lessonsRepository.findPublishedAvailable(enrolledClassIds, classId);
+    const reviewSkills = new Map<string, Set<"listening" | "reading">>();
+    if (classId && includeReview && lessons.length) {
+      const publishedVersions = new Map(lessons.map(lesson => [lesson._id.toString(), lesson.publishedVersion]));
+      const versions = (await this.lessonVersionsRepository.findPublishedForLessons([...publishedVersions.keys()]))
+        .filter(version => publishedVersions.get(String(version.lessonId)) === version.version);
+      const versionsById = new Map(versions.map(version => [version._id.toString(), version]));
+      const quizzes = versions.length ? await this.activitiesRepository.findReviewQuizzes([...versionsById.keys()]) : [];
+      for (const quiz of quizzes) {
+        const version = versionsById.get(String(quiz.lessonVersionId));
+        if (!version || !quiz.units?.length) continue;
+        const lessonId = String(version.lessonId);
+        const skills = reviewSkills.get(lessonId) ?? new Set<"listening" | "reading">();
+        if (version.content?.audioAssetId || quiz.units.some(unit => unit.audioAssetId)) skills.add("listening");
+        if ((quiz.readingText?.trim() || version.content?.text?.trim()) && quiz.units.some(unit => !unit.requiresAudio && !unit.audioAssetId)) skills.add("reading");
+        reviewSkills.set(lessonId, skills);
+      }
+    }
     return lessons.map((l) => ({
       id: l._id.toString(),
       teacherId: l.teacherId,
@@ -795,6 +854,7 @@ export class LessonsService {
       classId: l.classId,
       status: l.status,
       publishedVersion: l.publishedVersion,
+      ...(classId && includeReview ? { reviewSkills: [...(reviewSkills.get(l._id.toString()) ?? [])] } : {}),
       createdAt: (l as any).createdAt,
       updatedAt: (l as any).updatedAt,
     }));

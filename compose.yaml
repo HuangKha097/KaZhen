@@ -1,0 +1,29 @@
+services:
+  api:
+    image: kazhen-api:local
+    build:
+      context: .
+      target: api
+    env_file:
+      - apps/api/.env
+      - path: apps/api/.env.docker.local
+        required: false
+    environment:
+      NODE_ENV: preview
+      PORT: "3001"
+      ALLOWED_ORIGINS: http://localhost:3000
+    ports:
+      - "127.0.0.1:3001:3001"
+
+  web:
+    image: kazhen-web:local
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:?Thieu NEXT_PUBLIC_API_BASE_URL}
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:?Thieu NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+    environment:
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?Thieu CLERK_SECRET_KEY}
+    ports:
+      - "127.0.0.1:3000:3000"

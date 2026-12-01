@@ -1,5 +1,5 @@
-import { ClassesHome } from "../learning-shell";
+import { StudentClassesSection } from "../student-classes";
 
 export default function ClassesPage() {
-  return <ClassesHome />;
+  return <StudentClassesSection />;
 }

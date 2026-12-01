@@ -1,9 +1,9 @@
 "use client";
 
 import { UserProfile, useUser, useAuth } from "@clerk/nextjs";
-import { LocaleSwitch } from "../app-shell";
 import { useUi } from "../ui-provider";
 import { LoadingState } from "../ui/loading-state";
+import { ProfileSkeleton } from "../ui/workspace-skeletons";
 import { AppIcon } from "../ui/app-icon";
 import { Modal } from "../ui/modal";
 import { StudentOpenHistory } from "../student-open-history";
@@ -58,6 +58,8 @@ export function ProfileView() {
   const email = user?.primaryEmailAddress?.emailAddress;
   const isTeacher = profile?.role === "teacher";
   const approvedClasses = memberships.filter((m) => m.status === "approved");
+
+  if (state === "loading") return <ProfileSkeleton label={t("Đang tải hồ sơ…", "Loading profile…")} />;
 
   return (
       <div className="space-y-6">
@@ -138,7 +140,7 @@ export function ProfileView() {
         {/* 4 Key Stats & Progress Cards */}
         <section
           aria-label={t("Tổng quan thành tích", "Achievement summary")}
-          className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
         >
           {/* Streak Card */}
           <button
@@ -210,27 +212,6 @@ export function ProfileView() {
             </p>
           </div>
 
-          {/* Language Card */}
-          <div className="surface p-4 transition-transform hover:scale-[1.01]">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <span className="grid size-10 place-items-center rounded-2xl bg-sky-100 text-sky-900 shadow-xs">
-                  <AppIcon name="globe" size={26} />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-ink leading-none">
-                    {locale === "vi" ? "Tiếng Việt" : "English"}
-                  </p>
-                  <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    {t("Ngôn ngữ", "Language")}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-2">
-              <LocaleSwitch />
-            </div>
-          </div>
         </section>
 
         {/* Segmented Tabs: Overview, Open History & Security */}
@@ -310,7 +291,7 @@ export function ProfileView() {
                       {t("Nhập mã từ giáo viên trong mục Lớp học để bắt đầu.", "Enter your teacher’s code in Classes to get started.")}
                     </p>
                     <Link href="/classes" className="primary mt-4">
-                      {t("Mở lớp học", "Open classes")} →
+                      {t("Mở lớp học", "Open classes")} <AppIcon name="next" size={16} />
                     </Link>
                   </div>
                 ) : (
@@ -378,7 +359,7 @@ export function ProfileView() {
                   <div className="mt-4 border-t border-mint/30 pt-3">
                     <Link href="/" className="primary w-full justify-center text-xs">
                       <span>{t("Luyện tập ngay hôm nay", "Practise today")}</span>
-                      <span aria-hidden="true">→</span>
+                      <span aria-hidden="true"><AppIcon name="next" size={16} /></span>
                     </Link>
                   </div>
                 </div>
@@ -432,8 +413,6 @@ export function ProfileView() {
                     {t("Thử lại", "Try again")}
                   </button>
                 </div>
-              ) : state === "loading" ? (
-                <LoadingState label={t("Đang tải hồ sơ…", "Loading profile…")} />
               ) : (
                 <div className="max-w-full overflow-x-auto rounded-2xl border border-line bg-white/50 p-2 shadow-xs sm:p-4">
                   <UserProfile routing="path" path="/profile" />
@@ -489,21 +468,21 @@ export function ProfileView() {
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-ink-muted">
                 <li>
-                  <strong className="text-ink">+10 EXP (BR-01):</strong>{" "}
+                  <strong className="text-ink">+10 EXP:</strong>{" "}
                   {t(
                     "Hoàn thành lần đầu một hoạt động luyện tập (Trắc nghiệm hoặc Ghép cặp) với kết quả ĐẠT (>= 70%). Các lần ôn lại sau vẫn lưu lịch sử điểm cao nhất nhưng không cộng trùng EXP.",
                     "First-time pass (>= 70%) on a Quiz or Matching activity. Retries update best score history without duplicate EXP."
                   )}
                 </li>
                 <li>
-                  <strong className="text-ink">+10 EXP (BR-07):</strong>{" "}
+                  <strong className="text-ink">+10 EXP:</strong>{" "}
                   {t(
                     "Nộp bài Thử thách tuần đúng hạn (trả lời đầy đủ các câu hỏi trong bộ đề).",
                     "Submit a Weekly Challenge before the deadline with all questions answered."
                   )}
                 </li>
                 <li>
-                  <strong className="text-ink">{t("Chuỗi ngày học (BR-06):", "Daily Streak (BR-06):")}</strong>{" "}
+                  <strong className="text-ink">{t("Chuỗi ngày học:", "Daily Streak:")}</strong>{" "}
                   {t(
                     "Mỗi ngày có ít nhất 1 hoạt động hợp lệ (vượt qua bài luyện tập hoặc nộp Thử thách tuần) sẽ cộng 1 ngày vào chuỗi Streak liên tiếp.",
                     "Completing at least 1 qualifying activity per calendar day increments your consecutive daily streak."

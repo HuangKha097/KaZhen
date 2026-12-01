@@ -6,7 +6,7 @@ import { CountUp } from "./ui/count-up";
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioPlayer } from "./audio-player";
-import { PracticeCompletionGate } from "./practice-completion";
+import { PracticeCompletionGate, PracticeResultMascot } from "./practice-completion";
 import {
   formatPracticeError,
   generateOperationKey,
@@ -20,7 +20,7 @@ import {
   type SubmitAnswerFeedback,
 } from "./practice-api";
 import { AnimatedButton } from "./ui/animated-button";
-import { LoadingState } from "./ui/loading-state";
+import { PracticeSkeleton } from "./ui/workspace-skeletons";
 import { Modal } from "./ui/modal";
 import { useUi } from "./ui-provider";
 
@@ -431,7 +431,7 @@ export function MatchingPracticeView({
   // -------------------------------------------------------------
   // Render: Loading
   // -------------------------------------------------------------
-  if (loading) return <LoadingState scope="page" label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
+  if (loading) return <PracticeSkeleton label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
 
   if (error || !attempt || units.length === 0) {
     return (
@@ -468,9 +468,7 @@ export function MatchingPracticeView({
       {(completion) => (
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-6 border border-line">
-          <div className="mx-auto grid size-20 place-items-center rounded-3xl bg-mint/40 text-forest text-4xl shadow-xs animate-bump">
-            <AppIcon name="puzzle" size={48} />
-          </div>
+          <PracticeResultMascot score={completion.score} />
 
           <div className="space-y-2">
             <span className="badge bg-mint/60 text-forest text-xs font-bold">
@@ -495,8 +493,8 @@ export function MatchingPracticeView({
             </div>
             <p className="text-xs text-ink-muted pt-1 leading-relaxed">
               {t(
-                `Ghép đúng ngay lần đầu ${completion.progress.correctUnits} / ${totalUnits} cặp (chấm theo lựa chọn đầu tiên - BR-01)`,
-                `${completion.progress.correctUnits} / ${totalUnits} pairs correct on first try (scored on first choice - BR-01)`
+                `Ghép đúng ngay lần đầu ${completion.progress.correctUnits} / ${totalUnits} cặp (chấm theo lựa chọn đầu tiên)`,
+                `${completion.progress.correctUnits} / ${totalUnits} pairs correct on first try (scored on first choice)`
               )}
             </p>
           </div>
@@ -847,7 +845,7 @@ export function MatchingPracticeView({
       </div>
 
       {/* Selection and confirmation dock */}
-      <div className="ux-sticky-bar flex flex-wrap items-center justify-between gap-3">
+      <div className="ux-sticky-bar ux-practice-actions flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-ink-muted">
           <span className="inline-flex flex-wrap items-center gap-2">
             <span className={`size-2.5 rounded-full ${selectedHanziId && selectedMeaningCard ? "bg-forest animate-pulse" : "bg-emerald-500"}`} />
@@ -857,7 +855,7 @@ export function MatchingPracticeView({
                 <span className="rounded-lg bg-mint/40 px-2 py-0.5 font-bold text-forest text-sm" lang="zh-Hans">
                   {units.find((unit) => unit.id === selectedHanziId)?.prompt}
                 </span>
-                <span aria-hidden="true" className="text-forest">→</span>
+                <span aria-hidden="true" className="text-forest"><AppIcon name="next" size={16} /></span>
                 <span className="rounded-lg bg-lavender/70 px-2 py-0.5 font-bold text-ink text-sm">
                   {selectedMeaningCard.meaning}
                 </span>
@@ -923,7 +921,7 @@ export function MatchingPracticeView({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-card border border-line">
         <button type="button" onClick={onExit} className="secondary text-xs active:scale-[0.98]">{t("Tạm dừng & lưu tiến độ", "Pause and save progress")}</button>
         <span className="text-xs text-ink-muted hidden sm:inline">{t("Chạm thẻ hoặc dùng phím để chọn cặp", "Tap cards or use keys to select a pair")}</span>
-        <button type="button" disabled={solvedCount !== totalCount} onClick={() => setViewCompletedScreen(true)} className="primary text-xs active:scale-[0.98]">{t("Hoàn tất & xem tổng kết", "Finish and view results")} →</button>
+        <button type="button" disabled={solvedCount !== totalCount} onClick={() => setViewCompletedScreen(true)} className="primary text-xs active:scale-[0.98]">{t("Hoàn tất & xem tổng kết", "Finish and view results")} <AppIcon name="next" size={16} /></button>
       </div>
 
       {/* Shortcuts & Scoring Rules Modal */}
@@ -964,7 +962,7 @@ export function MatchingPracticeView({
 
           <div className="rounded-xl border border-forest/20 bg-mint/25 p-4 space-y-1.5 text-xs">
             <p className="font-bold text-forest">
-              {t("Cơ chế tính điểm lần chọn đầu tiên (BR-01)", "First-Choice Scoring Rule (BR-01)")}
+              {t("Cơ chế tính điểm lần chọn đầu tiên", "First-Choice Scoring Rule")}
             </p>
             <p className="text-ink-muted leading-relaxed">
               {t(

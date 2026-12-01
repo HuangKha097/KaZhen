@@ -12,7 +12,7 @@ import { AppIcon } from "./ui/app-icon";
 import { fetchStudentProgress, type StudentProgress } from "./practice-api";
 import { AccountMenu } from "./ui/account-menu";
 import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
-import { PageMotion } from "./ui/page-motion";
+import { SkeletonBlock } from "./ui/loading-state";
 import { CountUp } from "./ui/count-up";
 import {
   RewardCelebrationOverlay,
@@ -20,18 +20,8 @@ import {
   clearPendingReward,
   type RewardCelebrationData,
 } from "./ui/reward-celebration";
-import { BgmPlayer } from "./bgm-player";
 
 const MotionLink = motion.create(Link);
-
-export function LocaleSwitch() {
-  const { locale, t, setLocale, state, saving } = useUi();
-  return <div className="locale-switch" role="group" aria-label={t("Ngôn ngữ giao diện", "Interface language")}>
-    {(["vi", "en"] as const).map(value => <button key={value} type="button" lang={value}
-      aria-label={value === "vi" ? "Tiếng Việt" : "English"} aria-pressed={locale === value}
-      disabled={saving || state !== "ready"} onClick={() => void setLocale(value)}>{value.toUpperCase()}</button>)}
-  </div>;
-}
 
 function Brand() {
   const { t } = useUi();
@@ -39,7 +29,7 @@ function Brand() {
 }
 
 function HeaderProgress() {
-  const { profile, locale, t } = useUi();
+  const { profile, state, locale, t } = useUi();
   const { getToken, userId } = useAuth();
   const getTokenRef = useRef(getToken);
   useEffect(() => { getTokenRef.current = getToken; }, [getToken]);
@@ -93,7 +83,15 @@ function HeaderProgress() {
     };
   }, [owner, userId]);
 
-  if (!owner || owner !== userId) return null;
+  if (!owner || owner !== userId) {
+    if (state !== "loading") return null;
+    return (
+      <div className="header-progress" aria-hidden="true">
+        <span className="header-progress-item"><SkeletonBlock className="size-6 rounded-full" /><SkeletonBlock className="h-3 w-[2ch]" /><span className="header-progress-days">{t("ngày", "days")}</span></span>
+        <span className="header-progress-item"><SkeletonBlock className="size-6 rounded-full" /><SkeletonBlock className="h-3 w-[4ch]" /><span className="header-progress-unit">EXP</span></span>
+      </div>
+    );
+  }
   const current = snapshot?.owner === owner ? snapshot : null;
   const progress = current?.progress;
   const unavailable = current ? t("Chưa tải được", "Unavailable") : t("Đang tải", "Loading");
@@ -132,7 +130,7 @@ function HeaderProgress() {
         <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
           <AppIcon name="streak" size={24} animated={Boolean(celebration || (displayStreak && displayStreak > 0))} />
         </span>
-        <span>
+        <span className="header-progress-streak-value">
           {celebration && celebration.newStreak !== celebration.previousStreak ? (
             <CountUp
               from={celebration.previousStreak}
@@ -142,7 +140,7 @@ function HeaderProgress() {
               decimals={0}
             />
           ) : (
-            format(displayStreak)
+            current ? format(displayStreak) : <SkeletonBlock className="h-3 w-full" />
           )}
         </span>
         <span className="header-progress-days">{t("ngày", "days")}</span>
@@ -155,9 +153,9 @@ function HeaderProgress() {
         title={t("Xem nhanh điểm kinh nghiệm & tiến độ", "View EXP & learning progress")}
       >
         <span className={`inline-flex shrink-0 ${hasImpacted ? "animate-bump" : ""}`}>
-          <AppIcon name="xp" size={24} animated={true} className="header-progress-xp-icon" />
+          <AppIcon name="xp" size={24} animated={true} />
         </span>
-        <span>
+        <span className="header-progress-xp-value">
           {celebration && celebration.newXp !== celebration.previousXp ? (
             <CountUp
               from={celebration.previousXp}
@@ -167,7 +165,7 @@ function HeaderProgress() {
               decimals={0}
             />
           ) : (
-            format(displayXp)
+            current ? format(displayXp) : <SkeletonBlock className="h-3 w-full" />
           )}
         </span>
         <span className="header-progress-unit">EXP</span>
@@ -186,7 +184,7 @@ function HeaderProgress() {
             {t("Đóng", "Close")}
           </button>
           <Link href="/profile" onClick={() => setProgressModalOpen(false)} className="primary text-xs px-4">
-            {t("Xem hồ sơ & lịch sử chi tiết →", "View full profile & history →")}
+            {t("Xem hồ sơ & lịch sử chi tiết", "View full profile & history")} <AppIcon name="next" size={16} />
           </Link>
         </>
       }
@@ -233,7 +231,7 @@ function HeaderProgress() {
         <div className="rounded-2xl border border-line bg-lavender/50 p-4 space-y-2 text-xs text-ink-muted leading-relaxed">
           <p className="font-bold text-ink flex items-center gap-2">
             <AppIcon name="idea" size={18} />
-            {t("Cách tích lũy EXP & duy trì Streak (BR-02, BR-07)", "How to earn EXP & keep your Streak (BR-02, BR-07)")}
+            {t("Cách tích lũy EXP & duy trì Streak", "How to earn EXP & keep your Streak")}
           </p>
           <ul className="list-disc pl-5 space-y-1">
             <li>
@@ -262,43 +260,23 @@ function HeaderProgress() {
 }
 
 export function ApplicationShell({ children }: { children: ReactNode }) {
-  const { t, profile, saving, saveError } = useUi();
+  const { t, profile } = useUi();
   const { userId } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const reduced = useReducedMotion();
-  useEffect(() => { setSettingsOpen(false); }, [pathname]);
   const isTeacher = profile?.role === "teacher";
   const isTeacherSpace = pathname === "/teacher" && isTeacher;
-  const sidebarItems = isTeacherSpace ? TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` })) : [
-    { id: "lessons", icon: "book" as const, vi: "Bài học", en: "Lessons", href: "/" },
-    { id: "classes", icon: "classes" as const, vi: "Lớp học", en: "Classes", href: "/classes" },
-    { id: "profile", icon: "profile" as const, vi: "Hồ sơ", en: "Profile", href: "/profile" },
-    { id: "about", icon: "info" as const, vi: "Về KaZhen", en: "About", href: "/about" },
-  ].filter(item => item.id !== "profile" || !!userId);
-
-  const bottomItems = isTeacherSpace ? TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` })) : [
+  const teacherItems = TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` }));
+  const learnerItems = [
     { id: "lessons", icon: "book" as const, vi: "Bài học", en: "Lessons", href: "/" },
     { id: "classes", icon: "classes" as const, vi: "Lớp học", en: "Classes", href: "/classes" },
     { id: "profile", icon: "profile" as const, vi: "Hồ sơ", en: "Profile", href: "/profile" },
     ...(isTeacher ? [{ id: "teacher", icon: "sparkles" as const, vi: "Giáo viên", en: "Teacher", href: "/teacher" }] : []),
   ].filter(item => item.id !== "profile" || !!userId);
+  const bottomItems = isTeacherSpace ? teacherItems : learnerItems;
 
   const current = isTeacherSpace ? teacherSection(searchParams.get("tab")) : pathname.startsWith("/about") ? "about" : pathname.startsWith("/teacher") ? "teacher" : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/classes") ? "classes" : pathname === "/" || pathname.startsWith("/lessons/") ? "lessons" : undefined;
-
-  const activeNavLabel = (() => {
-    if (isTeacherSpace) {
-      const found = TEACHER_NAVIGATION.find(i => i.id === current);
-      return found ? `${t("Không gian Giáo viên", "Teacher Workspace")} · ${t(found.vi, found.en)}` : t("Không gian Giáo viên", "Teacher Workspace");
-    }
-    if (pathname.startsWith("/lessons/")) return t("Thư viện bài học · Chi tiết bài học", "Lesson Library · Lesson Reader");
-    if (pathname.startsWith("/classes")) return t("Không gian Lớp học & Thử thách", "Class Hub & Weekly Challenges");
-    if (pathname.startsWith("/profile")) return t("Hồ sơ học viên & Thành tích", "Student Profile & Achievements");
-    if (pathname.startsWith("/about")) return t("Giới thiệu nền tảng KaZhen", "About KaZhen Platform");
-    if (pathname.startsWith("/upgrade-plans")) return t("Thông tin gói học tập", "Learning Plans Info");
-    return t("Không gian học tập tiếng Trung", "Chinese Learning Workspace");
-  })();
 
   const renderNav = (
     navItems: Array<{
@@ -310,7 +288,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       shortEn?: string;
       href: string;
     }>,
-    surface: "sidebar" | "bottom"
+    surface: "sidebar" | "top" | "bottom"
   ) => navItems.map(item => {
     const label = surface === "bottom" && item.shortVi
       ? t(item.shortVi, item.shortEn || item.en)
@@ -322,50 +300,35 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     const className = `workspace-nav-item${current === item.id ? " is-current" : ""}`;
     return <MotionLink key={item.id} href={item.href} scroll={isTeacherSpace ? false : undefined} className={className} aria-current={current === item.id ? "page" : undefined} whileTap={reduced ? undefined : { scale: 0.98 }} transition={{ duration: 0.14 }}>{content}</MotionLink>;
   });
-  if (pathname === "/practice" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) return <PageMotion>{children}</PageMotion>;
-  return <div className="workspace">
+  if (pathname === "/practice" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) return <>{children}</>;
+  return <div className={`workspace${isTeacherSpace ? "" : " workspace--learner"}`}>
     <a className="skip-link" href="#main-content">{t("Đến nội dung chính", "Skip to content")}</a>
-    <aside className="workspace-sidebar">
+    {isTeacherSpace && <aside className="workspace-sidebar">
       <Brand />
-      <nav className="workspace-navigation" aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(sidebarItems, "sidebar")}</nav>
+      <nav className="workspace-navigation" aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(teacherItems, "sidebar")}</nav>
       <div className="workspace-sidebar-bottom">
-        {isTeacherSpace ? <Link href="/" className="workspace-back">← {t("Về bài học", "Back to learning")}</Link> : isTeacher && <Link href="/teacher" className="workspace-back">{t("Không gian giáo viên", "Teacher workspace")} ↗</Link>}
-        <LocaleSwitch />
-        <p>{t("Học theo nhịp của bạn.", "Learn at your own pace.")}</p>
+        <Link href="/" className="workspace-back"><AppIcon name="back" size={16} />{t("Về bài học", "Back to learning")}</Link>
       </div>
-    </aside>
+    </aside>}
     <div className="workspace-body">
       <header className="workspace-header">
         <div className="workspace-header-inner">
           <div className="workspace-mobile-brand"><Brand /></div>
-          <div className="workspace-header-context hidden lg:flex">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-xs font-bold text-ink-muted">
-              <span className="size-2 rounded-full bg-forest" aria-hidden="true" />
-              <span>{activeNavLabel}</span>
-            </span>
-            {isTeacher && !isTeacherSpace && (
-              <Link href="/teacher" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-peach/50 px-3 py-1.5 text-xs font-bold text-forest hover:bg-peach transition-colors">
-                <AppIcon name="star" size={14} />
-                <span>{t("Quản lý giáo viên", "Teacher Studio")}</span>
-              </Link>
-            )}
-          </div>
+          {!isTeacherSpace && <nav className="workspace-top-nav" aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(learnerItems, "top")}</nav>}
           <div className="workspace-header-actions ml-auto">
-            <button className="mobile-locale" type="button" onClick={() => setSettingsOpen(true)} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-label={t("Ngôn ngữ giao diện", "Interface language")}>{t("VI", "EN")}</button>
-            <BgmPlayer className={profile ? "hidden sm:flex" : "flex"} />
             <HeaderProgress />
             <AccountMenu />
           </div>
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="workspace-main">
-        {saving && <p className="workspace-notice" role="status">{t("Đang lưu ngôn ngữ…", "Saving language…")}</p>}
-        {saveError && <p className="workspace-notice text-red-800" role="alert">{t("Không lưu được ngôn ngữ. Hãy chọn lại để thử.", "Could not save language. Select a language to retry.")}</p>}
-        <PageMotion>{children}</PageMotion>
+        <div className="workspace-content">{children}</div>
       </main>
-      <footer className="workspace-footer">KaZhen · {t("Mỗi ngày một chút", "A little, every day")} <span lang="zh-Hans">学无止境</span><div className="workspace-mobile-settings"><LocaleSwitch /></div></footer>
+      <footer className="workspace-footer">
+        <span>KaZhen</span>
+        <Link href="/about">{t("Về KaZhen", "About KaZhen")}</Link>
+      </footer>
     </div>
     <nav className={`workspace-bottom-nav${isTeacherSpace ? " workspace-bottom-nav--teacher" : !userId ? " workspace-bottom-nav--guest" : bottomItems.length === 4 ? " workspace-bottom-nav--4-items" : ""}`} aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(bottomItems, "bottom")}</nav>
-    <Modal open={settingsOpen} onOpenChange={setSettingsOpen} title={t("Ngôn ngữ giao diện", "Interface language")} closeLabel={t("Đóng", "Close")}><LocaleSwitch /></Modal>
   </div>;
 }
