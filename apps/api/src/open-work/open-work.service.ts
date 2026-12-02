@@ -199,6 +199,13 @@ export class OpenWorkService {
         }
       }
 
+      const methodPolicy = dto.methodPolicy ?? (dto.kind === "speaking" ? "audio" : "text_image");
+      validateMethodPolicyForKind(dto.kind, methodPolicy);
+      if (dto.rubric?.length) validateCriterionList(dto.rubric);
+      const opensAt = dto.opensAt ? new Date(dto.opensAt) : null;
+      const deadline = dto.deadline ? new Date(dto.deadline) : null;
+      validateActivitySchedule(opensAt, deadline);
+
       const activityData = {
         classId: new Types.ObjectId(classId),
         teacherUserId: actorId,
@@ -209,8 +216,10 @@ export class OpenWorkService {
         draftSnapshot: {
           title: dto.title.trim(),
           instructions: dto.instructions.trim(),
-          rubric: [],
-          methodPolicy: dto.kind === "speaking" ? "audio" : "text_image",
+          rubric: dto.rubric ?? [],
+          methodPolicy,
+          ...(dto.opensAt !== undefined ? { opensAt } : {}),
+          ...(dto.deadline !== undefined ? { deadline } : {}),
         },
       };
       const activity = session ? (await this.activityModel.create([activityData], { session }))[0] : await this.activityModel.create(activityData);

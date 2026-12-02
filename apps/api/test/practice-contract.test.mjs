@@ -639,6 +639,25 @@ test('P3-01 Practice attempts, answers, version snapshot, ownership, and operati
     assert.equal(res.body.data.status, 'in_progress');
   });
 
+  await t.test('Scheduled practice rejects new attempts before opening and after closing', async () => {
+    const lesson = [...lessonsDb.values()].find(item => item.scope === 'class');
+    assert.ok(lesson);
+    try {
+      for (const [field, value] of [['opensAt', new Date(Date.now() + 3_600_000)], ['closesAt', new Date(Date.now() - 3_600_000)]]) {
+        lesson[field] = value;
+        const res = await apiRequest('/practice-attempts', {
+          method: 'POST', user: 'student_1', body: { activityId: classActivityId, operationKey: 'scheduled_' + field },
+        });
+        assert.equal(res.status, 400);
+        assert.equal(res.body.error?.code, 'LESSON_REVIEW_CLOSED');
+        delete lesson[field];
+      }
+    } finally {
+      delete lesson.opensAt;
+      delete lesson.closesAt;
+    }
+  });
+
   // 11. Answers: Unauthenticated rejected
   await t.test('11. POST /practice-attempts/:id/answers rejects unauthenticated (401)', async () => {
     const res = await apiRequest(`/practice-attempts/${attemptId}/answers`, {

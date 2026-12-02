@@ -4,12 +4,13 @@ import { fileURLToPath } from "node:url";
 export const PDF_REVIEW_MAX_BYTES = 25 * 1024 * 1024;
 export const PDF_REVIEW_MAX_QUESTIONS = 50;
 export const PDF_REVIEW_MAX_READING_CHARS = 18_000;
-const OCR_MAX_EDGE = 1_440;
+const OCR_MAX_EDGE = 1_800;
 
 export interface ReviewPage {
   page: number;
   text: string;
   method: "text" | "ocr";
+  visual?: string;
 }
 
 export function pdfReviewError(code: string, message: string, status = 400) {
@@ -105,7 +106,7 @@ export interface PdfPageProgress {
   page: number;
   processed: number;
   total: number;
-  stage: "read" | "ocr" | "skipped";
+  stage: "read" | "ocr" | "image" | "image-skipped" | "skipped";
 }
 
 export async function extractReviewPages(
@@ -114,6 +115,7 @@ export async function extractReviewPages(
   signal: AbortSignal,
   recognize?: (image: Buffer) => Promise<string>,
   onPage?: (progress: PdfPageProgress) => void,
+  inspectImage?: (image: Buffer, signal: AbortSignal) => Promise<string>,
 ) {
   return withReviewPdf(bytes, signal, async doc => {
     const first = range.startPage ?? 1;
@@ -121,37 +123,67 @@ export async function extractReviewPages(
     if (first > last || last > doc.numPages) {
       throw pdfReviewError("PAGE_RANGE", "Choose a valid range within the PDF.");
     }
+    const { OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const pages: ReviewPage[] = [];
+    const visualPages: number[] = [];
+    const unreadVisualPages: number[] = [];
     const skippedPages: number[] = [];
     let ocrError: HttpException | undefined;
     for (let number = first; number <= last; number++) {
       signal.throwIfAborted();
       const page = await doc.getPage(number);
       const progress = (stage: PdfPageProgress["stage"]) => onPage?.({
-        page: number, processed: number - first + (stage === "ocr" ? 0 : 1), total: last - first + 1, stage,
+        page: number, processed: number - first + (stage === "read" || stage === "skipped" ? 1 : 0), total: last - first + 1, stage,
       });
       try {
         const content = await page.getTextContent();
         signal.throwIfAborted();
-        let text = cleanSource(content.items.flatMap(item => "str" in item ? [item.str] : []).join(" "));
+        let text = content.items.flatMap(item => "str" in item ? [item.str + (item.hasEOL ? "\n" : " ")] : []).join("").trim();
         let method: ReviewPage["method"] = "text";
-        if (text.replace(/[^\p{L}\p{N}]/gu, "").length < 12 && recognize && ocrError?.getStatus() !== 503) {
+        const hasText = text.replace(/[^\p{L}\p{N}]/gu, "").length >= 12;
+        const operators = (recognize || inspectImage) && hasText ? (await page.getOperatorList()).fnArray : [];
+        signal.throwIfAborted();
+        const hasImage = operators.some(op => op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject ||
+          op === OPS.paintImageXObjectRepeat || op === OPS.paintInlineImageXObjectGroup);
+        const hasDrawing = operators.filter(op => op === OPS.constructPath).length >= 6;
+        const needsOcr = Boolean(recognize && (!hasText || hasImage) && ocrError?.getStatus() !== 503);
+        const needsVision = Boolean(inspectImage && (hasImage || hasDrawing || !hasText));
+        const image = needsOcr || needsVision ? await rasterPage(doc, page) : null;
+        if (needsOcr && recognize && image) {
           progress("ocr");
           try {
-            text = cleanSource(await recognize(await rasterPage(doc, page)));
-            method = "ocr";
+            const recognized = (await recognize(image)).trim();
+            if (!hasText) { text = recognized; method = "ocr"; }
+            else if (recognized && !cleanSource(text).includes(cleanSource(recognized))) {
+              const existing = cleanSource(text);
+              const extraLines = recognized.split(/\r?\n/u).map(line => line.trim()).filter(line => line && !existing.includes(cleanSource(line)));
+              if (extraLines.length) { text += "\n" + extraLines.join("\n"); method = "ocr"; }
+            }
           } catch (error) {
             signal.throwIfAborted();
             if (!(error instanceof HttpException)) throw error;
             ocrError = error;
           }
         }
-        if (text.replace(/[^\p{L}\p{N}]/gu, "").length < 12) {
+        let visual: string | undefined;
+        if (needsVision && image && inspectImage) {
+          progress("image");
+          try {
+            const description = cleanSource(await inspectImage(image, signal)).slice(0, 1800);
+            if (description && description !== "NONE") { visual = description; visualPages.push(number); }
+          } catch (error) {
+            signal.throwIfAborted();
+            if (!(error instanceof HttpException)) throw error;
+            unreadVisualPages.push(number);
+            progress("image-skipped");
+          }
+        }
+        if (!visual && text.replace(/[^\p{L}\p{N}]/gu, "").length < 12) {
           skippedPages.push(number);
           progress("skipped");
           continue;
         }
-        pages.push({ page: number, text, method });
+        pages.push({ page: number, text, method, ...(visual ? { visual } : {}) });
         progress("read");
       } finally {
         page.cleanup();
@@ -161,6 +193,6 @@ export async function extractReviewPages(
       if (ocrError) throw ocrError;
       throw pdfReviewError(recognize ? "NO_TEXT" : "OCR_REQUIRED", "No readable text in this page range.", 422);
     }
-    return { pages, skippedPages };
+    return { pages, skippedPages, visualPages, unreadVisualPages };
   });
 }

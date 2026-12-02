@@ -39,6 +39,16 @@ export class LessonsService {
     private readonly classesService: ClassesService
   ) {}
 
+  private reviewSettings(dto: Pick<UpdateLessonDto, "opensAt" | "closesAt" | "passScore">,
+    current?: { opensAt?: Date | null; closesAt?: Date | null; passScore?: number | null }) {
+    const opensAt = dto.opensAt === undefined ? current?.opensAt : dto.opensAt ? new Date(dto.opensAt) : null;
+    const closesAt = dto.closesAt === undefined ? current?.closesAt : dto.closesAt ? new Date(dto.closesAt) : null;
+    if (opensAt && closesAt && opensAt >= closesAt) {
+      throw new BadRequestException({ code: "LESSON_REVIEW_SCHEDULE", message: "Opening time must be before closing time." });
+    }
+    return { opensAt: opensAt ?? null, closesAt: closesAt ?? null, passScore: dto.passScore === undefined ? current?.passScore ?? null : dto.passScore };
+  }
+
   async createLesson(teacherId: string, dto: CreateLessonDto) {
     if (dto.scope === "class") {
       if (!dto.classId) {
@@ -60,6 +70,7 @@ export class LessonsService {
     const slug = `${baseSlug || "bai-hoc"}-${Date.now().toString(36)}`;
 
     const lesson = await this.lessonsRepository.create({
+      ...this.reviewSettings(dto),
       teacherId,
       title: dto.title.trim(),
       slug,
@@ -141,6 +152,12 @@ export class LessonsService {
     }
 
     const updateLessonData: Partial<typeof lesson> = {};
+    if (dto.opensAt !== undefined || dto.closesAt !== undefined || dto.passScore !== undefined) {
+      if (lesson.publishedVersion != null) {
+        throw new BadRequestException({ code: "LESSON_REVIEW_SETTINGS_LOCKED", message: "Review settings are locked after publication." });
+      }
+      Object.assign(updateLessonData, this.reviewSettings(dto, lesson));
+    }
     if (dto.title !== undefined) updateLessonData.title = dto.title.trim();
     if (dto.description !== undefined) updateLessonData.description = dto.description.trim();
 
@@ -207,6 +224,9 @@ export class LessonsService {
       description: updatedLesson!.description,
       scope: updatedLesson!.scope,
       classId: updatedLesson!.classId,
+      opensAt: updatedLesson!.opensAt,
+      closesAt: updatedLesson!.closesAt,
+      passScore: updatedLesson!.passScore,
       status: updatedLesson!.status,
       currentVersion: updatedLesson!.currentVersion,
       publishedVersion: updatedLesson!.publishedVersion,
@@ -713,6 +733,10 @@ export class LessonsService {
         });
       }
 
+      if (lesson.opensAt && +lesson.opensAt > Date.now()) {
+        throw new NotFoundException({ code: "NOT_FOUND", message: "This lesson has not opened yet." });
+      }
+
       // Check class scope authorization (BR-04)
       if (lesson.scope === "class") {
         if (!userId) {
@@ -753,6 +777,9 @@ export class LessonsService {
       description: lesson.description,
       scope: lesson.scope,
       classId: lesson.classId,
+      opensAt: lesson.opensAt,
+      closesAt: lesson.closesAt,
+      passScore: lesson.passScore,
       status: lesson.status,
       currentVersion: lesson.currentVersion,
       publishedVersion: lesson.publishedVersion,

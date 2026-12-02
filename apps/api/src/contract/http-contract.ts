@@ -73,7 +73,7 @@ export class ContractExceptionFilter implements ExceptionFilter {
       code = structured.code;
       message = "Audio exceeds the five-minute limit.";
     }
-    if (structured?.code && (structured.code.startsWith("OPEN_") || structured.code.startsWith("PDF_REVIEW_"))) {
+    if (structured?.code && (structured.code.startsWith("OPEN_") || structured.code.startsWith("PDF_REVIEW_") || structured.code.startsWith("LESSON_REVIEW_"))) {
       code = structured.code;
       if (typeof structured.message === "string") message = structured.message;
       if (structured.fields) fields = structured.fields;

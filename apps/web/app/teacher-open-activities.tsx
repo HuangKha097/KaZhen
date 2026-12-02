@@ -24,8 +24,9 @@ import { Mascot } from "./mascot/mascot";
 import { Modal } from "./ui/modal";
 import { TeacherOpenGrading } from "./teacher-open-grading";
 import { useUi } from "./ui-provider";
+import { AuthoringSchedule, type ScheduleInput } from "./ui/authoring-schedule";
 import { fromLocalDateTimeInput, toLocalDateTimeInput } from "./open-schedule";
-import { openActivityEditSchema, openActivityFormSchema } from "./form-validation";
+import { openActivityEditSchema } from "./form-validation";
 
 function StatusBadge({ status }: { status: OpenActivityStatus }) {
   const { t } = useUi();
@@ -72,6 +73,40 @@ function KindBadge({ kind }: { kind: OpenActivityKind }) {
   );
 }
 
+function RubricFields({ value, onChange }: { value: OpenCriterion[]; onChange: (value: OpenCriterion[]) => void }) {
+  const { t } = useUi();
+  const update = (id: string, patch: Partial<OpenCriterion>) => onChange(value.map(item => item.id === id ? { ...item, ...patch } : item));
+  return <fieldset className="authoring-group">
+    <legend>{t("Tiêu chí chấm", "Grading criteria")}</legend>
+    {value.length === 0 && <p className="text-sm text-ink-muted">{t("Thêm ít nhất một tiêu chí trước khi xuất bản.", "Add at least one criterion before publishing.")}</p>}
+    {value.map((criterion, index) => <fieldset key={criterion.id} className="grid min-w-0 gap-3 rounded-xl border border-line bg-white p-3">
+      <legend className="px-1 text-sm font-semibold">{t("Tiêu chí", "Criterion")} {index + 1}</legend>
+      <div className="flex items-end gap-2">
+        <label className="flex-1">{t("Tên tiêu chí", "Criterion name")}<input className="input" maxLength={100} value={criterion.name} onChange={event => update(criterion.id, { name: event.target.value })} /></label>
+        <button type="button" className="secondary min-h-11 px-3" aria-label={t("Gỡ tiêu chí", "Remove criterion") + " " + (index + 1)} onClick={() => onChange(value.filter(item => item.id !== criterion.id))}><AppIcon name="close" size={16} /></button>
+      </div>
+      <label>{t("Hướng dẫn chấm (tùy chọn)", "Scoring guide (optional)")}<textarea className="input" rows={2} maxLength={500} value={criterion.description ?? ""} onChange={event => update(criterion.id, { description: event.target.value })} /></label>
+      <div className="authoring-grid">
+        <label>{t("Điểm tối đa", "Maximum score")}<input className="input" type="number" min={0.1} max={100} step="any" value={Number.isFinite(criterion.maxScore) ? criterion.maxScore : ""} onChange={event => update(criterion.id, { maxScore: event.target.valueAsNumber })} /></label>
+        <label>{t("Trọng số", "Weight")}<input className="input" type="number" min={0.1} max={100} step="any" value={Number.isFinite(criterion.weight) ? criterion.weight : ""} onChange={event => update(criterion.id, { weight: event.target.valueAsNumber })} /></label>
+      </div>
+    </fieldset>)}
+    <button type="button" className="secondary min-h-11 justify-self-start" onClick={() => onChange([...value, { id: "criterion_" + crypto.randomUUID(), name: "", description: "", maxScore: 10, weight: 1 }])}><AppIcon name="plus" size={16} /> {t("Thêm tiêu chí", "Add criterion")}</button>
+  </fieldset>;
+}
+
+function WritingMethod({ value, onChange }: { value: OpenMethodPolicy; onChange: (value: OpenMethodPolicy) => void }) {
+  const { t } = useUi();
+  return <label className="grid gap-1.5 text-sm font-semibold">
+    {t("Cách nộp bài viết", "Writing submission method")}
+    <select className="input authoring-field" value={value} onChange={event => onChange(event.target.value as OpenMethodPolicy)}>
+      <option value="text_image">{t("Gõ chữ Hán hoặc tải ảnh", "Hanzi text or photo")}</option>
+      <option value="text">{t("Gõ chữ Hán", "Hanzi text")}</option>
+      <option value="image">{t("Tải ảnh viết tay", "Handwritten photo")}</option>
+    </select>
+  </label>;
+}
+
 export function TeacherOpenActivitiesSection() {
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
@@ -87,6 +122,9 @@ export function TeacherOpenActivitiesSection() {
 
   // Create form modal state
   const [isCreating, setIsCreating] = useState(false);
+  const [createSchedule, setCreateSchedule] = useState<ScheduleInput>({ opensAt: "", closesAt: "" });
+  const [createRubric, setCreateRubric] = useState<OpenCriterion[]>([]);
+  const [createMethod, setCreateMethod] = useState<OpenMethodPolicy>("text_image");
   const [createKind, setCreateKind] = useState<OpenActivityKind>("speaking");
   const [createTitle, setCreateTitle] = useState("");
   const [createInstructions, setCreateInstructions] = useState("");
@@ -188,7 +226,11 @@ export function TeacherOpenActivitiesSection() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClassId) return;
-    const result = openActivityFormSchema(t).safeParse({ title: createTitle, instructions: createInstructions });
+    if ([createSchedule.opensAt, createSchedule.closesAt].some(value => value && !Number.isFinite(new Date(value).getTime()))) {
+      setErrorMessage(t("Kiểm tra lại giờ mở bài và hạn nộp.", "Check the opening time and deadline."));
+      return;
+    }
+    const result = openActivityEditSchema(t).safeParse({ title: createTitle, instructions: createInstructions, rubric: createRubric, opensAt: fromLocalDateTimeInput(createSchedule.opensAt), deadline: fromLocalDateTimeInput(createSchedule.closesAt) });
     if (!result.success) {
       setErrorMessage(result.error.issues[0].message);
       return;
@@ -203,14 +245,18 @@ export function TeacherOpenActivitiesSection() {
         operationKey: opKey,
         ...result.data,
         kind: createKind,
+        methodPolicy: createKind === "speaking" ? "audio" : createMethod,
       });
-      setSuccessMessage(t("Đã tạo bài tập mới! Đang mở chi tiết để bạn kiểm tra Rubric và Xuất bản ngay.", "Activity created! Opening details to review rubric and publish."));
       setIsCreating(false);
       setCreateTitle("");
       setCreateInstructions("");
+      setCreateRubric([]);
+      setCreateSchedule({ opensAt: "", closesAt: "" });
+      setCreateMethod("text_image");
       await loadActivities(selectedClassId);
       if (created?.activityId) {
         await openDetail(created.activityId);
+        setSuccessMessage(t("Đã lưu bản nháp.", "Draft saved."));
       }
     } catch (err: any) {
       setErrorMessage(formatOpenActivityError(err?.code || "ERROR", err?.message, locale));
@@ -303,22 +349,6 @@ export function TeacherOpenActivitiesSection() {
   };
 
   // Rubric helper
-  const addCriterion = () => {
-    const id = `crit_${crypto.randomUUID()}`;
-    setEditRubric([
-      ...editRubric,
-      { id, name: t("Tiêu chí mới", "New criterion"), description: "", maxScore: 10, weight: 1 },
-    ]);
-  };
-
-  const removeCriterion = (index: number) => {
-    setEditRubric(editRubric.filter((_, i) => i !== index));
-  };
-
-  const updateCriterion = (index: number, patch: Partial<OpenCriterion>) => {
-    setEditRubric(editRubric.map((c, i) => (i === index ? { ...c, ...patch } : c)));
-  };
-
   return (
     <div className="space-y-6">
       {/* Header & Class Selector */}
@@ -516,11 +546,12 @@ export function TeacherOpenActivitiesSection() {
       {/* Modal Create Activity */}
       <Modal
         open={isCreating}
-        onOpenChange={open => { setIsCreating(open); setErrorMessage(""); }}
-        title={t("Tạo bài tập mở mới", "Create New Open Activity")}
+        onOpenChange={open => { if (!submittingCreate) { setIsCreating(open); setErrorMessage(""); } }}
+        title={t("Soạn bài nói / viết", "Create a speaking or writing assignment")}
+        wide
         closeLabel={t("Đóng", "Close")}
       >
-        <form noValidate onSubmit={handleCreate} className="space-y-4">
+        <form noValidate onSubmit={handleCreate} className="grid gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">{t("Loại hoạt động", "Activity Kind")}</label>
             <div className="flex gap-4">
@@ -571,8 +602,11 @@ export function TeacherOpenActivitiesSection() {
             />
           </div>
 
+          {createKind === "writing" && <WritingMethod value={createMethod} onChange={setCreateMethod} />}
+          <AuthoringSchedule value={createSchedule} onChange={setCreateSchedule} closeLabel={t("Hạn nộp", "Deadline")} />
+          <RubricFields value={createRubric} onChange={setCreateRubric} />
           {errorMessage && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{errorMessage}</p>}
-          <div className="flex flex-wrap justify-end gap-3 pt-2">
+          <div className="authoring-footer">
             {submittingCreate && <div className="mr-auto flex items-center gap-2 text-sm text-ink-muted" role="status"><Mascot activity="lesson-writing" size={48} />{t("Đang tạo bài tập…", "Creating the assignment…")}</div>}
             <button
               type="button"
@@ -708,120 +742,11 @@ export function TeacherOpenActivitiesSection() {
                         />
                       </div>
 
-                      {activityDetail.kind === "writing" && (
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("Phương thức nộp bài viết", "Writing Method Policy")}</label>
-                          <select
-                            value={editMethodPolicy}
-                            onChange={(e) => setEditMethodPolicy(e.target.value as OpenMethodPolicy)}
-                            className="input min-h-10 text-sm"
-                          >
-                            <option value="text">{t("Chữ Hán trực tiếp (Text)", "Hanzi text only")}</option>
-                            <option value="image">{t("Ảnh chụp viết tay (Image)", "Handwritten photo only")}</option>
-                            <option value="text_image">{t("Cả hai: Chữ Hán hoặc Ảnh (Text + Image)", "Both Text and Image")}</option>
-                          </select>
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("Thời gian mở bài (Tùy chọn)", "Opens At (Optional)")}</label>
-                          <input
-                            type="datetime-local"
-                            value={editOpensAt}
-                            onChange={(e) => setEditOpensAt(e.target.value)}
-                            className="input w-full min-h-10 text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium mb-1">{t("Hạn chót nộp bài (Tùy chọn)", "Deadline (Optional)")}</label>
-                          <input
-                            type="datetime-local"
-                            value={editDeadline}
-                            onChange={(e) => setEditDeadline(e.target.value)}
-                            className="input w-full min-h-10 text-sm"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Rubric Builder */}
-                      <div className="pt-2">
-                        <div className="flex items-center justify-between mb-2">
-                          <label className="text-sm font-bold">{t("Tiêu chí chấm Rubric (Bắt buộc trước khi xuất bản)", "Rubric Criteria (Required for publish)")}</label>
-                          <button
-                            type="button"
-                            onClick={addCriterion}
-                            className="secondary min-h-8 text-xs px-2"
-                          >
-                            <AppIcon name="plus" size={16} /> {t("Thêm tiêu chí", "Add Criterion")}
-                          </button>
-                        </div>
-
-                        {editRubric.length === 0 ? (
-                          <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg">
-                            <AppIcon name="warning" size={16} /> {t("Chưa có tiêu chí nào. Đề bài cần ít nhất 1 tiêu chí rubric hợp lệ để xuất bản.", "No criteria defined. An assignment requires at least 1 valid rubric criterion before publish.")}
-                          </p>
-                        ) : (
-                          <div className="space-y-3">
-                            {editRubric.map((criterion, idx) => (
-                              <div key={criterion.id || idx} className="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
-                                <div className="flex items-center justify-between gap-2">
-                                  <input
-                                    type="text"
-                                    placeholder={t("Tên tiêu chí (vd: Phát âm chuẩn)", "Criterion Name")}
-                                    value={criterion.name}
-                                    onChange={(e) => updateCriterion(idx, { name: e.target.value })}
-                                    aria-label={t("Tên tiêu chí", "Criterion name")}
-                                    className="input min-h-8 min-w-0 flex-1 text-xs font-semibold"
-                                  />
-                                  <button
-                                    type="button"
-                                    aria-label={t("Gỡ tiêu chí", "Remove criterion")}
-                                    onClick={() => removeCriterion(idx)}
-                                    className="text-red-600 hover:text-red-800 text-xs px-2"
-                                  >
-                                    <AppIcon name="close" size={16} />
-                                  </button>
-                                </div>
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                  <input
-                                    type="text"
-                                    aria-label={t("Hướng dẫn chấm", "Scoring guide")}
-                                    placeholder={t("Mô tả hướng dẫn chấm…", "Description / guide…")}
-                                    value={criterion.description || ""}
-                                    onChange={(e) => updateCriterion(idx, { description: e.target.value })}
-                                    className="input min-h-8 min-w-0 w-full text-xs sm:col-span-2"
-                                  />
-                                  <label className="flex flex-wrap items-center gap-1.5 text-xs">
-                                    <span>{t("Điểm tối đa:", "Max:")}</span>
-                                    <input
-                                      type="number"
-                                      min={0.1}
-                                      max={100}
-                                      step="any"
-                                      value={Number.isNaN(criterion.maxScore) ? "" : criterion.maxScore}
-                                      onChange={event => updateCriterion(idx, { maxScore: event.target.valueAsNumber })}
-                                      className="input min-h-8 text-xs w-16"
-                                    />
-                                  </label>
-                                  <label className="flex flex-wrap items-center gap-1.5 text-xs">
-                                    <span>{t("Trọng số:", "Weight:")}</span>
-                                    <input
-                                      type="number"
-                                      min={0.1}
-                                      max={100}
-                                      step="any"
-                                      value={Number.isNaN(criterion.weight) ? "" : criterion.weight}
-                                      onChange={event => updateCriterion(idx, { weight: event.target.valueAsNumber })}
-                                      className="input min-h-8 text-xs w-16"
-                                    />
-                                  </label>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      {activityDetail.kind === "writing" && <WritingMethod value={editMethodPolicy} onChange={setEditMethodPolicy} />}
+                      <AuthoringSchedule value={{ opensAt: editOpensAt, closesAt: editDeadline }}
+                        onChange={schedule => { setEditOpensAt(schedule.opensAt); setEditDeadline(schedule.closesAt); }}
+                        closeLabel={t("Hạn nộp", "Deadline")} />
+                      <RubricFields value={editRubric} onChange={setEditRubric} />
                     </>
                   ) : (
                     <>

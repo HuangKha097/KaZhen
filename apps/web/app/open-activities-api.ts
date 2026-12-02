@@ -44,6 +44,10 @@ export interface CreateOpenActivityPayload {
   kind: OpenActivityKind;
   instructions: string;
   lessonRef?: string;
+  methodPolicy?: OpenMethodPolicy;
+  rubric?: OpenCriterion[];
+  opensAt?: string | null;
+  deadline?: string | null;
 }
 
 export interface UpdateOpenActivityPayload {

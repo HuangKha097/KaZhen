@@ -28,6 +28,7 @@ import { AudioPlayer } from "./audio-player";
 import { TeacherAudioField } from "./teacher-audio-field";
 import { challengeFormSchema } from "./form-validation";
 import { Modal } from "./ui/modal";
+import { TeacherPdfReview } from "./teacher-pdf-review";
 
 function StatusBadge({
   status,
@@ -70,6 +71,10 @@ function StatusBadge({
 
 const OPTION_LABELS = ["A", "B", "C", "D", "E", "F"];
 
+function isStartedQuestion(question: ChallengeQuestion) {
+  return Boolean(question.questionId || question.prompt.trim() || question.audioAssetId || question.explanation.trim() || question.options.some(option => option.trim()));
+}
+
 export function TeacherChallengesSection() {
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
@@ -107,6 +112,7 @@ export function TeacherChallengesSection() {
   const [publishing, setPublishing] = useState(false);
   const [operationError, setOperationError] = useState("");
   const [operationSuccess, setOperationSuccess] = useState("");
+  const [showPdfReview, setShowPdfReview] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [leaderboardChallenge, setLeaderboardChallenge] = useState<TeacherChallenge | null>(null);
 
@@ -410,7 +416,7 @@ export function TeacherChallengesSection() {
 
   // Publish Challenge
   const handlePublish = async () => {
-    if (uploadingAudio || !editingChallengeId) return;
+    if (uploadingAudio || saving || publishing) return;
     setOperationError("");
     setOperationSuccess("");
     const payload = validateForm();
@@ -421,15 +427,14 @@ export function TeacherChallengesSection() {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
 
-      // First save pending changes before publishing
-      await updateChallenge(token, selectedClassId, editingChallengeId, payload);
+      const draft = editingChallengeId
+        ? await updateChallenge(token, selectedClassId, editingChallengeId, payload)
+        : await createChallenge(token, selectedClassId, payload);
+      setActiveChallenge(draft);
+      setEditingChallengeId(draft.id);
+      setIsCreatingNew(false);
 
-      // Then call publish
-      const published = await publishChallenge(
-        token,
-        selectedClassId,
-        editingChallengeId
-      );
+      const published = await publishChallenge(token, selectedClassId, draft.id);
       setActiveChallenge(published);
       setConfirmPublish(false);
       setOperationSuccess(
@@ -446,7 +451,7 @@ export function TeacherChallengesSection() {
         locale
       );
       setOperationError(msg);
-      if (err?.code === "CHALLENGE_LOCKED_ATTEMPTS_EXIST") {
+      if (err?.code === "CHALLENGE_LOCKED_ATTEMPTS_EXIST" && editingChallengeId) {
         const token = await getToken();
         if (token) {
           try {
@@ -465,6 +470,7 @@ export function TeacherChallengesSection() {
   const isChallengeLocked = activeChallenge?.isLocked === true;
   const isChallengeClosed = activeChallenge?.status === "closed";
   const isReadOnly = isChallengeLocked || isChallengeClosed;
+  const aiCapacity = 50 - formQuestions.filter(isStartedQuestion).length;
 
   return (
     <div className="space-y-6">
@@ -533,7 +539,7 @@ export function TeacherChallengesSection() {
 
       {/* CHALLENGES LIST & CREATE TRIGGER */}
       {selectedClassId && !isCreatingNew && !editingChallengeId && (
-        <section className="rounded-2xl bg-white p-6 shadow-card space-y-6">
+        <section className="surface space-y-5 p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="text-lg font-bold">
@@ -750,30 +756,16 @@ export function TeacherChallengesSection() {
                 </button>
               </div>
 
-              {!isReadOnly && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleSaveDraft}
-                    disabled={saving || publishing || uploadingAudio}
-                    className="secondary min-h-10 px-4 text-xs font-semibold"
-                  >
-                    {saving ? t("Đang lưu…", "Saving…") : t("Lưu nháp", "Save Draft")}
-                  </button>
-                  {editingChallengeId && activeChallenge?.status !== "published" && (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmPublish(true)}
-                      disabled={saving || publishing || uploadingAudio || formQuestions.length === 0}
-                      className="primary min-h-10 px-4 text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      <AppIcon name="rocket" size={16} /> {t("Xuất bản", "Publish")}
-                    </button>
-                  )}
-                </>
-              )}
+
             </div>
           </div>
+
+          {showPdfReview && !isReadOnly && selectedClassId && <TeacherPdfReview key={selectedClassId}
+            classId={selectedClassId} capacity={aiCapacity} onClose={() => setShowPdfReview(false)}
+            onApply={questions => {
+              setFormQuestions(current => [...current.filter(isStartedQuestion), ...questions].slice(0, 50));
+              setShowPdfReview(false);
+            }} />}
 
           {/* SERVER LOCK PROMINENT BANNER (BR-07 / AC-09) */}
           {isChallengeLocked && (
@@ -825,7 +817,7 @@ export function TeacherChallengesSection() {
               {/* SETTINGS CARD: WEEK, TITLE, SCHEDULE */}
               <div className="rounded-2xl bg-white p-6 shadow-card space-y-6">
                 <h4 className="text-base font-bold border-b border-lavender/60 pb-3">
-                  {t("1. Thông tin kỳ thi & Lịch mở đề", "1. Challenge Information & Schedule")}
+                  {t("Thông tin và lịch", "Details and schedule")}
                 </h4>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -943,7 +935,7 @@ export function TeacherChallengesSection() {
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-lavender/60 pb-3">
                   <div>
                     <h4 className="text-base font-bold">
-                      {t("2. Bộ câu hỏi thử thách", "2. Challenge Questions")}
+                      {t("Câu hỏi thử thách", "Challenge questions")}
                     </h4>
                     <p className="text-xs text-ink-muted">
                       {t(
@@ -954,15 +946,13 @@ export function TeacherChallengesSection() {
                   </div>
 
                   {!isReadOnly && (
-                    <button
-                      type="button"
-                      onClick={handleAddQuestion}
-                      disabled={formQuestions.length >= 50}
-                      className="primary min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold"
-                    >
-                      <span aria-hidden="true"><AppIcon name="plus" size={16} /></span>
-                      {t("Thêm câu hỏi", "Add Question")}
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className="secondary min-h-11" disabled={!selectedClassId || aiCapacity < 1 || saving || publishing}
+                        onClick={() => setShowPdfReview(true)}>{t("AI tạo từ PDF", "Generate from PDF")}</button>
+                      <button type="button" className="secondary min-h-11" onClick={handleAddQuestion} disabled={formQuestions.length >= 50}>
+                        <AppIcon name="plus" size={16} /> {t("Thêm câu", "Add question")}
+                      </button>
+                    </div>
                   )}
                 </div>
 
@@ -1203,7 +1193,7 @@ export function TeacherChallengesSection() {
                     {saving ? t("Đang lưu…", "Saving…") : t("Lưu bản nháp", "Save Draft")}
                   </button>
 
-                  {editingChallengeId && activeChallenge?.status !== "published" && (
+                  {activeChallenge?.status !== "published" && (
                     <button
                       type="button"
                       onClick={() => setConfirmPublish(true)}
@@ -1219,7 +1209,7 @@ export function TeacherChallengesSection() {
               {/* CONFIRM PUBLISH MODAL */}
               <Modal
                 open={confirmPublish}
-                onOpenChange={setConfirmPublish}
+                onOpenChange={open => { if (!publishing) setConfirmPublish(open); }}
                 title={t("Xác nhận xuất bản thử thách tuần", "Confirm Weekly Challenge Publication")}
                 subtitle={`${formTitle} • ${t(`Tuần ${formWeekNumber}/${formYear}`, `Week ${formWeekNumber}/${formYear}`)}`}
                 closeLabel={t("Đóng", "Close")}
@@ -1246,6 +1236,7 @@ export function TeacherChallengesSection() {
                 }
               >
                 <div className="space-y-4 text-sm text-ink">
+                  {operationError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{operationError}</p>}
                   <div className="rounded-xl border border-lavender bg-canvas p-4 space-y-2 text-xs">
                     <div className="flex justify-between">
                       <span className="text-ink-muted">{t("Số câu hỏi:", "Total questions:")}</span>

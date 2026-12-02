@@ -38,7 +38,13 @@ export interface LessonVersionSummary {
   publishedAt?: string;
 }
 
-export interface Lesson {
+export interface LessonReviewSettings {
+  opensAt?: string | null;
+  closesAt?: string | null;
+  passScore?: number | null;
+}
+
+export interface Lesson extends LessonReviewSettings {
   id: string;
   teacherId: string;
   title: string;
@@ -89,6 +95,7 @@ export interface PdfReviewQuestion {
   explanation: string;
   sourcePage: number;
   sourceQuote: string;
+  sourceImage?: boolean;
 }
 
 export interface PdfReview {
@@ -96,16 +103,22 @@ export interface PdfReview {
   readingText: string;
   skippedPages: number[];
   ocrPages: number[];
+  visualPages?: number[];
+  unreadVisualPages?: number[];
   interrupted?: boolean;
 }
 
 export type PdfReviewProgress =
   | { type: "ready" }
-  | { type: "page"; page: number; processed: number; total: number; stage: "read" | "ocr" | "skipped" }
+  | { type: "page"; page: number; processed: number; total: number; stage: "read" | "ocr" | "image" | "image-skipped" | "skipped" }
   | { type: "batch"; batch: number; total: number; firstPage: number; lastPage: number; questions: number }
-  | { type: "question"; index: number; page: number; prompt: string };
+  | { type: "check"; batch: number; total: number; reviewed: number; accepted?: number }
+  | { type: "question"; index: number; page: number; prompt: string; explanation: string };
 
 export function formatLessonError(code: string, message: string, locale: "vi" | "en"): string {
+  if (code === "LESSON_REVIEW_SCORE") return locale === "vi" ? "Ngưỡng đạt phải là số nguyên từ 0 đến 100." : "Passing score must be a whole number from 0 to 100.";
+  if (code === "LESSON_REVIEW_SCHEDULE") return locale === "vi" ? "Giờ mở phải trước giờ đóng." : "Opening time must be before closing time.";
+  if (code === "LESSON_REVIEW_SETTINGS_LOCKED") return locale === "vi" ? "Lịch và ngưỡng đạt được giữ theo bản đã xuất bản." : "Schedule and passing score are locked after publication.";
   switch (message === "AUTH_REQUIRED" ? "AUTH_REQUIRED" : code) {
     case "AUTH_REQUIRED":
     case "UNAUTHORIZED":
@@ -377,7 +390,7 @@ export async function createLesson(
     scope?: "public" | "class";
     classId?: string;
     content?: LessonContent;
-  }
+  } & LessonReviewSettings
 ): Promise<LessonDetail> {
   return apiRequest<LessonDetail>("/lessons", token, {
     method: "POST",
@@ -394,7 +407,7 @@ export async function updateLesson(
     scope?: "public" | "class";
     classId?: string;
     content?: LessonContent;
-  }
+  } & LessonReviewSettings
 ): Promise<Lesson & { activeVersion: LessonVersionSummary }> {
   return apiRequest<Lesson & { activeVersion: LessonVersionSummary }>(`/lessons/${lessonId}`, token, {
     method: "PATCH",
@@ -434,25 +447,28 @@ export async function addActivity(
 
 export async function generatePdfReview(
   token: string,
-  lessonId: string,
-  draftVersionId: string,
+  target: { lessonId: string; draftVersionId: string } | { classId: string },
   file: File,
-  options: { language: "vi" | "en"; count: number; startPage?: string; endPage?: string },
+  options: { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string },
   signal: AbortSignal,
   onProgress: (event: PdfReviewProgress) => void,
 ): Promise<PdfReview> {
   const body = new FormData();
   body.set("file", file);
-  body.set("draftVersionId", draftVersionId);
+  if ("lessonId" in target) body.set("draftVersionId", target.draftVersionId);
+  const endpoint = "lessonId" in target
+    ? "/lessons/" + encodeURIComponent(target.lessonId) + "/pdf-review/stream"
+    : "/classes/" + encodeURIComponent(target.classId) + "/challenges/pdf-review/stream";
   body.set("language", options.language);
   body.set("count", String(options.count));
+  if (options.requirements?.trim()) body.set("requirements", options.requirements.trim());
   if (options.startPage) body.set("startPage", options.startPage);
   if (options.endPage) body.set("endPage", options.endPage);
   const watchdog = new AbortController();
   const requestSignal = AbortSignal.any([signal, watchdog.signal]);
   let timer = setTimeout(() => watchdog.abort(), 120_000);
   try {
-    const response = await lessonResponse(`/lessons/${lessonId}/pdf-review/stream`, token, { method: "POST", body, signal: requestSignal });
+    const response = await lessonResponse(endpoint, token, { method: "POST", body, signal: requestSignal });
     if (!response.body || !response.headers.get("Content-Type")?.includes("application/x-ndjson")) {
       throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
     }

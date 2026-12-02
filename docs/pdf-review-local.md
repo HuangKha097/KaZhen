@@ -2,7 +2,7 @@
 
 Giáo viên mở **Bài Nghe & Đọc → Tạo bài ôn từ PDF**. Sau khi đặt tên và chọn phạm vi cho bài, hãy tải PDF, chọn số câu và phạm vi trang. Trong bản nháp đã có, nút này nằm ở **Hoạt động & Câu hỏi luyện tập**.
 
-AI tạo câu hỏi đọc hiểu có bốn lựa chọn, đáp án, giải thích và trích đoạn theo số trang vật lý của PDF. Màn hình chờ hiển thị linh vật, số trang đang đọc và nhật ký các câu đã đối chiếu. Giáo viên có thể dừng tạo đề và giữ lại tệp đã chọn để thử lại.
+Giáo viên có thể nhập yêu cầu về trình độ hoặc dạng câu. AI dùng PDF làm nguồn, soạn câu hỏi mới có đủ ngữ cảnh rồi giải lại từng nhóm trong một lượt riêng không thấy đáp án dự kiến. Hệ thống chỉ giữ câu có nguồn đối chiếu và có đáp án trùng giữa hai lượt. Trích đoạn bằng chứng nằm trong màn duyệt. Đoạn đọc bổ sung do AI viết lại và có thể sửa hoặc bỏ. Nhật ký hiển thị mốc đọc chữ, đọc hình, soạn đề, kiểm đáp án và số câu được giữ hoặc loại. Có thể xem lại nhật ký khi tạo xong hoặc gặp lỗi.
 
 Giáo viên có thể mở trang nguồn, chỉnh đoạn đọc, sửa đáp án và chọn các câu muốn giữ. Dùng **Cắt ảnh từ PDF** ở câu phù hợp, khoanh vùng trên trang nguồn rồi bấm **Dùng vùng đã cắt**. Ảnh hiện trong bước duyệt và trong câu hỏi ở màn luyện tập sau khi lưu và xuất bản. Khi lưu đề, hệ thống gửi ảnh đã chọn lên Cloudinary dưới dạng có xác thực. Mỗi lượt tải ảnh trong bài luyện kiểm tra quyền xem bài và quyền truy cập lớp.
 
@@ -23,7 +23,7 @@ PDF_REVIEW_AI_BASE_URL=http://127.0.0.1:8091/v1
 PDF_REVIEW_AI_MODEL=qwen3.5-4b
 ```
 
-Nếu API nằm trong container còn llama.cpp chạy trên host, URL cần trỏ tới địa chỉ máy chủ AI mà API truy cập được. Chỉ cho phép API kết nối tới dịch vụ AI trong mạng tin cậy. Mỗi tiến trình API xử lý một yêu cầu tạo đề tại một thời điểm. Giới hạn là 2 phút cho mỗi lượt OCR, 4 phút cho mỗi nhóm sinh câu hỏi và 45 phút cho toàn bộ yêu cầu. Web nhận tiến độ qua kết nối đang mở.
+Nếu API nằm trong container còn llama.cpp chạy trên host, URL cần trỏ tới địa chỉ máy chủ AI mà API truy cập được. Chỉ cho phép API kết nối tới dịch vụ AI trong mạng tin cậy. Mỗi tiến trình API xử lý một yêu cầu tạo đề tại một thời điểm. Giới hạn là 2 phút 30 giây cho mỗi lượt OCR, 7 phút cho mỗi lượt soạn hoặc kiểm đáp án của một nhóm và 45 phút cho toàn bộ yêu cầu. Web nhận tiến độ qua kết nối đang mở.
 
 Nếu llama.cpp được khởi động với khóa API, đặt khóa tương ứng vào `PDF_REVIEW_AI_API_KEY` và `PDF_REVIEW_OCR_API_KEY` ở phía backend.
 
@@ -32,6 +32,12 @@ Nếu llama.cpp được khởi động với khóa API, đặt khóa tương �
 Ngày 01/12/2026, bản Vulkan của llama.cpp `b11804` chuyển 24 lớp lên GTX 1650 SUPER 4 GB. Trong `llama-bench` với cùng mô hình, 6 luồng, 96 token sinh và hai lượt đo, tốc độ trung bình là 6,2 token/giây trên CPU và 18,9 token/giây với GPU. Một lượt tạo 2 câu từ PDF mẫu 2 trang có văn bản mất 30,4 giây với cấu hình GPU. Phép đo này chưa kiểm tra đề 50 câu hoặc PDF dài toàn trang scan. [Bản phát hành llama.cpp b11804](https://github.com/ggml-org/llama.cpp/releases/tag/b11804)
 
 Với bản Windows Vulkan, thay `-ngl 0` trong lệnh Qwen bằng `-ngl 24` để dùng cấu hình đã thử. Kết quả có thể thay đổi theo bộ nhớ GPU đang khả dụng và khối lượng OCR.
+
+## Đọc hình và biểu đồ trong PDF
+
+Chạy Qwen3.5-4B cùng projector `mmproj-F16.gguf` từ cùng bộ GGUF. Cấu hình local đã dùng `--mmproj .\Qwen3.5-4B-mmproj-F16.gguf --reasoning auto --reasoning-budget 450 --image-max-tokens 1024`. Bật `PDF_REVIEW_AI_VISION=1` cho API sau khi máy chủ Qwen nhận ảnh. [Projector Qwen 3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/main/mmproj-F16.gguf)
+
+KaZhen render các trang scan và trang phát hiện có hình hoặc nhiều đối tượng vẽ. Qwen đọc nhãn, giá trị và quan hệ nhìn thấy trên hình. Giáo viên xem bằng chứng tại trang nguồn và có thể cắt ảnh để đính kèm câu hỏi bài ôn. Các chi tiết nhỏ hoặc mờ cần đối chiếu với PDF gốc.
 
 ## Bật OCR cho trang scan
 

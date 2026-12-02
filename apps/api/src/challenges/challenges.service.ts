@@ -321,7 +321,7 @@ export class ChallengesService {
     }
   }
 
-  async listTeacherChallenges(teacherClerkUserId: string, classId: string) {
+  async assertTeacherClass(teacherClerkUserId: string, classId: string) {
     const cls = await this.classesRepository.findById(classId);
     if (!cls) {
       throw new NotFoundException({
@@ -337,6 +337,10 @@ export class ChallengesService {
       });
     }
 
+  }
+
+  async listTeacherChallenges(teacherClerkUserId: string, classId: string) {
+    await this.assertTeacherClass(teacherClerkUserId, classId);
     const challenges = await this.weeklyChallengesRepository.findByClassId(classId);
     return challenges.map((c) => this.formatTeacherChallenge(c));
   }

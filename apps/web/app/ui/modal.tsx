@@ -16,13 +16,14 @@ interface ModalProps {
   footer?: ReactNode;
   sheet?: boolean;
   wide?: boolean;
+  closeOnly?: boolean;
 }
 
 /** Animate UI's Radix portal/presence pattern, adapted to a short 8px transition.
  * https://animate-ui.com/docs/components/radix/dialog (see ANIMATE-UI-LICENSE.txt).
  * Radix owns focus trapping, Escape, outside interaction and scroll locking.
  */
-export const Modal: FC<ModalProps> = ({ open, onOpenChange, title, subtitle, closeLabel, children, footer, sheet, wide }) => {
+export const Modal: FC<ModalProps> = ({ open, onOpenChange, title, subtitle, closeLabel, children, footer, sheet, wide, closeOnly }) => {
   const reduced = useReducedMotion();
   const returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -37,6 +38,8 @@ export const Modal: FC<ModalProps> = ({ open, onOpenChange, title, subtitle, clo
           <motion.div className="ui-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.18 }} />
         </Dialog.Overlay>
         <Dialog.Content asChild forceMount aria-describedby={undefined}
+          onInteractOutside={event => { if (closeOnly) event.preventDefault(); }}
+          onEscapeKeyDown={event => { if (closeOnly) event.preventDefault(); }}
           onOpenAutoFocus={() => {
             if (document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
           }}

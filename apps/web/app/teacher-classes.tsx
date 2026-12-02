@@ -391,10 +391,10 @@ export function TeacherClassesSection() {
       <Modal
         open={showCreateModal}
         onOpenChange={setShowCreateModal}
-        title={t("Tạo lớp học cho học sinh", "Create a Class for Students")}
+        title={t("Tạo lớp học", "Create a class")}
         subtitle={t(
-          "Tạo lớp học mới để cấp mã mời. Học sinh dùng mã này để gửi yêu cầu tham gia lớp của bạn.",
-          "Create a class to issue an invite code. Students use this code to request enrollment."
+          "Học sinh dùng mã mời để gửi yêu cầu vào lớp.",
+          "Students use the invite code to request access."
         )}
         closeLabel={t("Đóng", "Close")}
       >
@@ -402,7 +402,7 @@ export function TeacherClassesSection() {
           <div>
             <label
               htmlFor="teacher-class-name"
-              className="block text-xs font-bold uppercase tracking-wider text-forest"
+              className="block text-sm font-semibold"
             >
               {t("Tên lớp học *", "Class name *")}
             </label>
@@ -415,33 +415,16 @@ export function TeacherClassesSection() {
               maxLength={100}
               required
               disabled={creating}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold placeholder:font-normal placeholder:text-gray-400 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
+              className="input authoring-field mt-1.5"
             />
           </div>
-          <div>
-            <label
-              htmlFor="teacher-custom-code"
-              className="block text-xs font-bold uppercase tracking-wider text-forest"
-            >
-              {t("Mã lớp tùy chọn (4-16 ký tự)", "Optional custom code (4-16 chars)")}
-            </label>
-            <input
-              id="teacher-custom-code"
-              type="text"
-              value={customCode}
-              onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
-              placeholder={t("Để trống để tự tạo mã ngẫu nhiên", "Leave blank for auto 6-char code")}
-              maxLength={16}
-              disabled={creating}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold tracking-wider placeholder:font-normal placeholder:tracking-normal placeholder:text-gray-400 focus:border-forest focus:outline-none focus:ring-1 focus:ring-forest"
-            />
-            <p className="mt-1.5 text-xs text-ink-muted">
-              {t(
-                "Mã lớp không phân biệt chữ hoa/thường khi học sinh nhập.",
-                "Class codes are case-insensitive when students enter them."
-              )}
-            </p>
-          </div>
+          <details className="rounded-xl border border-line p-3" open={customCode.trim() || createError ? true : undefined}>
+            <summary className="cursor-pointer text-sm font-semibold">{t("Dùng mã mời riêng", "Use a custom invite code")}</summary>
+            <label htmlFor="teacher-custom-code" className="mt-3 block text-sm">{t("Mã lớp (4–16 ký tự)", "Class code (4–16 characters)")}</label>
+            <input id="teacher-custom-code" type="text" value={customCode} onChange={event => setCustomCode(event.target.value.toUpperCase())}
+              placeholder={t("Để trống để tự tạo", "Leave blank to generate one")} maxLength={16} disabled={creating} autoCapitalize="characters"
+              className="input authoring-field mt-1.5" />
+          </details>
 
           {createError && (
             <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
@@ -450,7 +433,7 @@ export function TeacherClassesSection() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-line">
+          <div className="authoring-footer">
             <button
               type="button"
               onClick={() => setShowCreateModal(false)}

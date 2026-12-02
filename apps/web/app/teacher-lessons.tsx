@@ -11,6 +11,8 @@ import { AudioPlayer } from "./audio-player";
 import { TeacherAudioField } from "./teacher-audio-field";
 import { lessonActivitySchema, lessonFormSchema, lessonMatchingSchema, lessonQuizSchema } from "./form-validation";
 import { TeacherReviewResults } from "./teacher-review-results";
+import { AuthoringSchedule, type ScheduleInput } from "./ui/authoring-schedule";
+import { fromLocalDateTimeInput, toLocalDateTimeInput } from "./open-schedule";
 import { TeacherPdfReview } from "./teacher-pdf-review";
 import { Mascot } from "./mascot/mascot";
 import {
@@ -33,6 +35,32 @@ import {
   type PrePublishChecklist,
 } from "./lessons-api";
 import { fetchTeacherClasses, type TeacherClass } from "./classes-api";
+
+function ReviewSettingsFields({ schedule, setSchedule, passScore, setPassScore }: {
+  schedule: ScheduleInput; setSchedule: (value: ScheduleInput) => void;
+  passScore: string; setPassScore: (value: string) => void;
+}) {
+  const { t } = useUi();
+  return <>
+    <AuthoringSchedule value={schedule} onChange={setSchedule} closeLabel={t("Đóng lượt mới lúc", "New attempts close at")} />
+    <fieldset className="authoring-group">
+      <legend>{t("Chấm điểm", "Scoring")}</legend>
+      <p className="text-sm text-ink-muted">{t("Chấm tự động theo đáp án đúng. Các câu có cùng trọng số trên thang 100.", "Answers are graded automatically. Each question counts equally toward 100.")}</p>
+      <label>{t("Ngưỡng đạt trên 100 (tùy chọn)", "Passing score out of 100 (optional)")}
+        <input className="input sm:max-w-44" type="number" min={0} max={100} step={1} value={passScore} onChange={event => setPassScore(event.target.value)} />
+      </label>
+    </fieldset>
+  </>;
+}
+
+function reviewSettings(schedule: ScheduleInput, passScore: string) {
+  const opensAt = fromLocalDateTimeInput(schedule.opensAt);
+  const closesAt = fromLocalDateTimeInput(schedule.closesAt);
+  if (opensAt && closesAt && opensAt >= closesAt) throw { code: "LESSON_REVIEW_SCHEDULE" };
+  const score = passScore.trim() ? Number(passScore) : null;
+  if (score !== null && (!Number.isInteger(score) || score < 0 || score > 100)) throw { code: "LESSON_REVIEW_SCORE" };
+  return { opensAt, closesAt, passScore: score };
+}
 
 function StatusBadge({ status }: { status: "draft" | "published" | "archived" }) {
   const { t } = useUi();
@@ -86,6 +114,11 @@ export function TeacherLessonsSection() {
   // Create modal state
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createFromPdf, setCreateFromPdf] = useState(false);
+  const [newSchedule, setNewSchedule] = useState<ScheduleInput>({ opensAt: "", closesAt: "" });
+  const [newPassScore, setNewPassScore] = useState("");
+  const [editSchedule, setEditSchedule] = useState<ScheduleInput>({ opensAt: "", closesAt: "" });
+  const [editPassScore, setEditPassScore] = useState("");
+  const [quickPublishPdf, setQuickPublishPdf] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newScope, setNewScope] = useState<"public" | "class">("public");
@@ -180,6 +213,7 @@ export function TeacherLessonsSection() {
       setActionErrorMsg(null);
       setShowAddActivity(false);
       setShowPdfReview(false);
+      setQuickPublishPdf(importPdf);
 
       try {
         const token = await getToken();
@@ -192,6 +226,8 @@ export function TeacherLessonsSection() {
         setEditDescription(detail.description || "");
         setEditScope(detail.scope || "public");
         setEditClassId(detail.classId || "");
+        setEditSchedule({ opensAt: toLocalDateTimeInput(detail.opensAt ?? null), closesAt: toLocalDateTimeInput(detail.closesAt ?? null) });
+        setEditPassScore(detail.passScore == null ? "" : String(detail.passScore));
 
         const content = detail.version?.content;
         setReadingText(content?.text || "");
@@ -213,6 +249,8 @@ export function TeacherLessonsSection() {
     setCreateFromPdf(importPdf);
     setNewScope(classes.length ? "class" : "public");
     setNewClassId(classes.length === 1 ? classes[0]!.id : "");
+    setNewSchedule({ opensAt: "", closesAt: "" });
+    setNewPassScore("");
     setShowCreateModal(true);
     setCreateError("");
   }
@@ -236,6 +274,7 @@ export function TeacherLessonsSection() {
       const created = await createLesson(token, {
         ...result.data,
         description: result.data.description || undefined,
+        ...(createFromPdf ? reviewSettings(newSchedule, newPassScore) : {}),
         classId: result.data.scope === "class" ? result.data.classId : undefined,
       });
 
@@ -244,6 +283,8 @@ export function TeacherLessonsSection() {
       setNewDescription("");
       setNewScope("public");
       setNewClassId("");
+      setNewSchedule({ opensAt: "", closesAt: "" });
+      setNewPassScore("");
 
       await loadLessons();
       await openLessonEditor(created.id, createFromPdf);
@@ -284,6 +325,7 @@ export function TeacherLessonsSection() {
       const updated = await updateLesson(token, selectedLessonId, {
         ...result.data,
         classId: result.data.scope === "class" ? result.data.classId : undefined,
+        ...(lessonDetail?.publishedVersion == null ? reviewSettings(editSchedule, editPassScore) : {}),
         content: {
           text: readingText.trim(),
           pinyin: readingPinyin.trim(),
@@ -436,12 +478,10 @@ export function TeacherLessonsSection() {
       if (!token) throw { code: "SESSION_EXPIRED" };
 
       await publishLesson(token, selectedLessonId);
-      setPublishFeedback({
-        type: "success",
-        msg: t("Xuất bản bài học thành công! Học sinh đã có thể truy cập.", "Lesson published successfully!"),
-      });
       await openLessonEditor(selectedLessonId);
+      setPublishFeedback({ type: "success", msg: t("Đã xuất bản. Học sinh truy cập theo lịch mở bài.", "Published. The lesson is available according to its schedule.") });
       await loadLessons();
+      return true;
     } catch (err: any) {
       setPublishFeedback({
         type: "error",
@@ -709,7 +749,7 @@ export function TeacherLessonsSection() {
         {resultsLesson && <TeacherReviewResults key={resultsLesson.id} lesson={resultsLesson} onClose={() => setResultsLesson(null)} />}
 
         {/* Create Lesson Modal */}
-        <Modal open={showCreateModal} onOpenChange={setShowCreateModal}
+        <Modal open={showCreateModal} onOpenChange={open => { if (!creatingLesson) setShowCreateModal(open); }} closeOnly={createFromPdf} wide={createFromPdf}
           title={createFromPdf ? t("Bài ôn từ PDF", "Review from PDF") : t("Tạo bài học mới", "Create a lesson")} closeLabel={t("Đóng", "Close")}>
           <form noValidate onSubmit={handleCreateLesson} className="mt-4 space-y-4">
             {creatingLesson && <div className="flex items-center gap-3" role="status"><Mascot activity="lesson-writing" size={56} />{t("Đang lưu bài ôn tập…", "Saving the assignment…")}</div>}
@@ -780,20 +820,21 @@ export function TeacherLessonsSection() {
               )}
             </div>
 
+            {createFromPdf && <ReviewSettingsFields schedule={newSchedule} setSchedule={setNewSchedule} passScore={newPassScore} setPassScore={setNewPassScore} />}
             {createError && (
               <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
                 <AppIcon name="close" size={20} /> {createError}
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-3">
-              <button
+            <div className="authoring-footer">
+              {!createFromPdf && <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
                 className="secondary min-h-[44px]"
               >
                 {t("Hủy", "Cancel")}
-              </button>
+              </button>}
               <button
                 type="submit"
                 disabled={creatingLesson}
@@ -985,6 +1026,7 @@ export function TeacherLessonsSection() {
             </h2>
 
             <form noValidate onSubmit={handleSaveMetadata} className="mt-5 space-y-5">
+              {isDraft && lessonDetail.publishedVersion == null && <details className="rounded-xl border border-line p-3"><summary className="cursor-pointer font-semibold">{t("Lịch mở bài và chấm điểm", "Availability and scoring")}</summary><div className="mt-3 grid gap-3"><ReviewSettingsFields schedule={editSchedule} setSchedule={setEditSchedule} passScore={editPassScore} setPassScore={setEditPassScore} /></div></details>}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="edit-lesson-title" className="block text-sm font-semibold">
@@ -1194,9 +1236,12 @@ export function TeacherLessonsSection() {
                 draftVersionId={lessonDetail.version.id}
                 order={lessonDetail.activities.length + 1}
                 onClose={() => setShowPdfReview(false)}
-                onSaved={() => {
+                allowPublish={quickPublishPdf && !uploadingReadingAudio && !uploadingQuestionAudio && !hasUnsavedAudio}
+                onSaved={publish => {
                   setShowPdfReview(false);
+                  setQuickPublishPdf(false);
                   void (async () => {
+                    if (publish && await handlePublish()) return;
                     try {
                       const token = await getToken();
                       const next = await fetchLessonDetail(token ?? "", selectedLessonId);

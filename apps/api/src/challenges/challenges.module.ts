@@ -18,6 +18,7 @@ import { WeeklyChallengesRepository } from "./weekly-challenges.repository.js";
 import { ChallengeAttemptsRepository } from "./challenge-attempts.repository.js";
 import { ChallengesService } from "./challenges.service.js";
 import { ChallengesController } from "./challenges.controller.js";
+import { ChallengePdfReviewController } from "./challenge-pdf-review.controller.js";
 import { ChallengeAttemptsController } from "./challenge-attempts.controller.js";
 
 @Module({
@@ -33,7 +34,7 @@ import { ChallengeAttemptsController } from "./challenge-attempts.controller.js"
       { name: ChallengeAttempt.name, schema: ChallengeAttemptSchema },
     ]),
   ],
-  controllers: [ChallengesController, ChallengeAttemptsController],
+  controllers: [ChallengesController, ChallengeAttemptsController, ChallengePdfReviewController],
   providers: [
     WeeklyChallengesRepository,
     ChallengeAttemptsRepository,

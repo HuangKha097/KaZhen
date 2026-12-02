@@ -1,5 +1,4 @@
-import { Body, Controller, Header, HttpCode, HttpException, Param, ParseIntPipe, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { Body, Controller, Header, HttpCode, Param, ParseIntPipe, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { ServerResponse } from "node:http";
 import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
@@ -7,24 +6,11 @@ import { RolesGuard } from "../auth/roles.guard.js";
 import { Roles } from "../auth/roles.decorator.js";
 import { ApiData } from "../contract/openapi.js";
 import { LessonsService } from "./lessons.service.js";
-import { PDF_REVIEW_MAX_BYTES, PDF_REVIEW_MAX_QUESTIONS, renderReviewPage } from "./pdf-review-document.js";
+import { PDF_REVIEW_MAX_QUESTIONS, renderReviewPage } from "./pdf-review-document.js";
 import { PdfReviewService } from "./pdf-review.service.js";
 import { GeneratePdfReviewDto, PdfReviewDraftDto } from "./lessons.dto.js";
 
-const PdfFileInterceptor = FileInterceptor("file", { limits: { fileSize: PDF_REVIEW_MAX_BYTES + 1, files: 1, fields: 5, fieldSize: 256 } });
-
-async function whileConnected<T>(response: ServerResponse, perform: (signal: AbortSignal) => Promise<T>) {
-  const request = new AbortController();
-  const cancel = () => request.abort();
-  response.once("close", cancel);
-  if (response.destroyed) cancel();
-  try {
-    request.signal.throwIfAborted();
-    return await perform(request.signal);
-  } finally {
-    response.off("close", cancel);
-  }
-}
+import { PdfFileInterceptor, whileConnected, writePdfReviewStream } from "./pdf-review-stream.js";
 
 @ApiTags("Lessons")
 @Controller("lessons")
@@ -78,32 +64,7 @@ export class PdfReviewController {
     @Res() response: ServerResponse,
   ) {
     await this.lessonsService.getActivityDraft(req.user!.clerkUserId, lessonId, dto.draftVersionId);
-    await whileConnected(response, async signal => {
-      response.writeHead(200, {
-        "Content-Type": "application/x-ndjson; charset=utf-8",
-        "Cache-Control": "no-store, no-transform",
-        "X-Accel-Buffering": "no",
-      });
-      const send = (event: object) => {
-        if (!signal.aborted) response.write(`${JSON.stringify(event)}\n`);
-      };
-      send({ type: "ready" });
-      const heartbeat = setInterval(() => send({ type: "heartbeat" }), 10_000);
-      try {
-        const result = await this.pdfReviewService.generate(file, dto, signal, send);
-        send({ type: "result", result });
-      } catch (cause) {
-        if (!signal.aborted) {
-          const detail = cause instanceof HttpException ? cause.getResponse() : undefined;
-          const error = detail && typeof detail === "object" ? detail as { code?: string; message?: string } : {};
-          send({ type: "error", code: error.code ?? "ERROR", message: error.message ?? "PDF processing failed.",
-            statusCode: cause instanceof HttpException ? cause.getStatus() : 500 });
-        }
-      } finally {
-        clearInterval(heartbeat);
-        if (!signal.aborted) response.end();
-      }
-    });
+    await writePdfReviewStream(response, this.pdfReviewService, file, dto);
   }
 
   @Post(":lessonId/pdf-review/pages/:page")

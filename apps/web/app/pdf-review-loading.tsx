@@ -15,21 +15,48 @@ function statusMessage(stage: StageProgress | null, t: (vi: string, en: string) 
     const pages = stage.firstPage === stage.lastPage ? `${stage.firstPage}` : `${stage.firstPage}–${stage.lastPage}`;
     return t(`Đang soạn câu hỏi dựa trên trang ${pages}.`, `Writing questions using ${stage.firstPage === stage.lastPage ? "page" : "pages"} ${pages}.`);
   }
+  if (stage.type === "check") {
+    return stage.accepted === undefined
+      ? t("Nhóm " + stage.batch + "/" + stage.total + " · đang giải lại " + stage.reviewed + " câu để kiểm đáp án.", "Batch " + stage.batch + "/" + stage.total + " · independently checking " + stage.reviewed + " answers.")
+      : t("Nhóm " + stage.batch + "/" + stage.total + " · giữ " + stage.accepted + ", loại " + (stage.reviewed - stage.accepted) + " sau kiểm tra.", "Batch " + stage.batch + "/" + stage.total + " · kept " + stage.accepted + ", rejected " + (stage.reviewed - stage.accepted) + ".");
+  }
+  if (stage.stage === "image") return t("Đang phân tích hình, bảng hoặc biểu đồ ở trang " + stage.page + ".", "Reading visuals on page " + stage.page + ".");
+  if (stage.stage === "image-skipped") return t("Chưa đọc được hình ở trang " + stage.page + ".", "Unable to interpret visuals on page " + stage.page + ".");
   if (stage.stage === "ocr") return t(`Đang đọc chữ trên ảnh ở trang ${stage.page}.`, `Reading the text in the scan on page ${stage.page}.`);
   if (stage.stage === "skipped") return t(`Trang ${stage.page} chưa đọc được. KaZhen đang tiếp tục với các trang khác.`, `KaZhen could not read page ${stage.page} and is continuing with the other pages.`);
   return t(`Đã đọc ${stage.processed}/${stage.total} trang.`, `Read ${stage.processed} of ${stage.total} pages.`);
 }
 
-export function PdfReviewLoading({ stage, questions, count, onCancel }: {
+export function PdfReviewLog({ events }: { events: PdfReviewProgress[] }) {
+  const { t } = useUi();
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const element = list.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [events]);
+  return <ol ref={list} role="log" aria-label={t("Nhật ký tạo đề", "Review activity")}
+    className="max-h-56 space-y-2 overflow-y-auto overscroll-contain px-3 py-2 text-sm">
+    {events.length === 0 && <li>{t("Đang gửi tài liệu.", "Sending the document.")}</li>}
+    {events.map((event, index) => <li key={index} className="break-words text-ink-muted">
+      {event.type === "question" ? <>
+        <p className="font-semibold text-ink">{t("Đã kiểm câu " + event.index + " · trang " + event.page, "Checked question " + event.index + " · page " + event.page)}</p>
+        <p>{event.prompt}</p><p>{event.explanation}</p>
+      </> : statusMessage(event, t)}
+    </li>)}
+  </ol>;
+}
+
+export function PdfReviewLoading({ stage, events, verified, count, onCancel }: {
   stage: StageProgress | null;
-  questions: QuestionProgress[];
+  events: PdfReviewProgress[];
+  verified: number;
   count: number;
   onCancel: () => void;
 }) {
   const { t } = useUi();
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => { cancel.current?.focus({ preventScroll: true }); }, []);
-  const verified = Math.min(questions.at(-1)?.index ?? 0, count);
+  verified = Math.min(verified, count);
 
   return (
     <section aria-label={t("KaZhen đang tạo đề", "KaZhen is creating the review")}
@@ -52,14 +79,7 @@ export function PdfReviewLoading({ stage, questions, count, onCancel }: {
           </div>
           <div className="min-w-0 rounded-lg border border-line bg-canvas/60">
             <p className="border-b border-line px-3 py-2 text-xs font-bold text-ink">{t("Nhật ký tạo đề", "Review activity")}</p>
-            <ol role="log" aria-label={t("Nhật ký tạo đề", "Review activity")}
-              className="min-h-16 max-h-36 space-y-2 overflow-y-auto overscroll-contain px-3 py-2 text-sm">
-              {questions.length === 0 ? <li className="text-ink-muted">{t("Câu hỏi sẽ hiện ở đây khi KaZhen đối chiếu xong với tài liệu.", "Questions will appear here after KaZhen checks them against the document.")}</li> :
-                [...questions].reverse().map(question => <li key={question.index} className="break-words">
-                  <p className="font-semibold text-ink">{t(`Đã đối chiếu câu ${question.index} với trang ${question.page}.`, `Checked question ${question.index} against page ${question.page}.`)}</p>
-                  <p className="text-ink-muted">{question.prompt}</p>
-                </li>)}
-            </ol>
+            <PdfReviewLog events={events} />
           </div>
           <div className="flex justify-end">
             <button ref={cancel} type="button" className="secondary min-h-11" onClick={onCancel}>{t("Dừng tạo đề", "Stop generation")}</button>

@@ -11,6 +11,6 @@ import { ClassesModule } from "../classes/classes.module.js";
   imports: [FoundationsModule, AuthModule, ClassesModule],
   controllers: [LessonsController, PdfReviewController],
   providers: [LessonsService, PdfReviewService],
-  exports: [LessonsService],
+  exports: [LessonsService, PdfReviewService],
 })
 export class LessonsModule {}

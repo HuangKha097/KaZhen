@@ -40,12 +40,18 @@ export class LessonsRepository {
   }
 
   findPublishedAvailable(enrolledClassIds: string[] = [], filterClassId?: string, session?: ClientSession) {
+    const now = new Date();
+    const schedule = [
+      { $or: [{ opensAt: null }, { opensAt: { $lte: now } }] },
+      { $or: [{ closesAt: null }, { closesAt: { $gt: now } }] },
+    ];
     if (filterClassId) {
       return this.model
         .find({
           status: "published",
           scope: "class",
           classId: filterClassId,
+          $and: schedule,
         })
         .sort({ createdAt: -1 })
         .session(session ?? null)
@@ -59,6 +65,7 @@ export class LessonsRepository {
       .find({
         status: "published",
         $or: scopeConditions,
+        $and: schedule,
       })
       .sort({ createdAt: -1 })
       .session(session ?? null)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { v2 as cloudinary } from 'cloudinary';
-import { Module, UnauthorizedException } from '@nestjs/common';
+import { Module, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AuthGuard } from '../dist/auth/auth.guard.js';
 import { OptionalAuthGuard } from '../dist/auth/optional-auth.guard.js';
@@ -12,6 +12,8 @@ import { UsersRepository } from '../dist/users/users.repository.js';
 import { configureHttpContract } from '../dist/contract/http-contract.js';
 import { LessonsController } from '../dist/lessons/lessons.controller.js';
 import { LessonsService } from '../dist/lessons/lessons.service.js';
+import { ChallengePdfReviewController } from '../dist/challenges/challenge-pdf-review.controller.js';
+import { ChallengesService } from '../dist/challenges/challenges.service.js';
 import { PdfReviewController } from '../dist/lessons/pdf-review.controller.js';
 import { PdfReviewService } from '../dist/lessons/pdf-review.service.js';
 import { PracticeAttemptsController } from '../dist/practice/practice.controller.js';
@@ -22,14 +24,15 @@ const second = 'Wang Fang reads Chinese books on Saturday.';
 const scanned = 'Zhang Wei writes Chinese characters on Wednesday.';
 const version = '0123456789abcdef01234567';
 
-function fixturePdf(lines, width = 420) {
+function fixturePdf(lines, width = 420, withImage = false) {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     `<< /Type /Pages /Kids [${lines.map((_, index) => `${4 + index * 2} 0 R`).join(' ')}] /Count ${lines.length} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
   for (const [index, line] of lines.entries()) {
-    const content = line ? `BT /F1 16 Tf 30 200 Td (${line}) Tj ET` : '';
+    const text = line ? `BT /F1 16 Tf 30 200 Td (${line}) Tj ET` : '';
+    const content = text + (withImage ? '\nq 120 0 0 70 40 40 cm BI /W 2 /H 2 /BPC 8 /CS /RGB /F /AHx ID ff0000ff0000ff00000000ff> EI Q\n' : '');
     objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} 260] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`);
     objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
   }
@@ -76,6 +79,9 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   const practice = new PracticeService({ findById: async () => ({ userId: 'student', activityId: 'activity', lessonId: 'lesson' }) }, {},
     { findById: async () => saved[0] }, {}, { findById: async () => lesson }, { canAccessClassContent: async () => hasClassAccess });
   let modelCalls = 0;
+  let rejectAnswers = false;
+  let expectRequirements = null;
+  const imageObservation = "The diagram shows three red squares and one blue square.";
   let chooseLastPage = false;
   let modelReady = true;
   let failAfter;
@@ -99,14 +105,30 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
     if (payload.model === 'test-ocr') {
       assert.match(payload.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,\/9j\//u);
       content = scanned;
+    } else if (payload.response_format?.json_schema.name === 'pdf_review_check') {
+      const input = JSON.parse(payload.messages[1].content);
+      assert.equal(input.requirements, expectRequirements);
+      assert.ok(input.questions.every(question => !('correctAnswer' in question) && !('correctIndex' in question)));
+      const checks = input.questions.map(question => {
+        assert.ok(question.choices.every((choice, index) => choice.index === index && !/^[A-D]\. /u.test(choice.text)));
+        const answerIndex = question.choices.find(choice => !['Tuesday', 'Friday', 'Sunday'].includes(choice.text)).index;
+        return { index: question.index, valid: true, answerIndex: rejectAnswers ? (answerIndex + 1) % 4 : answerIndex,
+          explanation: 'This answer follows from the details in the document.' };
+      });
+      content = JSON.stringify({ checks, summary: 'A short review of when students study and read Mandarin.' });
+    } else if (Array.isArray(payload.messages[1]?.content)) {
+      assert.match(payload.messages[1].content[1].image_url.url, /^data:image\/jpeg;base64,\/9j\//u);
+      content = imageObservation;
     } else {
-      const pages = JSON.parse(payload.messages[1].content);
+      const input = JSON.parse(payload.messages[1].content);
+      assert.equal(input.requirements, expectRequirements);
+      const { pages } = input;
       sourceBatches.push(pages);
       const source = chooseLastPage ? pages.at(-1) : pages[0];
-      const sourceQuote = source.text.split('.')[0] + '.';
+      const sourceQuote = source.text.replace(/^Image observations: /u, '').split('.')[0] + '.';
       const answer = sourceQuote.split(' ').at(-1).slice(0, -1);
       const valid = {
-        prompt: `Which day appears on page ${source.page}?`, options: [answer, 'Tuesday', 'Friday', 'Sunday'], correctIndex: 0,
+        prompt: `Which day appears on page ${source.page}?`, options: ['A. ' + answer, 'B. Tuesday', 'C. Friday', 'D. Sunday'], correctIndex: 0,
         explanation: 'The schedule appears in the reading.', sourcePage: source.page, sourceQuote,
       };
       content = JSON.stringify({ questions: fullBatches ? Array.from({ length: payload.response_format.json_schema.schema.properties.questions.maxItems }, (_, index) => ({
@@ -126,7 +148,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => model.close(resolve)));
   const base = `http://127.0.0.1:${model.address().port}/v1`;
-  for (const key of ['PDF_REVIEW_AI_BASE_URL', 'PDF_REVIEW_AI_MODEL', 'PDF_REVIEW_OCR_BASE_URL', 'PDF_REVIEW_OCR_MODEL']) {
+  for (const key of ['PDF_REVIEW_AI_BASE_URL', 'PDF_REVIEW_AI_MODEL', 'PDF_REVIEW_OCR_BASE_URL', 'PDF_REVIEW_OCR_MODEL', 'PDF_REVIEW_AI_VISION']) {
     const old = process.env[key];
     delete process.env[key];
     t.after(() => { if (old !== undefined) process.env[key] = old; else delete process.env[key]; });
@@ -136,8 +158,12 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
 
   class TestModule {}
   Module({
-    controllers: [LessonsController, PdfReviewController, PracticeAttemptsController],
-    providers: [AuthGuard, RolesGuard, PdfReviewService, { provide: UsersRepository, useValue: {} }, { provide: LessonsService, useValue: lessons }, { provide: PracticeService, useValue: practice }],
+    controllers: [LessonsController, PdfReviewController, PracticeAttemptsController, ChallengePdfReviewController],
+    providers: [AuthGuard, RolesGuard, PdfReviewService, { provide: ChallengesService, useValue: {
+      assertTeacherClass: async (teacherId, classId) => {
+        if (teacherId !== 'teacher' || classId !== 'class') throw new ForbiddenException();
+      },
+    } }, { provide: UsersRepository, useValue: {} }, { provide: LessonsService, useValue: lessons }, { provide: PracticeService, useValue: practice }],
   })(TestModule);
   const app = await NestFactory.create(TestModule, { logger: false, abortOnError: false });
   t.after(() => app.close());
@@ -173,10 +199,48 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.deepEqual(ocrPages, []);
   assert.equal(questions[0].sourcePage, 2);
   assert.equal(questions[0].sourceQuote, second);
-  assert.equal(readingText, second);
+  assert.match(readingText, /short review/u);
+  assert.ok(!readingText.includes(second));
+  assert.match(questions[0].explanation, /details in the document/u);
   assert.equal(questions[0].correctAnswer, 'Saturday');
   assert.ok(questions[0].options.includes('Saturday'));
 
+  async function challengeReview(token, count = 2) {
+    const form = new FormData();
+    form.set('file', new Blob([fixturePdf([first, second])], { type: 'application/pdf' }), 'review.pdf');
+    form.set('language', 'vi');
+    form.set('count', String(count));
+    return fetch(`${await app.getUrl()}/api/v1/classes/class/challenges/pdf-review/stream`, {
+      method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
+    });
+  }
+  for (const [token, status] of [['', 401], ['student', 403], ['another-teacher', 403]]) {
+    assert.equal((await challengeReview(token)).status, status);
+  }
+  assert.equal((await challengeReview('teacher', 51)).status, 400);
+  const challengeStream = await challengeReview('teacher');
+  assert.equal(challengeStream.status, 200);
+  const challengeEvents = (await challengeStream.text()).trim().split('\n').map(line => JSON.parse(line));
+  const challengeResult = challengeEvents.find(event => event.type === 'result')?.result;
+  assert.equal(challengeResult?.questions[0].sourceQuote, first);
+  assert.equal(saved.length, 0);
+
+  expectRequirements = 'Ask a question about an application in a new situation.';
+  rejectAnswers = true;
+  const rejectedStream = await generate('teacher', { count: 1, requirements: expectRequirements }, fixturePdf([first]), '/stream');
+  const rejectedEvents = (await rejectedStream.text()).trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(rejectedEvents.some(event => event.type === 'check' && event.reviewed === 1 && event.accepted === 0));
+  assert.equal(rejectedEvents.at(-1).code, 'PDF_REVIEW_NO_QUESTIONS');
+  rejectAnswers = false;
+  expectRequirements = null;
+
+  process.env.PDF_REVIEW_AI_VISION = '1';
+  const mixedPdf = await generate('teacher', { count: 1 }, fixturePdf([first], 420, true), '/stream');
+  const mixedEvents = (await mixedPdf.text()).trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(mixedEvents.some(event => event.type === 'page' && event.stage === 'image'));
+  assert.deepEqual(mixedEvents.at(-1).result.visualPages, [1]);
+  assert.equal(mixedEvents.at(-1).result.questions[0].sourceImage, true);
+  delete process.env.PDF_REVIEW_AI_VISION;
   chooseLastPage = true;
   const allPages = Array.from({ length: 34 }, (_, index) =>
     `Student ${index + 1} studies Chinese on Monday. ${first.repeat(8)}`);
@@ -191,7 +255,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.ok(batches.every(batch => batch.reduce((total, source) => total + source.text.length, 0) <= 6000));
   assert.equal(wholePdfJson.data.questions.length, 2);
   assert.equal(wholePdfJson.data.questions.at(-1).sourcePage, 34);
-  assert.match(wholePdfJson.data.readingText, /Student 34 studies Chinese on Monday\./u);
+  assert.match(wholePdfJson.data.readingText, /short review/u);
   chooseLastPage = false;
 
   fullBatches = true;
@@ -230,7 +294,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
     assert.deepEqual(sourceBatches.slice(originalBatches).flat().map(page => page.page), Array.from({ length: 50 }, (_, index) => index + 1));
   }
 
-  failAfter = modelCalls + 2;
+  failAfter = modelCalls + 3;
   const partial = await (await generate('teacher', { count: 25 }, longPdf)).json();
   assert.equal(partial.data.interrupted, true);
   assert.equal(partial.data.questions.length, 5);
@@ -300,7 +364,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.deepEqual((await classReviews.json()).data[0].reviewSkills, ['reading']);
   const detail = await fetch(endpoint, student);
   const [activity] = (await detail.json()).data.activities;
-  assert.equal(activity.readingText, second);
+  assert.equal(activity.readingText, readingText);
   assert.ok(!('correctAnswer' in activity.units[0]));
   assert.equal(activity.units[0].hasPdfImage, true);
   assert.ok(!('pdfImageId' in activity.units[0]));

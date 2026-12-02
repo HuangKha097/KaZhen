@@ -1,3 +1,4 @@
+import { acceptsNewPractice } from "../lessons/schemas/lesson.schema.js";
 import {
   BadRequestException,
   ConflictException,
@@ -149,6 +150,10 @@ export class PracticeService {
           message: "You do not have permission to access this class lesson.",
         });
       }
+    }
+
+    if (lesson.status === "published" && !acceptsNewPractice(lesson)) {
+      throw new BadRequestException({ code: "LESSON_REVIEW_CLOSED", message: "This lesson is outside its practice window." });
     }
 
     // If version is specified, ensure it matches the snapshot

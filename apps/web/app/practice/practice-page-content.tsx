@@ -19,7 +19,7 @@ interface Props {
   review?: ClassReviewRoute;
 }
 
-type PracticeInfo = { type: "quiz" | "matching"; lessonTitle: string; lessonAudio?: string; readingText?: string };
+type PracticeInfo = { type: "quiz" | "matching"; lessonTitle: string; lessonAudio?: string; readingText?: string; passScore?: number | null };
 
 export function PracticePageContent({ activityId, lessonId, attemptId, review }: Props) {
   const router = useRouter();
@@ -60,6 +60,9 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
         if (!attemptId && lesson.status === "archived") {
           throw new Error(t("Bài học đã lưu trữ và không mở lượt luyện tập mới.", "This lesson is archived and cannot start a new attempt."));
         }
+        if (!attemptId && lesson.closesAt && Date.parse(lesson.closesAt) <= Date.now()) {
+          throw new Error(t("Bài ôn đã đóng lượt luyện mới.", "This review is closed to new attempts."));
+        }
         if (attemptId) {
           const saved = await getPracticeAttempt(token, attemptId);
           if (saved.attempt.activityId !== activityId || saved.attempt.lessonId !== lessonId ||
@@ -74,6 +77,7 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
           setInfo({
             type: activity.type,
             lessonTitle: lesson.title,
+            passScore: lesson.passScore,
             lessonAudio: reviewSkill === "listening" ? reviewContent?.audioAssetId ?? undefined : undefined,
             readingText: activity.readingText || (reviewSkill === "reading" ? reviewContent?.text : undefined),
           });
@@ -119,5 +123,5 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
   const props = { activityId, lessonTitle: info.lessonTitle, currentStreak, onExit, onStartNewAttempt, ...(attemptId ? { attemptId } : {}) };
   return info.type === "matching"
     ? <MatchingPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} />
-    : <QuizPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} lessonAudio={info.lessonAudio} readingText={info.readingText} />;
+    : <QuizPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} lessonAudio={info.lessonAudio} readingText={info.readingText} passScore={info.passScore} />;
 }

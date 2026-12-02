@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsISO8601,
   IsIn,
   IsInt,
   IsMongoId,
@@ -41,7 +42,26 @@ export class LessonContentDto {
   audioAssetId?: string | null;
 }
 
-export class CreateLessonDto {
+class LessonReviewSettingsDto {
+  @ApiPropertyOptional({ format: "date-time", nullable: true })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  opensAt?: string | null;
+
+  @ApiPropertyOptional({ format: "date-time", nullable: true })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  closesAt?: string | null;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 100, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  passScore?: number | null;
+}
+
+export class CreateLessonDto extends LessonReviewSettingsDto {
   @ApiProperty({ description: "Tiêu đề bài học", example: "Bài 1: Xin chào & Chào hỏi" })
   @IsString()
   @IsNotEmpty()
@@ -77,7 +97,7 @@ export class CreateLessonDto {
   content?: LessonContentDto;
 }
 
-export class UpdateLessonDto {
+export class UpdateLessonDto extends LessonReviewSettingsDto {
   @ApiPropertyOptional({ description: "Tiêu đề bài học" })
   @IsOptional()
   @IsString()
@@ -227,7 +247,12 @@ export class PdfReviewDraftDto {
   draftVersionId!: string;
 }
 
-export class GeneratePdfReviewDto extends PdfReviewDraftDto {
+export class PdfReviewOptionsDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  requirements?: string;
+
   @IsIn(["vi", "en"])
   language!: "vi" | "en";
 
@@ -248,6 +273,11 @@ export class GeneratePdfReviewDto extends PdfReviewDraftDto {
   @IsInt()
   @Min(1)
   endPage?: number;
+}
+
+export class GeneratePdfReviewDto extends PdfReviewOptionsDto {
+  @IsMongoId()
+  draftVersionId!: string;
 }
 
 export class UpdateActivityDto {

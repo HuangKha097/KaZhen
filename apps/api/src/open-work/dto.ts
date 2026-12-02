@@ -102,7 +102,31 @@ export class OpenCriterionDto {
   weight!: number;
 }
 
-export class CreateOpenActivityDto {
+class OpenActivitySetupDto {
+  @ApiPropertyOptional({ description: "Activity method policy", enum: ["audio", "text", "image", "text_image"] })
+  @IsOptional()
+  @IsIn(["audio", "text", "image", "text_image"])
+  methodPolicy?: "audio" | "text" | "image" | "text_image";
+
+  @ApiPropertyOptional({ type: [OpenCriterionDto], description: "Rubric criteria" })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => OpenCriterionDto)
+  rubric?: OpenCriterionDto[];
+
+  @ApiPropertyOptional({ description: "Optional start datetime ISO8601" })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  opensAt?: string | null;
+
+  @ApiPropertyOptional({ description: "Optional deadline datetime ISO8601" })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  deadline?: string | null;
+}
+
+export class CreateOpenActivityDto extends OpenActivitySetupDto {
   @ApiProperty({ description: "Idempotency key scoped to actor and resource", pattern: "^[A-Za-z0-9_-]{1,128}$" })
   @IsString()
   @Matches(OPERATION_KEY_REGEX)
@@ -130,7 +154,7 @@ export class CreateOpenActivityDto {
   lessonRef?: string;
 }
 
-export class UpdateOpenActivityDto {
+export class UpdateOpenActivityDto extends OpenActivitySetupDto {
   @ApiProperty({ description: "Expected editing revision for OCC", minimum: 1 })
   @IsInt()
   @Min(1)
@@ -149,28 +173,6 @@ export class UpdateOpenActivityDto {
   @MinLength(1)
   @MaxLength(5000)
   instructions?: string;
-
-  @ApiPropertyOptional({ description: "Activity method policy", enum: ["audio", "text", "image", "text_image"] })
-  @IsOptional()
-  @IsIn(["audio", "text", "image", "text_image"])
-  methodPolicy?: "audio" | "text" | "image" | "text_image";
-
-  @ApiPropertyOptional({ type: [OpenCriterionDto], description: "Rubric criteria" })
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => OpenCriterionDto)
-  rubric?: OpenCriterionDto[];
-
-  @ApiPropertyOptional({ description: "Optional start datetime ISO8601" })
-  @IsOptional()
-  @IsISO8601({ strict: true })
-  opensAt?: string | null;
-
-  @ApiPropertyOptional({ description: "Optional deadline datetime ISO8601" })
-  @IsOptional()
-  @IsISO8601({ strict: true })
-  deadline?: string | null;
 
   @ApiPropertyOptional({ description: "Limits policy version identifier" })
   @IsOptional()

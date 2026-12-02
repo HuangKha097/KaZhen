@@ -37,6 +37,19 @@ export class Lesson {
 
   @Prop({ type: Number, default: null })
   publishedVersion?: number | null;
+
+  @Prop({ type: Date, default: null })
+  opensAt?: Date | null;
+
+  @Prop({ type: Date, default: null })
+  closesAt?: Date | null;
+
+  @Prop({ type: Number, min: 0, max: 100, default: null })
+  passScore?: number | null;
+}
+
+export function acceptsNewPractice(lesson: Pick<Lesson, "opensAt" | "closesAt">, now = Date.now()) {
+  return (!lesson.opensAt || +lesson.opensAt <= now) && (!lesson.closesAt || +lesson.closesAt > now);
 }
 
 export const LessonSchema = SchemaFactory.createForClass(Lesson);

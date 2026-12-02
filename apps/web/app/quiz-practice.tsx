@@ -34,6 +34,7 @@ interface QuizPracticeViewProps {
   attemptId?: string;
   lessonAudio?: string;
   readingText?: string;
+  passScore?: number | null;
 }
 
 function PdfQuestionImage({ attemptId, unitId }: { attemptId: string; unitId: string }) {
@@ -71,6 +72,7 @@ export function QuizPracticeView({
   attemptId,
   lessonAudio,
   readingText,
+  passScore,
 }: QuizPracticeViewProps) {
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
@@ -456,6 +458,7 @@ export function QuizPracticeView({
               <CountUp to={Math.round(completion.score ?? 0)} from={0} duration={0.7} decimals={0} />{" "}
               <span className="text-xl font-normal text-ink-muted">/ 100</span>
             </div>
+            {passScore != null && <p className="text-sm font-semibold">{(completion.rawScore ?? completion.score ?? 0) >= passScore ? t("Đạt yêu cầu", "Passed") : t("Chưa đạt yêu cầu", "Below passing score")} · {t(`Ngưỡng ${passScore}/100`, `Target ${passScore}/100`)}</p>}
             <p className="text-xs text-ink-muted pt-1 leading-relaxed">
               {t(
                 `Trả lời đúng ${completion.progress.correctUnits} / ${totalUnits} câu (tính theo câu trả lời đầu tiên)`,

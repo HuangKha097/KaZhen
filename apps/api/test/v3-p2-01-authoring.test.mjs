@@ -306,11 +306,20 @@ test('V3-P2-01 Authoring, publish, versioning và archive semantics', async (t) 
         title: 'Luyện viết chữ Hán - Bài 2',
         kind: 'writing',
         instructions: 'Viết đoạn văn ngắn 50 chữ về sở thích của bạn.',
+        methodPolicy: 'image',
+        rubric: [{ id: 'writing', name: 'Nội dung', maxScore: 10, weight: 1 }],
+        opensAt: '2026-01-01T01:00:00.000Z',
+        deadline: '2026-01-02T01:00:00.000Z',
       }, teacherOwner.clerkUserId);
 
       assert.equal(resWrt.status, 201);
       assert.equal(resWrt.body.data.kind, 'writing');
       assert.equal(resWrt.body.data.status, 'draft');
+      const snapshot = activitiesDb.get(resWrt.body.data.activityId).draftSnapshot;
+      assert.equal(snapshot.methodPolicy, 'image');
+      assert.equal(snapshot.rubric[0].id, 'writing');
+      assert.equal(snapshot.opensAt, '2026-01-01T01:00:00.000Z');
+      assert.equal(snapshot.deadline, '2026-01-02T01:00:00.000Z');
     });
 
     // -----------------------------------------------------------------------
