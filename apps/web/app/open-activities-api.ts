@@ -519,8 +519,16 @@ export interface OpenSubmissionDetail {
   mediaSnapshots: { assetId: string; metadata: { durationSeconds?: number | null } }[];
 }
 export interface OpenSubmissionSummary { submissionId: string; activityId: string; submissionRevision: number; submittedAt: string; displayName?: string; status?: string }
+export interface MyOpenSubmission extends OpenSubmissionSummary {
+  classId: string;
+  title?: string | null;
+  kind?: OpenActivityKind | null;
+  graded?: boolean;
+  displayTotal?: string | null;
+}
 export const fetchTeacherSubmissionQueue = (token: string, classId: string, page = 1) => apiRequest<PageResult<OpenSubmissionSummary>>(`/classes/${classId}/open-submissions?page=${page}&limit=20`, token);
-export const fetchMyOpenSubmissions = (token: string, page = 1) => apiRequest<PageResult<OpenSubmissionSummary>>(`/me/open-submissions?page=${page}&limit=20`, token);
+export const fetchMyOpenSubmissions = (token: string, page = 1, kind?: OpenActivityKind) =>
+  apiRequest<PageResult<MyOpenSubmission>>(`/me/open-submissions?page=${page}&limit=20${kind ? `&kind=${kind}` : ""}`, token);
 export const fetchOpenSubmission = (token: string, id: string) => apiRequest<OpenSubmissionDetail>(`/open-submissions/${id}`, token);
 export const fetchOpenSubmissionHistory = (token: string, id: string) => apiRequest<(OpenSubmissionSummary & { publishedAssessment: OpenAssessment | null; publishedAssessments: OpenAssessment[] })[]>(`/open-submissions/${id}/history`, token);
 export const createOpenAssessment = (token: string, id: string, payload: { operationKey: string; expectedSubmissionHeadRevision: number; criterionScores: OpenCriterionScore[]; overallFeedback: string; regradeReason?: string }) => apiRequest<OpenAssessment>(`/open-submissions/${id}/assessments`, token, { method: "POST", body: JSON.stringify(payload) });

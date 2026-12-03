@@ -1456,10 +1456,26 @@ export class OpenWorkService {
     const skip = (page - 1) * limit;
 
     const filter: Record<string, unknown> = { userId: actorId };
+    if (query.kind) filter["versionSnapshot.kind"] = query.kind;
     const [docs, total] = await Promise.all([
-      this.submissionModel.find(filter).sort({ submittedAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+      this.submissionModel.find(filter).sort({ submittedAt: -1, _id: -1 }).skip(skip).limit(limit)
+        .select("classId activityId submissionRevision submittedAt versionSnapshot.title versionSnapshot.kind").lean(),
       this.submissionModel.countDocuments(filter),
     ]);
+
+    if (!docs.length) return pageResult([], total, { page, limit });
+
+    const [memberships, published] = await Promise.all([
+      this.membershipsRepository.findByUserId(actorId),
+      this.assessmentModel.find({ submissionId: { $in: docs.map(doc => doc._id) }, status: "published" })
+        .sort({ assessmentRevision: -1 }).select("submissionId displayTotal").lean(),
+    ]);
+    const approved = new Set(memberships.filter(member => member.status === "approved").map(member => member.classId.toString()));
+    const grades = new Map<string, string | null>();
+    for (const assessment of published) {
+      const id = assessment.submissionId.toString();
+      if (!grades.has(id)) grades.set(id, assessment.displayTotal ?? null);
+    }
 
     const data = docs.map((doc: any) => ({
       submissionId: doc._id.toString(),
@@ -1467,6 +1483,10 @@ export class OpenWorkService {
       activityId: doc.activityId.toString(),
       submissionRevision: doc.submissionRevision,
       submittedAt: doc.submittedAt.toISOString(),
+      title: approved.has(doc.classId.toString()) ? (doc.versionSnapshot?.title ?? null) : null,
+      kind: doc.versionSnapshot?.kind ?? null,
+      graded: grades.has(doc._id.toString()),
+      displayTotal: grades.get(doc._id.toString()) ?? null,
     }));
 
     return pageResult(data, total, { page, limit });

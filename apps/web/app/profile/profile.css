@@ -1,0 +1,12 @@
+.profile-layout {
+  max-width: 1040px;
+  gap: 16px;
+}
+
+.surface.profile-banner {
+  background:
+    linear-gradient(90deg, #ffeddf 22%, #ffeddf66 86%),
+    url("/images/decorative/02-bamboo-branch.png") right bottom / auto 100% no-repeat,
+    url("/images/decorative/14-sage-mountains.png") right 34px bottom -7px / min(64%, 570px) 62% no-repeat,
+    #ffeddf;
+}

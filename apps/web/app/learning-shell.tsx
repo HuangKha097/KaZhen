@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useUi } from "./ui-provider";
 import { StudentLessonsSection } from "./student-lessons";
+import { PracticeHistory } from "./practice-history";
 import { LoadingState } from "./ui/loading-state";
 import { WorkspaceTabsSkeleton } from "./ui/workspace-skeletons";
 import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
@@ -27,6 +28,8 @@ function ProfileState() {
 
 export function LearningHome() {
   const { t } = useUi();
+  const params = useSearchParams();
+  if (params.get("tab") === "history") return <PracticeHistory />;
   return <>
     <ProfileState />
     <div className="learning-intro">

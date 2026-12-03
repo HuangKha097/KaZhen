@@ -31,8 +31,8 @@ export function SubmittedOpenWork({ submission, getToken }: { submission: OpenSu
     : audioId ? t("Mở bản ghi âm", "Open recording") : t("Xem ảnh bài viết", "View writing images");
   const seconds = submission.mediaSnapshots.find(m => m.assetId === audioId)?.metadata.durationSeconds;
   return <div className="space-y-4">
-    <p className="font-semibold">{submission.versionSnapshot.title} · {t("Lượt nộp", "Submission")} #{submission.submissionRevision}</p>
-    <p className="whitespace-pre-wrap text-sm text-ink-muted">{submission.versionSnapshot.instructions}</p>
+    <p className="font-semibold">{submission.versionSnapshot.title && `${submission.versionSnapshot.title} · `}{t("Lượt nộp", "Submission")} #{submission.submissionRevision}</p>
+    {submission.versionSnapshot.instructions && <p className="whitespace-pre-wrap text-sm text-ink-muted">{submission.versionSnapshot.instructions}</p>}
     {submission.content.text && <FormattedWriting text={submission.content.text} marks={submission.content.textMarks} />}
     {(audioId || hasImages) && <button type="button" className="secondary min-h-11" disabled={loading} onClick={() => void loadMedia()}>{loading ? t("Đang tải…", "Loading…") : mediaLabel}</button>}
     {error && <p role="alert" className="text-red-700">{error}</p>}

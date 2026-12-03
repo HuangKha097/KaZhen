@@ -8,7 +8,6 @@ import { NavigationIcon } from "./ui/navigation-icon";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./audio-player";
-import { fetchStudentProgress, listPracticeAttempts, type PracticeAttemptSummary, type StudentProgress } from "./practice-api";
 import { practiceHref, type ClassReviewRoute } from "./practice-route";
 import {
   fetchAvailableLessons,
@@ -23,6 +22,7 @@ import { LoadingState } from "./ui/loading-state";
 import { LessonCardsSkeleton, LessonReaderSkeleton } from "./ui/workspace-skeletons";
 import { useUi } from "./ui-provider";
 import { FeaturedLessonBanner } from "./featured-lesson-banner";
+import { SearchField } from "./ui/search-field";
 
 interface StudentLessonsProps {
   initialClassId?: string | null;
@@ -64,17 +64,6 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   useEffect(() => { onReaderChange?.(Boolean(activeLessonId)); }, [activeLessonId, onReaderChange]);
 
-  // History and resume state (P3-05)
-  const [showHistoryModal, setShowHistoryModal] = useState(false);
-  const [historyStatusFilter, setHistoryStatusFilter] = useState<"all" | "in_progress" | "completed">("all");
-  const [historyList, setHistoryList] = useState<PracticeAttemptSummary[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [historyError, setHistoryError] = useState<string | null>(null);
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyTotalPages, setHistoryTotalPages] = useState(1);
-  const [studentProgress, setStudentProgress] = useState<StudentProgress | null>(null);
-  const [progressError, setProgressError] = useState(false);
-
   const router = useRouter();
 
   useEffect(() => {
@@ -98,36 +87,6 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
       setPreviewLoading(false);
     }
   }, [getToken]);
-
-  const loadHistory = useCallback(async (page = 1) => {
-    if (!userId) return;
-    setLoadingHistory(true);
-    setHistoryError(null);
-    if (page === 1) {
-      setStudentProgress(null);
-      setProgressError(false);
-    }
-    try {
-      const token = await getToken();
-      if (!token) throw new Error(t("Phiên đăng nhập đã hết hạn", "Session expired"));
-      const res = await listPracticeAttempts(token, { page, limit: 20 });
-      setHistoryList((previous) => page === 1 ? res.data : [...previous, ...res.data]);
-      setHistoryPage(page);
-      setHistoryTotalPages(res.meta.totalPages);
-      if (page === 1) {
-        try {
-          setStudentProgress(await fetchStudentProgress(token));
-          setProgressError(false);
-        } catch {
-          setProgressError(true);
-        }
-      }
-    } catch (err: any) {
-      setHistoryError(t("Không tải được lịch sử luyện tập. Vui lòng thử lại.", "Could not load practice history. Please try again."));
-    } finally {
-      setLoadingHistory(false);
-    }
-  }, [getToken, t, userId]);
 
   const loadLessons = useCallback(async () => {
     const request = ++lessonRequest.current;
@@ -208,12 +167,6 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   };
   const paginatedLessons = filteredLessons.slice(startIndex, startIndex + LESSONS_PER_PAGE);
 
-  const filteredHistoryList = historyList.filter(item => {
-    if (historyStatusFilter === "in_progress") return item.status === "in_progress";
-    if (historyStatusFilter === "completed") return item.status === "completed";
-    return true;
-  });
-
   // If viewing a lesson reader
   if (activeLessonId) {
     return (
@@ -248,30 +201,19 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
           <button type="button" className="library-icon-button library-search-toggle" onClick={() => setSearchOpen(value => !value)} aria-expanded={searchOpen} aria-controls="lesson-search" aria-label={t("Tìm bài học", "Search lessons")}><NavigationIcon name="search" /></button>
           <button type="button" className="library-icon-button" onClick={() => setFiltersOpen(value => !value)} aria-expanded={filtersOpen} aria-controls="lesson-filters" aria-label={t("Bộ lọc bài học", "Lesson filters")} title={t("Mở bộ lọc nâng cao", "Toggle advanced filters")}><NavigationIcon name="filter" /></button>
           {userId && (
-            <button
-              type="button"
+            <Link
+              href="/?tab=history"
               className="secondary min-h-11 px-3.5 text-xs font-bold inline-flex items-center gap-1.5"
-              onClick={() => { setShowHistoryModal(true); void loadHistory(1); }}
               aria-label={t("Lịch sử luyện tập", "Practice history")}
             >
               <AppIcon name="scroll" size={18} />
               <span className="hidden sm:inline">{t("Lịch sử luyện tập", "Practice history")}</span>
-            </button>
+            </Link>
           )}
         </div>
-        <div id="lesson-search" className={`lesson-search${searchOpen ? " is-open" : ""}`}>
-          <NavigationIcon name="search" />
-          <input type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder={t("Tìm bài học…", "Find a lesson…")} aria-label={t("Tìm kiếm bài học", "Search lessons")} />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="text-xs text-ink-muted hover:text-forest font-bold px-1 min-h-0"
-              aria-label={t("Xóa tìm kiếm", "Clear search")}
-            >
-              <AppIcon name="close" size={16} />
-            </button>
-          )}
+        <div className={`lesson-search${searchOpen ? " is-open" : ""}`}>
+          <SearchField id="lesson-search" size="compact" value={searchQuery} onChange={setSearchQuery}
+            label={t("Tìm kiếm bài học", "Search lessons")} placeholder={t("Tìm bài học…", "Find a lesson…")} />
         </div>
       </div>
 
@@ -561,147 +503,6 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
         )}
       </Modal>
 
-      {/* Practice History Modal (P3-05) */}
-      <Modal
-        open={showHistoryModal}
-        onOpenChange={setShowHistoryModal}
-        title={t("Lịch sử luyện tập cá nhân", "Personal practice history")}
-        subtitle={t("Theo dõi các lượt luyện tập đã hoàn thành hoặc tiếp tục lượt đang làm dở", "Review completed attempts or resume in-progress practice sessions")}
-        closeLabel={t("Đóng", "Close")}
-        wide
-        footer={
-          <button
-            type="button"
-            onClick={() => setShowHistoryModal(false)}
-            className="secondary text-xs px-4"
-          >
-            {t("Đóng", "Close")}
-          </button>
-        }
-      >
-        <div className="space-y-4">
-          {studentProgress && !progressError && (
-            <div className="grid gap-3 rounded-2xl border border-line bg-canvas p-4 text-sm sm:grid-cols-3" aria-label={t("Tiến độ của tôi", "My progress")}>
-              <div><span className="block text-xs text-ink-muted">{t("Tổng XP", "Total XP")}</span><strong className="text-lg font-extrabold text-forest">{studentProgress.totalXp === undefined ? "—" : `${studentProgress.totalXp} XP`}</strong></div>
-              <div><span className="block text-xs text-ink-muted">{t("Streak hiện tại", "Current streak")}</span><strong className="text-lg font-extrabold text-forest">{studentProgress.currentStreak} {t("ngày", "days")}</strong></div>
-              <div><span className="block text-xs text-ink-muted">{t("Hôm nay", "Today")}</span><strong className="text-lg font-extrabold text-ink">{studentProgress.hasCompletedToday ? t("Đã luyện", "Completed") : t("Cần luyện", "Practice needed")}</strong></div>
-              <p className="text-xs text-ink-muted sm:col-span-3 pt-1 border-t border-line/60">{studentProgress.weekProtectionUsed ? t(`Đã bảo vệ ngày ${studentProgress.weekProtectedDate} trong tuần này`, `Protected ${studentProgress.weekProtectedDate} this week`) : t("Chưa dùng ngày bảo vệ tuần này", "Weekly protection unused")}</p>
-            </div>
-          )}
-          {progressError && <p className="text-xs text-amber-700">{t("Chưa tải được XP/streak. Mở lại lịch sử để thử lại.", "XP/streak unavailable. Reopen history to retry.")}</p>}
-
-          {/* Filter pills inside History Modal */}
-          {historyList.length > 0 && (
-            <div className="ux-filter-pills" role="group" aria-label={t("Lọc trạng thái lượt luyện", "Filter attempt status")}>
-              <button
-                type="button"
-                aria-pressed={historyStatusFilter === "all"}
-                onClick={() => setHistoryStatusFilter("all")}
-                className="ux-pill"
-              >
-                {t("Tất cả", "All")} ({historyList.length})
-              </button>
-              <button
-                type="button"
-                aria-pressed={historyStatusFilter === "in_progress"}
-                onClick={() => setHistoryStatusFilter("in_progress")}
-                className="ux-pill"
-              >
-                {t("Đang làm dở", "In Progress")} ({historyList.filter(i => i.status === "in_progress").length})
-              </button>
-              <button
-                type="button"
-                aria-pressed={historyStatusFilter === "completed"}
-                onClick={() => setHistoryStatusFilter("completed")}
-                className="ux-pill"
-              >
-                {t("Đã hoàn thành", "Completed")} ({historyList.filter(i => i.status === "completed").length})
-              </button>
-            </div>
-          )}
-
-          {loadingHistory ? (
-            <LoadingState label={t("Đang tải lịch sử luyện tập…", "Loading practice history…")} />
-          ) : historyError ? (
-            <div className="rounded-xl bg-rose-50 p-4 text-xs text-rose-700">
-              {historyError}
-            </div>
-          ) : filteredHistoryList.length === 0 ? (
-            <div className="py-8 text-center text-sm text-ink-muted">
-              {t("Không có lượt luyện tập nào trong mục này.", "No practice attempts found in this view.")}
-            </div>
-          ) : (
-            <div className="max-h-[50vh] overflow-y-auto space-y-2.5 pr-1">
-              {filteredHistoryList.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-lavender bg-white p-3.5 transition-colors hover:border-mint"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/lessons/${item.lessonId}`}
-                        onClick={() => setShowHistoryModal(false)}
-                        className="font-bold text-sm text-ink hover:text-forest hover:underline"
-                      >
-                        {item.lessonTitle}
-                      </Link>
-                      <span className="badge bg-lavender/60 text-[11px]">
-                        {item.activityType === "matching"
-                          ? t("Ghép thẻ", "Matching")
-                          : t("Trắc nghiệm", "Quiz")}
-                      </span>
-                      {item.scope === "class" && (
-                        <span className="badge bg-mint/50 text-forest text-[11px]">
-                          {t("Lớp học", "Class")}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-ink-muted">
-                      {item.activityTitle} · {new Date(item.createdAt).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <span className="block font-bold text-sm text-forest">
-                        {item.scoreFormatted ? `${item.scoreFormatted} / 100` : t("Chưa có điểm", "No score")}
-                      </span>
-                      <span className={`text-[11px] font-medium ${item.status === "completed" ? "text-emerald-700" : "text-amber-700"}`}>
-                        {item.status === "completed" ? t("Đã hoàn thành", "Completed") : item.status === "abandoned" ? t("Đã bỏ dở", "Abandoned") : t("Đang làm", "In progress")}
-                      </span>
-                    </div>
-
-                    {item.contentRestricted ? (
-                      <span
-                        className="badge bg-lavender text-ink-muted text-xs cursor-not-allowed"
-                        title={t(
-                          "Học liệu riêng của lớp học đã rời. Điểm số được bảo lưu an toàn nhưng không thể xem lại đề bài.",
-                          "Private material from a class you left. Score is retained safely but questions are not shown."
-                        )}
-                      >
-                        <AppIcon name="lock" size={20} /> {t("Lớp đã rời", "Left class")}
-                      </span>
-                    ) : item.status !== "abandoned" ? (
-                      <Link
-                        href={practiceHref(item.activityId, item.lessonId, item.id)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="primary text-xs py-1.5 px-3"
-                      >
-                        {item.status === "in_progress"
-                          ? t("Tiếp tục", "Resume")
-                          : t("Xem kết quả", "View result")} <AppIcon name="next" size={16} />
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {!loadingHistory && !historyError && historyPage < historyTotalPages && <button type="button" className="secondary w-full text-xs" onClick={() => void loadHistory(historyPage + 1)}>{t("Xem thêm lượt", "Load more attempts")}</button>}
-        </div>
-      </Modal>
     </div>
   );
 }

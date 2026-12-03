@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useAuth } from "@clerk/nextjs";
-import { ArrowUp, BotMessageSquare } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useUi } from "./ui-provider";
@@ -12,9 +12,11 @@ import { BrandMark, NavigationIcon } from "./ui/navigation-icon";
 import { AppIcon } from "./ui/app-icon";
 import { fetchStudentProgress, type StudentProgress } from "./practice-api";
 import { AccountMenu } from "./ui/account-menu";
+import { HeaderNotifications } from "./ui/header-notifications";
 import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
 import { SkeletonBlock } from "./ui/loading-state";
 import { CountUp } from "./ui/count-up";
+import { WorkspaceChat } from "./ui/workspace-chat";
 import {
   RewardCelebrationOverlay,
   getPendingReward,
@@ -22,7 +24,6 @@ import {
   type RewardCelebrationData,
 } from "./ui/reward-celebration";
 
-const MotionLink = motion.create(Link);
 
 function Brand() {
   const { t } = useUi();
@@ -88,8 +89,8 @@ function HeaderProgress() {
     if (state !== "loading") return null;
     return (
       <div className="header-progress" aria-hidden="true">
-        <span className="header-progress-item"><SkeletonBlock className="size-6 rounded-full" /><SkeletonBlock className="h-3 w-[2ch]" /><span className="header-progress-days">{t("ngày", "days")}</span></span>
-        <span className="header-progress-item"><SkeletonBlock className="size-6 rounded-full" /><SkeletonBlock className="h-3 w-[4ch]" /><span className="header-progress-unit">EXP</span></span>
+        <span className="header-progress-item"><SkeletonBlock className="size-6 rounded-full" /><SkeletonBlock className="h-3 w-[2ch]" /></span>
+        <span className="header-progress-item"><SkeletonBlock className="size-6 rounded-full" /><SkeletonBlock className="h-3 w-[4ch]" /></span>
       </div>
     );
   }
@@ -144,7 +145,6 @@ function HeaderProgress() {
             current ? format(displayStreak) : <SkeletonBlock className="h-3 w-full" />
           )}
         </span>
-        <span className="header-progress-days">{t("ngày", "days")}</span>
       </button>
       <button
         type="button"
@@ -169,7 +169,6 @@ function HeaderProgress() {
             current ? format(displayXp) : <SkeletonBlock className="h-3 w-full" />
           )}
         </span>
-        <span className="header-progress-unit">EXP</span>
       </button>
     </div>
 
@@ -268,7 +267,6 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   const barePage = pathname === "/practice" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
   const [scrolled, setScrolled] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => {
     if (barePage) return;
     const update = () => {
@@ -307,19 +305,20 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     const label = surface === "bottom" && item.shortVi
       ? t(item.shortVi, item.shortEn || item.en)
       : t(item.vi, item.en);
-    const content = <>
-      {current === item.id && <motion.span aria-hidden="true" className="workspace-nav-selection" layoutId={`workspace-selection-${surface}`} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 34 }} />}
+    const selected = current === item.id;
+    return <Link key={item.id} href={item.href} scroll={isTeacherSpace ? false : undefined}
+      className={`workspace-nav-item${selected ? " is-current" : ""}`} aria-current={selected ? "page" : undefined}>
+      {selected && <span aria-hidden="true" className="workspace-nav-selection" />}
       <NavigationIcon name={item.icon} /><span className="workspace-nav-label">{label}</span>
-    </>;
-    const className = `workspace-nav-item${current === item.id ? " is-current" : ""}`;
-    return <MotionLink key={item.id} href={item.href} scroll={isTeacherSpace ? false : undefined} className={className} aria-current={current === item.id ? "page" : undefined} whileTap={reduced ? undefined : { scale: 0.98 }} transition={{ duration: 0.14 }}>{content}</MotionLink>;
+    </Link>;
   });
+  const navLabel = t("Điều hướng chính", "Main navigation");
   if (barePage) return <>{children}</>;
   return <div className={`workspace${isTeacherSpace ? "" : " workspace--learner"}${scrolled ? " is-scrolled" : ""}`}>
     <a className="skip-link" href="#main-content">{t("Đến nội dung chính", "Skip to content")}</a>
     {isTeacherSpace && <aside className="workspace-sidebar">
       <Brand />
-      <nav className="workspace-navigation" aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(teacherItems, "sidebar")}</nav>
+      <nav className="workspace-navigation" aria-label={navLabel}>{renderNav(teacherItems, "sidebar")}</nav>
       <div className="workspace-sidebar-bottom">
         <Link href="/" className="workspace-back"><AppIcon name="back" size={16} />{t("Về bài học", "Back to learning")}</Link>
       </div>
@@ -328,9 +327,10 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       <header className="workspace-header">
         <div className="workspace-header-inner">
           <div className="workspace-mobile-brand"><Brand /></div>
-          {!isTeacherSpace && <nav className="workspace-top-nav" aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(learnerItems, "top")}</nav>}
+          {!isTeacherSpace && <nav className="workspace-top-nav" aria-label={navLabel}>{renderNav(learnerItems, "top")}</nav>}
           <div className="workspace-header-actions">
             <HeaderProgress />
+            {userId && <HeaderNotifications key={userId} />}
             <AccountMenu />
           </div>
         </div>
@@ -343,7 +343,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
         <Link href="/about">{t("Về KaZhen", "About KaZhen")}</Link>
       </footer>
     </div>
-    <nav className={`workspace-bottom-nav${isTeacherSpace ? " workspace-bottom-nav--teacher" : !userId ? " workspace-bottom-nav--guest" : bottomItems.length === 4 ? " workspace-bottom-nav--4-items" : ""}`} aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(bottomItems, "bottom")}</nav>
+    <nav className={`workspace-bottom-nav${isTeacherSpace ? " workspace-bottom-nav--teacher" : !userId ? " workspace-bottom-nav--guest" : bottomItems.length === 4 ? " workspace-bottom-nav--4-items" : ""}`} aria-label={navLabel}>{renderNav(bottomItems, "bottom")}</nav>
     <div className="workspace-quick-actions" role="group" aria-label={t("Tiện ích trang", "Page tools")}>
       {scrolled && (
         <button
@@ -356,19 +356,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
           <ArrowUp size={20} aria-hidden="true" />
         </button>
       )}
-      <button
-        type="button"
-        className="primary"
-        aria-label="AI chatbot"
-        title="AI chatbot"
-        aria-haspopup="dialog"
-        onClick={() => setChatOpen(true)}
-      >
-        <BotMessageSquare size={22} aria-hidden="true" />
-      </button>
+      <WorkspaceChat />
     </div>
-    <Modal open={chatOpen} onOpenChange={setChatOpen} title="KaZhen AI" closeLabel={t("Đóng", "Close")}>
-      <p className="text-sm text-ink-muted">{t("Trợ lý AI sẽ có trong một bản cập nhật sau.", "The AI assistant is coming in a future update.")}</p>
-    </Modal>
   </div>;
 }

@@ -10,34 +10,31 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(110px, 23%);
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 27%);
   align-items: center;
   gap: 12px;
   min-height: 224px;
   overflow: hidden;
-  padding: clamp(24px, 5vw, 52px);
-  border-radius: 28px;
-  color: #39231b;
-  background: #f7e5d8;
+  padding: clamp(24px, 4vw, 44px);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  color: var(--color-ink);
+  background: #ffead8;
+  box-shadow: var(--card-shadow);
 }
 
 .classroom-cover::before {
   position: absolute;
   z-index: -1;
-  right: -9%;
-  bottom: -120%;
-  width: 58%;
-  aspect-ratio: 1;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  box-shadow: 0 0 0 20px currentColor, 0 0 0 44px #fff7ed33;
-  opacity: .06;
+  inset: 0 0 0 25%;
+  background:
+    url("/images/decorative/02-bamboo-branch.png") right top / auto 70% no-repeat,
+    url("/images/decorative/01-pagoda-mountains.png") right bottom / 100% auto no-repeat;
+  opacity: .52;
   pointer-events: none;
   content: "";
 }
 
-.classroom-cover--dark { background: #873726; color: #fffaf5; }
-.classroom-cover--dark .skeleton-block { background: #d8aa9c; }
 .classroom-cover-copy { min-width: 0; }
 .classroom-cover h1, .classroom-page-title h1 {
   font-size: clamp(2.25rem, 6vw, 3.9rem);
@@ -54,10 +51,8 @@
   line-height: 1.55;
 }
 .classroom-cover-action { margin-top: 20px; }
-.classroom-cover-action .secondary { background: #fffaf5; color: var(--color-forest); }
-.classroom-cover-action .secondary:hover { background: #fff; }
-.classroom-cover-art { display: grid; justify-items: end; width: 100%; }
-.classroom-cover-art .mascot { width: clamp(90px, 19vw, 205px) !important; height: auto !important; aspect-ratio: 1; }
+.classroom-cover-art { display: grid; justify-items: center; }
+.classroom-cover-art .mascot { width: clamp(90px, 19vw, 174px) !important; height: auto !important; aspect-ratio: 1; }
 .classroom-cover-art img { filter: drop-shadow(0 10px 15px #56281720); }
 .classroom-toolbar, .classroom-tabs-row {
   display: flex;
@@ -99,7 +94,7 @@
 .classroom-options button:hover { text-decoration: underline; }
 .classroom-list { display: grid; gap: 12px; }
 .classroom-list > h3 { color: var(--color-ink-muted); font-size: 1rem; font-weight: 800; }
-.classroom-entry, .classroom-assignment {
+.classroom-assignment {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -109,33 +104,37 @@
   border-radius: 19px;
   background: white;
 }
-.classroom-entry { min-height: 92px; transition: background-color 180ms ease, border-color 180ms ease; }
-.classroom-entry:hover { border-color: #c89d8b; background: #fffaf5; }
-.classroom-entry h3 { font-size: clamp(1rem, 3vw, 1.34rem); font-weight: 850; line-height: 1.25; }
+.classroom-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 150px;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  background:
+    linear-gradient(90deg, #fff5e9 16%, #fff5e944 86%),
+    url("/images/decorative/02-bamboo-branch.png") right -8px bottom -6px / auto 100% no-repeat,
+    url("/images/decorative/14-sage-mountains.png") right -10px bottom -10px / min(62%, 520px) 78% no-repeat,
+    #fff5e9;
+  box-shadow: var(--card-shadow);
+  transition: border-color var(--motion-fast);
+}
+.classroom-entry:hover { border-color: #c89d8b; }
+.classroom-entry h3 { font-size: clamp(1.19rem, 3vw, 1.65rem); font-weight: 900; line-height: 1.25; }
 .classroom-entry-icon, .classroom-assignment-icon {
   display: grid;
   width: 52px;
+  flex: none;
   aspect-ratio: 1;
   place-items: center;
   border-radius: 14px;
   background: #f6e5dc;
   color: var(--color-forest);
 }
-.classroom-entry-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 11px;
-  background: var(--color-forest);
-  color: #fff;
-  font-size: .875rem;
-  font-weight: 850;
-  white-space: nowrap;
-}
-.classroom-entry:hover .classroom-entry-action { background: #762d20; }
+.classroom-entry-action { align-self: end; justify-self: end; white-space: nowrap; }
+.classroom-entry:hover .primary { background: #762d20; }
 .classroom-member-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--color-line); }
 .classroom-member-row .classroom-text-link { margin-left: auto; flex-shrink: 0; text-align: right; }
 .classroom-member-row p { color: var(--color-ink-muted); font-size: .85rem; }
@@ -193,11 +192,10 @@
   .classroom-cover p { margin-top: 8px; font-size: .91rem; }
   .classroom-cover-action { margin-top: 13px; }
   .classroom-cover-art .mascot { width: clamp(75px, 23vw, 124px) !important; }
-  .classroom-entry { min-height: 75px; gap: 10px; padding: 12px; }
+  .classroom-entry { grid-template-columns: auto minmax(0, 1fr); min-height: 132px; gap: 8px 12px; padding: 14px 16px; }
+  .classroom-entry-action { grid-column: 2; }
   .classroom-entry-icon, .classroom-assignment-icon { width: 39px; border-radius: 10px; }
   .classroom-entry-icon svg, .classroom-assignment-icon svg { width: 20px; height: 20px; }
-  .classroom-entry-action { gap: 4px; padding-inline: 9px; font-size: .81rem; }
-  .classroom-entry-action svg { width: 15px; }
   .classroom-tabs { gap: 0 14px; }
   .classroom-tabs a { font-size: .85rem; }
   .classroom-assignments { gap: 12px; }

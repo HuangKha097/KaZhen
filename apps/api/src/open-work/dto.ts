@@ -373,6 +373,11 @@ export class ReopenSubmissionDto {
 }
 
 export class ListMySubmissionsQueryDto extends OpenPaginationQueryDto {
+  @ApiPropertyOptional({ enum: ["speaking", "writing"] })
+  @IsOptional()
+  @IsIn(["speaking", "writing"])
+  kind?: "speaking" | "writing";
+
   @ApiPropertyOptional({ description: "Optional status filter", maxLength: 50 })
   @IsOptional()
   @IsString()

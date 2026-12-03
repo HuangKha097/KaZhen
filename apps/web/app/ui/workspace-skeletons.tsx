@@ -114,15 +114,15 @@ export function ProfileSkeleton({ label }: { label: string }) {
   return (
     <SkeletonStatus label={label}>
       <div className="space-y-6">
-        <div className="profile-hero-gradient flex flex-col gap-4 rounded-3xl border border-line/80 p-6 shadow-card sm:flex-row sm:items-center sm:gap-5 sm:p-8">
+        <div className="surface profile-banner flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
           <SkeletonBlock className="size-20 shrink-0 rounded-full" />
           <div className="space-y-2">
             <SkeletonBlock className="h-8 w-44 sm:h-9" />
             <SkeletonBlock className="h-5 w-32" />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-          {Array.from({ length: 4 }, (_, index) => (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
             <div key={index} className="surface space-y-2 p-4">
               <div className="flex items-center gap-2.5">
                 <SkeletonBlock className="size-10 shrink-0 rounded-2xl" />

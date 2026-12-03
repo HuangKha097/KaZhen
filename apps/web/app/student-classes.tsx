@@ -32,15 +32,15 @@ function ClassroomBack() {
   return <Link className="classroom-text-link" href="/classes"><AppIcon name="back" size={17} />{t("Tất cả lớp", "All classes")}</Link>;
 }
 
-function ClassroomCover({ title, subtitle, dark, children }: { title: string; subtitle?: string; dark?: boolean; children?: ReactNode }) {
-  return <div className={`classroom-cover ${dark ? "classroom-cover--dark" : ""}`}>
+function ClassroomCover({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
+  return <header className="classroom-cover">
     <div className="classroom-cover-copy">
       <h1>{title}</h1>
       {subtitle && <p>{subtitle}</p>}
       {children && <div className="classroom-cover-action">{children}</div>}
     </div>
     <div className="classroom-cover-art"><Mascot pose="hello" size={222} /></div>
-  </div>;
+  </header>;
 }
 
 function ClassroomLoading({ detail }: { detail: boolean }) {
@@ -48,12 +48,12 @@ function ClassroomLoading({ detail }: { detail: boolean }) {
   return <SkeletonStatus label={t("Đang tải lớp học…", "Loading classes…")}>
     <div className="classroom-flow">
       {detail && <SkeletonBlock className="h-10 w-24" />}
-      <div className={`classroom-cover ${detail ? "classroom-cover--dark" : ""}`}>
+      <div className="classroom-cover">
         <div className="space-y-4"><SkeletonBlock className="h-12 w-44" /><SkeletonBlock className="h-5 w-36" /></div>
       </div>
       <div className="classroom-list">
-        <SkeletonBlock className="h-24 w-full rounded-2xl" />
-        {!detail && <SkeletonBlock className="h-24 w-full rounded-2xl" />}
+        <SkeletonBlock className={`w-full rounded-2xl ${detail ? "h-24" : "h-40"}`} />
+        {!detail && <SkeletonBlock className="h-40 w-full rounded-2xl" />}
       </div>
     </div>
   </SkeletonStatus>;
@@ -226,7 +226,7 @@ function StudentClassroom() {
   if (!userId) return <div className="classroom-flow">
     <ClassroomCover title={t("Lớp học của tôi", "My classes")}
       subtitle={t("Đăng nhập để vào lớp và mở bài giáo viên giao.", "Sign in to join your class and open assignments.")}>
-      <Link href="/sign-in" className="primary">{t("Đăng nhập", "Sign in")} <AppIcon name="next" size={19} /></Link>
+      <Link href="/sign-in" className="primary rounded-full">{t("Đăng nhập", "Sign in")} <AppIcon name="next" size={19} /></Link>
     </ClassroomCover>
   </div>;
 
@@ -236,7 +236,7 @@ function StudentClassroom() {
       <h1>{t("Bài đã nộp", "My submissions")}</h1>
       <p>{t("Xem bài Nói, Viết và phản hồi của giáo viên.", "Review your speaking and writing submissions and teacher feedback.")}</p>
     </header>
-    <StudentOpenHistory getToken={getToken} embedded showHeading={false} />
+    <StudentOpenHistory getToken={getToken} memberships={memberships} showHeading={false} />
   </div>;
 
   if (loading) return loadingAssignment ? <AssignmentPageSkeleton preview={preview} /> : <ClassroomLoading detail={loadingDetail} />;
@@ -260,7 +260,7 @@ function StudentClassroom() {
   }
 
   const joinButton = (
-    <button type="button" className={approved.length ? "secondary" : "primary"} onClick={() => {
+    <button type="button" className="primary rounded-full" onClick={() => {
       setJoinError("");
       setJoinSuccess("");
       setJoinModalOpen(true);
@@ -285,7 +285,7 @@ function StudentClassroom() {
               </div>
             </details>
           </div>
-          <ClassroomCover title={selected.className} dark />
+          <ClassroomCover title={selected.className} />
           <div className="classroom-tabs-row">
             <nav className="classroom-tabs" aria-label={t("Nội dung trong lớp", "Class activities")}>
               <Link href={classroomHref(selected.classId)} aria-current={view === "assignments" ? "page" : undefined} scroll={false}>
@@ -325,15 +325,15 @@ function StudentClassroom() {
           </ClassroomCover>
           <div className="classroom-toolbar classroom-directory-heading">
             <h2>{approved.length ? t("Lớp đang học", "Active classes") : t("Danh sách lớp", "Your classes")}</h2>
-            <Link href="/classes?tab=history" className="classroom-text-link"><AppIcon name="clipboard" size={18} />{t("Bài đã nộp", "My submissions")}</Link>
+            <Link href="/classes?tab=history" className="secondary rounded-full"><AppIcon name="clipboard" size={18} />{t("Bài đã nộp", "My submissions")}</Link>
           </div>
           {approved.length > 0 && (
             <ul className="classroom-list">
               {approved.map(member => <li key={member.id}>
                 <Link href={classroomHref(member.classId)} className="classroom-entry">
-                  <span aria-hidden="true" className="classroom-entry-icon"><AppIcon name="book" size={26} /></span>
+                  <span className="classroom-entry-icon"><AppIcon name="book" size={26} /></span>
                   <h3>{member.className}</h3>
-                  <span className="classroom-entry-action">{t("Vào lớp", "Open class")}<AppIcon name="next" size={19} /></span>
+                  <span className="primary classroom-entry-action">{t("Vào lớp", "Open class")}<AppIcon name="next" size={17} /></span>
                 </Link>
               </li>)}
             </ul>

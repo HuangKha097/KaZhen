@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { memo, useEffect, useState } from "react";
 import { useUi } from "../ui-provider";
 import { AUTH_LETTERING } from "./auth-lettering";
@@ -21,9 +21,8 @@ const Lettering = memo(function Lettering({ locale, animated, cycle }: { locale:
   </svg>;
 });
 
-export function AuthSlogan() {
+export function AuthSlogan({ reduced }: { reduced: boolean }) {
   const { locale, t } = useUi();
-  const reduced = useReducedMotion();
   const [visible, setVisible] = useState(true);
   const [subtitle, setSubtitle] = useState(0);
   const [writingCycle, setWritingCycle] = useState(0);
