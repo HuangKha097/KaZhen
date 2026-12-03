@@ -22,7 +22,7 @@ import { Modal } from "./ui/modal";
 import { LoadingState } from "./ui/loading-state";
 import { LessonCardsSkeleton, LessonReaderSkeleton } from "./ui/workspace-skeletons";
 import { useUi } from "./ui-provider";
-import { FeaturedLessonSlider } from "./featured-lesson-slider";
+import { FeaturedLessonBanner } from "./featured-lesson-banner";
 
 interface StudentLessonsProps {
   initialClassId?: string | null;
@@ -233,9 +233,9 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
 
   return (
     <div className="space-y-6" id="student-lessons-container">
-      <FeaturedLessonSlider />
+      <FeaturedLessonBanner />
 
-      <div id="lessons" className="lesson-library-heading scroll-mt-6">
+      <div id="lessons" className="lesson-library-heading scroll-mt-24" tabIndex={-1}>
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="lessons-title">{t("Chọn bài học", "Choose a lesson")}</h2>
           {!loading && lessons.length > 0 && (
@@ -381,7 +381,13 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
             </div>
           ) : (
             <div className="lesson-feed" role="list" aria-label={t("Danh sách bài học", "Lesson feed")}>
-              {paginatedLessons.map(lesson => <div key={lesson.id} role="listitem" className="content-card lesson-card" data-scope={lesson.scope} aria-labelledby={`lesson-title-${lesson.id}`}>
+              {paginatedLessons.map(lesson => <div
+                key={lesson.id}
+                role="listitem"
+                className="content-card lesson-card"
+                data-practice-kind={(lesson.practiceKinds?.length ?? 0) > 1 ? "mixed" : lesson.practiceKinds?.[0] ?? "general"}
+                aria-labelledby={`lesson-title-${lesson.id}`}
+              >
                 <div className="lesson-card-main">
                   <div className="content-card-header">
                     <span className="badge lesson-scope-badge">
@@ -400,7 +406,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                   <button
                     type="button"
                     onClick={() => void handleOpenQuickPreview(lesson)}
-                    className="secondary px-3.5 text-xs font-bold inline-flex items-center gap-1.5"
+                    className="secondary"
                     aria-label={t(`Xem nhanh: ${lesson.title}`, `Quick preview: ${lesson.title}`)}
                   >
                     <AppIcon name="eye" size={16} />

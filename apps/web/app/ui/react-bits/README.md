@@ -13,6 +13,6 @@ Local adaptations:
 
 - ShapeGrid: configurable cream fade color, transparent gradient center, reduced-motion static rendering, redraw on resize. Used only as decorative auth background; it does not intercept form controls.
 - MorphSlider uses the WebGL melt transition, with a CSS fade if WebGL is unavailable or the context is lost. Reduced motion uses static frames with keyboard navigation. GPU rendering pauses when the slider is offscreen or its tab is hidden.
-- The homepage rotates four local `/images/banners` images every 6 seconds. Hover, focus, a hidden tab and reduced motion pause autoplay. The left and right arrow keys change the image. Dragging is supported with WebGL.
+- The homepage now renders a static banner with a link to the lesson list. ShapeGrid remains active on the sign-in and sign-up pages.
 
 Runtime dependencies added for MorphSlider: `ogl` 1.0.11 and `gsap` 3.15.0, pinned in `apps/web/package.json` and the workspace lockfile. The shadcn CLI is a transient install tool, not an app runtime dependency. `components.json` and the web `@/*` alias resolve registry output into this directory without replacing the app theme.

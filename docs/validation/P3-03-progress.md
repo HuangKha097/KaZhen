@@ -108,3 +108,9 @@ Ticket **P3-03** đã thỏa mãn 100% các điều kiện hoàn thành trong `k
 - Tính năng retry phục vụ học tập hoạt động chuẩn xác theo BR-01 (bảo toàn câu trả lời đầu tiên và điểm số).
 - Ticket P3-03 chính thức chuyển sang trạng thái **Done**.
 - Ticket tiếp theo P3-04 chuyển sang trạng thái **Ready**; chưa thực thi P3-04.
+
+## Cập nhật giao diện `/practice` 2026-12-03
+
+- `quiz-practice.tsx` và `globals.css` áp dụng bố cục thẻ câu hỏi và cột phản hồi theo mẫu mới. Ảnh nền `kazhen-app-background.png` dùng ở khung ứng dụng, với ShapeGrid ở đăng nhập và đăng ký.
+- Build web, typecheck và 20 test web đạt. Edge headless kiểm tra JSX và CSS đã build ở 320, 390, 768 và 1280 px. Kiểm tra gồm vùng bấm, bố cục, tiến độ và phản hồi với dữ liệu mẫu.
+- Kiểm tra mô phỏng đạt đối với phím chọn, Enter, hộp thoại, gửi đáp án và thử lại giữ lựa chọn đầu tiên. Chưa chạy lại luồng chấm điểm với API thật cho giao diện này.

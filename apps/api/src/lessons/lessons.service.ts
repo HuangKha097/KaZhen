@@ -19,6 +19,8 @@ import type {
 import { pdfReviewError } from "../pdf-review/pdf-review-document.js";
 import { deletePdfQuestionImage, uploadPdfQuestionImage } from "../pdf-review/pdf-review-images.js";
 
+type PracticeKind = "listening" | "reading" | "quiz" | "matching";
+
 function slugify(text: string): string {
   return text
     .toLowerCase()
@@ -785,27 +787,9 @@ export class LessonsService {
   }
 
   async listLessons(userId: string | null, role: string | null, classId?: string, includeReview = false) {
-    if (role === "teacher" && userId) {
-      const lessons = await this.lessonsRepository.findByTeacherId(userId);
-      return lessons.map((l) => ({
-        id: l._id.toString(),
-        teacherId: l.teacherId,
-        title: l.title,
-        slug: l.slug,
-        description: l.description,
-        scope: l.scope,
-        classId: l.classId,
-        status: l.status,
-        currentVersion: l.currentVersion,
-        publishedVersion: l.publishedVersion,
-        createdAt: (l as any).createdAt,
-        updatedAt: (l as any).updatedAt,
-      }));
-    }
-
-    // Student / Guest
+    const teacherId = role === "teacher" ? userId : null;
     let enrolledClassIds: string[] = [];
-    if (userId) {
+    if (userId && !teacherId) {
       const memberships = await this.classesService.getUserMemberships(userId);
       enrolledClassIds = memberships
         .filter((m) => m.status === "approved")
@@ -813,7 +797,7 @@ export class LessonsService {
     }
 
     // If specific classId requested, verify access
-    if (classId) {
+    if (classId && !teacherId) {
       if (!enrolledClassIds.includes(classId)) {
         throw new ForbiddenException({
           code: "FORBIDDEN",
@@ -823,37 +807,61 @@ export class LessonsService {
       enrolledClassIds = [classId];
     }
 
-    const lessons = await this.lessonsRepository.findPublishedAvailable(enrolledClassIds, classId);
-    const reviewSkills = new Map<string, Set<"listening" | "reading">>();
-    if (classId && includeReview && lessons.length) {
-      const publishedVersions = new Map(lessons.map(lesson => [lesson._id.toString(), lesson.publishedVersion]));
+    const lessons = teacherId
+      ? await this.lessonsRepository.findByTeacherId(teacherId)
+      : await this.lessonsRepository.findPublishedAvailable(enrolledClassIds, classId);
+    const practiceKinds = new Map<string, Set<PracticeKind>>();
+    const reviewSkills = !teacherId && classId && includeReview ? new Map<string, Set<"listening" | "reading">>() : null;
+    const publishedVersions = new Map(lessons
+      .filter(lesson => lesson.publishedVersion != null)
+      .map(lesson => [lesson._id.toString(), lesson.publishedVersion]));
+    if (publishedVersions.size) {
       const versions = (await this.lessonVersionsRepository.findPublishedForLessons([...publishedVersions.keys()]))
         .filter(version => publishedVersions.get(String(version.lessonId)) === version.version);
       const versionsById = new Map(versions.map(version => [version._id.toString(), version]));
-      const quizzes = versions.length ? await this.activitiesRepository.findReviewQuizzes([...versionsById.keys()]) : [];
-      for (const quiz of quizzes) {
-        const version = versionsById.get(String(quiz.lessonVersionId));
-        if (!version || !quiz.units?.length) continue;
+      const activities = versions.length ? await this.activitiesRepository.findSummaryActivities([...versionsById.keys()]) : [];
+      for (const activity of activities) {
+        const version = versionsById.get(String(activity.lessonVersionId));
+        if (!version || !activity.units?.length) continue;
         const lessonId = String(version.lessonId);
-        const skills = reviewSkills.get(lessonId) ?? new Set<"listening" | "reading">();
-        if (version.content?.audioAssetId || quiz.units.some(unit => unit.audioAssetId)) skills.add("listening");
-        if ((quiz.readingText?.trim() || version.content?.text?.trim()) && quiz.units.some(unit => !unit.requiresAudio && !unit.audioAssetId)) skills.add("reading");
-        reviewSkills.set(lessonId, skills);
+        const kinds = practiceKinds.get(lessonId) ?? new Set<PracticeKind>();
+        practiceKinds.set(lessonId, kinds);
+        if (activity.type === "matching") {
+          kinds.add("matching");
+          continue;
+        }
+        const listening = activity.units.some(unit => unit.audioAssetId);
+        const reading = (activity.readingText?.trim() || version.content?.text?.trim()) &&
+          activity.units.some(unit => !unit.requiresAudio && !unit.audioAssetId);
+        if (listening) kinds.add("listening");
+        if (reading) kinds.add("reading");
+        if (!listening && !reading) kinds.add("quiz");
+        if (reviewSkills) {
+          const skills = reviewSkills.get(lessonId) ?? new Set<"listening" | "reading">();
+          if (listening || version.content?.audioAssetId) skills.add("listening");
+          if (reading) skills.add("reading");
+          reviewSkills.set(lessonId, skills);
+        }
       }
     }
-    return lessons.map((l) => ({
-      id: l._id.toString(),
-      teacherId: l.teacherId,
-      title: l.title,
-      slug: l.slug,
-      description: l.description,
-      scope: l.scope,
-      classId: l.classId,
-      status: l.status,
-      publishedVersion: l.publishedVersion,
-      ...(classId && includeReview ? { reviewSkills: [...(reviewSkills.get(l._id.toString()) ?? [])] } : {}),
-      createdAt: (l as any).createdAt,
-      updatedAt: (l as any).updatedAt,
-    }));
+    return lessons.map((l) => {
+      const kinds = [...(practiceKinds.get(l._id.toString()) ?? [])];
+      return {
+        id: l._id.toString(),
+        teacherId: l.teacherId,
+        title: l.title,
+        slug: l.slug,
+        description: l.description,
+        scope: l.scope,
+        classId: l.classId,
+        status: l.status,
+        ...(teacherId ? { currentVersion: l.currentVersion } : {}),
+        publishedVersion: l.publishedVersion,
+        practiceKinds: kinds,
+        ...(reviewSkills ? { reviewSkills: [...(reviewSkills.get(l._id.toString()) ?? [])] } : {}),
+        createdAt: (l as any).createdAt,
+        updatedAt: (l as any).updatedAt,
+      };
+    });
   }
 }

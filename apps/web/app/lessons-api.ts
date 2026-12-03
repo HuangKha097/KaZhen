@@ -58,6 +58,7 @@ export interface Lesson extends LessonReviewSettings {
   status: "draft" | "published" | "archived";
   currentVersion: number;
   publishedVersion?: number | null;
+  practiceKinds?: ("listening" | "reading" | "quiz" | "matching")[];
   reviewSkills?: ("listening" | "reading")[];
   createdAt?: string;
   updatedAt?: string;

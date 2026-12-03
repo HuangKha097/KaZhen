@@ -234,7 +234,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
       findPublishedForLessons: async () => draft.status === 'published' ? [draft] : [],
       findPublished: async () => draft.status === 'published' ? draft : null },
     { create: async data => { const activity = { _id: 'activity', ...data }; saved.push(activity); return activity; },
-      findReviewQuizzes: async () => saved, findByLessonVersionId: async () => saved },
+      findSummaryActivities: async () => saved, findByLessonVersionId: async () => saved },
     { findById: async () => ({ teacherId: 'teacher' }) },
     { getUserMemberships: async () => [{ classId: 'class', status: 'approved' }], canAccessClassContent: async () => hasClassAccess },
   );

@@ -39,6 +39,12 @@ export class ActivitiesRepository {
       .lean().exec();
   }
 
+  findSummaryActivities(versionIds: string[]) {
+    return this.model.find({ lessonVersionId: { $in: versionIds } })
+      .select("lessonVersionId type readingText units.audioAssetId units.requiresAudio")
+      .lean().exec();
+  }
+
   update(id: string, updateData: Partial<Activity>, session?: ClientSession) {
     return this.model
       .findOneAndUpdate({ _id: id }, { $set: updateData }, { returnDocument: "after", session: session ?? null })

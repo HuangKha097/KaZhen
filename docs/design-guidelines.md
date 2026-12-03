@@ -34,9 +34,9 @@ Nunito Sans được lưu trong app và nạp bằng `next/font/local`, kèm [ng
 
 ### Học sinh và khách
 
-- Desktop: sidebar nền kem sáng có brand, **Bài học / Lớp học** với icon và nhãn; chỉ thêm **Hồ sơ** khi Clerk xác nhận đã đăng nhập. Tab đang chọn dùng cùng màu với nền nội dung, nối sát mép sidebar qua hai đường cong lõm; icon/chữ cam và điểm nhấn nhỏ ở mép trái. Indicator chuyển theo URL bằng Motion dùng riêng cho desktop/mobile. Hover chỉ đổi màu chữ, không thêm nền hay đổi màu icon. Nội dung chính có độ rộng đọc phù hợp, header gọn.
+- Desktop: brand bên trái, nhóm **Bài học / Lớp học / Hồ sơ** ở giữa và tiến độ/tài khoản bên phải. Mục **Hồ sơ** xuất hiện sau đăng nhập. Indicator của mục hiện tại chuyển theo URL bằng Motion.
 - Shell được đặt một lần trong root `layout.tsx` bên trong `AppProviders`; các trang chỉ trả nội dung. Navbar/top bar giữ mounted khi điều hướng client giữa các trang workspace; cập nhật nhãn đang chọn theo URL. Auth và `/practice` giữ khung chuyên biệt hiện có.
-- Top bar sticky ở `top: 0`, nền phủ toàn bộ chiều ngang vùng workspace sau sidebar. Nhóm bên trong giữ `max-width: 1160px` và padding cùng nội dung chính. Theo yêu cầu sau cùng, màu sắc/hình thức giữ nguyên khi cuộn, không thêm viền hoặc bóng đổ, không theo dõi scroll để đổi class. Dropdown dùng focus `preventScroll` để mở/đóng hoặc đổi mục bằng bàn phím không kéo trang khỏi vị trí đang đọc.
+- Top bar sticky ở `top: 0`. Ở đầu trang, thanh hòa vào nền và dùng chữ đậm để dễ đọc. Khi cuộn, lớp nền màu kem bo hai đầu hiện dần và thu nhẹ. Chữ, biểu tượng và vị trí bấm giữ nguyên kích thước. Dropdown giữ focus `preventScroll` để thao tác bàn phím không kéo trang khỏi vị trí đang đọc.
 - Motion React dùng chung qua `PageMotion` ở root: fade chuyển route/tab, hiện các khối/card mới bằng dịch chuyển 8 px và opacity trong 180–220 ms; stagger tối đa 100 ms. Không key/remount children để tạo hiệu ứng. Navbar/avatar có hover/tap nhẹ; dropdown và dialog dùng Motion. `MotionConfig reducedMotion="user"` cùng `useReducedMotion` bỏ animation route/reveal/gesture khi thiết bị yêu cầu giảm chuyển động. CSS trạng thái/feedback hiện có tiếp tục hoạt động.
 - Theo yêu cầu bổ sung ngày 2026-10-03 và 2026-10-04, nhóm hành động header (`workspace-header-actions`) được neo sát góc phải (`margin-left: auto`), bao gồm:
   - **Khối Trình phát Nhạc nền (BGM Player)** đặt ngay bên trái Khối Chuỗi học (Streak), có chiều cao `h-10` (`40px`) và bo góc `rounded-xl` (`12px`) đồng bộ hoàn toàn với Khối Streak.
@@ -46,7 +46,8 @@ Nunito Sans được lưu trong app và nạp bằng `next/font/local`, kèm [ng
     - *Điều phối âm thanh (`audioCoordinator`)*: tự động tạm dừng nhạc nền khi học sinh nghe audio bài học/luyện tập và tự động phát tiếp ngay khi kết thúc.
   - **Khối Chuỗi học và Tổng EXP** cạnh avatar, dùng `/me/progress` hiện có; không tính thưởng ở client. Tải lỗi/chưa tải lần đầu dùng dấu “—”, không giả số 0. Số đếm tăng tốc mượt mà, không hiển thị số thập phân `.00`. Không gọi lại/reset chỉ vì đổi trang; làm mới khi đổi tài khoản hoặc quay lại cửa sổ/tab sau luyện tập. Nếu refresh nền lỗi, giữ số liệu đã xác nhận của đúng tài khoản. Mobile thu gọn nhãn/icon phụ; lựa chọn ngôn ngữ ở footer/hồ sơ để header không tràn.
 - Menu avatar là dropdown neo dưới avatar, không dùng dialog/backdrop; chỉ có **Trang cá nhân, About, Upgrade plans, Đăng xuất** (kèm thẻ BGM trên mobile) theo yêu cầu tiếp theo của người dùng. Đóng khi bấm ra ngoài, Tab/Escape hoặc đổi trang; hỗ trợ phím mũi tên/Home/End. `/about` giới thiệu sản phẩm hiện có; `/upgrade-plans` có trạng thái chưa có thông tin gói, không tự thêm giá, checkout hoặc quyền thuê bao.
-- Mobile: header brand/tài khoản ngắn, điều hướng đáy hai mục khi là khách, ba mục khi đã đăng nhập; mục hiện tại có nền cam mềm và indicator riêng. Sheet/menu chỉ dành cho hành động phụ khi cần, không thay điều hướng chính. Khách đi theo các luồng xác thực/quyền hiện có; không lộ học liệu riêng hoặc dữ liệu hồ sơ vì đổi shell.
+- Mobile: header gọn với brand, tiến độ và tài khoản. Điều hướng chính nằm dưới, giữ biểu tượng, nhãn và nền riêng cho mục hiện tại. Khi cuộn, thanh dưới cách mép màn hình và bo hai đầu, có đệm cho vùng thao tác hệ thống.
+- Nút **AI chatbot** luôn hiện trong khung ứng dụng và mở thông báo chờ tích hợp. **Về đầu trang** xuất hiện khi cuộn xuống và tôn trọng chế độ giảm chuyển động. Trên mobile, hai nút nằm trên thanh điều hướng đáy.
 - **Bài học** là nơi vào vòng học. Lớp học có khu riêng để nhập mã và xem trạng thái; nếu có việc cần xử lý, thông báo ngắn dẫn tới khu lớp thay vì đẩy toàn bộ khối lớp lên trước bài học.
 - **Thử thách tuần (học sinh)**: Khung danh sách có chiều cao cố định và thanh phân trang đính sát đáy (`sticky bottom-0`). Ẩn tag múi giờ UTC+7.
 - **Trang cá nhân**: Bỏ nút cài đặt thừa, thay nút "Bảo mật & Cài đặt Clerk" thành nút "Cài đặt bảo mật" tinh gọn.
@@ -58,13 +59,17 @@ Sidebar tổ chức các khu đang có quyền: **Học liệu / Lớp / Audio**
 
 ### Danh sách bài học và phân trang
 
-Trang bài học dùng MorphSlider cho bốn [ảnh banner](../apps/web/public/images/banners/README.md). Banner tự đổi ảnh sau 6 giây và tạm dừng khi hover, có focus hoặc tab bị ẩn. Khi WebGL khả dụng, banner chuyển ảnh bằng hiệu ứng melt và hỗ trợ kéo. Thiếu WebGL thì dùng hiệu ứng mờ dần của CSS. Chế độ giảm chuyển động chỉ đổi ảnh khi người dùng điều khiển bằng phím trái/phải. Banner dùng để minh họa.
+Trang bài học hiển thị một ảnh banner KaZhen tĩnh theo tỷ lệ gốc. Nút **Học ngay** dẫn xuống mục **Chọn bài học**. Trên màn hẹp, nút nằm dưới ảnh trong cùng khung banner để chừa chỗ cho chữ thư pháp. Nút có hiệu ứng nhấn sáng ngắn và tôn trọng chế độ giảm chuyển động.
 
-Card công khai dùng minh họa chùa và núi cam nhạt. Card trong lớp dùng cành trúc và núi xanh nhạt. Cả hai hiển thị phạm vi và phiên bản phía trên, tiêu đề và mô tả ở giữa, **Xem nhanh** và **Mở bài** ở hàng cuối. Vùng bấm của hai nút cao ít nhất 44 px.
+Card đặt tiêu đề và mô tả bên trái, hình minh họa hòa vào nền phía phải. Bài đọc dùng cành trúc trên nền núi xanh, bài ghép dùng trúc và đá, bài nghe dùng mây sóng tông xanh lam, trắc nghiệm dùng thư pháp tông đào, bài kết hợp dùng hoa tông hồng và bài chưa có loại dùng cảnh chùa. Loại bài tập được lấy từ phiên bản đã xuất bản. Nút và nhãn dùng bảng màu chủ đạo KaZhen. Phạm vi và phiên bản ở hàng trên, **Xem nhanh** và **Mở bài** ở hàng dưới với vùng bấm cao ít nhất 44 px.
 
 Danh sách bài học dùng hai cột trên desktop và một cột dưới 640 px. Viền và bóng đổ nằm ở từng card. Danh sách cuộn theo trang và thanh phân trang nằm ngay sau danh sách. Mobile hiển thị Trước, trang hiện tại và Sau.
 
 ### Reader và luyện tập
+
+Khung ứng dụng dùng ảnh nền hoa đào và dãy núi do người dùng cung cấp. Màn đăng nhập và đăng ký dùng nền ShapeGrid của React Bits.
+
+Màn trắc nghiệm `/practice` đặt điểm và tiến độ thực ở đầu trang, câu hỏi và đáp án trong thẻ chính, danh sách câu và phản hồi ở cột phải trên desktop. Mobile xếp câu hỏi, nút kiểm tra và phản hồi theo thứ tự đọc. Bảng câu hỏi vẫn mở từ thanh đầu trang.
 
 Reader có thể thu gọn shell để ưu tiên đọc/nghe. `/practice` dùng khung tập trung: câu hỏi/bảng ghép, tiến độ, xác nhận, feedback và đường về đúng bài. Không bắt buộc sidebar toàn app trong luyện tập. Giữ route/tab riêng, `activityId`, `lessonId`, `attemptId` và đường quay lại theo plan §2.2; không đưa đáp án/điểm/token vào URL.
 
@@ -84,7 +89,7 @@ Thiết kế phải kiểm tra 320/390/768/1280 px, chiều cao thấp, VI/EN d�
 
 | Khu | Tổ chức đã chọn | Ràng buộc giữ nguyên |
 | --- | --- | --- |
-| Bài học | Lời chào ngắn, banner minh họa toàn khung không chữ/nút, tìm kiếm gọn và danh sách/card bài có nút mở bài. | Tự chọn bất kỳ bài xuất bản có quyền xem; không khóa tuần tự. Banner không đại diện dữ liệu tiến độ. |
+| Bài học | Lời chào ngắn, banner tĩnh có nút **Học ngay**, tìm kiếm gọn và danh sách/card bài có nút mở bài. | Tự chọn bất kỳ bài xuất bản có quyền xem; không khóa tuần tự. Banner không đại diện dữ liệu tiến độ. |
 | CTA học | **Tiếp tục học** khi có lượt dở dang thật và đích resume hợp lệ; nếu không có, dùng **Mở bài** hoặc hành động chọn bài phù hợp. | Nút không tự tạo lượt/resume dựa trên bài minh họa trong ảnh. |
 | Đọc/nghe | Hanzi lớn, pinyin/dịch bật tắt, audio gần nội dung; hoạt động dễ tìm sau phần đọc hoặc khu cạnh. | Nội dung giáo viên, quyền nghe và lỗi grant giữ nguyên; không thêm TTS/ghi âm. |
 | Trắc nghiệm | Một câu làm trọng tâm, lựa chọn lớn, nút xác nhận gần câu; feedback cạnh hoặc dưới câu. | Chỉ hiển thị đúng/sai/lời giải khi API cho phép, tính điểm lựa chọn đầu như V1. |

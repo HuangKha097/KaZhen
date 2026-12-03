@@ -4,6 +4,7 @@ import { AppIcon } from "./ui/app-icon";
 import { CountUp } from "./ui/count-up";
 
 import { useAuth } from "@clerk/nextjs";
+import { ArrowLeft, ArrowRight, BookOpen, CircleCheck, ClipboardCheck, LayoutGrid, Pencil } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioPlayer } from "./audio-player";
 import { PracticeCompletionGate, PracticeResultMascot } from "./practice-completion";
@@ -339,7 +340,7 @@ export function QuizPracticeView({
         return;
       }
 
-      if (!currentUnit || loading || isSubmitting) return;
+      if (!currentUnit || loading || isSubmitting || showPaletteModal || showShortcutsModal) return;
 
       const opts = currentUnit.options || [];
 
@@ -360,11 +361,15 @@ export function QuizPracticeView({
 
       // Enter to submit or next
       if (e.key === "Enter") {
+        if (activeEl?.closest("button:not([role='radio']), a, summary")) return;
         if (!isAnswered && selectedAnswer) {
+          e.preventDefault();
           handleSubmit();
         } else if (isRetrying && retryAnswer) {
+          e.preventDefault();
           handleSubmit();
         } else if (isAnswered && !isRetrying) {
+          e.preventDefault();
           handleNext();
         }
       }
@@ -378,6 +383,8 @@ export function QuizPracticeView({
     isSubmitting,
     isAnswered,
     isRetrying,
+    showPaletteModal,
+    showShortcutsModal,
     selectedAnswer,
     retryAnswer,
     handleNext,
@@ -572,35 +579,54 @@ export function QuizPracticeView({
           ? Math.round(attempt.score)
           : 0);
 
+  const questionButtons = units.map((unit, idx) => {
+    const answer = answersMap.get(unit.id);
+    const isCurrent = idx === currentIndex;
+    const status = answer ? (answer.isCorrect ? t("Đúng", "Correct") : t("Sai", "Incorrect")) : t("Chưa trả lời", "Unanswered");
+    const color = isCurrent ? "quiz-palette-current"
+      : answer ? (answer.isCorrect ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-rose-300 bg-rose-50 text-rose-900")
+      : "border-line bg-white text-ink";
+    return (
+      <button
+        key={unit.id}
+        type="button"
+        aria-current={isCurrent ? "step" : undefined}
+        aria-label={t(`Câu ${idx + 1}, ${status}`, `Question ${idx + 1}, ${status}`)}
+        disabled={isSubmitting}
+        onClick={() => { setCurrentIndex(idx); setShowPaletteModal(false); }}
+        className={`min-h-11 min-w-11 rounded-xl border px-2 text-sm font-bold transition-colors hover:border-forest ${color}`}
+      >
+        {idx + 1}
+      </button>
+    );
+  });
+
   return (
-    <div className="space-y-5">
-      {/* Top Header: Progress & Score */}
-      <div className="rounded-2xl bg-white p-4 shadow-card sm:p-5 space-y-5 border border-line">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-4">
+      <header className="quiz-surface space-y-4 p-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={onExit}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-canvas border border-line px-3 text-xs font-semibold text-ink transition-all hover:bg-lavender/50 active:scale-[0.98]"
-              title={t("Thoát về bài học", "Exit to lesson")}
+              className="secondary size-11 shrink-0 p-0"
+              aria-label={t("Quay lại bài học", "Back to lesson")}
             >
-              <AppIcon name="close" size={20} />
-              {t("Tạm dừng", "Pause")}
+              <ArrowLeft size={19} aria-hidden="true" />
             </button>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge bg-mint/50 text-forest font-bold">{t("Trắc nghiệm", "Quiz")}</span>
-                <span className="text-[11px] text-ink-muted">{activityTitle}</span>
-              </div>
-              <h1 className="truncate text-base font-bold text-ink sm:text-lg">{lessonTitle}</h1>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-peach text-forest" aria-hidden="true"><ClipboardCheck size={20} /></span>
+              <h1 className="text-lg font-extrabold text-ink sm:text-xl">{lessonTitle}</h1>
+              <span className="badge bg-peach font-bold text-forest">{t("Trắc nghiệm", "Quiz")}</span>
+              <span className="text-xs text-ink-muted">{activityTitle}</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setShowPaletteModal(true)}
-              className="secondary min-h-10 text-xs font-semibold"
+              className="secondary min-w-11 px-2.5 text-xs font-semibold sm:px-4"
               title={t("Mở bảng danh sách câu hỏi", "Open question palette")}
             >
               <AppIcon name="progress" size={16} />
@@ -610,19 +636,19 @@ export function QuizPracticeView({
             <button
               type="button"
               onClick={() => setShowShortcutsModal(true)}
-              className="secondary min-h-10 text-xs font-semibold"
+              className="secondary min-w-11 px-2.5 text-xs font-semibold sm:px-4"
               title={t("Phím tắt & Quy tắc chấm điểm", "Shortcuts & Scoring Rules")}
             >
               <AppIcon name="idea" size={16} />
               <span className="hidden sm:inline">{t("Hướng dẫn", "Guide")}</span>
             </button>
             {currentStreak !== null && currentStreak !== undefined && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-1.5 text-xs font-bold text-amber-800 shadow-xs">
+              <span className="inline-flex items-center gap-1 rounded-xl bg-amber-50 border border-amber-200/80 px-2 py-1.5 text-xs font-bold text-amber-800 sm:px-3">
                 <AppIcon name="streak" size={20} />
                 {t(`${currentStreak} ngày`, `${currentStreak} days`)}
               </span>
             )}
-            <div className="rounded-xl bg-canvas border border-line px-3.5 py-1.5 text-right shadow-xs">
+            <div className="rounded-xl bg-canvas border border-line px-2 py-1.5 text-right sm:px-3.5">
               <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">{t("Điểm số", "Score")}</span>
               <span className="text-lg font-extrabold text-forest tabular-nums">{currentScoreDisplay}</span>
               <span className="ml-1 text-xs text-ink-muted">/ 100</span>
@@ -637,31 +663,18 @@ export function QuizPracticeView({
             </span>
             <span>{t(`Hoàn thành ${progressPercent}%`, `${progressPercent}% complete`)}</span>
           </div>
-          <div className="flex h-2 gap-1" role="progressbar" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={totalCount} aria-label={t("Tiến độ hoàn thành", "Completion progress")}>
-            {units.map((unit, idx) => {
-              const answer = answersMap.get(unit.id);
-              return (
-                <span
-                  key={unit.id}
-                  className={`min-w-0 flex-1 rounded-full ${
-                    answer ? (answer.isCorrect ? "bg-emerald-600" : "bg-rose-600") : "bg-lavender"
-                  } ${idx === currentIndex ? "ring-1 ring-forest ring-offset-1" : ""}`}
-                />
-              );
-            })}
-          </div>
+          <progress className="quiz-progress" value={answeredCount} max={totalCount} aria-label={t("Tiến độ hoàn thành", "Completion progress")} />
         </div>
-      </div>
+      </header>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
-      <div className="min-w-0 space-y-4">
-      {/* Main Question Card */}
-      <div key={currentUnit.id} className="practice-question rounded-2xl bg-white p-5 shadow-card sm:p-6 space-y-5 border border-line">
+      <div className="quiz-grid">
+      <section className="quiz-surface quiz-question" aria-labelledby="quiz-question-heading">
+      <div key={currentUnit.id} className="practice-question space-y-5 p-4 sm:p-6">
         {/* Unit header / audio if listening */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-forest">
-              <AppIcon name="headphones" size={18} />
+            <span className="inline-flex items-center gap-2 text-sm font-extrabold text-ink sm:text-base">
+              <AppIcon name={currentUnit.requiresAudio || currentUnit.audioAssetId || lessonAudio ? "headphones" : "book"} size={21} />
               {t(`Câu hỏi ${currentIndex + 1} / ${units.length}`, `Question ${currentIndex + 1} of ${units.length}`)}
             </span>
 
@@ -690,39 +703,34 @@ export function QuizPracticeView({
             </div>
           </div>
 
-          {lessonAudio && <AudioPlayer assetId={lessonAudio} title={t("Audio bài giáo viên giao", "Assignment recording")} />}
+          {lessonAudio && <AudioPlayer className="quiz-material" assetId={lessonAudio} title={t("Audio bài giáo viên giao", "Assignment recording")} />}
           {readingText && (
-            <details className="rounded-2xl border border-line bg-canvas p-4 text-sm">
-              <summary className="cursor-pointer font-bold text-forest">{t("Đọc lại bài giáo viên giao", "Reread the assigned passage")}</summary>
-              <div lang="zh-Hans" className="mt-3 whitespace-pre-wrap break-words leading-relaxed">{readingText}</div>
+            <details className="quiz-material rounded-xl border px-3 text-sm">
+              <summary className="min-h-11 cursor-pointer content-center font-bold text-forest">{t("Đọc lại bài giáo viên giao", "Reread the assigned passage")}</summary>
+              <div lang="zh-Hans" className="whitespace-pre-wrap break-words pb-4 leading-relaxed">{readingText}</div>
             </details>
           )}
 
           {/* Audio Player for listening questions */}
           {(currentUnit.requiresAudio || currentUnit.audioAssetId) && (
-            <div className="rounded-2xl bg-canvas border border-line/80 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-forest">
-                <span aria-hidden="true"><AppIcon name="speaker" size={18} /></span>
-                <span>{t("Phát âm mẫu câu hỏi (Luyện nghe)", "Listening question audio")}</span>
-              </div>
+            <>
               {currentUnit.audioAssetId ? (
                 <AudioPlayer
                   assetId={currentUnit.audioAssetId}
                   title={t("Âm thanh câu hỏi", "Question audio")}
+                  className="quiz-material"
                 />
               ) : (
-                <p className="text-xs text-rose-600">
+                <p className="quiz-material rounded-xl p-3 text-sm text-rose-700">
                   {t("Câu hỏi yêu cầu nghe nhưng chưa có file âm thanh.", "Audio required but no asset attached.")}
                 </p>
               )}
-            </div>
+            </>
           )}
 
           {/* Question Prompt */}
           <div className="space-y-1.5 pt-2">
-            <h2
-              className="text-2xl font-extrabold leading-relaxed text-ink sm:text-3xl"
-            >
+            <h2 id="quiz-question-heading" className="quiz-prompt content-center text-xl leading-snug font-extrabold text-ink sm:text-[clamp(1.35rem,2vw,1.875rem)]">
               {currentUnit.prompt}
             </h2>
 
@@ -741,11 +749,10 @@ export function QuizPracticeView({
             )}
           </div>
         </div>
-      </div>
 
         {/* Options List */}
         <div className="space-y-2" role="radiogroup" aria-label={t("Lựa chọn trả lời", "Answer options")}>
-          <div className="flex flex-wrap justify-between gap-2 px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+          <div className="flex flex-wrap justify-between gap-2 text-sm font-bold text-ink-muted">
             <span>{t("Các phương án lựa chọn", "Answer choices")}</span>
             <span>{t("Phím tắt: [1–4] / [A–D]", "Keys: [1–4] / [A–D]")}</span>
           </div>
@@ -810,32 +817,44 @@ export function QuizPracticeView({
                     setSelectedAnswer(opt);
                   }
                 }}
-                className={`practice-option w-full min-h-[56px] rounded-2xl border-2 p-3.5 text-left shadow-xs transition-all sm:p-4 flex flex-wrap items-center justify-between gap-3 text-sm focus-visible:outline-forest active:scale-[0.98] ${optionStyle} ${
+                className={`practice-option quiz-option grid w-full min-h-13 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-sm transition-colors sm:px-3 sm:text-base focus-visible:outline-forest ${optionStyle} ${
                   canSelect ? "cursor-pointer" : "cursor-default"
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className={`grid size-8 place-items-center rounded-xl text-xs font-bold shrink-0 transition-colors ${
-                    isCurrentlySelected ? "bg-forest text-white" : "bg-lavender/70 text-ink"
+                    isCurrentlySelected ? "bg-forest text-white" : "bg-peach/75 text-forest"
                   }`}>
                     {String.fromCharCode(64 + numKey)}
                   </span>
                   <span className="leading-snug">{opt}</span>
                 </div>
-                {indicator}
+                {indicator ?? <span className="quiz-choice-dot size-5 shrink-0 rounded-full border-2 border-line" aria-hidden="true" />}
               </button>
             );
           })}
         </div>
+      </div>
+      <nav className="quiz-question-nav flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6" aria-label={t("Điều hướng câu hỏi", "Question navigation")}>
+        <button type="button" disabled={currentIndex === 0 || isSubmitting} onClick={handlePrevious} className="secondary px-3 text-xs">
+          <ArrowLeft size={16} aria-hidden="true" /> {t("Câu trước", "Previous")}
+        </button>
+        <span className="ml-auto hidden text-xs font-bold text-ink-muted sm:inline">{t(`Câu ${currentIndex + 1} / ${totalCount}`, `Q ${currentIndex + 1} / ${totalCount}`)}</span>
+        <button type="button" disabled={!isAnswered || isRetrying || isSubmitting} onClick={handleNext} className="secondary border-forest/30 px-3 text-xs font-bold text-forest">
+          {currentIndex === units.length - 1 ? t("Xem kết quả", "View results") : t("Câu tiếp", "Next")}
+          <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </nav>
+      </section>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-1" aria-busy={isSubmitting}>
+      <div className="quiz-actions space-y-2" aria-busy={isSubmitting}>
           {/* If NOT answered yet: Submit Answer Button */}
           {!isAnswered && (
             <AnimatedButton
               type="button"
               disabled={!selectedAnswer || isSubmitting}
               onClick={handleSubmit}
-              className="primary text-xs py-2.5 px-4 active:scale-[0.98]"
+              className="primary quiz-check px-3"
             >
               {isSubmitting ? (
                 <span className="flex items-center gap-2">
@@ -844,6 +863,7 @@ export function QuizPracticeView({
                 </span>
               ) : (
                 <>
+                  <CircleCheck size={19} aria-hidden="true" />
                   {t("Kiểm tra câu trả lời", "Check answer")}
                   <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
                 </>
@@ -853,7 +873,7 @@ export function QuizPracticeView({
 
           {/* If in Retrying mode: Show "Check Retry" and "Back to results" */}
           {isRetrying && (
-            <>
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => setIsRetrying(false)}
@@ -866,7 +886,7 @@ export function QuizPracticeView({
                 type="button"
                 disabled={!retryAnswer || isSubmitting}
                 onClick={handleSubmit}
-                className="primary text-xs py-2.5 px-4 active:scale-[0.98]"
+                className="primary flex-1 px-3 text-xs"
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">
@@ -877,9 +897,18 @@ export function QuizPracticeView({
                   t("Kiểm tra lại", "Check again")
                 )}
               </button>
-            </>
+            </div>
           )}
-        </div>
+          {isAnswered && !isRetrying && (
+            <button
+              type="button"
+              onClick={() => { setIsRetrying(true); setRetryAnswer(""); setRetryFeedback(null); }}
+              className="secondary w-full px-3 text-xs"
+            >
+              <span aria-hidden="true"><AppIcon name="refresh" size={16} /></span>
+              {t("Thử chọn lại câu này", "Retry question")}
+            </button>
+          )}
         {/* Submit Error */}
         {submitError && (
           <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800">
@@ -888,8 +917,26 @@ export function QuizPracticeView({
         )}
       </div>
 
-      <aside className={`min-w-0 space-y-4 rounded-2xl bg-white p-5 shadow-card sm:p-6 ${!isAnswered && !isRetrying ? "hidden lg:block" : "practice-feedback"}`} aria-label={t("Phân tích và ghi nhớ", "Feedback and review")}>
-        {!isAnswered && <div className="rounded-xl bg-lavender/70 p-5"><h2 className="font-bold text-ink">{t("Phân tích & ghi nhớ chi tiết", "Feedback and review")}</h2><p className="mt-2 text-sm text-ink-muted">{t("Chọn đáp án và kiểm tra để xem kết quả, đáp án đúng và lời giải thích.", "Choose an answer and check it to see the result, correct answer and explanation.")}</p></div>}
+      <div className={`quiz-sidebar min-w-0 space-y-4 ${!isAnswered && !isRetrying ? "hidden lg:block" : ""}`}>
+      <section className="quiz-surface hidden space-y-4 p-5 lg:block" aria-labelledby="quiz-palette-heading">
+        <h2 id="quiz-palette-heading" className="flex items-center gap-2.5 text-base font-extrabold text-ink">
+          <LayoutGrid size={20} className="text-forest" aria-hidden="true" /> {t("Danh sách câu hỏi", "Question list")}
+        </h2>
+        <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto p-1">{questionButtons}</div>
+      </section>
+      <aside className={`quiz-surface space-y-4 p-4 sm:p-5 ${isAnswered ? "practice-feedback" : ""}`} aria-label={t("Phân tích và ghi nhớ", "Feedback and review")}>
+        {!isAnswered && (
+          <div className="space-y-3">
+            <h2 className="flex items-center gap-2.5 font-extrabold text-ink">
+              <Pencil size={19} className="shrink-0 text-forest" aria-hidden="true" />
+              {t("Phân tích & ghi nhớ chi tiết", "Feedback and review")}
+            </h2>
+            <div className="flex items-center gap-2">
+              <p className="text-sm leading-relaxed text-ink-muted">{t("Chọn đáp án và kiểm tra để xem kết quả, đáp án đúng và lời giải thích.", "Choose an answer and check it to see the result, correct answer and explanation.")}</p>
+              <BookOpen size={42} strokeWidth={1.4} className="shrink-0 text-apricot" aria-hidden="true" />
+            </div>
+          </div>
+        )}
 
         {/* Immediate Feedback Box (FR-04, FR-09, BR-01, AC-09) */}
         {isAnswered && currentFeedback && !isRetrying && (
@@ -920,12 +967,6 @@ export function QuizPracticeView({
                     ? t("Chính xác!", "Correct!")
                     : t("Chưa chính xác", "Incorrect")}
                 </h3>
-                {!currentRecordedAnswer?.isCorrect && (
-                  <p className="text-xs text-rose-800 font-medium">
-                    {t("Đáp án đúng: ", "Correct answer: ")}
-                    <strong>{currentFeedback.correctAnswer}</strong>
-                  </p>
-                )}
               </div>
             </div>
 
@@ -933,10 +974,10 @@ export function QuizPracticeView({
         )}
 
         {isAnswered && currentFeedback && <div className="space-y-4 border-t border-lavender pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xs font-bold uppercase tracking-wide text-ink-muted">{t("Phân tích & ghi nhớ chi tiết", "Detailed review")}</h2><span className="badge bg-mint text-forest">{t("Đáp án đã xác nhận", "Verified answer")}</span></div>
-          <div className="flex items-center gap-4 rounded-xl bg-canvas p-4">
-            <span className="min-w-0 break-words rounded-xl bg-white px-3 py-2 text-center text-3xl font-bold text-forest" lang="zh-Hans">{currentFeedback.correctAnswer}</span>
-            <div className="min-w-0"><p className="text-[11px] font-bold uppercase text-ink-muted">{t("Đáp án đúng", "Correct answer")}</p><p className="break-words text-sm font-semibold text-ink">{currentFeedback.correctAnswer}</p></div>
+          <h2 className="font-extrabold text-ink">{t("Phân tích & ghi nhớ chi tiết", "Detailed review")}</h2>
+          <div className="rounded-xl bg-canvas p-3">
+            <p className="text-xs font-bold text-ink-muted">{t("Đáp án đúng", "Correct answer")}</p>
+            <p className="mt-1 break-words font-bold text-forest">{currentFeedback.correctAnswer}</p>
           </div>
           {currentFeedback.explanation && <div className="rounded-xl bg-lavender/60 p-4 text-xs leading-relaxed text-ink-muted"><strong className="mb-1 block text-forest">{t("Ghi nhớ", "Remember")}</strong>{currentFeedback.explanation}</div>}
         </div>}
@@ -989,61 +1030,7 @@ export function QuizPracticeView({
         {isAnswered && <p className="text-[11px] leading-relaxed text-ink-muted">{t("Điểm của lượt này chỉ tính đáp án đầu tiên. Chọn lại để ôn tập không đổi điểm.", "This attempt is scored from the first answer. Retrying for review does not change the score.")}</p>}
       </aside>
       </div>
-
-        {/* Bottom Actions Bar */}
-        <div className="ux-sticky-bar ux-practice-actions flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={currentIndex === 0 || isSubmitting}
-              onClick={handlePrevious}
-              className="secondary text-xs active:scale-[0.98]"
-            >
-              <AppIcon name="back" size={16} /> {t("Câu trước", "Previous")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowPaletteModal(true)}
-              className="secondary text-xs active:scale-[0.98]"
-            >
-              <AppIcon name="progress" size={16} />
-              {t(`Câu ${currentIndex + 1}/${units.length}`, `Q ${currentIndex + 1}/${units.length}`)}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* If answered and NOT retrying: Show "Retry question" & "Next" */}
-            {isAnswered && !isRetrying && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsRetrying(true);
-                    setRetryAnswer("");
-                    setRetryFeedback(null);
-                  }}
-                  className="secondary text-xs active:scale-[0.98]"
-                  title={t("Chọn lại để ôn tập kiến thức", "Retry to practice understanding")}
-                >
-                  <span aria-hidden="true"><AppIcon name="refresh" size={16} /></span>
-                  {t("Thử chọn lại câu này", "Retry question")}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  className="primary text-xs active:scale-[0.98]"
-                >
-                  {currentIndex === units.length - 1
-                    ? t("Xem kết quả bài luyện", "View results")
-                    : t("Câu tiếp theo", "Next question")}
-                  <AppIcon name="next" size={16} />
-                  <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+      </div>
 
       {/* Question Palette Modal */}
       <Modal
@@ -1073,32 +1060,7 @@ export function QuizPracticeView({
           </div>
 
           <div className="grid grid-cols-5 sm:grid-cols-6 gap-2.5">
-            {units.map((unit, idx) => {
-              const ans = answersMap.get(unit.id);
-              const isCurrent = idx === currentIndex;
-              let btnClass = "bg-canvas border-line text-ink hover:border-forest/50";
-              if (ans) {
-                btnClass = ans.isCorrect
-                  ? "bg-emerald-50 border-emerald-400 text-emerald-900 font-bold"
-                  : "bg-rose-50 border-rose-400 text-rose-900 font-bold";
-              }
-              if (isCurrent) {
-                btnClass += " ring-2 ring-forest ring-offset-1";
-              }
-              return (
-                <button
-                  key={unit.id}
-                  type="button"
-                  onClick={() => {
-                    setCurrentIndex(idx);
-                    setShowPaletteModal(false);
-                  }}
-                  className={`min-h-11 rounded-xl border p-2 text-center text-sm font-semibold transition ${btnClass}`}
-                >
-                  {idx + 1}
-                </button>
-              );
-            })}
+            {questionButtons}
           </div>
         </div>
       </Modal>

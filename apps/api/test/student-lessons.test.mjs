@@ -171,6 +171,8 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
         ) || null
       );
     },
+    findPublishedForLessons: async lessonIds =>
+      [...versionsDb.values()].filter(v => lessonIds.includes(v.lessonId) && v.status === 'published'),
     findByLessonAndVersion: async (lessonId, version) => {
       return (
         [...versionsDb.values()].find(
@@ -201,6 +203,8 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
       return doc;
     },
     findById: async (id) => activitiesDb.get(id) || null,
+    findSummaryActivities: async versionIds =>
+      [...activitiesDb.values()].filter(activity => versionIds.includes(activity.lessonVersionId)),
     findByLessonVersionId: async (lessonVersionId) => {
       return [...activitiesDb.values()]
         .filter((a) => a.lessonVersionId === lessonVersionId)
@@ -650,6 +654,7 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
 
     // MUST see public published lesson
     assert.ok(ids.includes(publicLessonId), 'Guest must see public published lesson');
+    assert.deepEqual(res.json.data.find(lesson => lesson.id === publicLessonId).practiceKinds, ['reading', 'matching']);
 
     // MUST NOT see private class lesson
     assert.ok(!ids.includes(classLessonId), 'Guest must NOT see private class lesson');
@@ -672,6 +677,7 @@ test('P2-06 Student & Guest lesson listing, scope access, reading & listening vi
 
     // Sees enrolled class lesson
     assert.ok(ids.includes(classLessonId));
+    assert.deepEqual(res.json.data.find(lesson => lesson.id === classLessonId).practiceKinds, ['reading']);
 
     // Draft lesson is hidden (AC-03)
     assert.ok(!ids.includes(draftLessonId));

@@ -14,13 +14,52 @@ test('class review list derives both skills from the matching published version'
   const service = new LessonsService(
     { findPublishedAvailable: async () => lessons },
     { findPublishedForLessons: async () => versions },
-    { findReviewQuizzes: async ids => { assert.deepEqual(ids, ['v2']); return [{ lessonVersionId: 'v2', units: [{}] }]; } },
+    { findSummaryActivities: async ids => {
+      assert.deepEqual(ids, ['v2']);
+      return [{ type: 'quiz', lessonVersionId: 'v2', units: [{}] }];
+    } },
     {},
     classes
   );
   const result = await service.listLessons('learner', 'student', 'class-a', true);
   assert.deepEqual(result[0].reviewSkills, ['listening', 'reading']);
+  assert.deepEqual(result[0].practiceKinds, ['reading']);
   await assert.rejects(service.listLessons('learner', 'student', 'class-b', true), { status: 403 });
+});
+
+test('lesson feed summarizes published exercise types without including question data', async () => {
+  const lessons = ['listen', 'quiz', 'match', 'mixed', 'no-version'].map(_id => ({ _id, publishedVersion: 1 }));
+  const versions = lessons.slice(0, -1).map(lesson => ({ _id: `version-${lesson._id}`, lessonId: lesson._id, version: 1 }));
+  const quiz = (name, units, readingText) => ({ type: 'quiz', lessonVersionId: `version-${name}`, units, readingText });
+  const matching = name => ({ type: 'matching', lessonVersionId: `version-${name}`, units: [{}] });
+  const service = new LessonsService(
+    {
+      findPublishedAvailable: async classIds => { assert.deepEqual(classIds, []); return lessons; },
+      findByTeacherId: async id => { assert.equal(id, 'teacher'); return [{ ...lessons[0], currentVersion: 2 }]; },
+    },
+    { findPublishedForLessons: async () => versions },
+    { findSummaryActivities: async ids => {
+      assert.ok(ids.includes('version-listen') && !ids.includes('version-no-version'));
+      return [
+        quiz('listen', [{ audioAssetId: 'question-audio' }]),
+        quiz('quiz', [{ correctAnswer: 'hidden' }]),
+        matching('match'),
+        quiz('mixed', [{}], 'Reading passage'),
+        matching('mixed'),
+        matching('mixed'),
+      ].filter(activity => ids.includes(activity.lessonVersionId));
+    } },
+    {},
+    {}
+  );
+  const result = await service.listLessons(null, null);
+  assert.deepEqual(result.map(lesson => lesson.practiceKinds), [
+    ['listening'], ['quiz'], ['matching'], ['reading', 'matching'], [],
+  ]);
+  assert.ok(result.every(lesson => !('activities' in lesson) && !('reviewSkills' in lesson)));
+  const [teacherLesson] = await service.listLessons('teacher', 'teacher');
+  assert.equal(teacherLesson.currentVersion, 2);
+  assert.deepEqual(teacherLesson.practiceKinds, ['listening']);
 });
 
 test('review results use the owning class, matching snapshots and member IDs only', async () => {

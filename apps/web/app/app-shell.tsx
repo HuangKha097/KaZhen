@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useAuth } from "@clerk/nextjs";
+import { ArrowUp, BotMessageSquare } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useUi } from "./ui-provider";
@@ -265,6 +266,19 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const reduced = useReducedMotion();
+  const barePage = pathname === "/practice" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
+  const [scrolled, setScrolled] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  useEffect(() => {
+    if (barePage) return;
+    const update = () => {
+      const y = window.scrollY;
+      setScrolled(wasScrolled => y > (wasScrolled ? 12 : 24));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [barePage]);
   const isTeacher = profile?.role === "teacher";
   const isTeacherSpace = pathname === "/teacher" && isTeacher;
   const teacherItems = TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` }));
@@ -300,8 +314,8 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     const className = `workspace-nav-item${current === item.id ? " is-current" : ""}`;
     return <MotionLink key={item.id} href={item.href} scroll={isTeacherSpace ? false : undefined} className={className} aria-current={current === item.id ? "page" : undefined} whileTap={reduced ? undefined : { scale: 0.98 }} transition={{ duration: 0.14 }}>{content}</MotionLink>;
   });
-  if (pathname === "/practice" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) return <>{children}</>;
-  return <div className={`workspace${isTeacherSpace ? "" : " workspace--learner"}`}>
+  if (barePage) return <>{children}</>;
+  return <div className={`workspace${isTeacherSpace ? "" : " workspace--learner"}${scrolled ? " is-scrolled" : ""}`}>
     <a className="skip-link" href="#main-content">{t("Đến nội dung chính", "Skip to content")}</a>
     {isTeacherSpace && <aside className="workspace-sidebar">
       <Brand />
@@ -315,7 +329,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
         <div className="workspace-header-inner">
           <div className="workspace-mobile-brand"><Brand /></div>
           {!isTeacherSpace && <nav className="workspace-top-nav" aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(learnerItems, "top")}</nav>}
-          <div className="workspace-header-actions ml-auto">
+          <div className="workspace-header-actions">
             <HeaderProgress />
             <AccountMenu />
           </div>
@@ -330,5 +344,31 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       </footer>
     </div>
     <nav className={`workspace-bottom-nav${isTeacherSpace ? " workspace-bottom-nav--teacher" : !userId ? " workspace-bottom-nav--guest" : bottomItems.length === 4 ? " workspace-bottom-nav--4-items" : ""}`} aria-label={t("Điều hướng chính", "Main navigation")}>{renderNav(bottomItems, "bottom")}</nav>
+    <div className="workspace-quick-actions" role="group" aria-label={t("Tiện ích trang", "Page tools")}>
+      {scrolled && (
+        <button
+          type="button"
+          className="secondary"
+          aria-label={t("Về đầu trang", "Back to top")}
+          title={t("Về đầu trang", "Back to top")}
+          onClick={() => window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })}
+        >
+          <ArrowUp size={20} aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="button"
+        className="primary"
+        aria-label="AI chatbot"
+        title="AI chatbot"
+        aria-haspopup="dialog"
+        onClick={() => setChatOpen(true)}
+      >
+        <BotMessageSquare size={22} aria-hidden="true" />
+      </button>
+    </div>
+    <Modal open={chatOpen} onOpenChange={setChatOpen} title="KaZhen AI" closeLabel={t("Đóng", "Close")}>
+      <p className="text-sm text-ink-muted">{t("Trợ lý AI sẽ có trong một bản cập nhật sau.", "The AI assistant is coming in a future update.")}</p>
+    </Modal>
   </div>;
 }

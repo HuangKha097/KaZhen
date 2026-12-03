@@ -104,6 +104,8 @@ test('P2-05 Teacher authoring, quiz & matching activities, preview validation, a
       [...versionsDb.values()].find((v) => v.lessonId === lessonId && v.status === 'draft') || null,
     findPublished: async (lessonId) =>
       [...versionsDb.values()].find((v) => v.lessonId === lessonId && v.status === 'published') || null,
+    findPublishedForLessons: async lessonIds =>
+      [...versionsDb.values()].filter(v => lessonIds.includes(v.lessonId) && v.status === 'published'),
     findByLessonAndVersion: async (lessonId, version) =>
       [...versionsDb.values()].find((v) => v.lessonId === lessonId && v.version === version) || null,
     update: async (id, data) => {
@@ -137,6 +139,8 @@ test('P2-05 Teacher authoring, quiz & matching activities, preview validation, a
       return doc;
     },
     findById: async (id) => activitiesDb.get(id) || null,
+    findSummaryActivities: async versionIds =>
+      [...activitiesDb.values()].filter(activity => versionIds.includes(activity.lessonVersionId)),
     findByLessonVersionId: async (verId) =>
       [...activitiesDb.values()].filter((a) => a.lessonVersionId === verId).sort((a, b) => (a.order || 0) - (b.order || 0)),
     update: async (id, data) => {

@@ -178,6 +178,9 @@ test('P2-03 Lessons contract, version immutability, scope & publish validation',
       }
       return null;
     },
+    async findPublishedForLessons(lessonIds) {
+      return [...versionsDb.values()].filter(v => lessonIds.includes(v.lessonId) && v.status === 'published');
+    },
     async findByLessonAndVersion(lessonId, version) {
       for (const v of versionsDb.values()) {
         if (v.lessonId === lessonId && v.version === version) return v;
@@ -219,6 +222,9 @@ test('P2-03 Lessons contract, version immutability, scope & publish validation',
     },
     async findById(id) {
       return activitiesDb.get(id) || null;
+    },
+    async findSummaryActivities(versionIds) {
+      return [...activitiesDb.values()].filter(activity => versionIds.includes(activity.lessonVersionId));
     },
     async findByLessonVersionId(lessonVersionId) {
       const results = [];

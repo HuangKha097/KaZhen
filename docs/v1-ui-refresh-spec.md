@@ -50,7 +50,7 @@ Các nguồn dưới đây là **tham khảo thiết kế**, không phải bằn
 
 | Màn | Khung nhìn đầu | Nội dung thứ cấp |
 | --- | --- | --- |
-| `/` học sinh | Shell Mơ & Kem, lời chào ngắn, banner ảnh toàn khung không chữ/nút, tìm kiếm/bộ lọc gọn và danh sách bài có nút mở bài. | XP/streak cạnh avatar; Lớp học có điểm vào riêng, Hồ sơ chỉ hiện khi đăng nhập. Tab sidebar nối cùng nền nội dung; hover chỉ đổi màu chữ. Bố cục card và phân trang theo [định hướng UI hiện hành](./design-guidelines.md#danh-sách-bài-học-và-phân-trang). |
+| `/` học sinh | Shell Mơ & Kem, lời chào ngắn, banner tĩnh có nút **Học ngay**, tìm kiếm/bộ lọc gọn và danh sách bài có nút mở bài. | XP/streak cạnh avatar; Lớp học có điểm vào riêng, Hồ sơ chỉ hiện khi đăng nhập. Tab sidebar nối cùng nền nội dung; hover chỉ đổi màu chữ. Bố cục card và phân trang theo [định hướng UI hiện hành](./design-guidelines.md#danh-sách-bài-học-và-phân-trang). |
 | `/teacher` | Tiêu đề ngắn, điều hướng Học liệu/Lớp/Audio, tác vụ chính theo tab. | Soạn bài tổ chức thành các phần metadata → nội dung → hoạt động → preview/xuất bản; checklist xuất bản theo ngữ cảnh, không làm form dài thêm. Phần V2 ngoài phạm vi. |
 | Reader | Tên bài, quyền xem, nội dung đọc/nghe chính và CTA mở bài luyện. | Pinyin/dịch và hoạt động khác vẫn truy cập dễ; audio nằm gần đoạn liên quan. Bài dài chia đoạn có tiêu đề, không ẩn nội dung giáo viên. |
 | Quiz | Header tiến độ/điểm gọn; một câu và lựa chọn; nút xác nhận ở gần lựa chọn. | Feedback/giải thích liền sau câu ở mobile, bên cạnh ở desktop; chỉ xuất hiện sau phản hồi hợp lệ. Thanh điều hướng câu giữ vai trò phụ. |
