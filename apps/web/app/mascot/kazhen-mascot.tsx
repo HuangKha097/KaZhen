@@ -32,16 +32,17 @@ const reference: Record<MascotState, StaticImageData> = {
 };
 
 export function KaZhenMascot({
-  state = "idle", activity = "writing", size = 96, className = "",
+  state = "idle", activity = "writing", size = 96, className = "", animateProcessing = false,
 }: {
   state?: MascotState;
   activity?: MascotActivity;
   size?: number;
   className?: string;
+  animateProcessing?: boolean;
 }) {
   const reduced = useReducedMotion();
-  const image = state === "processing" && reduced ? stillProcessing : state === "success" && activity === "writing" ? writingSuccess : reference[state];
-  const animated = state === "processing" && !reduced;
+  const animated = state === "processing" && (animateProcessing || !reduced);
+  const image = state === "processing" && !animated ? stillProcessing : state === "success" && activity === "writing" ? writingSuccess : reference[state];
 
   return (
     <span className={`mascot ${className}`} style={{ width: size, aspectRatio: 1 }} aria-hidden="true">

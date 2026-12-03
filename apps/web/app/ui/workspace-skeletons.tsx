@@ -6,18 +6,19 @@ export function LessonCardsSkeleton({ label }: { label: string }) {
       <div className="lesson-feed lesson-feed-skeleton">
         {[0, 1].map(index => (
           <div className="content-card lesson-card" key={index}>
-            <div className="content-card-header">
-              <SkeletonBlock className="h-[26px] w-32 rounded-full" />
-              <SkeletonBlock className="h-3 w-6" />
-            </div>
-            <div className="content-card-body space-y-2">
-              <SkeletonBlock className="h-6 w-3/4" />
-              <SkeletonBlock className="h-3 w-full" />
-              <SkeletonBlock className="h-3 w-2/3" />
+            <div className="lesson-card-main">
+              <div className="content-card-header">
+                <SkeletonBlock className="h-[26px] w-32 rounded-full" />
+                <SkeletonBlock className="h-3 w-6" />
+              </div>
+              <div className="content-card-body space-y-2">
+                <SkeletonBlock className="h-6 w-3/4" />
+                <SkeletonBlock className="h-3 w-2/3" />
+              </div>
             </div>
             <div className="content-card-footer">
-              <SkeletonBlock className="h-11 w-24 rounded-xl" />
-              <SkeletonBlock className="h-11 w-[116px] rounded-[14px]" />
+              <SkeletonBlock className="h-11 w-28 rounded-full" />
+              <SkeletonBlock className="h-11 w-28 rounded-full" />
             </div>
           </div>
         ))}

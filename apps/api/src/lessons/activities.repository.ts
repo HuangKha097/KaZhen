@@ -40,15 +40,13 @@ export class ActivitiesRepository {
   }
 
   update(id: string, updateData: Partial<Activity>, session?: ClientSession) {
-    const filter = isValidObjectId(id) ? { _id: id } : { _id: id };
     return this.model
-      .findOneAndUpdate(filter, { $set: updateData }, { returnDocument: "after", session: session ?? null })
+      .findOneAndUpdate({ _id: id }, { $set: updateData }, { returnDocument: "after", session: session ?? null })
       .exec();
   }
 
   delete(id: string, session?: ClientSession) {
-    const filter = isValidObjectId(id) ? { _id: id } : { _id: id };
-    return this.model.findOneAndDelete(filter).session(session ?? null).exec();
+    return this.model.findOneAndDelete({ _id: id }).session(session ?? null).exec();
   }
 
   deleteByLessonVersionId(lessonVersionId: string, session?: ClientSession) {

@@ -1,0 +1,61 @@
+x-local-ai: &local-ai
+  image: ghcr.io/ggml-org/llama.cpp:server
+  volumes:
+    - type: bind
+      source: ${KAZHEN_MODEL_DIRECTORY:-D:/KaZhen-LocalAI}
+      target: /models
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  api:
+    environment:
+      PDF_REVIEW_AI_BASE_URL: http://qwen:8080/v1
+      PDF_REVIEW_OCR_BASE_URL: http://paddleocr:8080/v1
+
+  qwen:
+    <<: *local-ai
+    command:
+      - --host
+      - 0.0.0.0
+      - --alias
+      - qwen3.5-4b
+      - --model
+      - /models/Qwen3.5-4B-Q4_K_M.gguf
+      - --api-key-file
+      - /models/pdf-review.local-key
+      - --no-ui
+      - -ngl
+      - "0"
+      - -c
+      - "8192"
+      - -np
+      - "1"
+      - -t
+      - "6"
+      - --reasoning
+      - auto
+
+  paddleocr:
+    <<: *local-ai
+    command:
+      - --host
+      - 0.0.0.0
+      - --alias
+      - paddleocr-vl
+      - --model
+      - /models/PaddleOCR-VL-1.6-GGUF.gguf
+      - --mmproj
+      - /models/PaddleOCR-VL-1.6-GGUF-mmproj.gguf
+      - --api-key-file
+      - /models/pdf-review.local-key
+      - --no-ui
+      - -ngl
+      - "0"
+      - -c
+      - "4096"
+      - -np
+      - "1"
+      - -t
+      - "4"

@@ -85,7 +85,7 @@ Giữ ảnh thay thế dưới tên phiên bản mới nếu cần so sánh. PNG
 Đã kiểm tra giải mã PNG, kích thước 256 × 256, kênh alpha, có pixel trong suốt và pixel đặc cho mọi icon; đã xem ảnh tổng hợp để đối chiếu chủ thể và phong cách.
 Bằng chứng: `docs/validation/custom-icons-flat-2026-10-02.json`.
 
-Các control/trạng thái bài học, audio, trắc nghiệm, ghép cặp, XP/streak và khu giáo viên tiếp tục dùng bộ icon qua `apps/web/app/ui/app-icon.tsx`. Từ bản Mơ & Kem ngày 2026-10-03, sidebar/bar đáy dùng SVG nét đơn trong `navigation-icon.tsx` để theo màu theme; ba minh họa mới có [nguồn riêng](../mo-kem/README.md). Bộ PNG tại đây chưa được tạo lại màu cam.
+Các control/trạng thái bài học, audio, trắc nghiệm, ghép cặp, XP/streak và khu giáo viên tiếp tục dùng bộ icon qua `apps/web/app/ui/app-icon.tsx`. Từ bản Mơ & Kem ngày 2026-10-03, sidebar/bar đáy dùng SVG nét đơn trong `navigation-icon.tsx` để theo màu theme. Bộ PNG tại đây chưa được tạo lại màu cam.
 
 ```tsx
 import { AppIcon } from "./ui/app-icon";

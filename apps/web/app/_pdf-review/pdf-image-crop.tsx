@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { useUi } from "./ui-provider";
+import { useUi } from "../ui-provider";
 
 type Point = { x: number; y: number };
 type Region = Point & { width: number; height: number };

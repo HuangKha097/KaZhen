@@ -29,6 +29,19 @@
   height: 100%;
 }
 
+.morph-slider-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--ms-swap);
+}
+
+.morph-slider-fallback[data-active="true"] {
+  opacity: 1;
+}
+
 .morph-slider-caption {
   position: absolute;
   left: 22px;
@@ -162,6 +175,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .morph-slider-fallback,
   .morph-slider-caption-text,
   .morph-slider-btn,
   .morph-slider-dot {

@@ -279,6 +279,7 @@ interface EngineConfig {
   reducedMotion: boolean;
   getOptions: () => EngineOptions;
   onIndexChange: (index: number) => void;
+  onContextLost: () => void;
   dprCap: number;
 }
 
@@ -366,7 +367,10 @@ class MorphEngine {
 
     this.mesh = new Mesh(this.gl, { geometry: this.geometry, program: this.program });
 
-    this.boundContextLost = this.onContextLost.bind(this);
+    this.boundContextLost = (event: Event) => {
+      event.preventDefault();
+      config.onContextLost();
+    };
     this.canvas.addEventListener('webglcontextlost', this.boundContextLost, false);
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -398,7 +402,6 @@ class MorphEngine {
     this.items.forEach((item, index) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      img.src = item.image;
       img.onload = () => {
         if (this.disposed) return;
         const texture = new Texture(this.gl, { generateMipmaps: false });
@@ -410,7 +413,7 @@ class MorphEngine {
           this.program.uniforms.uCurrentSize.value = this.sizes[index];
         }
       };
-      img.onerror = () => {};
+      img.src = item.image;
     });
   }
 
@@ -571,11 +574,6 @@ class MorphEngine {
     }
   }
 
-  private onContextLost(e: Event): void {
-    e.preventDefault();
-    cancelAnimationFrame(this.raf);
-  }
-
   destroy(): void {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
@@ -650,7 +648,12 @@ export default function MorphSlider({
       reducedMotion,
       dprCap: 2,
       getOptions: () => optsRef.current,
-      onIndexChange: setIndex
+      onIndexChange: setIndex,
+      onContextLost: () => {
+        engine.destroy();
+        engineRef.current = null;
+        setWebglAvailable(false);
+      }
     }); } catch {
       setWebglAvailable(false);
       return undefined;
@@ -660,8 +663,10 @@ export default function MorphSlider({
     setIndex(startIndex);
 
     return () => {
-      engine.destroy();
-      engineRef.current = null;
+      if (engineRef.current === engine) {
+        engine.destroy();
+        engineRef.current = null;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, startIndex, reduced]);
@@ -677,10 +682,12 @@ export default function MorphSlider({
   }, [items.length, loop]);
 
   useEffect(() => {
-    if (!autoplay || hovering) return undefined;
-    const id = window.setTimeout(() => engineRef.current?.next(), Math.max(autoplayDelay, 1) * 1000);
-    return () => window.clearTimeout(id);
-  }, [autoplay, autoplayDelay, hovering, index]);
+    if (!autoplay || hovering || reduced || items.length < 2) return undefined;
+    const id = window.setInterval(() => {
+      if (!document.hidden) handleNext();
+    }, Math.max(autoplayDelay, 1) * 1000);
+    return () => window.clearInterval(id);
+  }, [autoplay, autoplayDelay, hovering, reduced, items.length, index, handleNext]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -766,7 +773,12 @@ export default function MorphSlider({
         tabIndex={0}
         onKeyDown={onKeyDown}
       >
-        {(reduced || !webglAvailable) && items[index] && <img className="morph-slider-fallback" src={items[index].image} alt="" />}
+        {reduced || !webglAvailable
+          ? items.map(({ image }, i) => (
+              <img key={i} className="morph-slider-fallback" data-active={i === index}
+                src={image} alt="" style={{ objectFit: fit }} />
+            ))
+          : null}
       </div>
 
       {showCaptions && hasCaptions && (

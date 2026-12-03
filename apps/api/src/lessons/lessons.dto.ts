@@ -18,7 +18,8 @@ import {
   MinLength,
   ValidateNested,
 } from "class-validator";
-import { PDF_REVIEW_MAX_QUESTIONS, PDF_REVIEW_MAX_READING_CHARS } from "./pdf-review-document.js";
+import { PDF_REVIEW_MAX_READING_CHARS } from "../pdf-review/pdf-review-document.js";
+import { PdfReviewOptionsDto } from "../pdf-review/pdf-review.dto.js";
 
 export class LessonContentDto {
   @ApiPropertyOptional({ description: "Văn bản bài học (chữ Hán / bài đọc / hội thoại)" })
@@ -245,34 +246,6 @@ export class CreateActivityDto {
 export class PdfReviewDraftDto {
   @IsMongoId()
   draftVersionId!: string;
-}
-
-export class PdfReviewOptionsDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
-  requirements?: string;
-
-  @IsIn(["vi", "en"])
-  language!: "vi" | "en";
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(PDF_REVIEW_MAX_QUESTIONS)
-  count!: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  startPage?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  endPage?: number;
 }
 
 export class GeneratePdfReviewDto extends PdfReviewOptionsDto {

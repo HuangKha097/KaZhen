@@ -277,13 +277,14 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
 
       {/* Quick Scope & Skill Filter Pills */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="ux-filter-pills" role="group" aria-label={t("Lọc nhanh theo phạm vi", "Quick scope filter")}>
+        <div className="ux-filter-pills lesson-scope-filters" role="group" aria-label={t("Lọc nhanh theo phạm vi", "Quick scope filter")}>
           <button
             type="button"
             aria-pressed={scopeFilter === "all"}
             onClick={() => setScopeFilter("all")}
             className="ux-pill"
           >
+            <NavigationIcon name="grid" size={14} />
             <span>{t("Tất cả", "All")}</span>
             <span className="opacity-75">({lessons.length})</span>
           </button>
@@ -380,18 +381,20 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
             </div>
           ) : (
             <div className="lesson-feed" role="list" aria-label={t("Danh sách bài học", "Lesson feed")}>
-              {paginatedLessons.map(lesson => <div key={lesson.id} role="listitem" className="content-card lesson-card" aria-labelledby={`lesson-title-${lesson.id}`}>
-                <div className="content-card-header">
-                  <span className="badge bg-lavender text-ink-muted inline-flex items-center gap-1.5">
-                    <AppIcon name={lesson.scope === "public" ? "globe" : "academy"} size={14} />
-                    {lesson.scope === "public" ? t("Bài học công khai", "Public lesson") : t("Bài học trong lớp", "Class lesson")}
-                  </span>
-                  <span className="content-card-meta">v{lesson.publishedVersion ?? lesson.currentVersion}</span>
-                </div>
-                <div className="content-card-body">
-                  <h3 id={`lesson-title-${lesson.id}`} className="content-card-title"><Link href={`/lessons/${lesson.id}`}>{lesson.title}</Link></h3>
-                  {lesson.description && <p className="content-card-description line-clamp-2">{lesson.description}</p>}
-                  {lesson.status === "archived" && <p className="content-card-meta mt-3">{t("Đã lưu trữ · không mở lượt mới", "Archived · no new attempts")}</p>}
+              {paginatedLessons.map(lesson => <div key={lesson.id} role="listitem" className="content-card lesson-card" data-scope={lesson.scope} aria-labelledby={`lesson-title-${lesson.id}`}>
+                <div className="lesson-card-main">
+                  <div className="content-card-header">
+                    <span className="badge lesson-scope-badge">
+                      <NavigationIcon name={lesson.scope === "public" ? "book" : "classes"} size={16} />
+                      {lesson.scope === "public" ? t("Bài học công khai", "Public lesson") : t("Bài học trong lớp", "Class lesson")}
+                    </span>
+                    <span className="content-card-meta">v{lesson.publishedVersion ?? lesson.currentVersion}</span>
+                  </div>
+                  <div className="content-card-body">
+                    <h3 id={`lesson-title-${lesson.id}`} className="content-card-title"><Link href={`/lessons/${lesson.id}`}>{lesson.title}</Link></h3>
+                    {lesson.description && <p className="content-card-description line-clamp-2">{lesson.description}</p>}
+                    {lesson.status === "archived" && <p className="content-card-meta mt-3">{t("Đã lưu trữ · không mở lượt mới", "Archived · no new attempts")}</p>}
+                  </div>
                 </div>
                 <div className="content-card-footer">
                   <button

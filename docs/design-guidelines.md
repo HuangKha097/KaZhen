@@ -48,7 +48,7 @@ Nunito Sans được lưu trong app và nạp bằng `next/font/local`, kèm [ng
 - Menu avatar là dropdown neo dưới avatar, không dùng dialog/backdrop; chỉ có **Trang cá nhân, About, Upgrade plans, Đăng xuất** (kèm thẻ BGM trên mobile) theo yêu cầu tiếp theo của người dùng. Đóng khi bấm ra ngoài, Tab/Escape hoặc đổi trang; hỗ trợ phím mũi tên/Home/End. `/about` giới thiệu sản phẩm hiện có; `/upgrade-plans` có trạng thái chưa có thông tin gói, không tự thêm giá, checkout hoặc quyền thuê bao.
 - Mobile: header brand/tài khoản ngắn, điều hướng đáy hai mục khi là khách, ba mục khi đã đăng nhập; mục hiện tại có nền cam mềm và indicator riêng. Sheet/menu chỉ dành cho hành động phụ khi cần, không thay điều hướng chính. Khách đi theo các luồng xác thực/quyền hiện có; không lộ học liệu riêng hoặc dữ liệu hồ sơ vì đổi shell.
 - **Bài học** là nơi vào vòng học. Lớp học có khu riêng để nhập mã và xem trạng thái; nếu có việc cần xử lý, thông báo ngắn dẫn tới khu lớp thay vì đẩy toàn bộ khối lớp lên trước bài học.
-- **Thử thách tuần (học sinh)**: Khung danh sách có chiều cao cố định đồng bộ với danh sách bài học; thanh phân trang đính sát đáy (`sticky bottom-0`); ẩn tag múi giờ UTC+7 để giao diện thoáng sạch.
+- **Thử thách tuần (học sinh)**: Khung danh sách có chiều cao cố định và thanh phân trang đính sát đáy (`sticky bottom-0`). Ẩn tag múi giờ UTC+7.
 - **Trang cá nhân**: Bỏ nút cài đặt thừa, thay nút "Bảo mật & Cài đặt Clerk" thành nút "Cài đặt bảo mật" tinh gọn.
 - Mục đang chọn có nhãn/`aria-current` phù hợp. Skip link tới nội dung, thứ tự focus và nhãn accessible được giữ. Mục không có quyền không trở thành lối truy cập nhờ sidebar.
 
@@ -58,11 +58,11 @@ Sidebar tổ chức các khu đang có quyền: **Học liệu / Lớp / Audio**
 
 ### Danh sách bài học và phân trang
 
-Theo yêu cầu React Bits và điều chỉnh banner tiếp theo, home dùng MorphSlider (melt nhẹ) làm banner ảnh toàn khung, không có chữ, CTA, mũi tên hoặc chấm chọn. Ba minh họa local Mơ & Kem tự chuyển sau 6 giây; hover/focus tạm dừng, vẫn có thể dùng phím trái/phải hoặc kéo để đổi ảnh. Reduced motion hoặc thiếu WebGL dùng ảnh tĩnh; phím trái/phải vẫn dùng được. Banner chỉ trang trí, không đại diện dữ liệu bài học hay đường resume; bài học và lịch sử/lượt đang làm vẫn nằm ở các khu/route hiện có.
+Trang bài học dùng MorphSlider cho bốn [ảnh banner](../apps/web/public/images/banners/README.md). Banner tự đổi ảnh sau 6 giây và tạm dừng khi hover, có focus hoặc tab bị ẩn. Khi WebGL khả dụng, banner chuyển ảnh bằng hiệu ứng melt và hỗ trợ kéo. Thiếu WebGL thì dùng hiệu ứng mờ dần của CSS. Chế độ giảm chuyển động chỉ đổi ảnh khi người dùng điều khiển bằng phím trái/phải. Banner dùng để minh họa.
 
-Nút **Mở bài** trên card dùng trực tiếp class `primary` như **Mở lớp học**, không có màu nền/chữ/hover hoặc bo góc riêng. Mobile giữ nút icon gọn, hit area tối thiểu 44 px và aria-label đầy đủ, vẫn dùng nền primary.
+Card công khai dùng minh họa chùa và núi cam nhạt. Card trong lớp dùng cành trúc và núi xanh nhạt. Cả hai hiển thị phạm vi và phiên bản phía trên, tiêu đề và mô tả ở giữa, **Xem nhanh** và **Mở bài** ở hàng cuối. Vùng bấm của hai nút cao ít nhất 44 px.
 
-Theo yêu cầu ngày 2026-10-03, danh sách bài học dùng khung cao cố định: 660 px trên desktop/tablet, 736 px trên mobile dưới 640 px. Thanh phân trang luôn nằm sát đáy khung, kể cả một trang, một bài, không có kết quả hoặc đang tải/lỗi; control không khả dụng được disable. Phần danh sách cuộn riêng khi vượt khung; đổi trang/bộ lọc đưa danh sách về đầu, không cuộn cả trang. Mobile hiển thị Trước / trang hiện tại / Sau để giữ control dễ bấm. Quy tắc cuộn này chỉ áp dụng danh sách, không áp dụng câu hỏi hoặc bài đọc.
+Danh sách bài học dùng hai cột trên desktop và một cột dưới 640 px. Viền và bóng đổ nằm ở từng card. Danh sách cuộn theo trang và thanh phân trang nằm ngay sau danh sách. Mobile hiển thị Trước, trang hiện tại và Sau.
 
 ### Reader và luyện tập
 
@@ -72,7 +72,7 @@ Reader chỉ có nút bắt đầu trong từng card hoạt động, bỏ nhóm 
 
 ### Đăng nhập và đăng ký
 
-Hai màn dùng ShapeGrid làm nền trang trí gần trắng `#FFFEFD`, nét grid cam ở opacity 0,055 và lớp canvas opacity 0,55 theo yêu cầu làm sáng nền. Grid trôi chậm theo đường chéo phía sau story và form Clerk, không nhận pointer/focus, không che form hoặc nút quay lại. Bật reduced motion thì grid vẽ tĩnh; khi tab ẩn hoặc không thấy canvas thì dừng vòng animation. Luồng Clerk và chính sách đăng nhập/đăng ký không đổi.
+Hai màn dùng ShapeGrid làm nền gần trắng `#FFFEFD`, với nét lưới cam nhạt trôi chéo phía sau nội dung và form Clerk. Lưới vẽ lại khi vùng nền đổi kích thước. Chế độ giảm chuyển động dùng lưới tĩnh. Vòng lặp dừng khi tab ẩn hoặc canvas khuất khỏi màn hình.
 
 Theo yêu cầu tiếp theo, tiêu đề tiếng Việt cố định là **“HỆ THỐNG LUYỆN TẬP TIẾNG TRUNG”**. Nét chữ SVG trích từ font Nunito Sans local (weight 800) được Motion vẽ và tô từng chữ từ trái sang phải, bắt đầu ngay; mỗi chữ 180 ms, cách nhau 45 ms, hoàn tất khoảng 1,3 giây rồi giữ rõ, lặp toàn tiêu đề sau 5,5 giây. Subtitle lật luân phiên ba câu sau mỗi 4,5 giây, dành sẵn chiều cao để form không nhảy. Có tiêu đề ngữ nghĩa cho screen reader và phiên bản tiếng Anh theo locale. Cả desktop/mobile đều hiển thị slogan; reduced motion dùng chữ tô đầy và subtitle đầu tiên tĩnh, tab ẩn dừng vòng chuyển động.
 
@@ -97,7 +97,7 @@ Thiết kế phải kiểm tra 320/390/768/1280 px, chiều cao thấp, VI/EN d�
 
 ## 5. Icons, loading và motion
 
-35 PNG thật trong [bộ icon hiện có](../apps/web/public/images/icons/README.md) tiếp tục dùng ở control/trạng thái; bộ này vẫn có màu xanh/mint, chưa được tạo lại. Sidebar/bar mobile dùng icon SVG nét đơn theo màu chữ để khớp mẫu. Ba minh họa sách/cà phê/hội thoại đã được tạo riêng bằng image_gen, không cắt từ mockup; [nguồn asset](../apps/web/public/images/mo-kem/README.md). Chọn icon đúng ý nghĩa, có nhãn; không thêm tính năng vì hình minh họa.
+35 PNG thật trong [bộ icon hiện có](../apps/web/public/images/icons/README.md) tiếp tục dùng ở control/trạng thái; bộ này vẫn có màu xanh/mint, chưa được tạo lại. Sidebar/bar mobile dùng icon SVG nét đơn theo màu chữ để khớp mẫu. Ảnh sách ở màn xác thực có [thông tin nguồn](../apps/web/public/images/mo-kem/manifest.json). Chọn icon đúng ý nghĩa và có nhãn.
 
 Favicon dùng `app/icon.svg` 32×32, cùng ba đường nét và màu với `BrandMark` quyển vở cam trong sidebar/auth. Áp dụng chung các route bằng metadata file của Next.js; không thêm bộ logo mới khác thiết kế đang dùng.
 

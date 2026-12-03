@@ -12,7 +12,7 @@ Sources: [ShapeGrid registry](https://reactbits.dev/r/ShapeGrid-TS-CSS.json), [M
 Local adaptations:
 
 - ShapeGrid: configurable cream fade color, transparent gradient center, reduced-motion static rendering, redraw on resize. Used only as decorative auth background; it does not intercept form controls.
-- MorphSlider: expose index-change callback and localized labels; indicators jump to the requested index instead of advancing one step; composite transparent PNGs on peach with optional contain fit. Static image and keyboard navigation for reduced motion or unavailable WebGL. Pause GPU rendering when offscreen/hidden; guard asynchronous texture loads after destroy.
-- Homepage uses three local `/images/mo-kem` illustrations as a full-width decorative banner, following the user's later instruction: no text, CTA, arrows or indicators. Autoplay every 6 seconds, paused by hover/focus and disabled with reduced motion. Arrow keys/pointer drag remain available. No default external demo images are used by the app; banner changes do not alter lesson/history/practice data.
+- MorphSlider uses the WebGL melt transition, with a CSS fade if WebGL is unavailable or the context is lost. Reduced motion uses static frames with keyboard navigation. GPU rendering pauses when the slider is offscreen or its tab is hidden.
+- The homepage rotates four local `/images/banners` images every 6 seconds. Hover, focus, a hidden tab and reduced motion pause autoplay. The left and right arrow keys change the image. Dragging is supported with WebGL.
 
 Runtime dependencies added for MorphSlider: `ogl` 1.0.11 and `gsap` 3.15.0, pinned in `apps/web/package.json` and the workspace lockfile. The shadcn CLI is a transient install tool, not an app runtime dependency. `components.json` and the web `@/*` alias resolve registry output into this directory without replacing the app theme.

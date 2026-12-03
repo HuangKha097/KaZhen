@@ -14,7 +14,7 @@ import { PracticeAnswersRepository } from "./practice-answers.repository.js";
 import { ActivitiesRepository } from "../lessons/activities.repository.js";
 import { LessonVersionsRepository } from "../lessons/lesson-versions.repository.js";
 import { LessonsRepository } from "../lessons/lessons.repository.js";
-import { readPdfQuestionImage } from "../lessons/pdf-review-images.js";
+import { readPdfQuestionImage } from "../pdf-review/pdf-review-images.js";
 import { ClassesService } from "../classes/classes.service.js";
 import { XpEventsRepository } from "../progress/xp-events.repository.js";
 import { StreakService } from "../progress/streak.service.js";

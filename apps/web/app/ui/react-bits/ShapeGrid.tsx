@@ -60,8 +60,6 @@ const ShapeGrid: React.FC<ShapeGridProps> = ({
       drawGrid();
     };
 
-    window.addEventListener('resize', resizeCanvas);
-
     const drawHex = (cx: number, cy: number, size: number) => {
       if (!ctx) return;
       ctx.beginPath();
@@ -397,6 +395,8 @@ const ShapeGrid: React.FC<ShapeGridProps> = ({
     };
 
     resizeCanvas();
+    const resizeObserver = new ResizeObserver(resizeCanvas);
+    resizeObserver.observe(canvas);
     canvas.addEventListener('mousemove', handleMouseMove);
     canvas.addEventListener('mouseleave', handleMouseLeave);
     let isVisible = false;
@@ -432,7 +432,7 @@ const ShapeGrid: React.FC<ShapeGridProps> = ({
     tryStart();
 
     return () => {
-      window.removeEventListener('resize', resizeCanvas);
+      resizeObserver.disconnect();
       tryStop();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);

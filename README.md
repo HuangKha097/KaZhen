@@ -48,7 +48,7 @@ NestJS 12 dùng ESM; API có `type: module`, TypeScript Node16 resolution và im
 
 Xem [bằng chứng P0-02](docs/validation/runtime-baseline.md), [kanban](docs/kanban.md) và tuân thủ [AGENTS.md](AGENTS.md).
 
-Giáo viên có thể tạo bản nháp bài ôn đọc từ PDF bằng mô hình chạy local. Xem [cấu hình Qwen và OCR](docs/pdf-review-local.md).
+Giáo viên có thể tạo bản nháp bài ôn đọc từ PDF bằng mô hình chạy local. Trên Windows, chạy `.\start-local.ps1` để bật Qwen, OCR và Docker Compose bằng một lệnh. Xem [cấu hình Qwen và OCR](docs/pdf-review-local.md#bật-kazhen-và-ai-bằng-một-lệnh-trên-windows).
 
 ## Contract P1-01
 

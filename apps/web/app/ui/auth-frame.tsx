@@ -14,7 +14,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   const { t } = useUi();
   const reduced = useReducedMotion();
   return <div className="auth-scene">
-    <div className="auth-grid-background" aria-hidden="true"><ShapeGrid direction="diagonal" speed={0.22} squareSize={56} borderColor="rgba(183, 80, 34, 0.055)" hoverFillColor="#FFE5CF" fadeColor="#FFFEFD" animated={!reduced} /></div>
+    <div className="auth-grid-background" aria-hidden="true"><ShapeGrid direction="diagonal" speed={0.42} squareSize={56} borderColor="rgba(183, 80, 34, 0.17)" fadeColor="#FFFEFD" animated={!reduced} /></div>
     <main className="auth-frame">
     <div className="auth-story">
       <div className="auth-story-links">

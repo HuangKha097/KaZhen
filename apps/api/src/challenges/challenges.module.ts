@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { MongooseModule } from "@nestjs/mongoose";
 import { AuthModule } from "../auth/auth.module.js";
 import { ClassesModule } from "../classes/classes.module.js";
-import { LessonsModule } from "../lessons/lessons.module.js";
+import { PdfReviewModule } from "../pdf-review/pdf-review.module.js";
 import { FoundationsModule } from "../database/foundations.module.js";
 import { ProgressModule } from "../progress/progress.module.js";
 import { MediaModule } from "../media/media.module.js";
@@ -25,7 +25,7 @@ import { ChallengeAttemptsController } from "./challenge-attempts.controller.js"
   imports: [
     AuthModule,
     ClassesModule,
-    LessonsModule,
+    PdfReviewModule,
     FoundationsModule,
     ProgressModule,
     MediaModule,

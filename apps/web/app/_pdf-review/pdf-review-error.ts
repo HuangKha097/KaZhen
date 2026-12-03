@@ -1,0 +1,32 @@
+import { formatLessonError, type ApiError } from "../lessons-api";
+
+export function generationError(error: Partial<ApiError>, t: (vi: string, en: string) => string, locale: "vi" | "en") {
+  switch (error.code) {
+    case "PDF_REVIEW_INVALID": return t("Không đọc được tệp. Hãy chọn một PDF hợp lệ.", "Choose a readable PDF file.");
+    case "PDF_REVIEW_PASSWORD": return t("Hãy tải lên bản PDF đã gỡ mật khẩu.", "Upload a copy without password protection.");
+    case "PDF_REVIEW_FILES": return t("Chọn tối đa 3 tệp PDF.", "Choose up to 3 PDF files.");
+    case "PDF_REVIEW_FILE_COVERAGE": return t("Mỗi PDF cần ít nhất một câu và có nội dung đọc được. Hãy kiểm tra số câu và tệp trong nhật ký.", "Each PDF needs at least one question and readable content. Check the question count and the files in the log.");
+    case "PDF_REVIEW_INCOMPLETE": return t("KaZhen chưa kiểm được đủ câu cho từng PDF. Xem số câu đã kiểm trong nhật ký trước khi thử lại.", "KaZhen could not verify enough questions for each PDF. See the activity log for the verified count before retrying.");
+    case "PDF_REVIEW_SIZE":
+    case "PAYLOAD_TOO_LARGE": return t("Mỗi tệp PDF tối đa 25 MiB.", "Each PDF must be at most 25 MiB.");
+    case "PDF_REVIEW_PAGE_RANGE": return t("Khoảng trang phải nằm trong PDF và đúng thứ tự.", "Enter an ordered range within the PDF.");
+    case "PDF_REVIEW_IMAGE_INVALID": return t("Ảnh đính kèm không hợp lệ. Hãy cắt lại ảnh từ PDF.", "The attachment is invalid. Crop it again from the PDF.");
+    case "PDF_REVIEW_IMAGE_STORAGE": return t("Chưa lưu được ảnh đính kèm. Hãy thử lưu lại.", "Could not store the attached image. Try saving again.");
+    case "PDF_REVIEW_STREAM_INTERRUPTED": return t("Kết nối bị gián đoạn khi tạo đề. Hãy thử lại.", "The connection was interrupted during generation. Try again.");
+    case "PDF_REVIEW_DRAFT_CHANGED": return t("Bản nháp đã thay đổi. Hãy mở lại bài để tiếp tục.", "This draft has changed. Reopen the lesson to continue.");
+    case "PDF_REVIEW_OCR_REQUIRED": return t("Các trang này cần OCR. Hãy dùng bản PDF có thể chọn chữ hoặc bật OCR local.", "These pages need OCR. Use a PDF with selectable text or configure local OCR.");
+    case "PDF_REVIEW_NO_TEXT": return t("OCR chưa đọc được các trang đã chọn. Hãy dùng bản scan rõ hơn.", "OCR could not read the selected pages. Try a clearer scan.");
+    case "PDF_REVIEW_UNAVAILABLE": return t("AI local chưa sẵn sàng. Hãy kiểm tra dịch vụ Qwen rồi bấm tạo lại.", "Local AI is unavailable. Check the Qwen service and retry.");
+    case "PDF_REVIEW_OCR_UNAVAILABLE": return t("Chưa kết nối được máy chủ OCR để đọc trang scan.", "Could not connect to local OCR to read the scanned pages.");
+    case "PDF_REVIEW_UPSTREAM": return t("Máy AI local chưa trả được kết quả. Hãy kiểm tra dịch vụ rồi thử lại.", "The local model did not return a result. Check the service and retry.");
+    case "PDF_REVIEW_TIMEOUT": return t("AI xử lý quá lâu. Hãy chọn ít trang hoặc ít câu hơn rồi thử lại.", "AI took too long. Choose fewer pages or questions and retry.");
+    case "PDF_REVIEW_BUSY": return t("Máy AI đang xử lý một PDF khác. Hãy thử lại sau.", "The local model is processing another PDF. Try again shortly.");
+    case "PDF_REVIEW_NO_QUESTIONS": return t("Các câu AI soạn chưa qua bước kiểm đáp án và đối chiếu nguồn. Xem nhật ký để biết tiến độ.", "The drafts did not pass the answer and source checks. See the activity log.");
+    default:
+      if (error.statusCode === 408 || error.statusCode === 504) return generationError({ code: "PDF_REVIEW_TIMEOUT" }, t, locale);
+      if (error instanceof TypeError || error.statusCode === 502 || error.statusCode === 503) {
+        return t("Mất kết nối khi xử lý PDF. Hãy thử lại.", "The connection was interrupted while processing the PDF. Try again.");
+      }
+      return formatLessonError(error.code ?? "ERROR", error.message ?? "", locale);
+  }
+}

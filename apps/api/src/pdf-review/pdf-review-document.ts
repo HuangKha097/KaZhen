@@ -2,6 +2,7 @@ import { HttpException } from "@nestjs/common";
 import { fileURLToPath } from "node:url";
 
 export const PDF_REVIEW_MAX_BYTES = 25 * 1024 * 1024;
+export const PDF_REVIEW_MAX_FILES = 3;
 export const PDF_REVIEW_MAX_QUESTIONS = 50;
 export const PDF_REVIEW_MAX_READING_CHARS = 18_000;
 const OCR_MAX_EDGE = 1_800;
@@ -79,9 +80,9 @@ async function withReviewPdf<Result>(
   }
 }
 
-async function rasterPage(doc: PdfDocument, page: PdfPage) {
+async function rasterPage(doc: PdfDocument, page: PdfPage, maxEdge = OCR_MAX_EDGE) {
   const original = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: Math.min(2, OCR_MAX_EDGE / Math.max(original.width, original.height)) });
+  const viewport = page.getViewport({ scale: Math.min(2, maxEdge / Math.max(original.width, original.height)) });
   const factory = doc.canvasFactory as PdfCanvasFactory;
   const target = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
   try {
@@ -109,13 +110,27 @@ export interface PdfPageProgress {
   stage: "read" | "ocr" | "image" | "image-skipped" | "skipped";
 }
 
+function spreadPages<T>(pages: T[], limit: number) {
+  if (pages.length <= limit) return pages;
+  if (limit === 1) return [pages[Math.floor(pages.length / 2)]!];
+  return Array.from({ length: limit }, (_, index) => pages[Math.round(index * (pages.length - 1) / (limit - 1))]!);
+}
+
+const hasText = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "").length >= 12;
+const visualCue = /图表|图中|看图|如图|插图|图片|biểu đồ|sơ đồ|hình minh họa|bảng số liệu|diagram|chart|illustration|figure/iu;
+
 export async function extractReviewPages(
   bytes: Buffer,
   range: { startPage?: number; endPage?: number },
   signal: AbortSignal,
-  recognize?: (image: Buffer) => Promise<string>,
-  onPage?: (progress: PdfPageProgress) => void,
-  inspectImage?: (image: Buffer, signal: AbortSignal) => Promise<string>,
+  { recognize, onPage, inspectImage, ocrLimit, visualLimit, sufficientTextPages }: {
+    recognize?: (image: Buffer) => Promise<string>;
+    onPage?: (progress: PdfPageProgress) => void;
+    inspectImage?: (image: Buffer, signal: AbortSignal) => Promise<string>;
+    ocrLimit: number;
+    visualLimit: number;
+    sufficientTextPages?: number;
+  },
 ) {
   return withReviewPdf(bytes, signal, async doc => {
     const first = range.startPage ?? 1;
@@ -123,76 +138,86 @@ export async function extractReviewPages(
     if (first > last || last > doc.numPages) {
       throw pdfReviewError("PAGE_RANGE", "Choose a valid range within the PDF.");
     }
-    const { OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const pages: ReviewPage[] = [];
     const visualPages: number[] = [];
     const unreadVisualPages: number[] = [];
-    const skippedPages: number[] = [];
     let ocrError: HttpException | undefined;
+    const report = (page: number, stage: PdfPageProgress["stage"]) => onPage?.({
+      page, processed: page - first + 1, total: last - first + 1, stage,
+    });
     for (let number = first; number <= last; number++) {
       signal.throwIfAborted();
       const page = await doc.getPage(number);
-      const progress = (stage: PdfPageProgress["stage"]) => onPage?.({
-        page: number, processed: number - first + (stage === "read" || stage === "skipped" ? 1 : 0), total: last - first + 1, stage,
-      });
       try {
         const content = await page.getTextContent();
         signal.throwIfAborted();
-        let text = content.items.flatMap(item => "str" in item ? [item.str + (item.hasEOL ? "\n" : " ")] : []).join("").trim();
-        let method: ReviewPage["method"] = "text";
-        const hasText = text.replace(/[^\p{L}\p{N}]/gu, "").length >= 12;
-        const operators = (recognize || inspectImage) && hasText ? (await page.getOperatorList()).fnArray : [];
-        signal.throwIfAborted();
-        const hasImage = operators.some(op => op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject ||
-          op === OPS.paintImageXObjectRepeat || op === OPS.paintInlineImageXObjectGroup);
-        const hasDrawing = operators.filter(op => op === OPS.constructPath).length >= 6;
-        const needsOcr = Boolean(recognize && (!hasText || hasImage) && ocrError?.getStatus() !== 503);
-        const needsVision = Boolean(inspectImage && (hasImage || hasDrawing || !hasText));
-        const image = needsOcr || needsVision ? await rasterPage(doc, page) : null;
-        if (needsOcr && recognize && image) {
-          progress("ocr");
-          try {
-            const recognized = (await recognize(image)).trim();
-            if (!hasText) { text = recognized; method = "ocr"; }
-            else if (recognized && !cleanSource(text).includes(cleanSource(recognized))) {
-              const existing = cleanSource(text);
-              const extraLines = recognized.split(/\r?\n/u).map(line => line.trim()).filter(line => line && !existing.includes(cleanSource(line)));
-              if (extraLines.length) { text += "\n" + extraLines.join("\n"); method = "ocr"; }
-            }
-          } catch (error) {
-            signal.throwIfAborted();
-            if (!(error instanceof HttpException)) throw error;
-            ocrError = error;
-          }
-        }
-        let visual: string | undefined;
-        if (needsVision && image && inspectImage) {
-          progress("image");
-          try {
-            const description = cleanSource(await inspectImage(image, signal)).slice(0, 1800);
-            if (description && description !== "NONE") { visual = description; visualPages.push(number); }
-          } catch (error) {
-            signal.throwIfAborted();
-            if (!(error instanceof HttpException)) throw error;
-            unreadVisualPages.push(number);
-            progress("image-skipped");
-          }
-        }
-        if (!visual && text.replace(/[^\p{L}\p{N}]/gu, "").length < 12) {
-          skippedPages.push(number);
-          progress("skipped");
-          continue;
-        }
-        pages.push({ page: number, text, method, ...(visual ? { visual } : {}) });
-        progress("read");
+        const text = content.items.flatMap(item => "str" in item ? [item.str + (item.hasEOL ? "\n" : " ")] : []).join("").trim();
+        pages.push({ page: number, text, method: "text" });
+        report(number, "read");
       } finally {
         page.cleanup();
       }
     }
-    if (pages.length === 0) {
-      if (ocrError) throw ocrError;
-      throw pdfReviewError(recognize ? "NO_TEXT" : "OCR_REQUIRED", "No readable text in this page range.", 422);
+
+    const substantialText = sufficientTextPages === undefined ? 0 : new Set(pages.flatMap(page => {
+      const text = cleanSource(page.text);
+      return text.length >= 48 || (text.match(/\p{Script=Han}/gu)?.length ?? 0) >= 15 ? [text] : [];
+    })).size;
+    if (recognize && (sufficientTextPages === undefined || substantialText < sufficientTextPages)) {
+      for (const source of spreadPages(pages.filter(page => !hasText(page.text)), ocrLimit)) {
+        signal.throwIfAborted();
+        const page = await doc.getPage(source.page);
+        try {
+          report(source.page, "ocr");
+          const text = (await recognize(await rasterPage(doc, page, 1_500))).trim();
+          if (hasText(text)) { source.text = text; source.method = "ocr"; }
+        } catch (error) {
+          signal.throwIfAborted();
+          if (!(error instanceof HttpException)) throw error;
+          ocrError = error;
+          if (error.getStatus() === 503 || error.getStatus() === 504) break;
+        } finally {
+          page.cleanup();
+        }
+      }
     }
-    return { pages, skippedPages, visualPages, unreadVisualPages };
+
+    if (inspectImage) {
+      const { OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      const eligible = pages.filter(page => page.method !== "ocr");
+      const preferred = spreadPages(eligible.filter(page => visualCue.test(page.text)), visualLimit);
+      const preferredPages = new Set(preferred.map(page => page.page));
+      const sampled = spreadPages(eligible.filter(page => !preferredPages.has(page.page)), visualLimit * 3);
+      let attempts = 0;
+      for (const source of [...preferred, ...sampled]) {
+        if (attempts >= visualLimit) break;
+        signal.throwIfAborted();
+        const page = await doc.getPage(source.page);
+        try {
+          const operators = (await page.getOperatorList()).fnArray;
+          signal.throwIfAborted();
+          const hasImage = operators.some(op => op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject ||
+            op === OPS.paintImageXObjectRepeat || op === OPS.paintInlineImageXObjectGroup);
+          if (!hasImage && operators.filter(op => op === OPS.constructPath).length < 6) continue;
+          attempts++;
+          report(source.page, "image");
+          const description = cleanSource(await inspectImage(await rasterPage(doc, page, 960), signal)).slice(0, 950);
+          if (description && !/^NONE[.!]?$/iu.test(description)) { source.visual = description; visualPages.push(source.page); }
+        } catch (error) {
+          signal.throwIfAborted();
+          if (!(error instanceof HttpException)) throw error;
+          unreadVisualPages.push(source.page);
+          report(source.page, "image-skipped");
+          if (error.getStatus() === 503 || error.getStatus() === 504) break;
+        } finally {
+          page.cleanup();
+        }
+      }
+    }
+
+    const skippedPages = pages.filter(page => !page.visual && !hasText(page.text)).map(page => page.page);
+    for (const number of skippedPages) report(number, "skipped");
+    return { pages: pages.filter(page => page.visual || hasText(page.text)), totalPages: doc.numPages,
+      skippedPages, visualPages, unreadVisualPages, ocrError };
   });
 }

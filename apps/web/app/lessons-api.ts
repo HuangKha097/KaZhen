@@ -1,3 +1,6 @@
+import { requestApiResponse, type ApiError } from "./api-response";
+export type { ApiError } from "./api-response";
+
 export interface LessonContent {
   text?: string;
   pinyin?: string;
@@ -80,40 +83,6 @@ export interface AudioGrantResponse {
   expiresAt: string;
   streamUrl: string;
 }
-
-export interface ApiError {
-  statusCode: number;
-  code: string;
-  message: string;
-  requestId?: string;
-}
-
-export interface PdfReviewQuestion {
-  prompt: string;
-  options: string[];
-  correctAnswer: string;
-  explanation: string;
-  sourcePage: number;
-  sourceQuote: string;
-  sourceImage?: boolean;
-}
-
-export interface PdfReview {
-  questions: PdfReviewQuestion[];
-  readingText: string;
-  skippedPages: number[];
-  ocrPages: number[];
-  visualPages?: number[];
-  unreadVisualPages?: number[];
-  interrupted?: boolean;
-}
-
-export type PdfReviewProgress =
-  | { type: "ready" }
-  | { type: "page"; page: number; processed: number; total: number; stage: "read" | "ocr" | "image" | "image-skipped" | "skipped" }
-  | { type: "batch"; batch: number; total: number; firstPage: number; lastPage: number; questions: number }
-  | { type: "check"; batch: number; total: number; reviewed: number; accepted?: number }
-  | { type: "question"; index: number; page: number; prompt: string; explanation: string };
 
 export function formatLessonError(code: string, message: string, locale: "vi" | "en"): string {
   if (code === "LESSON_REVIEW_SCORE") return locale === "vi" ? "Ngưỡng đạt phải là số nguyên từ 0 đến 100." : "Passing score must be a whole number from 0 to 100.";
@@ -295,63 +264,8 @@ export function evaluatePublishChecklist(
   };
 }
 
-async function lessonResponse(
-  endpoint: string,
-  token: string | null,
-  options: RequestInit = {},
-  allowAnonymous: boolean = false
-): Promise<Response> {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!base) {
-    throw {
-      statusCode: 500,
-      code: "API_UNAVAILABLE",
-      message: "API service is unavailable",
-    } as ApiError;
-  }
-
-  if (!token && !allowAnonymous) {
-    throw {
-      statusCode: 401,
-      code: "SESSION_EXPIRED",
-      message: "Session expired. Please sign in again.",
-    } as ApiError;
-  }
-
-  const headers: Record<string, string> = {
-    ...(options.headers as Record<string, string>),
-  };
-
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  if (options.body && typeof options.body === "string" && !headers["Content-Type"]) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  const response = await fetch(`${base}${endpoint}`, {
-    ...options,
-    headers,
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    const json = await response.json().catch(() => null);
-    const error: ApiError = {
-      statusCode: response.status,
-      code: json?.code || json?.error?.code || "UNKNOWN_ERROR",
-      message: json?.message || json?.error?.message || "An unexpected error occurred",
-      requestId: json?.requestId,
-    };
-    throw error;
-  }
-
-  return response;
-}
-
 async function apiRequest<T>(endpoint: string, token: string | null, options: RequestInit = {}, allowAnonymous = false): Promise<T> {
-  const response = await lessonResponse(endpoint, token, options, allowAnonymous);
+  const response = await requestApiResponse(endpoint, token, options, allowAnonymous);
   return (await response.json()).data as T;
 }
 
@@ -443,74 +357,6 @@ export async function addActivity(
     method: "POST",
     body: JSON.stringify(payload),
   });
-}
-
-export async function generatePdfReview(
-  token: string,
-  target: { lessonId: string; draftVersionId: string } | { classId: string },
-  file: File,
-  options: { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string },
-  signal: AbortSignal,
-  onProgress: (event: PdfReviewProgress) => void,
-): Promise<PdfReview> {
-  const body = new FormData();
-  body.set("file", file);
-  if ("lessonId" in target) body.set("draftVersionId", target.draftVersionId);
-  const endpoint = "lessonId" in target
-    ? "/lessons/" + encodeURIComponent(target.lessonId) + "/pdf-review/stream"
-    : "/classes/" + encodeURIComponent(target.classId) + "/challenges/pdf-review/stream";
-  body.set("language", options.language);
-  body.set("count", String(options.count));
-  if (options.requirements?.trim()) body.set("requirements", options.requirements.trim());
-  if (options.startPage) body.set("startPage", options.startPage);
-  if (options.endPage) body.set("endPage", options.endPage);
-  const watchdog = new AbortController();
-  const requestSignal = AbortSignal.any([signal, watchdog.signal]);
-  let timer = setTimeout(() => watchdog.abort(), 120_000);
-  try {
-    const response = await lessonResponse(endpoint, token, { method: "POST", body, signal: requestSignal });
-    if (!response.body || !response.headers.get("Content-Type")?.includes("application/x-ndjson")) {
-      throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
-    }
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffered = "";
-    try {
-      for (;;) {
-        clearTimeout(timer);
-        timer = setTimeout(() => watchdog.abort(), 40_000);
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffered += decoder.decode(value, { stream: true });
-        const lines = buffered.split("\n");
-        buffered = lines.pop()!;
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line) as PdfReviewProgress | { type: "heartbeat" } | { type: "result"; result: PdfReview } | ({ type: "error" } & ApiError);
-          if (event.type === "result") return event.result;
-          if (event.type === "error") throw event;
-          if (event.type !== "heartbeat") onProgress(event);
-        }
-      }
-      throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
-    } finally {
-      void reader.cancel().catch(() => undefined);
-      reader.releaseLock();
-    }
-  } catch (error) {
-    if (watchdog.signal.aborted && !signal.aborted) throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 504 };
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-export async function renderPdfReviewPage(token: string, lessonId: string, draftVersionId: string, file: File, page: number, signal: AbortSignal) {
-  const body = new FormData();
-  body.set("file", file);
-  body.set("draftVersionId", draftVersionId);
-  const response = await lessonResponse(`/lessons/${lessonId}/pdf-review/pages/${page}`, token, { method: "POST", body, signal });
-  return response.blob();
 }
 
 export async function updateActivity(

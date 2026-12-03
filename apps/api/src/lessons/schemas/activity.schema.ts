@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { Schema as MongooseSchema, type HydratedDocument } from "mongoose";
-import { PDF_REVIEW_MAX_READING_CHARS } from "../pdf-review-document.js";
+import { PDF_REVIEW_MAX_READING_CHARS } from "../../pdf-review/pdf-review-document.js";
 
 export type ActivityDocument = HydratedDocument<Activity>;
 

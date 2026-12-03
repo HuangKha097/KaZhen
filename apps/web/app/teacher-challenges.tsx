@@ -24,11 +24,11 @@ import {
   type TeacherChallenge,
 } from "./challenges-api";
 import { ChallengeLeaderboardModal } from "./challenge-leaderboard";
-import { AudioPlayer } from "./audio-player";
+import { ChallengeQuestionPreview, OPTION_LABELS } from "./_teacher-challenges/challenge-question-preview";
 import { TeacherAudioField } from "./teacher-audio-field";
 import { challengeFormSchema } from "./form-validation";
 import { Modal } from "./ui/modal";
-import { TeacherPdfReview } from "./teacher-pdf-review";
+import { TeacherPdfReview } from "./_pdf-review/teacher-pdf-review";
 
 function StatusBadge({
   status,
@@ -69,7 +69,9 @@ function StatusBadge({
   );
 }
 
-const OPTION_LABELS = ["A", "B", "C", "D", "E", "F"];
+function copyQuestions(questions: ChallengeQuestion[]) {
+  return questions.map(question => ({ ...question, options: [...question.options] }));
+}
 
 function isStartedQuestion(question: ChallengeQuestion) {
   return Boolean(question.questionId || question.prompt.trim() || question.audioAssetId || question.explanation.trim() || question.options.some(option => option.trim()));
@@ -215,14 +217,7 @@ export function TeacherChallengesSection() {
     setFormTitle(challenge.title);
     setFormStartAt(utcToVietnamDateTimeLocal(challenge.startAt));
     setFormDeadline(utcToVietnamDateTimeLocal(challenge.deadline));
-    setFormQuestions(
-      challenge.questions && challenge.questions.length > 0
-        ? challenge.questions.map((q) => ({
-            ...q,
-            options: [...q.options],
-          }))
-        : []
-    );
+    setFormQuestions(copyQuestions(challenge.questions ?? []));
 
     // Fetch latest fresh detail from server
     try {
@@ -230,12 +225,7 @@ export function TeacherChallengesSection() {
       if (token) {
         const fresh = await fetchTeacherChallenge(token, selectedClassId, challenge.id);
         setActiveChallenge(fresh);
-        setFormQuestions(
-          fresh.questions.map((q) => ({
-            ...q,
-            options: [...q.options],
-          }))
-        );
+        setFormQuestions(copyQuestions(fresh.questions));
       }
     } catch {
       // Keep state from list if detail fetch fails
@@ -1296,71 +1286,8 @@ export function TeacherChallengesSection() {
                 </div>
               </div>
 
-              {/* Questions Preview List */}
               <div className="space-y-6">
-                {formQuestions.map((q, idx) => (
-                  <article
-                    key={idx}
-                    className="rounded-2xl bg-white p-6 shadow-card space-y-5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="grid size-8 place-items-center rounded-xl bg-mint text-sm font-bold text-forest">
-                        {idx + 1}
-                      </span>
-                      <h3 className="text-lg font-bold">{q.prompt || t("(Chưa có nội dung câu hỏi)", "(No prompt entered)")}</h3>
-                    </div>
-
-                    {q.audioAssetId && (
-                      <div className="max-w-md">
-                        <AudioPlayer assetId={q.audioAssetId} />
-                      </div>
-                    )}
-
-                    {/* Options Preview */}
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {q.options.map((opt, optIdx) => {
-                        const isCorrect = q.correctIndex === optIdx;
-                        return (
-                          <div
-                            key={optIdx}
-                            className={`flex items-center gap-3 rounded-xl border p-3.5 transition-all ${
-                              isCorrect
-                                ? "border-forest bg-mint/30 shadow-sm"
-                                : "border-lavender bg-white"
-                            }`}
-                          >
-                            <span
-                              className={`grid size-7 place-items-center rounded-lg text-xs font-bold ${
-                                isCorrect
-                                  ? "bg-forest text-white"
-                                  : "bg-lavender text-ink"
-                              }`}
-                            >
-                              {OPTION_LABELS[optIdx]}
-                            </span>
-                            <span className="text-sm font-medium">{opt || `(${t("Trống", "Empty")})`}</span>
-                            {isCorrect && (
-                              <span className="ml-auto text-xs font-bold text-forest">
-                                <AppIcon name="check" size={20} /> {t("Đáp án đúng", "Correct")}
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Explanation Box */}
-                    <div className="rounded-xl border border-lavender bg-lavender/40 p-4 space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-forest">
-                        <span aria-hidden="true"><AppIcon name="idea" size={20} /></span>
-                        <span>{t("Giải thích chi tiết (Hiển thị sau hạn nộp):", "Detailed Explanation (Shown after deadline):")}</span>
-                      </div>
-                      <p className="text-xs leading-relaxed text-ink">
-                        {q.explanation || t("(Chưa có giải thích)", "(No explanation entered)")}
-                      </p>
-                    </div>
-                  </article>
-                ))}
+                {formQuestions.map((question, index) => <ChallengeQuestionPreview key={index} question={question} index={index} />)}
               </div>
 
               {/* Back to Edit Button */}

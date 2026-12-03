@@ -1,12 +1,12 @@
 import {
-  ArrowRight, BookOpen, CalendarDays, Headphones, Info, LogOut, Pencil,
+  ArrowRight, BookOpen, CalendarDays, Headphones, Info, LayoutGrid, LogOut, Pencil,
   Search, SlidersHorizontal, Sparkles, UserRound, Users, type LucideProps,
 } from "lucide-react";
 
 const icons = {
   book: BookOpen, classes: Users, profile: UserRound, audio: Headphones,
   calendar: CalendarDays, search: Search, arrow: ArrowRight, filter: SlidersHorizontal,
-  info: Info, sparkles: Sparkles, logout: LogOut, edit: Pencil,
+  info: Info, sparkles: Sparkles, logout: LogOut, edit: Pencil, grid: LayoutGrid,
 } as const;
 
 export function NavigationIcon({ name, ...props }: LucideProps & { name: keyof typeof icons }) {

@@ -10,13 +10,14 @@ import { ActivitiesRepository } from "./activities.repository.js";
 import { ClassesRepository } from "../classes/classes.repository.js";
 import { ClassesService } from "../classes/classes.service.js";
 import type {
+  ActivityUnitDto,
   CreateActivityDto,
   CreateLessonDto,
   UpdateActivityDto,
   UpdateLessonDto,
 } from "./lessons.dto.js";
-import { pdfReviewError } from "./pdf-review-document.js";
-import { deletePdfQuestionImage, uploadPdfQuestionImage } from "./pdf-review-images.js";
+import { pdfReviewError } from "../pdf-review/pdf-review-document.js";
+import { deletePdfQuestionImage, uploadPdfQuestionImage } from "../pdf-review/pdf-review-images.js";
 
 function slugify(text: string): string {
   return text
@@ -27,6 +28,21 @@ function slugify(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 100);
+}
+
+function normalizeActivityUnit(unit: ActivityUnitDto, pdfImageId?: string) {
+  return {
+    id: unit.id,
+    prompt: unit.prompt.trim(),
+    pinyin: unit.pinyin?.trim() ?? "",
+    translation: unit.translation?.trim() ?? "",
+    audioAssetId: unit.audioAssetId?.trim() ?? null,
+    options: unit.options?.map((o) => o.trim()) ?? [],
+    correctAnswer: unit.correctAnswer.trim(),
+    explanation: unit.explanation?.trim() ?? "",
+    requiresAudio: Boolean(unit.requiresAudio),
+    ...(pdfImageId ? { pdfImageId } : {}),
+  };
 }
 
 @Injectable()
@@ -366,18 +382,7 @@ export class LessonsService {
         title: dto.title.trim(),
         instructions: dto.instructions?.trim() ?? "",
         order: dto.order ?? 0,
-        units: dto.units.map((u) => ({
-          id: u.id,
-          prompt: u.prompt.trim(),
-          pinyin: u.pinyin?.trim() ?? "",
-          translation: u.translation?.trim() ?? "",
-          audioAssetId: u.audioAssetId?.trim() ?? null,
-          options: u.options?.map((o) => o.trim()) ?? [],
-          correctAnswer: u.correctAnswer.trim(),
-          explanation: u.explanation?.trim() ?? "",
-          requiresAudio: Boolean(u.requiresAudio),
-          ...(u.pdfImage ? { pdfImageId: uploaded.get(u.pdfImage) } : {}),
-        })),
+        units: dto.units.map(unit => normalizeActivityUnit(unit, unit.pdfImage ? uploaded.get(unit.pdfImage) : undefined)),
       });
     } catch (error) {
       await Promise.all([...uploaded.values()].map(deletePdfQuestionImage));
@@ -403,36 +408,7 @@ export class LessonsService {
     activityId: string,
     dto: UpdateActivityDto
   ) {
-    const lesson = await this.lessonsRepository.findById(lessonId);
-    if (!lesson) {
-      throw new NotFoundException({
-        code: "NOT_FOUND",
-        message: `Lesson with id '${lessonId}' not found.`,
-      });
-    }
-
-    if (lesson.teacherId !== teacherId) {
-      throw new ForbiddenException({
-        code: "FORBIDDEN",
-        message: "You do not have permission to edit this lesson.",
-      });
-    }
-
-    const activity = await this.activitiesRepository.findById(activityId);
-    if (!activity) {
-      throw new NotFoundException({
-        code: "NOT_FOUND",
-        message: `Activity with id '${activityId}' not found.`,
-      });
-    }
-
-    const draftVersion = await this.lessonVersionsRepository.findDraft(lessonId);
-    if (!draftVersion || activity.lessonVersionId.toString() !== draftVersion._id.toString()) {
-      throw new BadRequestException({
-        code: "VALIDATION_ERROR",
-        message: "Cannot modify activities of a published or archived version. Create a draft version first.",
-      });
-    }
+    const activity = await this.getEditableActivity(teacherId, lessonId, activityId, "Cannot modify activities of a published or archived version. Create a draft version first.");
 
     const updateData: Partial<typeof activity> = {};
     if (dto.title !== undefined) updateData.title = dto.title.trim();
@@ -440,18 +416,7 @@ export class LessonsService {
     if (dto.order !== undefined) updateData.order = dto.order;
     if (dto.units !== undefined) {
       const imageIds = new Map(activity.units.filter(unit => unit.pdfImageId).map(unit => [unit.id, unit.pdfImageId]));
-      updateData.units = dto.units.map((u) => ({
-        id: u.id,
-        prompt: u.prompt.trim(),
-        pinyin: u.pinyin?.trim() ?? "",
-        translation: u.translation?.trim() ?? "",
-        audioAssetId: u.audioAssetId?.trim() ?? null,
-        options: u.options?.map((o) => o.trim()) ?? [],
-        correctAnswer: u.correctAnswer.trim(),
-        explanation: u.explanation?.trim() ?? "",
-        requiresAudio: Boolean(u.requiresAudio),
-        ...(imageIds.has(u.id) ? { pdfImageId: imageIds.get(u.id) } : {}),
-      })) as any;
+      updateData.units = dto.units.map(unit => normalizeActivityUnit(unit, imageIds.get(unit.id)));
     }
 
     const updated = await this.activitiesRepository.update(activityId, updateData);
@@ -469,6 +434,13 @@ export class LessonsService {
   }
 
   async deleteActivity(teacherId: string, lessonId: string, activityId: string) {
+    await this.getEditableActivity(teacherId, lessonId, activityId, "Cannot delete activities of a published or archived version.");
+
+    await this.activitiesRepository.delete(activityId);
+    return { success: true, deletedActivityId: activityId };
+  }
+
+  private async getEditableActivity(teacherId: string, lessonId: string, activityId: string, draftError: string) {
     const lesson = await this.lessonsRepository.findById(lessonId);
     if (!lesson) {
       throw new NotFoundException({
@@ -496,12 +468,10 @@ export class LessonsService {
     if (!draftVersion || activity.lessonVersionId.toString() !== draftVersion._id.toString()) {
       throw new BadRequestException({
         code: "VALIDATION_ERROR",
-        message: "Cannot delete activities of a published or archived version.",
+        message: draftError,
       });
     }
-
-    await this.activitiesRepository.delete(activityId);
-    return { success: true, deletedActivityId: activityId };
+    return activity;
   }
 
   /**

@@ -1,11 +1,14 @@
 import { HttpException } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
 import type { ServerResponse } from "node:http";
-import { PDF_REVIEW_MAX_BYTES } from "./pdf-review-document.js";
-import type { PdfReviewOptionsDto } from "./lessons.dto.js";
-import type { PdfReviewService } from "./pdf-review.service.js";
+import { PDF_REVIEW_MAX_BYTES, PDF_REVIEW_MAX_FILES } from "./pdf-review-document.js";
+import type { PdfReviewProgress } from "./pdf-review-types.js";
 
-export const PdfFileInterceptor = FileInterceptor("file", { limits: { fileSize: PDF_REVIEW_MAX_BYTES + 1, files: 1, fields: 6, fieldSize: 4_000 } });
+const uploadLimits = { fileSize: PDF_REVIEW_MAX_BYTES + 1, fields: 6, fieldSize: 4_000 };
+export const PdfFileInterceptor = FileInterceptor("file", { limits: { ...uploadLimits, files: 1 } });
+export const PdfFilesInterceptor = FilesInterceptor("file", PDF_REVIEW_MAX_FILES, {
+  limits: { ...uploadLimits, files: PDF_REVIEW_MAX_FILES },
+});
 
 export async function whileConnected<T>(response: ServerResponse, perform: (signal: AbortSignal) => Promise<T>) {
   const request = new AbortController();
@@ -20,7 +23,7 @@ export async function whileConnected<T>(response: ServerResponse, perform: (sign
   }
 }
 
-export async function writePdfReviewStream(response: ServerResponse, service: PdfReviewService, file: { buffer: Buffer } | undefined, dto: PdfReviewOptionsDto) {
+export async function writePdfReviewStream(response: ServerResponse, generate: (signal: AbortSignal, send: (progress: PdfReviewProgress) => void) => Promise<unknown>) {
   await whileConnected(response, async signal => {
     response.writeHead(200, {
       "Content-Type": "application/x-ndjson; charset=utf-8",
@@ -33,7 +36,7 @@ export async function writePdfReviewStream(response: ServerResponse, service: Pd
     send({ type: "ready" });
     const heartbeat = setInterval(() => send({ type: "heartbeat" }), 10_000);
     try {
-      const result = await service.generate(file, dto, signal, send);
+      const result = await generate(signal, send);
       send({ type: "result", result });
     } catch (cause) {
       if (!signal.aborted) {
