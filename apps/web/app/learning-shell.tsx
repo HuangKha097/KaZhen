@@ -7,9 +7,7 @@ import { useUi } from "./ui-provider";
 import { StudentLessonsSection } from "./student-lessons";
 import { PracticeHistory } from "./practice-history";
 import { LoadingState } from "./ui/loading-state";
-import { WorkspaceTabsSkeleton } from "./ui/workspace-skeletons";
 import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
-import { NavigationIcon } from "./ui/navigation-icon";
 
 const TEACHER_COMPONENTS = {
   lessons: lazy(() => import("./teacher-lessons").then(m => ({ default: m.TeacherLessonsSection }))),
@@ -51,29 +49,10 @@ export function TeacherHome() {
     <ProfileState />
     {state === "ready" && profile?.role !== "teacher" && <section className="surface p-6"><h1 className="text-2xl font-bold">{t("Không gian dành cho giáo viên", "Teacher workspace")}</h1><p className="my-4 text-sm text-ink-muted">{t("Cần tài khoản được cấp quyền giáo viên để xem không gian này.", "A teacher account is required to view this workspace.")}</p><Link className="primary" href={profile ? "/" : "/sign-in"}>{profile ? t("Quay lại bài học", "Back to lessons") : t("Đăng nhập", "Sign in")}</Link></section>}
     {(state === "loading" || profile?.role === "teacher") && <>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div className="learning-intro">
-          <p className="teacher-eyebrow">{t("Không gian giáo viên", "Teacher workspace")}</p>
-          <h1>{t(selected.vi, selected.en)}</h1>
-          <p>{t("Một nơi gọn gàng để chuẩn bị những bài học thật hay.", "A calm place to create meaningful lessons.")}</p>
-        </div>
-        {state === "loading" ? <WorkspaceTabsSkeleton count={TEACHER_SECTIONS.length} /> : (
-          <nav className="ux-segmented-tabs" aria-label={t("Chuyển nhanh công cụ giáo viên", "Quick teacher module switcher")}>
-            {TEACHER_NAVIGATION.map(item => (
-              <Link
-                key={item.id}
-                href={`/teacher?tab=${item.id}`}
-                scroll={false}
-                aria-current={section === item.id ? "page" : undefined}
-                aria-selected={section === item.id}
-                className="ux-segmented-tab"
-              >
-                <NavigationIcon name={item.icon} />
-                <span>{t(item.shortVi, item.shortEn)}</span>
-              </Link>
-            ))}
-          </nav>
-        )}
+      <div className="learning-intro">
+        <p className="teacher-eyebrow">{t("Không gian giáo viên", "Teacher workspace")}</p>
+        <h1>{t(selected.vi, selected.en)}</h1>
+        <p>{t("Một nơi gọn gàng để chuẩn bị những bài học thật hay.", "A calm place to create meaningful lessons.")}</p>
       </div>
       {state === "loading" ? <LoadingState scope="page" label={t("Đang tải khu vực quản lý…", "Loading workspace…")} /> : (
         TEACHER_SECTIONS.map(({ id, vi, en, Component }) => (id === section || visited.includes(id)) && (

@@ -140,13 +140,3 @@ export function ProfileSkeleton({ label }: { label: string }) {
     </SkeletonStatus>
   );
 }
-
-export function WorkspaceTabsSkeleton({ count }: { count: number }) {
-  return (
-    <div className="ux-segmented-tabs" aria-hidden="true">
-      {Array.from({ length: count }, (_, index) => (
-        <span key={index} className="ux-segmented-tab"><SkeletonBlock className="h-4 w-20" /></span>
-      ))}
-    </div>
-  );
-}

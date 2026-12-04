@@ -23,6 +23,7 @@ import { LessonCardsSkeleton, LessonReaderSkeleton } from "./ui/workspace-skelet
 import { useUi } from "./ui-provider";
 import { FeaturedLessonBanner } from "./featured-lesson-banner";
 import { SearchField } from "./ui/search-field";
+import { ListPagination } from "./ui/list-pagination";
 
 interface StudentLessonsProps {
   initialClassId?: string | null;
@@ -53,7 +54,29 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   const [scopeFilter, setScopeFilter] = useState<"all" | "public" | "class">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const filterControl = useRef<HTMLDivElement>(null);
+  const filterButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !filterControl.current?.contains(event.target)) setFiltersOpen(false);
+    }
+
+    function dismissOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setFiltersOpen(false);
+      if (filterControl.current?.contains(document.activeElement)) filterButton.current?.focus();
+    }
+
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("keydown", dismissOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("keydown", dismissOnEscape);
+    };
+  }, [filtersOpen]);
 
   // Quick Preview Modal state
   const [previewLesson, setPreviewLesson] = useState<Lesson | null>(null);
@@ -123,24 +146,18 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
 
     // Search filter
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
       const matchTitle = lesson.title.toLowerCase().includes(q);
       const matchDesc = lesson.description?.toLowerCase().includes(q);
       if (!matchTitle && !matchDesc) return false;
     }
 
     // Skill filter
-    if (skillFilter === "reading") {
-      return true;
-    }
-    if (skillFilter === "listening") {
-      return true;
-    }
+    if (skillFilter === "all") return true;
     if (skillFilter === "vocab") {
-      return true;
+      return lesson.practiceKinds?.some(kind => kind === "matching" || kind === "quiz") ?? false;
     }
-
-    return true;
+    return lesson.practiceKinds?.includes(skillFilter) ?? false;
   });
 
   const publicCount = lessons.filter(l => l.scope === "public").length;
@@ -160,7 +177,6 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
   const totalPages = Math.max(1, Math.ceil(filteredLessons.length / LESSONS_PER_PAGE));
   const visiblePage = Math.min(currentPage, totalPages);
   const startIndex = (visiblePage - 1) * LESSONS_PER_PAGE;
-  const pageNumbers = Array.from(new Set([1, totalPages, visiblePage - 1, visiblePage, visiblePage + 1])).filter(page => page >= 1 && page <= totalPages).sort((a, b) => a - b);
   const selectPage = (page: number) => {
     setCurrentPage(page);
     if (lessonListRef.current) lessonListRef.current.scrollTop = 0;
@@ -192,33 +208,20 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="lessons-title">{t("Chọn bài học", "Choose a lesson")}</h2>
           {!loading && lessons.length > 0 && (
-            <span className="badge hidden bg-peach text-xs font-bold text-forest md:inline-flex">
+            <span className="badge bg-peach text-xs font-bold text-forest">
               {filteredLessons.length} {t("bài học", "lessons")}
             </span>
           )}
         </div>
-        <div className="lesson-library-controls">
-          <button type="button" className="library-icon-button library-search-toggle" onClick={() => setSearchOpen(value => !value)} aria-expanded={searchOpen} aria-controls="lesson-search" aria-label={t("Tìm bài học", "Search lessons")}><NavigationIcon name="search" /></button>
-          <button type="button" className="library-icon-button" onClick={() => setFiltersOpen(value => !value)} aria-expanded={filtersOpen} aria-controls="lesson-filters" aria-label={t("Bộ lọc bài học", "Lesson filters")} title={t("Mở bộ lọc nâng cao", "Toggle advanced filters")}><NavigationIcon name="filter" /></button>
-          {userId && (
-            <Link
-              href="/?tab=history"
-              className="secondary min-h-11 px-3.5 text-xs font-bold inline-flex items-center gap-1.5"
-              aria-label={t("Lịch sử luyện tập", "Practice history")}
-            >
-              <AppIcon name="scroll" size={18} />
-              <span className="hidden sm:inline">{t("Lịch sử luyện tập", "Practice history")}</span>
-            </Link>
-          )}
-        </div>
-        <div className={`lesson-search${searchOpen ? " is-open" : ""}`}>
-          <SearchField id="lesson-search" size="compact" value={searchQuery} onChange={setSearchQuery}
-            label={t("Tìm kiếm bài học", "Search lessons")} placeholder={t("Tìm bài học…", "Find a lesson…")} />
-        </div>
+        {userId && (
+          <Link href="/?tab=history" className="secondary lesson-history-link">
+            <NavigationIcon name="history" size={21} />
+            {t("Lịch sử luyện tập", "Practice history")}
+          </Link>
+        )}
       </div>
 
-      {/* Quick Scope & Skill Filter Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="lesson-library-toolbar">
         <div className="ux-filter-pills lesson-scope-filters" role="group" aria-label={t("Lọc nhanh theo phạm vi", "Quick scope filter")}>
           <button
             type="button"
@@ -226,7 +229,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
             onClick={() => setScopeFilter("all")}
             className="ux-pill"
           >
-            <NavigationIcon name="grid" size={14} />
+            <NavigationIcon name="grid" size={17} />
             <span>{t("Tất cả", "All")}</span>
             <span className="opacity-75">({lessons.length})</span>
           </button>
@@ -236,7 +239,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
             onClick={() => setScopeFilter("public")}
             className="ux-pill"
           >
-            <AppIcon name="globe" size={14} />
+            <AppIcon name="globe" size={17} />
             <span>{t("Công khai", "Public")}</span>
             <span className="opacity-75">({publicCount})</span>
           </button>
@@ -247,29 +250,56 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
               onClick={() => setScopeFilter("class")}
               className="ux-pill"
             >
-              <AppIcon name="academy" size={14} />
+              <AppIcon name="academy" size={17} />
               <span>{t("Trong lớp của tôi", "My Classes")}</span>
               <span className="opacity-75">({classCount})</span>
             </button>
           )}
         </div>
 
-        {(searchQuery || scopeFilter !== "all" || skillFilter !== "all") && (
-          <button
-            type="button"
-            onClick={() => { setSearchQuery(""); setScopeFilter("all"); setSkillFilter("all"); }}
-            className="text-xs font-bold text-forest underline hover:text-ink min-h-0 py-1"
-          >
-            {t("Đặt lại bộ lọc", "Reset all filters")}
-          </button>
-        )}
+        <div className="lesson-library-controls">
+          <div className="lesson-search">
+            <SearchField id="lesson-search" value={searchQuery} onChange={setSearchQuery}
+              label={t("Tìm kiếm bài học", "Search lessons")} placeholder={t("Tìm bài học…", "Find a lesson…")} />
+          </div>
+          <div className="lesson-filter-control" ref={filterControl}>
+            <button
+              type="button"
+              ref={filterButton}
+              className="lesson-filter-trigger"
+              aria-expanded={filtersOpen}
+              aria-controls="lesson-filters"
+              data-active={skillFilter !== "all" || scopeFilter !== "all"}
+              onClick={() => setFiltersOpen(value => !value)}
+            >
+              <NavigationIcon name="filter" size={21} />
+              {t("Bộ lọc", "Filters")}
+            </button>
+            <section id="lesson-filters" className="lesson-filter-panel" aria-labelledby="lesson-filter-title" hidden={!filtersOpen}>
+              <div className="lesson-filter-panel-heading">
+                <h3 id="lesson-filter-title">{t("Bộ lọc", "Filters")}</h3>
+                <button type="button" disabled={scopeFilter === "all" && skillFilter === "all"} onClick={() => { setScopeFilter("all"); setSkillFilter("all"); }}>
+                  {t("Đặt lại", "Reset")}
+                </button>
+              </div>
+              <label>
+                {t("Kỹ năng trọng tâm", "Skill focus")}
+                <select value={skillFilter} onChange={event => setSkillFilter(event.target.value as typeof skillFilter)}>
+                  {skillTabs.map(tab => <option key={tab.key} value={tab.key}>{t(tab.vi, tab.en)}</option>)}
+                </select>
+              </label>
+              <label>
+                {t("Phạm vi học liệu", "Material scope")}
+                <select value={scopeFilter} onChange={event => setScopeFilter(event.target.value as typeof scopeFilter)}>
+                  <option value="all">{t("Tất cả", "All")}</option>
+                  <option value="public">{t("Công khai", "Public")}</option>
+                  {userId && <option value="class">{t("Trong lớp của tôi", "My classes")}</option>}
+                </select>
+              </label>
+            </section>
+          </div>
+        </div>
       </div>
-
-      {filtersOpen && <div id="lesson-filters" className="lesson-filter-panel">
-        <label>{t("Kỹ năng trọng tâm", "Skill focus")}<select value={skillFilter} onChange={event => setSkillFilter(event.target.value as typeof skillFilter)}>{skillTabs.map(tab => <option key={tab.key} value={tab.key}>{t(tab.vi, tab.en)}</option>)}</select></label>
-        <label>{t("Phạm vi học liệu", "Material scope")}<select value={scopeFilter} onChange={event => setScopeFilter(event.target.value as typeof scopeFilter)}><option value="all">{t("Tất cả", "All")}</option><option value="public">{t("Công khai", "Public")}</option>{userId && <option value="class">{t("Lớp học của tôi", "My classes")}</option>}</select></label>
-        <button type="button" className="secondary" onClick={() => { setSearchQuery(""); setScopeFilter("all"); setSkillFilter("all"); }}>{t("Đặt lại", "Reset")}</button>
-      </div>}
 
       <section className="lesson-list-box" aria-label={t("Danh sách và phân trang bài học", "Lesson feed and pagination")} aria-busy={loading}>
         <div className="lesson-list-content" ref={lessonListRef} tabIndex={0} role="region" aria-label={t("Danh sách bài học", "Lesson feed")}>
@@ -307,19 +337,6 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                       "Try changing your search terms or selecting a different skill filter."
                     )}
               </p>
-              {(searchQuery || scopeFilter !== "all" || skillFilter !== "all") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSkillFilter("all");
-                    setScopeFilter("all");
-                  }}
-                  className="secondary mt-4 inline-flex text-xs"
-                >
-                  {t("Đặt lại bộ lọc", "Reset filters")}
-                </button>
-              )}
             </div>
           ) : (
             <div className="lesson-feed" role="list" aria-label={t("Danh sách bài học", "Lesson feed")}>
@@ -360,24 +377,17 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
             </div>
           )}
         </div>
-        <nav aria-label={t("Phân trang bài học", "Lessons pagination")} className="lesson-pagination">
-          <p className="lesson-pagination-summary">
-            {loading ? t("Đang tải bài học…", "Loading lessons…") : error ? t("Không tải được danh sách", "Lesson feed unavailable") : filteredLessons.length === 0 ? t("0 bài học", "0 lessons") : t(
+        <ListPagination
+          label={t("Phân trang bài học", "Lessons pagination")}
+          summary={loading ? t("Đang tải bài học…", "Loading lessons…") : error ? t("Không tải được danh sách", "Lesson feed unavailable") : filteredLessons.length === 0 ? t("0 bài học", "0 lessons") : t(
               `Hiển thị ${startIndex + 1}–${Math.min(startIndex + LESSONS_PER_PAGE, filteredLessons.length)} trong ${filteredLessons.length} bài học`,
               `Showing ${startIndex + 1}–${Math.min(startIndex + LESSONS_PER_PAGE, filteredLessons.length)} of ${filteredLessons.length} lessons`
-            )}
-          </p>
-          <div className="lesson-pagination-controls">
-            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === 1} onClick={() => selectPage(visiblePage - 1)} aria-label={t("Trang trước", "Previous page")}><AppIcon name="previous" size={16} /> {t("Trước", "Prev")}</button>
-            <div className="lesson-page-numbers">
-              {pageNumbers.map((page, index) => <span key={page} className="lesson-page-slot">
-                {index > 0 && page - pageNumbers[index - 1] > 1 && <span className="lesson-page-ellipsis" aria-hidden="true">…</span>}
-                <button type="button" disabled={loading || Boolean(error) || filteredLessons.length === 0} aria-label={t(`Trang ${page}`, `Page ${page}`)} aria-current={visiblePage === page ? "page" : undefined} onClick={() => selectPage(page)} className="lesson-page-button">{page}</button>
-              </span>)}
-            </div>
-            <button type="button" className="secondary" disabled={loading || Boolean(error) || visiblePage === totalPages} onClick={() => selectPage(visiblePage + 1)} aria-label={t("Trang tiếp", "Next page")}>{t("Sau", "Next")} <AppIcon name="forward" size={16} /></button>
-          </div>
-        </nav>
+          )}
+          page={visiblePage}
+          totalPages={totalPages}
+          disabled={loading || Boolean(error) || filteredLessons.length === 0}
+          onPageChange={selectPage}
+        />
       </section>
 
       {!userId && authState === "ready" && <div className="guest-learning-note"><p>{t("Bạn có thể đọc và nghe các bài công khai. Đăng nhập để tham gia lớp và lưu kết quả luyện tập.", "Read and listen to public lessons. Sign in to join a class and save your practice results.")}</p><Link href="/sign-in">{t("Đăng nhập", "Sign in")} <AppIcon name="external" size={16} /></Link></div>}

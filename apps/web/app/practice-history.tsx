@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchStudentProgress, listPracticeAttempts, type PracticeAttemptSummary, type StudentProgress } from "./practice-api";
+import { fetchStudentProgress, listPracticeAttempts, type ListAttemptsResponse, type StudentProgress } from "./practice-api";
+import { LatestRequest } from "./latest-request";
 import { practiceHref } from "./practice-route";
 import { AppIcon } from "./ui/app-icon";
 import { LoadingState } from "./ui/loading-state";
+import { ListPagination } from "./ui/list-pagination";
 import { useUi } from "./ui-provider";
 import "./classroom.css";
+
+type HistoryFilter = "all" | "in_progress" | "completed";
+const ATTEMPTS_PER_PAGE = 10;
 
 export function PracticeHistory() {
   const { userId, isLoaded, getToken } = useAuth();
@@ -27,49 +32,72 @@ export function PracticeHistory() {
 
 function HistoryList({ getToken }: { getToken: () => Promise<string | null> }) {
   const { t, locale } = useUi();
-  const [attempts, setAttempts] = useState<PracticeAttemptSummary[]>([]);
-  const [filter, setFilter] = useState<"all" | "in_progress" | "completed">("all");
+  const [result, setResult] = useState<ListAttemptsResponse | null>(null);
+  const [filter, setFilter] = useState<HistoryFilter>("all");
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [progressError, setProgressError] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [failedPage, setFailedPage] = useState<number | null>(null);
-  const request = useRef(0);
+  const attemptsRequests = useRef(new LatestRequest()).current;
+  const progressRequests = useRef(new LatestRequest()).current;
 
-  const load = useCallback(async (nextPage = 1) => {
-    const id = ++request.current;
+  const loadAttempts = useCallback(async (nextPage: number, nextFilter: HistoryFilter) => {
+    const id = attemptsRequests.begin();
     setLoading(true);
     setFailedPage(null);
     try {
       const token = await getToken();
       if (!token) throw new Error("Session expired");
-      const result = await listPracticeAttempts(token, { page: nextPage, limit: 20 });
-      if (id !== request.current) return;
-      setAttempts(previous => nextPage === 1 ? result.data : [...previous, ...result.data]);
-      setPage(nextPage);
-      setTotalPages(result.meta.totalPages);
-      if (nextPage === 1) {
-        try {
-          const data = await fetchStudentProgress(token);
-          if (id === request.current) { setProgress(data); setProgressError(false); }
-        } catch {
-          if (id === request.current) { setProgress(null); setProgressError(true); }
-        }
+      if (!attemptsRequests.isCurrent(id)) return;
+      const status = nextFilter === "all" ? undefined : nextFilter;
+      let response = await listPracticeAttempts(token, { page: nextPage, limit: ATTEMPTS_PER_PAGE, status });
+      while (attemptsRequests.isCurrent(id) && response.meta.page > Math.max(1, response.meta.totalPages)) {
+        nextPage = Math.max(1, response.meta.totalPages);
+        response = await listPracticeAttempts(token, { page: nextPage, limit: ATTEMPTS_PER_PAGE, status });
       }
+      if (attemptsRequests.isCurrent(id)) setResult(response);
     } catch {
-      if (id === request.current) setFailedPage(nextPage);
+      if (attemptsRequests.isCurrent(id)) setFailedPage(nextPage);
     } finally {
-      if (id === request.current) setLoading(false);
+      if (attemptsRequests.isCurrent(id)) setLoading(false);
     }
-  }, [getToken]);
+  }, [attemptsRequests, getToken]);
+
+  const loadProgress = useCallback(async () => {
+    const id = progressRequests.begin();
+    setProgressError(false);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("Session expired");
+      if (!progressRequests.isCurrent(id)) return;
+      const data = await fetchStudentProgress(token);
+      if (progressRequests.isCurrent(id)) setProgress(data);
+    } catch {
+      if (progressRequests.isCurrent(id)) setProgressError(true);
+    }
+  }, [getToken, progressRequests]);
 
   useEffect(() => {
-    void load();
-    return () => { request.current += 1; };
-  }, [load]);
+    void loadAttempts(1, filter);
+    return () => attemptsRequests.invalidate();
+  }, [attemptsRequests, filter, loadAttempts]);
 
-  const visible = attempts.filter(item => filter === "all" || item.status === filter);
+  useEffect(() => {
+    void loadProgress();
+    return () => progressRequests.invalidate();
+  }, [loadProgress, progressRequests]);
+
+  const selectFilter = (nextFilter: HistoryFilter) => {
+    if (filter === nextFilter) return;
+    attemptsRequests.invalidate();
+    setFilter(nextFilter);
+    setResult(null);
+    setFailedPage(null);
+    setLoading(true);
+  };
+
+  const meta = result?.meta;
+  const attempts = result?.data ?? [];
   const filters = [["all", t("Tất cả", "All")], ["in_progress", t("Đang làm dở", "In progress")],
     ["completed", t("Đã hoàn thành", "Completed")]] as const;
   return <div className="surface space-y-4 p-4 sm:p-6">
@@ -80,14 +108,14 @@ function HistoryList({ getToken }: { getToken: () => Promise<string | null> }) {
       <p className="border-t border-line pt-1 text-xs text-ink-muted sm:col-span-3">{progress.weekProtectionUsed ? t(`Đã bảo vệ ngày ${progress.weekProtectedDate} trong tuần này`, `Protected ${progress.weekProtectedDate} this week`) : t("Chưa dùng ngày bảo vệ tuần này", "Weekly protection unused")}</p>
     </div>}
     {progressError && <p className="text-sm text-amber-800">{t("Chưa tải được XP và streak.", "Could not load XP and streak.")}{" "}
-      <button type="button" className="font-bold underline" disabled={loading} onClick={() => void load()}>{t("Thử lại", "Retry")}</button></p>}
-    {attempts.length > 0 && <div className="ux-filter-pills" role="group" aria-label={t("Lọc trạng thái lượt luyện", "Filter attempt status")}>
-      {filters.map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className="ux-pill">
-        {label} ({key === "all" ? attempts.length : attempts.filter(item => item.status === key).length})
+      <button type="button" className="font-bold underline" onClick={() => void loadProgress()}>{t("Thử lại", "Retry")}</button></p>}
+    <div className="ux-filter-pills" role="group" aria-label={t("Lọc trạng thái lượt luyện", "Filter attempt status")}>
+      {filters.map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => selectFilter(key)} className="ux-pill">
+        {label}
       </button>)}
-    </div>}
-    <ul className="grid gap-3">
-      {visible.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-canvas p-4">
+    </div>
+    {attempts.length > 0 && <ul className="grid gap-3" aria-busy={loading}>
+      {attempts.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-canvas p-4">
         <div>
           <Link href={`/lessons/${item.lessonId}`} className="font-extrabold hover:text-forest hover:underline">{item.lessonTitle}</Link>
           <p className="text-xs text-ink-muted">
@@ -106,12 +134,19 @@ function HistoryList({ getToken }: { getToken: () => Promise<string | null> }) {
             </Link>}
         </div>
       </li>)}
-    </ul>
+    </ul>}
     {loading ? <LoadingState label={t("Đang tải lịch sử luyện tập…", "Loading practice history…")} />
       : failedPage !== null ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-800">
         {t("Không tải được lịch sử luyện tập.", "Could not load practice history.")}
-        <button type="button" className="secondary" onClick={() => void load(failedPage)}>{t("Thử lại", "Retry")}</button>
-      </div> : !visible.length ? <p className="py-5 text-center text-sm text-ink-muted">{t("Không có lượt luyện tập nào trong mục này.", "No attempts found in this view.")}</p> : null}
-    {!loading && failedPage === null && page < totalPages && <button type="button" className="secondary" onClick={() => void load(page + 1)}>{t("Xem thêm lượt", "Load more attempts")}</button>}
+        <button type="button" className="secondary" onClick={() => void loadAttempts(failedPage, filter)}>{t("Thử lại", "Retry")}</button>
+      </div> : !attempts.length ? <p className="py-5 text-center text-sm text-ink-muted">{t("Không có lượt luyện tập nào trong mục này.", "No attempts found in this view.")}</p> : null}
+    {meta && meta.totalPages > 1 && <ListPagination
+      label={t("Phân trang lịch sử luyện tập", "Practice history pagination")}
+      summary={t(`Trang ${meta.page}/${meta.totalPages} · ${meta.total} lượt luyện tập`, `Page ${meta.page} of ${meta.totalPages} · ${meta.total} attempts`)}
+      page={meta.page}
+      totalPages={meta.totalPages}
+      disabled={loading}
+      onPageChange={page => { if (page !== meta.page) void loadAttempts(page, filter); }}
+    />}
   </div>;
 }

@@ -8,9 +8,14 @@ import { fetchStudentOpenActivities, formatOpenActivityError, type OpenActivityS
 import { useUi } from "./ui-provider";
 import { AppIcon } from "./ui/app-icon";
 import { SkeletonBlock, SkeletonStatus } from "./ui/loading-state";
+import { ListPagination } from "./ui/list-pagination";
 import { useClassReviewLessons, type ReviewSkill } from "./student-class-reviews";
 import { LatestRequest } from "./latest-request";
 import { lessonHref } from "./practice-route";
+
+type AssignmentFilter = "all" | ReviewSkill | "speaking" | "writing";
+const ASSIGNMENTS_PER_PAGE = 6;
+const ACTIVITY_BATCH_SIZE = 50;
 
 export function StudentOpenActivitiesSection({ classId, initialSkill }: {
   classId: string;
@@ -23,7 +28,8 @@ export function StudentOpenActivitiesSection({ classId, initialSkill }: {
   const activityRequests = useRef(new LatestRequest()).current;
   const [loadingActivities, setLoadingActivities] = useState(true);
   const [activitiesError, setActivitiesError] = useState<string | null>(null);
-  const [kindFilter, setKindFilter] = useState(initialSkill ?? "all");
+  const [kindFilter, setKindFilter] = useState<AssignmentFilter>(initialSkill ?? "all");
+  const [page, setPage] = useState(1);
   const reviews = useClassReviewLessons(classId);
 
   // Load published open activities for selected class
@@ -39,13 +45,21 @@ export function StudentOpenActivitiesSection({ classId, initialSkill }: {
 
     try {
       const token = await getToken();
-      if (!token) return;
+      if (!token) throw { code: "SESSION_EXPIRED", message: "" };
 
-      const res = await fetchStudentOpenActivities(token, classId, 1, 50);
-      const list = Array.isArray(res) ? res : (res as any)?.data || [];
+      const list: OpenActivitySummary[] = [];
+      let apiPage = 1;
+      while (activityRequests.isCurrent(request)) {
+        const result = await fetchStudentOpenActivities(token, classId, apiPage, ACTIVITY_BATCH_SIZE);
+        list.push(...result.data);
+        const totalPages = result.meta.totalPages ?? Math.ceil(result.meta.total / result.meta.limit);
+        if (apiPage >= totalPages) break;
+        apiPage += 1;
+      }
       if (activityRequests.isCurrent(request)) setActivities(list);
-    } catch (err: any) {
-      if (activityRequests.isCurrent(request)) setActivitiesError(formatOpenActivityError(err.code, err.message, locale));
+    } catch (err) {
+      const { code = "FETCH_FAILED", message = "" } = err as { code?: string; message?: string };
+      if (activityRequests.isCurrent(request)) setActivitiesError(formatOpenActivityError(code, message, locale));
     } finally {
       if (activityRequests.isCurrent(request)) setLoadingActivities(false);
     }
@@ -94,6 +108,14 @@ export function StudentOpenActivitiesSection({ classId, initialSkill }: {
     previewHref: classroomAssignmentHref(classId, activity.activityId, { skill: activeSkill, preview: true }),
   })) : [];
   const tasks = [...reviewTasks, ...openTasks].sort((a, b) => (Date.parse(b.sortDate ?? "") || 0) - (Date.parse(a.sortDate ?? "") || 0));
+  const totalPages = Math.max(1, Math.ceil(tasks.length / ASSIGNMENTS_PER_PAGE));
+  const visiblePage = Math.min(page, totalPages);
+  const start = (visiblePage - 1) * ASSIGNMENTS_PER_PAGE;
+  const selectSkill = (skill: AssignmentFilter) => {
+    if (skill === kindFilter) return;
+    setKindFilter(skill);
+    setPage(1);
+  };
 
   return (
     <section id="open-activities" className="classroom-flow classroom-assignments" aria-labelledby="assigned-work-heading">
@@ -101,9 +123,9 @@ export function StudentOpenActivitiesSection({ classId, initialSkill }: {
         <h2 id="assigned-work-heading">{t("Bài giáo viên giao", "Assigned to your class")}</h2>
       </div>
       <div className="classroom-skills" role="group" aria-label={t("Lọc theo kỹ năng", "Filter by skill")}>
-        <button type="button" aria-pressed={kindFilter === "all"} onClick={() => setKindFilter("all")}><AppIcon name="menu" size={18} />{t("Tất cả", "All")}</button>
+        <button type="button" aria-pressed={kindFilter === "all"} onClick={() => selectSkill("all")}><AppIcon name="menu" size={18} />{t("Tất cả", "All")}</button>
         {(Object.keys(skills) as (keyof typeof skills)[]).map(key => (
-          <button key={key} type="button" aria-pressed={kindFilter === key} onClick={() => setKindFilter(key)}>
+          <button key={key} type="button" aria-pressed={kindFilter === key} onClick={() => selectSkill(key)}>
             <AppIcon name={skills[key].icon} size={18} />{skills[key].label}
           </button>
         ))}
@@ -120,7 +142,7 @@ export function StudentOpenActivitiesSection({ classId, initialSkill }: {
         </SkeletonStatus>
       ) : tasks.length ? (
         <ul className="classroom-list">
-          {tasks.map(task => {
+          {tasks.slice(start, start + ASSIGNMENTS_PER_PAGE).map(task => {
             const skill = skills[task.labels[0]!];
             return <li key={task.key} className="classroom-assignment">
               <span aria-hidden="true" className="classroom-assignment-icon"><AppIcon name={skill.icon} size={23} /></span>
@@ -144,9 +166,16 @@ export function StudentOpenActivitiesSection({ classId, initialSkill }: {
         <div className="classroom-empty">
           <AppIcon name="book" size={28} />
           <h3>{kindFilter === "all" ? t("Chưa có bài được giao", "No assignments yet") : t("Chưa có bài ở kỹ năng này", "No assignments for this skill")}</h3>
-          {kindFilter !== "all" && <button type="button" className="classroom-text-link" onClick={() => setKindFilter("all")}>{t("Xem tất cả bài", "See all assignments")}<AppIcon name="next" size={16} /></button>}
+          {kindFilter !== "all" && <button type="button" className="classroom-text-link" onClick={() => selectSkill("all")}>{t("Xem tất cả bài", "See all assignments")}<AppIcon name="next" size={16} /></button>}
         </div>
       )}
+      {!loading && totalPages > 1 && <ListPagination
+        label={t("Phân trang bài giáo viên giao", "Assignments pagination")}
+        summary={t(`Trang ${visiblePage}/${totalPages} · ${tasks.length} bài được giao`, `Page ${visiblePage} of ${totalPages} · ${tasks.length} assignments`)}
+        page={visiblePage}
+        totalPages={totalPages}
+        onPageChange={setPage}
+      />}
     </section>
   );
 }
