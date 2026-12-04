@@ -1,3 +1,9 @@
+x-local-logging: &local-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   api:
     image: kazhen-api:local
@@ -12,8 +18,22 @@ services:
       NODE_ENV: preview
       PORT: "3001"
       ALLOWED_ORIGINS: http://localhost:3000
+      AI_SERVICE_BASE_URL: http://ai-service:3002/api/v1
     ports:
       - "127.0.0.1:3001:3001"
+    logging: *local-logging
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3001/api/v1/health', { signal: AbortSignal.timeout(5000) })
+          .then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))
+      interval: 10s
+      timeout: 7s
+      start_period: 60s
+      retries: 3
 
   web:
     image: kazhen-web:local
@@ -27,3 +47,29 @@ services:
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:?Thieu CLERK_SECRET_KEY}
     ports:
       - "127.0.0.1:3000:3000"
+    logging: *local-logging
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/', { redirect: 'manual', signal: AbortSignal.timeout(5000) })
+          .then(response => process.exit(response.status < 400 ? 0 : 1), () => process.exit(1))
+      interval: 10s
+      timeout: 7s
+      start_period: 20s
+      retries: 3
+
+  ai-service:
+    image: kazhen-ai-service:local
+    build: ./apps/ai-service
+    env_file:
+      - path: apps/ai-service/.env
+        required: false
+      - path: apps/ai-service/.env.docker.local
+        required: false
+    environment:
+      AI_SERVICE_HOST: 0.0.0.0
+      AI_SERVICE_PORT: "3002"
+    logging: *local-logging

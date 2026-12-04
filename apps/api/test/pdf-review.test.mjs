@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { v2 as cloudinary } from 'cloudinary';
 import { Module, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { createAiServer } from '../../ai-service/server.mjs';
 import { AuthGuard } from '../dist/auth/auth.guard.js';
 import { OptionalAuthGuard } from '../dist/auth/optional-auth.guard.js';
 import { RolesGuard } from '../dist/auth/roles.guard.js';
@@ -68,8 +69,7 @@ test('PDF review prefers embedded text, bounds image work, and maps sources acro
   assert.equal(scan.skippedPages.length, 3);
   assert.equal(scan.pages.at(-1).page, 12);
 
-  const settings = { PDF_REVIEW_AI_BASE_URL: 'http://127.0.0.1:8091/v1', PDF_REVIEW_AI_MODEL: 'fixture',
-    PDF_REVIEW_OCR_BASE_URL: '', PDF_REVIEW_OCR_MODEL: '', PDF_REVIEW_AI_VISION: '0' };
+  const settings = { AI_SERVICE_BASE_URL: 'http://127.0.0.1:3002/api/v1', PDF_REVIEW_AI_VISION: '0' };
   const previous = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
   Object.assign(process.env, settings);
   t.after(() => {
@@ -79,7 +79,8 @@ test('PDF review prefers embedded text, bounds image work, and maps sources acro
     }
   });
   t.mock.method(globalThis, 'fetch', async (url, init) => {
-    if (url.pathname === '/v1/health') return new Response(null, { status: 200 });
+    if (url.pathname === '/api/v1/models') return Response.json({ data: [{ id: 'pdf-review' }] });
+    if (url.pathname === '/api/v1/models/pdf-review') return Response.json({ id: 'pdf-review' });
     const payload = JSON.parse(init.body);
     const { pages, questions } = JSON.parse(payload.messages[1].content);
     if (questions) {
@@ -109,8 +110,7 @@ test('PDF review prefers embedded text, bounds image work, and maps sources acro
 });
 
 test('a 104-page PDF review plans model calls by question count and uses backup sources only if needed', async (t) => {
-  const settings = { PDF_REVIEW_AI_BASE_URL: 'http://127.0.0.1:8091/v1', PDF_REVIEW_AI_MODEL: 'fixture',
-    PDF_REVIEW_OCR_BASE_URL: 'http://127.0.0.1:8092/v1', PDF_REVIEW_OCR_MODEL: 'fixture-ocr', PDF_REVIEW_AI_VISION: '0' };
+  const settings = { AI_SERVICE_BASE_URL: 'http://127.0.0.1:3002/api/v1', PDF_REVIEW_AI_VISION: '0' };
   for (const [key, value] of Object.entries(settings)) {
     const previous = process.env[key];
     process.env[key] = value;
@@ -128,9 +128,10 @@ test('a 104-page PDF review plans model calls by question count and uses backup 
   let rejectAllForSecond = false;
   let useBackupCandidates = false;
   t.mock.method(globalThis, 'fetch', async (url, init) => {
-    if (url.pathname === '/v1/health') return new Response(null, { status: 200 });
-    assert.equal(url.port, '8091', 'A long PDF with enough embedded text should not need OCR for a short review');
+    if (url.pathname === '/api/v1/models') return Response.json({ data: [{ id: 'pdf-review' }, { id: 'pdf-review-ocr' }] });
+    if (url.pathname === '/api/v1/models/pdf-review') return Response.json({ id: 'pdf-review' });
     const payload = JSON.parse(init.body);
+    assert.equal(payload.model, 'pdf-review', 'A long PDF with enough embedded text should not need OCR for a short review');
     const { documentQuotas, backupDocuments, pages, questions } = JSON.parse(payload.messages[1].content);
     if (questions) checkCalls++;
     const sources = questions ? [] : documentQuotas.flatMap(({ document, count }) => {
@@ -255,6 +256,10 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
       response.writeHead(modelReady ? 200 : 503).end();
       return;
     }
+    if (request.url === '/v1/models') {
+      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data: [{ id: 'test-qwen' }, { id: 'test-ocr' }] }));
+      return;
+    }
     if (request.url === '/mock-image.jpg') {
       response.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(previewJpeg);
       return;
@@ -262,6 +267,8 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const payload = JSON.parse(Buffer.concat(chunks).toString());
+    assert.ok(['test-qwen', 'test-ocr'].includes(payload.model));
+    assert.equal(request.headers.authorization, payload.model === 'test-qwen' ? 'Bearer fixture-qwen-key' : 'Bearer fixture-ocr-key');
     modelCalls++;
     if (!modelReady || modelCalls === failAfter) {
       response.writeHead(503).end();
@@ -318,13 +325,27 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   await new Promise(resolve => model.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => model.close(resolve)));
   const base = `http://127.0.0.1:${model.address().port}/v1`;
-  for (const key of ['PDF_REVIEW_AI_BASE_URL', 'PDF_REVIEW_AI_MODEL', 'PDF_REVIEW_OCR_BASE_URL', 'PDF_REVIEW_OCR_MODEL', 'PDF_REVIEW_AI_VISION']) {
+  const aiSettings = { PDF_REVIEW_AI_BASE_URL: base, PDF_REVIEW_AI_MODEL: 'test-qwen', PDF_REVIEW_AI_API_KEY: 'fixture-qwen-key' };
+  const aiService = createAiServer(aiSettings);
+  await new Promise(resolve => aiService.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => aiService.close(resolve)));
+  for (const key of ['AI_SERVICE_BASE_URL', 'PDF_REVIEW_AI_VISION']) {
     const old = process.env[key];
     delete process.env[key];
     t.after(() => { if (old !== undefined) process.env[key] = old; else delete process.env[key]; });
   }
-  process.env.PDF_REVIEW_AI_BASE_URL = base;
-  process.env.PDF_REVIEW_AI_MODEL = 'test-qwen';
+  const aiBase = `http://127.0.0.1:${aiService.address().port}/api/v1`;
+  process.env.AI_SERVICE_BASE_URL = aiBase;
+  assert.deepEqual(await (await fetch(`${aiBase}/models/pdf-review`)).json(), { id: 'pdf-review', object: 'model' });
+  assert.equal((await fetch(`${aiBase}/models/pdf-review-ocr`)).status, 404);
+  const completionRequest = body => fetch(`${aiBase}/chat/completions`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  assert.equal((await completionRequest({ model: 'unknown', messages: [{ role: 'user', content: 'test' }] })).status, 404);
+  assert.equal((await completionRequest({ model: 'pdf-review', messages: [{ role: 'user', content: [
+    { type: 'image_url', image_url: { url: 'http://127.0.0.1/image.jpg' } },
+  ] }] })).status, 400);
+  assert.equal(modelCalls, 0);
 
   class TestModule {}
   Module({
@@ -497,8 +518,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.equal(unavailableEvents[1].code, 'PDF_REVIEW_UNAVAILABLE');
   modelReady = true;
 
-  process.env.PDF_REVIEW_OCR_BASE_URL = base;
-  process.env.PDF_REVIEW_OCR_MODEL = 'test-ocr';
+  Object.assign(aiSettings, { PDF_REVIEW_OCR_BASE_URL: base, PDF_REVIEW_OCR_MODEL: 'test-ocr', PDF_REVIEW_OCR_API_KEY: 'fixture-ocr-key' });
   const ocr = await generate('teacher', { startPage: 3, endPage: 3 });
   const ocrJson = await ocr.json();
   assert.equal(ocr.status, 200, JSON.stringify(ocrJson));

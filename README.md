@@ -1,6 +1,6 @@
 # KaZhen — nền tảng học và luyện tập tiếng Trung
 
-pnpm workspace gồm `apps/web` (Next.js/Tailwind) và `apps/api` (NestJS), với các module xác thực, dữ liệu, media, lớp học, học liệu và luyện tập. Theo các biên bản nghiệm thu trong [kanban V1](docs/kanban.md), toàn bộ ticket V1 B đã được ghi nhận Done ngày 2026-10-01. Những điểm cần đối chiếu thêm về bằng chứng và môi trường được ghi tại [review tài liệu V2](docs/validation/v2-document-review.md).
+pnpm workspace gồm `apps/web` (Next.js/Tailwind), `apps/api` (NestJS) và `apps/ai-service` (kết nối các mô hình AI). Theo các biên bản nghiệm thu trong [kanban V1](docs/kanban.md), toàn bộ ticket V1 B đã được ghi nhận Done ngày 2026-10-01. Những điểm cần đối chiếu thêm về bằng chứng và môi trường được ghi tại [review tài liệu V2](docs/validation/v2-document-review.md).
 
 [Kanban V2](docs/kanban-v2.md) lập phạm vi **Weekly Challenge + Leaderboard trong lớp**, theo lựa chọn người dùng ngày 2026-10-01 và BR-07/08, AC-07/08. Việc lập board chưa là lệnh triển khai ticket.
 
@@ -39,8 +39,8 @@ Runtime nhị phân/store local trong `.tools` được Git ignore; checkout m�
 
 - Web: `http://localhost:3000`.
 - API: `http://localhost:3001/api/v1/health` → `{"data":{"status":"ok","service":"api"}}` (contract P1-01).
-- `pnpm start` chạy hai ứng dụng từ build; `Ctrl+C` dừng chúng. Kiểm tra cổng trống trước chạy, không tự đổi port khi có xung đột.
-- Chạy riêng: `pnpm --filter @kazhen/web start` hoặc `pnpm --filter @kazhen/api start`.
+- AI Service chạy local tại `http://127.0.0.1:3002/api/v1`; trong Docker, NestJS gọi qua mạng Compose.
+- `pnpm start` chạy các ứng dụng trong workspace. `Ctrl+C` dừng chúng. Chạy riêng bằng `pnpm --filter @kazhen/web start`, `pnpm --filter @kazhen/api start` hoặc `pnpm --filter @kazhen/ai-service start`.
 - API dùng biến môi trường process `PORT` nếu có; mặc định 3001. Render cấp PORT qua host; chưa deploy Render trong P0-02.
 - `.env.example` trong từng app chỉ chứa placeholder. Scaffold không cần credentials hoặc sao chép `.env.example` để chạy. Health chỉ xác nhận process API, không xác nhận DB/provider.
 
@@ -48,7 +48,7 @@ NestJS 12 dùng ESM; API có `type: module`, TypeScript Node16 resolution và im
 
 Xem [bằng chứng P0-02](docs/validation/runtime-baseline.md), [kanban](docs/kanban.md) và tuân thủ [AGENTS.md](AGENTS.md).
 
-Giáo viên có thể tạo bản nháp bài ôn đọc từ PDF bằng mô hình chạy local. Trên Windows, chạy `.\start-local.ps1` để bật Qwen, OCR và Docker Compose bằng một lệnh. Xem [cấu hình Qwen và OCR](docs/pdf-review-local.md#bật-kazhen-và-ai-bằng-một-lệnh-trên-windows).
+Trên Windows, mở Docker Desktop rồi chạy `.\start-local.ps1` để bật Web, API, AI Service, Qwen và PaddleOCR bằng một lệnh. Dùng `.\start-local.ps1 -Logs` để xem log gần nhất. [Cấu hình và nhật ký khởi động](docs/pdf-review-local.md#bật-kazhen-và-ai-bằng-một-lệnh-trên-windows)
 
 ## Contract P1-01
 

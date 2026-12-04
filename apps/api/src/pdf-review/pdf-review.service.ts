@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { cleanSource, PDF_REVIEW_MAX_FILES, PDF_REVIEW_MAX_READING_CHARS, pdfReviewError, validateReviewPdf } from "./pdf-review-document.js";
-import { checkModelReadiness, completion, configuredModel, createImageReaders } from "./local-model.js";
+import { completion, createImageReaders, loadPdfReviewModels } from "./ai-service-client.js";
 import { planSourceBatches, QUESTIONS_PER_CALL } from "./source-batches.js";
 import { verifyDraft, writeDraft, type VerifiedQuestion } from "./review-questions.js";
 import { readSources } from "./read-sources.js";
@@ -20,16 +20,13 @@ export class PdfReviewService {
       throw pdfReviewError("PAGE_RANGE", "Choose one PDF to specify a page range.");
     }
     for (const file of files) validateReviewPdf(file);
-    const model = configuredModel("AI");
-    if (!model) throw pdfReviewError("UNAVAILABLE", "Local PDF generation is not configured.", 503);
-    const ocr = configuredModel("OCR");
     if (this.busy) throw pdfReviewError("BUSY", "The local model is already processing a PDF.", 429);
 
     this.busy = true;
     const deadline = AbortSignal.timeout(45 * 60_000);
     const signal = AbortSignal.any([requestSignal, deadline]);
     try {
-      await checkModelReadiness(model, signal);
+      const { model, ocr } = await loadPdfReviewModels(signal);
       const complete = (prompt: object) => completion(model, prompt, signal);
       const { pages: preparedPages, documents } = await readSources(files, options, signal, createImageReaders(model, ocr, signal), onProgress);
       const remainingByFile = files.map((_, index) => Math.floor(options.count / files.length) + Number(index < options.count % files.length));

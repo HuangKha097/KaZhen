@@ -1,5 +1,10 @@
 x-local-ai: &local-ai
   image: ghcr.io/ggml-org/llama.cpp:server
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
   volumes:
     - type: bind
       source: ${KAZHEN_MODEL_DIRECTORY:-D:/KaZhen-LocalAI}
@@ -10,6 +15,20 @@ x-local-ai: &local-ai
 
 services:
   api:
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const base = process.env.AI_SERVICE_BASE_URL;
+          const urls = ['http://127.0.0.1:3001/api/v1/health',
+            base + '/models/pdf-review', base + '/models/pdf-review-ocr'];
+          Promise.all(urls.map(url => fetch(url, { signal: AbortSignal.timeout(5000) })))
+          .then(responses => process.exit(responses.every(response => response.ok) ? 0 : 1), () => process.exit(1))
+      start_period: 120s
+
+  ai-service:
     environment:
       PDF_REVIEW_AI_BASE_URL: http://qwen:8080/v1
       PDF_REVIEW_OCR_BASE_URL: http://paddleocr:8080/v1

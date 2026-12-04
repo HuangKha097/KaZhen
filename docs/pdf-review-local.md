@@ -22,31 +22,21 @@ Chạy từ thư mục KaZhen khi Docker Desktop đã mở.
 .\start-local.ps1
 ```
 
-Lệnh bật Qwen trên cổng `8091` với 24 lớp trên GPU Vulkan và PaddleOCR trên cổng `8092` bằng CPU. Nếu model đã sẵn sàng, lệnh dùng tiến trình đang chạy. Sau đó lệnh build và bật web/API bằng Docker Compose, rồi kiểm tra hai model từ container API. Nhật ký khởi động AI nằm trong `tmp/kazhen-local-ai`.
+Lệnh bật Web, API, AI Service, Qwen và PaddleOCR bằng Docker Compose. Cả hai model chạy bằng image Linux của llama.cpp trên CPU. Lệnh báo sẵn sàng khi Web trả phản hồi HTTP, API trả health 200 và API truy cập được cả hai model qua AI Service. Mở `http://localhost:3000` sau khi lệnh báo sẵn sàng.
 
-Trên máy hiện tại, lệnh dùng model và `pdf-review.local-key` từ `D:\KaZhen-LocalAI`. Lệnh tìm `llama-server.exe` trong thư mục model, bản Vulkan đã tải trong workspace, rồi đến `PATH`. Nếu dùng vị trí khác, truyền `-ModelDirectory` và `-LlamaServer`. Dùng `-GpuLayers 0` để chạy Qwen trên CPU.
-
-Lần cấu hình đầu tiên, đặt alias và khóa của hai model trong `apps/api/.env` theo các mục bên dưới. Với Docker Desktop, đặt hai URL sau trong `apps/api/.env.docker.local`.
-
-```dotenv
-PDF_REVIEW_AI_BASE_URL=http://host.docker.internal:8091/v1
-PDF_REVIEW_OCR_BASE_URL=http://host.docker.internal:8092/v1
-```
-
-## Chạy cả hai model bằng Docker Desktop
-
-Dùng image Linux của llama.cpp khi Windows chặn bản `llama-server.exe`. Docker Compose chạy Qwen và PaddleOCR trên CPU. API kết nối qua mạng nội bộ của Compose và tiếp tục dùng API key đã cấu hình. Các tệp GGUF và key được đọc từ `D:/KaZhen-LocalAI`. Nếu lưu model ở chỗ khác, đặt biến `KAZHEN_MODEL_DIRECTORY` trước khi chạy.
+Kết quả build và khởi động được lưu ở `tmp/kazhen-local/startup.log`. Lệnh sau hiện 30 dòng log gần nhất của mỗi dịch vụ kèm thời gian. Log JSON của Docker tự xoay vòng ở 10 MiB mỗi file, tối đa 3 file mỗi container.
 
 ```powershell
-docker compose --env-file apps/web/.env.local -f compose.yaml -f compose.ai.yaml up -d --build
-docker compose --env-file apps/web/.env.local -f compose.yaml -f compose.ai.yaml logs -f qwen paddleocr
+.\start-local.ps1 -Logs
 ```
 
-Khi log của cả hai model báo đã nạp xong, thử tạo câu hỏi PDF trên `http://localhost:3000`. Cấu hình Compose, đường dẫn model và API key đã được kiểm tra. Khởi động với Docker thật còn chờ xác minh vì phiên kiểm tra bị từ chối truy cập Docker Engine.
+Lần cấu hình đầu tiên, chép `apps/ai-service/.env.example` thành `apps/ai-service/.env`, bật các biến OCR và đặt khóa cho hai model theo file `pdf-review.local-key`. Docker Compose đặt URL nội bộ cho cả hai model. Nếu đã cấu hình ở phiên bản trước, chuyển tên và khóa model từ `apps/api/.env` sang `apps/ai-service/.env`. `PDF_REVIEW_AI_VISION` thuộc API.
+
+Thư mục model mặc định là `D:\KaZhen-LocalAI`. Nếu chuyển GGUF và `pdf-review.local-key` sang vị trí khác, chạy `.\start-local.ps1 -ModelDirectory 'D:\duong-dan-model'` hoặc đặt biến `KAZHEN_MODEL_DIRECTORY`.
 
 ## Chạy Qwen3.5 riêng trên CPU
 
-Tải Qwen3.5-4B bản GGUF và dùng llama.cpp trên máy chạy AI. Lệnh dưới đây chạy trên Windows trong thư mục chứa mô hình, với NestJS cùng máy. [Qwen trên Hugging Face](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/main/Qwen3.5-4B-Q4_K_M.gguf) · [Bản phát hành llama.cpp](https://github.com/ggml-org/llama.cpp/releases)
+Tải Qwen3.5-4B bản GGUF và dùng llama.cpp trên máy chạy AI. Lệnh dưới đây chạy trên Windows trong thư mục chứa mô hình, với AI Service cùng máy. [Qwen trên Hugging Face](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/main/Qwen3.5-4B-Q4_K_M.gguf) · [Bản phát hành llama.cpp](https://github.com/ggml-org/llama.cpp/releases)
 
 ```powershell
 llama-server -m .\Qwen3.5-4B-Q4_K_M.gguf --alias qwen3.5-4b --host 127.0.0.1 --port 8091 -ngl 0 -c 8192 -np 1 -t 6 --reasoning auto
@@ -54,18 +44,18 @@ llama-server -m .\Qwen3.5-4B-Q4_K_M.gguf --alias qwen3.5-4b --host 127.0.0.1 --p
 
 Với Qwen qua llama.cpp, KaZhen đặt giới hạn suy luận theo từng lượt gọi. Khi khởi động server, để trống `--reasoning-budget` để API có thể đặt giới hạn riêng cho bước soạn và bước kiểm đáp án. [Cấu hình ngân sách suy luận theo yêu cầu trong llama.cpp](https://github.com/ggml-org/llama.cpp/discussions/21445)
 
-Thêm vào `apps/api/.env`, rồi khởi động lại API theo hướng dẫn của dự án.
+Thêm vào `apps/ai-service/.env`.
 
 ```dotenv
 PDF_REVIEW_AI_BASE_URL=http://127.0.0.1:8091/v1
 PDF_REVIEW_AI_MODEL=qwen3.5-4b
 ```
 
-Nếu API nằm trong container còn llama.cpp chạy trên host, URL cần trỏ tới địa chỉ máy chủ AI mà API truy cập được. Chỉ cho phép API kết nối tới dịch vụ AI trong mạng tin cậy. Mỗi tiến trình API xử lý một yêu cầu tạo đề tại một thời điểm. Giới hạn là 2 phút 30 giây cho mỗi lượt OCR, 7 phút cho mỗi lượt soạn hoặc kiểm đáp án của một nhóm và 45 phút cho toàn bộ yêu cầu. Web nhận tiến độ qua kết nối đang mở.
+Khi chạy ngoài Docker, đặt `AI_SERVICE_BASE_URL=http://127.0.0.1:3002/api/v1` trong `apps/api/.env` và chạy `pnpm --filter @kazhen/ai-service start`. Mỗi tiến trình API xử lý một yêu cầu tạo đề tại một thời điểm. Giới hạn là 2 phút 30 giây cho mỗi lượt OCR, 7 phút cho mỗi lượt soạn hoặc kiểm đáp án của một nhóm và 45 phút cho toàn bộ yêu cầu. Web nhận tiến độ qua kết nối đang mở.
 
-Nếu llama.cpp được khởi động với khóa API, đặt khóa tương ứng vào `PDF_REVIEW_AI_API_KEY` và `PDF_REVIEW_OCR_API_KEY` ở phía backend.
+Nếu llama.cpp được khởi động với khóa API, đặt khóa tương ứng vào `PDF_REVIEW_AI_API_KEY` và `PDF_REVIEW_OCR_API_KEY` ở AI Service.
 
-Khi hộp thoại báo AI local chưa sẵn sàng, kiểm tra Qwen từ máy chạy API. `http://127.0.0.1:8091/health` trả HTTP 200 sau khi nạp model. Với Docker, kiểm tra từ container API bằng hostname đặt trong `PDF_REVIEW_AI_BASE_URL`. KaZhen kiểm tra kết nối trước khi đọc các trang PDF. Sau khi Qwen sẵn sàng, bấm **AI tạo câu hỏi** lại với tệp đang chọn.
+Khi hộp thoại báo AI local chưa sẵn sàng, kiểm tra `GET /api/v1/models/pdf-review` trên AI Service. Endpoint này đối chiếu tên Qwen với danh sách trên máy chạy model. KaZhen kiểm tra kết nối trước khi đọc các trang PDF. Sau khi Qwen sẵn sàng, bấm **AI tạo câu hỏi** lại với tệp đang chọn.
 
 ### Chạy Qwen với GPU Vulkan
 
@@ -87,17 +77,30 @@ Tải cả mô hình và file `mmproj` theo [model card PaddleOCR-VL-1.6 GGUF](h
 llama-server -m .\PaddleOCR-VL-1.6-GGUF.gguf --mmproj .\PaddleOCR-VL-1.6-GGUF-mmproj.gguf --alias paddleocr-vl --host 127.0.0.1 --port 8092 -ngl 0 -c 4096 -np 1 -t 6
 ```
 
+Thêm vào `apps/ai-service/.env`.
+
 ```dotenv
 PDF_REVIEW_OCR_BASE_URL=http://127.0.0.1:8092/v1
 PDF_REVIEW_OCR_MODEL=paddleocr-vl
 ```
 
-Backend gửi văn bản trích xuất cho Qwen. Khi cần OCR, backend gửi ảnh của trang được chọn cho máy OCR. PDF gốc và ảnh xem trước trang được giữ trong bộ nhớ trong lúc xử lý. Ảnh cắt do giáo viên chọn mới được lưu cùng câu hỏi.
+Backend gửi văn bản trích xuất cho Qwen qua AI Service. Khi cần OCR, backend gửi ảnh của trang được chọn qua cùng dịch vụ. PDF gốc và ảnh xem trước trang được giữ trong bộ nhớ trong lúc xử lý. Ảnh cắt do giáo viên chọn mới được lưu cùng câu hỏi.
 
 ## Cấu trúc mã nguồn
 
 - Web đặt luồng tải PDF, nhận tiến độ và duyệt câu hỏi trong **apps/web/app/_pdf-review**. Màn Bài Nghe & Đọc và Weekly Challenge cùng mở hộp thoại này. Mỗi màn có component xem trước riêng.
-- API dùng **apps/api/src/pdf-review** cho cả hai luồng. Controller ở lessons và challenges vẫn kiểm tra quyền theo bài hoặc lớp. Module PDF phụ trách đọc trang, chia nhóm nguồn, gọi model, đối chiếu đáp án và trả tiến độ.
+- API dùng **apps/api/src/pdf-review** để kiểm tra quyền, đọc trang, chia nguồn, soạn yêu cầu cho model, đối chiếu đáp án và trả tiến độ.
+- **apps/ai-service** chạy riêng, sở hữu URL, tên và khóa của các model. API gọi vào một địa chỉ `AI_SERVICE_BASE_URL`. Docker Compose chỉ mở cổng của web và API ra host.
+
+### API nội bộ của AI Service
+
+| Endpoint | Chức năng |
+| --- | --- |
+| `GET /api/v1/models` | Danh sách alias đã cấu hình. |
+| `GET /api/v1/models/:id` | Xác minh alias và model tương ứng trên máy chạy model. |
+| `POST /api/v1/chat/completions` | JSON tương thích OpenAI cho lượt gọi không stream. Body có `model` và `messages`. Ảnh dùng JPEG nhúng dạng data URL. |
+
+Alias `pdf-review` trỏ tới Qwen và `pdf-review-ocr` trỏ tới PaddleOCR nếu đã bật. `stream` có thể bỏ qua hoặc đặt `false`. Chỉ chạy dịch vụ này trong mạng nội bộ hoặc trên loopback.
 
 Kiểm tra refactor ngày 03/12/2026 đạt TypeScript cho cả API và web, build production web bằng webpack, hai bài test xử lý PDF dùng model giả lập, và kiểm tra trực tiếp DI, luồng tiến độ, quyền sửa bản nháp và giữ ảnh đã lưu khi sửa câu hỏi. Bộ test HTTP cần chạy lại từ môi trường truy cập được localhost vì phiên kiểm tra nhận lỗi EACCES.
 
@@ -110,9 +113,9 @@ node --test apps/api/test/pdf-review.test.mjs
 
 Bộ test đọc PDF và render trang thật trong NestJS. Với mô hình giả lập, PDF 50 trang trả lần lượt 25 và 50 câu. Nếu model lỗi giữa lượt, API gửi nhật ký tiến độ và báo lỗi trước khi có kết quả hoàn chỉnh. Bài test ảnh xác nhận lưu JPEG qua Cloudinary giả lập, chỉ cấp ảnh cho người có quyền làm bài và chặn tải ảnh sau khi mất quyền vào lớp. Trên Chrome, màn chờ đã được kiểm tra ở chiều rộng 1.366 và 390 px, gồm nhật ký, dừng tạo đề, cắt ảnh và lưu bản nháp với phản hồi API giả lập.
 
-Ngày 02/12/2026, service tạo đề đọc tệp PDF 41 trang và trả 10 câu với mô hình giả lập. Kiểm tra tại service xác nhận lỗi kết nối hoặc HTTP 503 dừng luồng trước bước đọc trang. TypeScript cho API và web đạt. Phiên kiểm tra bị từ chối truy cập Docker Engine và kết nối HTTP loopback từ shell, nên còn cần build lại container và xác minh tạo đề bằng Qwen thật trên bản web local.
+Ngày 04/12/2026, AI Service chạy trong Docker với cả hai model thật. PaddleOCR đọc đúng ảnh tạo từ chữ mẫu. `PdfReviewService` gọi qua mạng Compose và trả một câu có trích dẫn đúng trang từ PDF mẫu trong 88 giây với Qwen CPU. Kiểm tra này chạy ở tầng service NestJS và dùng dữ liệu tổng hợp.
 
-`start-local.ps1` đã qua kiểm tra cú pháp PowerShell và chạy với Docker và model giả lập để kiểm tra khởi động, chờ sẵn sàng, dùng lại tiến trình và kiểm tra alias từ container. Lượt chạy với Docker thật dừng ở kiểm tra quyền truy cập Docker Engine. Kiểm tra cả hai model từ container trên máy thật vẫn còn thiếu.
+Ngày 02/12/2026, service tạo đề đọc tệp PDF 41 trang và trả 10 câu với mô hình giả lập. Kiểm tra tại service xác nhận lỗi kết nối hoặc HTTP 503 dừng luồng trước bước đọc trang. TypeScript cho API và web đạt. Phiên kiểm tra bị từ chối truy cập Docker Engine và kết nối HTTP loopback từ shell, nên còn cần build lại container và xác minh tạo đề bằng Qwen thật trên bản web local.
 
 Phép so sánh trên PDF 41 trang ghi nhận số lượt OCR giảm từ 41 xuống 5, với 36 trang dùng lớp chữ gốc. Đoạn kiểm tra dùng OCR giả lập để đếm lượt và xác nhận đọc PDF thật, chưa đo thời gian chạy Qwen hoặc PaddleOCR thật. Kiểm tra service xác nhận giới hạn phân tích hình, giới hạn số tệp và nguồn đúng tệp khi các PDF có trùng số trang.
 
