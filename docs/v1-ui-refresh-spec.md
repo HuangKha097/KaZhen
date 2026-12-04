@@ -2,6 +2,8 @@
 
 Ngày lập: 2026-10-02. Cập nhật **2026-10-03 — Mơ & Kem đã được người dùng chọn và giao triển khai**. Người dùng chấp nhận cách tổ chức dạng dashboard, sidebar desktop và điều hướng đáy mobile. [Design guidelines](./design-guidelines.md) là nguồn thị giác hiện hành, thay palette xanh/Poppins và ràng buộc sao chép bố cục Figma cũ. Tài liệu này vẫn là **đặc tả áp dụng và kế hoạch kiểm tra V1**; phần đã triển khai và kiểm tra local được ghi trong [bằng chứng UI](./validation/mo-kem-ui-2026-10-03.md). Không suy ra toàn bộ checklist bên dưới đã được nghiệm thu.
 
+Bố cục luyện tập và các màn mascot sau đợt làm mới V1 được cập nhật trong [thiết kế hiện hành](./design-guidelines.md#reader-và-luyện-tập) và [kiểm thử ngày 2026-12-04](./validation/practice-pdf-2026-12-04.md).
+
 ## 1. Mục tiêu và ranh giới
 
 Tăng chiều sâu thị giác, chuyển động có ý nghĩa và khả năng tìm thấy tác vụ chính trên giao diện V1 của học sinh, giáo viên và màn luyện tập. Giữ nguyên hành vi sản phẩm trong [PRD](./prd.md) §3.1, §4, FR-01–05/09–10/12–14, BR-01–06, AC-01–06/09–10; giữ kiến trúc và luồng `/practice` trong [plan](./plan.md) §2.2. Tài liệu này không sửa các yêu cầu đã khóa, API, quyền nội dung, logic chấm điểm, XP hoặc streak.

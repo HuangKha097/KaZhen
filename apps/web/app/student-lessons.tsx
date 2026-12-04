@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "./ui/app-icon";
+import { ACTIVITY_KINDS } from "./activity-kinds";
 
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
@@ -155,7 +156,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
     // Skill filter
     if (skillFilter === "all") return true;
     if (skillFilter === "vocab") {
-      return lesson.practiceKinds?.some(kind => kind === "matching" || kind === "quiz") ?? false;
+      return lesson.practiceKinds?.some(kind => kind === "matching" || kind === "flashcard" || kind === "quiz") ?? false;
     }
     return lesson.practiceKinds?.includes(skillFilter) ?? false;
   });
@@ -471,11 +472,11 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                           <div className="space-y-1">
                             <div className="flex items-center justify-between gap-2">
                               <span className="badge bg-lavender text-forest text-[11px]">
-                                <AppIcon name={act.type === "quiz" ? "target" : "puzzle"} size={14} />
-                                {act.type === "quiz" ? t("Trắc nghiệm", "Quiz") : t("Ghép cặp", "Matching")}
+                                <AppIcon name={ACTIVITY_KINDS[act.type].icon} size={14} />
+                                {t(ACTIVITY_KINDS[act.type].vi, ACTIVITY_KINDS[act.type].en)}
                               </span>
                               <span className="text-[11px] text-ink-muted font-semibold">
-                                {act.units?.length || 0} {act.type === "quiz" ? t("câu", "questions") : t("cặp", "pairs")}
+                                {act.units?.length || 0} {act.type === "matching" ? t("cặp", "pairs") : act.type === "flashcard" ? t("thẻ", "cards") : t("câu", "questions")}
                               </span>
                             </div>
                             <p className="text-sm font-bold text-ink line-clamp-1">{act.title}</p>
@@ -487,7 +488,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
                                 onClick={() => setPreviewLesson(null)}
                                 className="secondary text-xs py-1.5 px-3 w-full justify-center font-bold"
                               >
-                                {act.type === "quiz" ? t("Luyện trắc nghiệm ngay", "Start Quiz") : t("Chơi ghép cặp ngay", "Play Matching")} <AppIcon name="next" size={16} />
+                                {t("Bắt đầu luyện", "Start practice")} <AppIcon name="next" size={16} />
                               </Link>
                             ) : (
                               <Link
@@ -597,7 +598,10 @@ export function LessonReaderView({ lessonId, onBack, review }: LessonReaderProps
   const classReview = lesson.scope === "class" && lesson.classId === review?.classId ? review : undefined;
   const activities = (lesson.activities || []).filter(activity => {
     if (!classReview) return true;
-    if (activity.type !== "quiz" || !activity.units.length) return false;
+    if (!activity.units.length) return false;
+    if (activity.type === "dictation") return classReview.skill === "listening";
+    if (activity.type === "sentence_order") return classReview.skill === "reading";
+    if (activity.type !== "quiz") return false;
     if (classReview.skill === "listening") return Boolean(content?.audioAssetId) || activity.units.some(unit => unit.audioAssetId);
     return Boolean(activity.readingText?.trim() || content?.text?.trim()) && activity.units.some(unit => !unit.requiresAudio && !unit.audioAssetId);
   });
@@ -906,16 +910,12 @@ export function LessonReaderView({ lessonId, onBack, review }: LessonReaderProps
                 >
                   <div className="content-card-header">
                     <span className="badge bg-lavender text-forest font-semibold text-xs">
-                      <AppIcon name={act.type === "quiz" ? "target" : "puzzle"} size={16} />
-                      {act.type === "quiz"
-                        ? t("Trắc nghiệm", "Quiz")
-                        : t("Ghép cặp", "Matching")}
+                      <AppIcon name={ACTIVITY_KINDS[act.type].icon} size={16} />
+                      {t(ACTIVITY_KINDS[act.type].vi, ACTIVITY_KINDS[act.type].en)}
                     </span>
                     <span className="text-xs font-medium text-ink-muted">
                       {act.units?.length || 0}{" "}
-                      {act.type === "quiz"
-                        ? t("câu hỏi", "questions")
-                        : t("cặp từ", "pairs")}
+                      {act.type === "matching" ? t("cặp từ", "pairs") : act.type === "flashcard" ? t("thẻ", "cards") : t("câu", "questions")}
                     </span>
                   </div>
 
@@ -934,45 +934,13 @@ export function LessonReaderView({ lessonId, onBack, review }: LessonReaderProps
                     </span>
                   )}
 
-                  {/* Launch Quiz Practice (P3-03) */}
-                  {act.type === "quiz" && !isArchived && (
+                  {!isArchived && (
                     <div className="content-card-footer content-card-actions">
-                      {!userId ? (
-                        <Link
-                          href="/sign-in"
-                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
-                        >
-                          <AppIcon name="lock" size={16} /> {t("Đăng nhập để luyện tập", "Sign in to practice")}
-                        </Link>
-                      ) : (
-                        <Link
-                          href={practiceHref(act.id, lesson.id, undefined, classReview)}
-                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
-                        >
-                          {t("Luyện tập trắc nghiệm", "Practice Quiz")}
-                        </Link>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Launch Matching Game (P3-04) */}
-                  {act.type === "matching" && !isArchived && (
-                    <div className="content-card-footer content-card-actions">
-                      {!userId ? (
-                        <Link
-                          href="/sign-in"
-                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
-                        >
-                          <AppIcon name="lock" size={16} /> {t("Đăng nhập để chơi game ghép cặp", "Sign in to play matching game")}
-                        </Link>
-                      ) : (
-                        <Link
-                          href={practiceHref(act.id, lesson.id)}
-                          className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]"
-                        >
-                          <AppIcon name="puzzle" size={16} /> {t("Chơi game ghép cặp", "Play Matching Game")}
-                        </Link>
-                      )}
+                      <Link href={userId ? practiceHref(act.id, lesson.id, undefined, classReview) : "/sign-in"}
+                        className="primary inline-flex text-xs py-2 px-3.5 font-semibold w-full justify-center active:scale-[0.98]">
+                        <AppIcon name={userId ? ACTIVITY_KINDS[act.type].icon : "lock"} size={16} />
+                        {userId ? t("Bắt đầu luyện", "Start practice") : t("Đăng nhập để luyện tập", "Sign in to practice")}
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -985,12 +953,6 @@ export function LessonReaderView({ lessonId, onBack, review }: LessonReaderProps
             {isArchived && <p className="text-xs text-ink-muted">
               {t("Bài học đã lưu trữ. Không thể bắt đầu lượt luyện tập mới.", "This lesson is archived. New practice attempts are unavailable.")}
             </p>}
-            <p className="text-[11px] text-ink-muted text-center leading-4">
-              {t(
-                "Luyện tập trắc nghiệm và ghép cặp được chấm theo thang điểm 100, có phản hồi tức thì và có thể luyện lại.",
-                "Quiz and matching practice use a 100-point scale, with instant feedback and repeat practice."
-              )}
-            </p>
           </div>
         </section>
       </div>

@@ -1,4 +1,5 @@
 import { requestApiResponse, type ApiError } from "./api-response";
+import type { ActivityKind } from "./activity-kinds";
 export type { ApiError } from "./api-response";
 
 export interface LessonContent {
@@ -13,7 +14,7 @@ export interface ActivityUnit {
   prompt: string;
   pinyin?: string;
   translation?: string;
-  audioAssetId?: string;
+  audioAssetId?: string | null;
   options?: string[];
   correctAnswer: string;
   explanation?: string;
@@ -23,7 +24,8 @@ export interface ActivityUnit {
 export interface Activity {
   id: string;
   lessonVersionId?: string;
-  type: "quiz" | "matching";
+  type: ActivityKind;
+  playbackRates?: number[];
   readingText?: string;
   title: string;
   instructions?: string;
@@ -58,7 +60,7 @@ export interface Lesson extends LessonReviewSettings {
   status: "draft" | "published" | "archived";
   currentVersion: number;
   publishedVersion?: number | null;
-  practiceKinds?: ("listening" | "reading" | "quiz" | "matching")[];
+  practiceKinds?: ("listening" | "reading" | ActivityKind)[];
   reviewSkills?: ("listening" | "reading")[];
   createdAt?: string;
   updatedAt?: string;
@@ -86,6 +88,10 @@ export interface AudioGrantResponse {
 }
 
 export function formatLessonError(code: string, message: string, locale: "vi" | "en"): string {
+  if (code === "ACTIVITY_INVALID_UNIT") return locale === "vi" ? "Kiểm tra câu, thẻ và lời giải trước khi lưu." : "Check the sentence, cards and feedback before saving.";
+  if (code === "ACTIVITY_DICTATION_AUDIO_UNAVAILABLE") return locale === "vi" ? "Hãy chọn clip đã sẵn sàng và thuộc phạm vi của bài học này." : "Choose a ready recording with the same visibility as the lesson.";
+  if (code === "PDF_REVIEW_DRAFT_CHANGED") return locale === "vi" ? "Bản nháp đã thay đổi. Hãy mở lại bài học." : "The draft changed. Reopen the lesson.";
+  if (code?.startsWith("PDF_REVIEW_")) return locale === "vi" ? "Chưa tạo được bản nháp bằng AI. Hãy thử lại." : "Couldn't generate a draft with AI. Try again.";
   if (code === "LESSON_REVIEW_SCORE") return locale === "vi" ? "Ngưỡng đạt phải là số nguyên từ 0 đến 100." : "Passing score must be a whole number from 0 to 100.";
   if (code === "LESSON_REVIEW_SCHEDULE") return locale === "vi" ? "Giờ mở phải trước giờ đóng." : "Opening time must be before closing time.";
   if (code === "LESSON_REVIEW_SETTINGS_LOCKED") return locale === "vi" ? "Lịch và ngưỡng đạt được giữ theo bản đã xuất bản." : "Schedule and passing score are locked after publication.";
@@ -149,8 +155,8 @@ export function evaluatePublishChecklist(
   const hasActivities = activities.length > 0;
   if (!hasActivities) {
     errors.push({
-      vi: "Bài học cần có ít nhất 1 hoạt động luyện tập (trắc nghiệm hoặc ghép cặp).",
-      en: "Lesson must have at least one practice activity (quiz or matching).",
+      vi: "Bài học cần có ít nhất một hoạt động luyện tập.",
+      en: "The lesson needs at least one practice activity.",
     });
   }
 
@@ -251,7 +257,7 @@ export function evaluatePublishChecklist(
     quizExplanationsProvided &&
     audioQuestionsAttached &&
     matchingPairsComplete &&
-    classScopeValid;
+    classScopeValid && errors.length === 0;
 
   return {
     hasActivities,
@@ -341,19 +347,28 @@ export async function createDraftVersion(
   );
 }
 
+type ActivityDraft = {
+  type: ActivityKind;
+  readingText?: string;
+  title: string;
+  instructions?: string;
+  order?: number;
+  expectedDraftVersionId?: string;
+  units: (ActivityUnit & { pdfImage?: string })[];
+};
+
 export async function addActivity(
   token: string,
   lessonId: string,
-  payload: {
-    type: "quiz" | "matching";
-    readingText?: string;
-    title: string;
-    instructions?: string;
-    order?: number;
-    expectedDraftVersionId?: string;
-    units: (ActivityUnit & { pdfImage?: string })[];
-  }
+  payload: ActivityDraft,
+  pdfSources?: readonly File[],
 ): Promise<Activity> {
+  if (pdfSources?.length) {
+    const body = new FormData();
+    body.set("activity", JSON.stringify(payload));
+    for (const file of pdfSources) body.append("file", file);
+    return apiRequest<Activity>(`/lessons/${lessonId}/pdf-review/activity`, token, { method: "POST", body });
+  }
   return apiRequest<Activity>(`/lessons/${lessonId}/activities`, token, {
     method: "POST",
     body: JSON.stringify(payload),

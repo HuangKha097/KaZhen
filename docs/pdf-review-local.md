@@ -1,18 +1,26 @@
 # Tạo bài ôn từ PDF bằng AI local
 
-Giáo viên mở **Bài Nghe & Đọc → Tạo bài ôn từ PDF**. Sau khi đặt tên và chọn phạm vi cho bài, hãy tải PDF, chọn số câu và phạm vi trang. Trong bản nháp đã có, nút này nằm ở **Hoạt động & Câu hỏi luyện tập**.
+## Soạn và duyệt bài
 
-Giáo viên có thể nhập yêu cầu về trình độ hoặc dạng câu. AI dùng PDF làm nguồn, soạn câu hỏi mới có đủ ngữ cảnh rồi giải lại từng nhóm trong một lượt riêng không thấy đáp án dự kiến. Hệ thống chỉ giữ câu có nguồn đối chiếu và có đáp án trùng giữa hai lượt. Trích đoạn bằng chứng nằm trong màn duyệt. Đoạn đọc bổ sung do AI viết lại và có thể sửa hoặc bỏ. Nhật ký hiển thị mốc đọc chữ, đọc hình, soạn đề, kiểm đáp án và số câu được giữ hoặc loại. Có thể xem lại nhật ký khi tạo xong hoặc gặp lỗi.
+Giáo viên mở **Bài Nghe & Đọc → Tạo bài ôn từ PDF**. Chọn **Loại bài** gồm Trắc nghiệm, Ghép từ, Xếp câu, Nghe phản xạ hoặc Lật thẻ. Sau đó tải PDF, chọn số mục và phạm vi trang. Trong bản nháp đã có, nút này nằm ở **Hoạt động & Câu hỏi luyện tập**.
 
-Giáo viên có thể mở trang nguồn, chỉnh đoạn đọc, sửa đáp án và chọn các câu muốn giữ. Dùng **Cắt ảnh từ PDF** ở câu phù hợp, khoanh vùng trên trang nguồn rồi bấm **Dùng vùng đã cắt**. Ảnh hiện trong bước duyệt và trong câu hỏi ở màn luyện tập sau khi lưu và xuất bản. Khi lưu đề, hệ thống gửi ảnh đã chọn lên Cloudinary dưới dạng có xác thực. Mỗi lượt tải ảnh trong bài luyện kiểm tra quyền xem bài và quyền truy cập lớp.
+Giáo viên có thể nhập yêu cầu về trình độ hoặc nội dung. Với **Trắc nghiệm**, AI soạn câu từ PDF rồi giải lại từng nhóm trong một lượt riêng. KaZhen giữ câu có căn cứ trong PDF và đáp án trùng giữa hai lượt. Màn duyệt có trích đoạn bằng chứng và đoạn đọc bổ sung có thể chỉnh hoặc bỏ. Nhật ký ghi lại tiến độ đọc, soạn và kiểm đáp án.
+
+Với các dạng luyện khác, KaZhen đối chiếu từ hoặc câu tiếng Trung với trang nguồn. Giáo viên kiểm tra, sửa hoặc bỏ từng mục trước khi lưu. Màn duyệt báo số mục tạo được nếu tài liệu chỉ đủ cho một phần yêu cầu. Nếu lời giải cho **Xếp câu** hoặc **Nghe phản xạ** thiếu bản dịch theo ngôn ngữ đã chọn, giáo viên điền lời giải khi duyệt bản nháp. Với **Nghe phản xạ**, giáo viên cũng gắn clip đọc đúng từng câu được giữ.
+
+Với **Trắc nghiệm**, mở trang nguồn, khoanh vùng và bấm **Dùng vùng đã cắt** để gắn ảnh vào câu. Ảnh hiện trong bước duyệt và trong câu hỏi sau khi lưu và xuất bản.
+
+Khi lưu hoạt động bài học, KaZhen lưu PDF gốc và ảnh cắt qua Cloudinary ở chế độ có xác thực. Trong màn động viên, học sinh có quyền thấy **Ôn lại bài ngay** nếu bài có PDF gốc. Mở một tệp sẽ rời màn luyện trong cùng tab; bấm Quay lại sẽ đọc đúng lượt đã lưu. Với Weekly Challenge, hộp thoại chỉ chuyển câu đã duyệt vào trình soạn thử thách.
+
+## Giới hạn và kiểm nguồn
 
 Mỗi lượt nhận từ 1 đến 3 PDF, tối đa 25 MiB mỗi tệp. Số câu đã chọn áp dụng cho toàn bộ lượt tạo và phải đủ để mỗi tệp có ít nhất một câu. KaZhen chia đều theo số tệp. Nếu có câu dư, các tệp được chọn trước nhận thêm một câu. Ví dụ, 10 câu từ 2 PDF chia 5–5 và 7 câu từ 3 PDF chia 3–2–2. **Tất cả** quét lớp chữ từ trang đầu đến trang cuối của mỗi tệp. Với một PDF, giáo viên có thể chọn **Chọn khoảng trang** và điền hai số trang. Màn duyệt hiện đúng tệp và trang nguồn cho từng câu, kể cả khi các tệp trùng số trang.
 
 KaZhen đọc lớp chữ trước. Mỗi lượt chia ngân sách tối đa 9 trang OCR và 6 trang phân tích hình cho các tệp đã chọn. OCR ưu tiên các trang thiếu chữ, lấy mẫu trải đều nếu có nhiều trang scan. Khi tạo tối đa 10 câu từ toàn bộ tài liệu, tệp đã có đủ lớp chữ hữu ích sẽ dùng trực tiếp phần chữ để tiết kiệm lượt OCR. Màn duyệt liệt kê các trang thiếu nội dung dùng được. Giới hạn theo khoảng trang giúp tập trung OCR vào phần tài liệu cần ra đề.
 
-Mỗi nhóm gửi tối đa 6.000 ký tự tới AI và soạn tối đa 5 câu. Với tài liệu dài và đề ngắn, KaZhen chọn trang nguồn từ các tệp và các phần khác nhau, ưu tiên từ khóa của giáo viên. Ví dụ, với 104 trang và yêu cầu 3 câu, lần soạn đầu dùng tối đa 12 trang đại diện và 4.200 ký tự. Câu có thể dùng hội thoại mới, tình huống vận dụng, sửa lỗi hoặc so sánh cách diễn đạt. Quy tắc được hỏi và đáp án phải có căn cứ trong trang nguồn. Lượt soạn chọn trang. Lượt kiểm đáp án độc lập chọn đoạn làm căn cứ từ các trích đoạn nguyên văn đã được máy chủ đánh số. KaZhen lấy đoạn chữ hiển thị trực tiếp từ PDF.
+Mỗi nhóm gửi tối đa 6.000 ký tự tới AI và soạn tối đa 5 mục. Với tài liệu dài và đề ngắn, KaZhen chọn trang nguồn từ các tệp và các phần khác nhau, ưu tiên từ khóa của giáo viên. Ví dụ, với 104 trang và yêu cầu 3 câu, lần soạn đầu dùng tối đa 12 trang đại diện và 4.200 ký tự. Câu trắc nghiệm có thể dùng hội thoại mới, tình huống vận dụng, sửa lỗi hoặc so sánh cách diễn đạt. Lượt kiểm đáp án trắc nghiệm chọn căn cứ từ các trích đoạn nguyên văn đã được máy chủ đánh số.
 
-KaZhen dừng khi đủ số câu đã đối chiếu cho từng tệp. Với nhóm có nhiều tệp và dưới 5 câu, lượt soạn đầu có thể xin một ứng viên dự phòng cho tệp được giao ít câu nhất. Nếu vẫn thiếu, hệ thống thử tối đa hai vòng bổ sung, chỉ cho các tệp chưa đủ. Khi hết lượt hoặc model lỗi, màn chờ giữ nhật ký để giáo viên thấy số câu đã kiểm và báo rằng lượt tạo chưa hoàn tất.
+KaZhen dừng khi đủ số mục cho từng tệp. Với trắc nghiệm, lượt đầu có thể xin một ứng viên dự phòng cho tệp được giao ít câu nhất, rồi thử tối đa hai vòng bổ sung cho các tệp còn thiếu. Các dạng luyện khác có một vòng bổ sung và có thể trả về bản nháp ít mục hơn yêu cầu nếu mỗi PDF đã có mục hợp lệ. Khi tạo gặp lỗi, nhật ký ghi số mục đã kiểm.
 
 ## Bật KaZhen và AI bằng một lệnh trên Windows
 
@@ -84,7 +92,7 @@ PDF_REVIEW_OCR_BASE_URL=http://127.0.0.1:8092/v1
 PDF_REVIEW_OCR_MODEL=paddleocr-vl
 ```
 
-Backend gửi văn bản trích xuất cho Qwen qua AI Service. Khi cần OCR, backend gửi ảnh của trang được chọn qua cùng dịch vụ. PDF gốc và ảnh xem trước trang được giữ trong bộ nhớ trong lúc xử lý. Ảnh cắt do giáo viên chọn mới được lưu cùng câu hỏi.
+Backend gửi văn bản trích xuất cho Qwen qua AI Service. Khi cần OCR, backend gửi ảnh của các trang được chọn qua cùng dịch vụ. PDF gốc và ảnh xem trước nằm trong bộ nhớ trong lúc tạo. PDF gốc và ảnh cắt được lưu khi giáo viên xác nhận lưu hoạt động.
 
 ## Cấu trúc mã nguồn
 
@@ -102,8 +110,6 @@ Backend gửi văn bản trích xuất cho Qwen qua AI Service. Khi cần OCR, b
 
 Alias `pdf-review` trỏ tới Qwen và `pdf-review-ocr` trỏ tới PaddleOCR nếu đã bật. `stream` có thể bỏ qua hoặc đặt `false`. Chỉ chạy dịch vụ này trong mạng nội bộ hoặc trên loopback.
 
-Kiểm tra refactor ngày 03/12/2026 đạt TypeScript cho cả API và web, build production web bằng webpack, hai bài test xử lý PDF dùng model giả lập, và kiểm tra trực tiếp DI, luồng tiến độ, quyền sửa bản nháp và giữ ảnh đã lưu khi sửa câu hỏi. Bộ test HTTP cần chạy lại từ môi trường truy cập được localhost vì phiên kiểm tra nhận lỗi EACCES.
-
 ## Kiểm thử
 
 ```powershell
@@ -111,16 +117,4 @@ pnpm --filter @kazhen/api build
 node --test apps/api/test/pdf-review.test.mjs
 ```
 
-Bộ test đọc PDF và render trang thật trong NestJS. Với mô hình giả lập, PDF 50 trang trả lần lượt 25 và 50 câu. Nếu model lỗi giữa lượt, API gửi nhật ký tiến độ và báo lỗi trước khi có kết quả hoàn chỉnh. Bài test ảnh xác nhận lưu JPEG qua Cloudinary giả lập, chỉ cấp ảnh cho người có quyền làm bài và chặn tải ảnh sau khi mất quyền vào lớp. Trên Chrome, màn chờ đã được kiểm tra ở chiều rộng 1.366 và 390 px, gồm nhật ký, dừng tạo đề, cắt ảnh và lưu bản nháp với phản hồi API giả lập.
-
-Ngày 04/12/2026, AI Service chạy trong Docker với cả hai model thật. PaddleOCR đọc đúng ảnh tạo từ chữ mẫu. `PdfReviewService` gọi qua mạng Compose và trả một câu có trích dẫn đúng trang từ PDF mẫu trong 88 giây với Qwen CPU. Kiểm tra này chạy ở tầng service NestJS và dùng dữ liệu tổng hợp.
-
-Ngày 02/12/2026, service tạo đề đọc tệp PDF 41 trang và trả 10 câu với mô hình giả lập. Kiểm tra tại service xác nhận lỗi kết nối hoặc HTTP 503 dừng luồng trước bước đọc trang. TypeScript cho API và web đạt. Phiên kiểm tra bị từ chối truy cập Docker Engine và kết nối HTTP loopback từ shell, nên còn cần build lại container và xác minh tạo đề bằng Qwen thật trên bản web local.
-
-Phép so sánh trên PDF 41 trang ghi nhận số lượt OCR giảm từ 41 xuống 5, với 36 trang dùng lớp chữ gốc. Đoạn kiểm tra dùng OCR giả lập để đếm lượt và xác nhận đọc PDF thật, chưa đo thời gian chạy Qwen hoặc PaddleOCR thật. Kiểm tra service xác nhận giới hạn phân tích hình, giới hạn số tệp và nguồn đúng tệp khi các PDF có trùng số trang.
-
-Ngày 02/12/2026, thử với Qwen thật và hai PDF mẫu tổng 121 trang. Service hoàn tất 3 câu sau 232 giây, chia 2–1 và cả 3 câu có trích dẫn. Lượt thử có một vòng bù cho tệp thiếu câu. Phép đo được thực hiện trước khi giới hạn ứng viên dự phòng còn một câu. Sau điều chỉnh, kiểm thử API xác nhận phân bổ, bù đúng tệp và báo lỗi nếu căn cứ chưa đủ. Chưa đo lại thời gian Qwen thật hoặc thay thế container Docker đang chạy.
-
-Ngày 30/11/2026, Qwen3.5-4B và PaddleOCR-VL-1.6 chạy CPU trên máy Windows 16 GB RAM. Tệp mẫu Trung–Việt có lớp chữ cho 2 câu đúng trang trong khoảng 42 giây. Bản raster một trang cho 2 câu đúng trang trong khoảng 87 giây, gồm OCR và sinh câu hỏi. Các số này đo trên tệp mẫu tự tạo. Chất lượng với tài liệu thật của lớp và tải đồng thời chưa kiểm chứng.
-
-Bản xem thử của phiên kiểm tra dùng web `localhost:3300` và API `localhost:3301`. Build web thành công và 36 kiểm thử API đạt trên Node 24.21.0. API preview trả health 200 và từ chối route PDF bằng 401 khi thiếu phiên đăng nhập. Luồng xác thực Clerk đầy đủ bằng tài khoản giáo viên và học viên thật còn chờ kiểm chứng. Các container ở cổng 3000 và 3001 vẫn trả HTTP, còn Docker Engine hết thời gian chờ khi gọi `/_ping` để kiểm tra khả năng cập nhật container.
+Xem [kết quả luyện tập và tạo bài từ PDF](./validation/practice-pdf-2026-12-04.md) để đối chiếu các lượt kiểm API/browser với phép thử Qwen và PaddleOCR thật. Việc tải, lưu và phục vụ PDF gốc trong bộ kiểm thử hiện dùng Cloudinary giả lập.

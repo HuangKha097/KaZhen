@@ -306,6 +306,9 @@ test('P3-01 Practice attempts, answers, version snapshot, ownership, and operati
       }
       return null;
     },
+    async findByCompletionOperationKey(userId, key) {
+      return [...attemptsDb.values()].find(attempt => attempt.userId === userId && attempt.completionOperationKey === key) ?? null;
+    },
     async findByUserId(userId, options) {
       const results = [];
       for (const a of attemptsDb.values()) {
@@ -883,5 +886,56 @@ test('P3-01 Practice attempts, answers, version snapshot, ownership, and operati
     assert.equal(reloadRes.body.data.progress.totalUnits, 3);
     assert.equal(reloadRes.body.data.progress.isComplete, true);
     assert.equal(reloadRes.body.data.answers.length, 3);
+  });
+
+  await t.test('Sentence ordering, dictation and flashcards reuse practice attempts', async () => {
+    const units = {
+      sentence_order: { id: 'new-unit', prompt: 'Xếp các thẻ', options: ['我', '想', '喝', '茶', '。'], correctAnswer: '我想喝茶。' },
+      dictation: { id: 'new-unit', prompt: 'Nghe và chép', audioAssetId: 'ready', pinyin: 'wǒ xiǎng hē chá', translation: 'Tôi muốn uống trà', correctAnswer: '我想喝茶。' },
+      flashcard: { id: 'new-unit', prompt: '谢谢', pinyin: 'xièxie', correctAnswer: 'Cảm ơn' },
+    };
+    const post = (path, body) => apiRequest(path, { method: 'POST', user: 'student_1', body });
+    let index = 1;
+    for (const [type, unit] of Object.entries(units)) {
+      const activityId = String(index++).padStart(24, '8');
+      activitiesDb.set(activityId, { _id: activityId, lessonVersionId: publicVersionId, type, title: type, units: [unit] });
+      const started = await post('/practice-attempts', { activityId, operationKey: `start_${type}` });
+      assert.equal(started.status, 201, JSON.stringify(started.body));
+      const path = `/practice-attempts/${started.body.data.id}`;
+      const read = () => apiRequest(path, { user: 'student_1' });
+      const answer = (value, key) => post(`${path}/answers`, { unitId: unit.id, answer: value, operationKey: key });
+      const { activity } = (await read()).body.data;
+      assert.equal(activity.units[0].correctAnswer, undefined);
+      if (type === 'sentence_order') {
+        assert.notEqual(activity.units[0].options.join(''), unit.correctAnswer);
+        assert.deepEqual([...activity.units[0].options].sort(), [...unit.options].sort());
+        assert.equal((await answer('我喝想茶。', 'wrong')).body.data.isCorrect, false);
+        const retry = (await answer(unit.correctAnswer, 'retry')).body.data;
+        assert.equal(retry.feedback.isCorrect, true);
+        assert.equal(retry.score, 0);
+      } else if (type === 'dictation') {
+        assert.deepEqual(activity.playbackRates, [1, 0.75]);
+        assert.equal(activity.units[0].pinyin, '');
+        assert.equal(activity.units[0].translation, '');
+        assert.equal((await answer('我 想喝 茶!', 'dictate')).body.data.score, 100);
+      } else {
+        assert.equal(activity.units[0].pinyin, 'xièxie');
+        assert.equal(activity.units[0].translation, 'Cảm ơn');
+        assert.equal((await answer('invalid', 'invalid')).status, 400);
+        const rated = (await answer('review', 'rate')).body.data;
+        assert.equal(rated.rating, 'review');
+        assert.equal(rated.isCorrect, null);
+        assert.equal(rated.score, null);
+        assert.equal((await answer('review', 'rate')).body.data.id, rated.id);
+        assert.equal((await answer('remembered', 'other')).status, 409);
+        assert.equal((await read()).body.data.answers[0].rating, 'review');
+        const completion = await post(`${path}/complete`, { operationKey: 'done' });
+        assert.equal(completion.status, 201, JSON.stringify(completion.body));
+        const completed = completion.body.data;
+        assert.equal(completed.attempt.status, 'completed');
+        assert.equal(completed.score, null);
+        assert.equal(completed.progress.incorrectUnits, 0);
+      }
+    }
   });
 });

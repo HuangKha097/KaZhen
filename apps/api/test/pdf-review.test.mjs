@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { Writable } from 'node:stream';
 import { test } from 'node:test';
 import { v2 as cloudinary } from 'cloudinary';
 import { Module, ForbiddenException, UnauthorizedException } from '@nestjs/common';
@@ -225,6 +226,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   const lesson = { _id: 'lesson', teacherId: 'teacher', status: 'draft', classId: 'class', scope: 'class' };
   const draft = { _id: version, lessonId: lesson._id, version: 1, status: 'draft' };
   const saved = [];
+  const storedPdfs = new Map();
   let hasClassAccess = true;
   let previewJpeg;
   const lessons = new LessonsService(
@@ -239,9 +241,11 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
     { findById: async () => ({ teacherId: 'teacher' }) },
     { getUserMemberships: async () => [{ classId: 'class', status: 'approved' }], canAccessClassContent: async () => hasClassAccess },
   );
-  const practice = new PracticeService({ findById: async () => ({ userId: 'student', activityId: 'activity', lessonId: 'lesson' }) }, {},
+  const practice = new PracticeService({ findById: async () => ({ _id: 'attempt', userId: 'student', activityId: 'activity', lessonId: 'lesson', lessonVersionId: version }) },
+    { findByAttemptId: async () => [] },
     { findById: async () => saved[0] }, {}, { findById: async () => lesson }, { canAccessClassContent: async () => hasClassAccess });
   let modelCalls = 0;
+  let scanText = scanned;
   let rejectAnswers = false;
   let expectRequirements = null;
   const imageObservation = "The diagram shows three red squares and one blue square.";
@@ -264,6 +268,11 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
       response.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(previewJpeg);
       return;
     }
+    if (request.url.startsWith('/mock-source/')) {
+      const pdf = storedPdfs.get(decodeURIComponent(request.url.slice('/mock-source/'.length)));
+      response.writeHead(pdf ? 200 : 404, { 'Content-Type': 'application/pdf' }).end(pdf);
+      return;
+    }
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const payload = JSON.parse(Buffer.concat(chunks).toString());
@@ -277,7 +286,27 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
     let content;
     if (payload.model === 'test-ocr') {
       assert.match(payload.messages[0].content[1].image_url.url, /^data:image\/jpeg;base64,\/9j\//u);
-      content = scanned;
+      content = scanText;
+    } else if (payload.response_format?.json_schema.name === 'pdf_practice') {
+      const input = JSON.parse(payload.messages[1].content);
+      const [source] = input.pages;
+      assert.equal(source.sourcePage, 2);
+      assert.equal(input.requirements, 'HSK 1');
+      const fields = payload.response_format.json_schema.schema.properties.units.items.properties;
+      const candidates = 'tiles' in fields ? [
+        { transcript: '我想喝茶。水很凉。', tiles: ['我', '想喝茶。', '水很凉。'], meaning: 'Two sentences', explanation: 'Combined incorrectly.' },
+        { transcript: '我想喝茶。', tiles: ['我想喝茶。', '水很凉。'], meaning: 'Tôi muốn uống trà. 我想喝茶。', explanation: '主语放在动词之前。' },
+      ] : 'transcript' in fields ? [
+        { transcript: '我想吃饭。', explanation: 'Invented sentence.' },
+        { transcript: '我想喝茶。', explanation: 'Người nói muốn uống trà.' },
+      ] : [
+        { hanzi: '飞机', pinyin: 'fēijī', meaning: 'Máy bay' },
+        ...(source.terms ? [{ hanzi: '我想喝茶', pinyin: 'wǒ xiǎng hē chá', meaning: 'Tôi muốn uống trà' }] : []),
+        { hanzi: '水', pinyin: 'shuǐ', meaning: 'Nước' },
+        { hanzi: '茶', pinyin: 'chá', meaning: 'Trà' },
+      ];
+      assert.ok(JSON.stringify(source.source).includes('我想喝茶。'));
+      content = JSON.stringify({ units: candidates.map(candidate => ({ ...candidate, sourcePage: source.sourcePage })) });
     } else if (payload.response_format?.json_schema.name === 'pdf_review_check') {
       const input = JSON.parse(payload.messages[1].content);
       assert.equal(input.requirements, expectRequirements);
@@ -525,6 +554,41 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.deepEqual(ocrJson.data.ocrPages, [3]);
   assert.equal(ocrJson.data.questions[0].sourceQuote, scanned);
 
+  await t.test('lesson PDF stream generates the selected practice format from the selected pages', async () => {
+    scanText = '我想喝茶。水很凉。谢谢你的帮助！';
+    const pdf = fixturePdf([first, ''], 420, true);
+    assert.equal((await generate('teacher', { activityType: 'unknown' }, pdf, '/stream')).status, 400);
+    const tooFew = await generate('teacher', { activityType: 'matching', count: 1 }, pdf);
+    assert.equal(tooFew.status, 400);
+    assert.equal((await tooFew.json()).error.code, 'PDF_REVIEW_MATCH_COUNT');
+    for (const [activityType, count] of Object.entries({ matching: 2, sentence_order: 1, dictation: 1, flashcard: 1 })) {
+      const result = await generate('teacher', { activityType, count, startPage: 2, endPage: 2, requirements: 'HSK 1' }, pdf, '/stream');
+      const events = (await result.text()).trim().split('\n').map(line => JSON.parse(line));
+      assert.equal(events.at(-1).type, 'result', JSON.stringify(events.at(-1)));
+      const { activity, ocrPages } = events.at(-1).result;
+      assert.equal(activity.type, activityType);
+      assert.deepEqual(ocrPages, [2]);
+      assert.equal(activity.units.length, count);
+      assert.ok(activity.units.every(unit => unit.sourcePage === 2 && unit.sourceFileIndex === 0));
+      assert.equal(events.filter(event => event.type === 'question').length, count);
+      if (activityType === 'matching') assert.deepEqual(activity.units.map(unit => unit.prompt), ['水', '茶']);
+      if (activityType === 'flashcard') assert.equal(activity.units[0].pinyin, 'shuǐ');
+      if (activityType === 'sentence_order') {
+        assert.equal(activity.units[0].options.join(''), '我想喝茶。');
+        assert.ok(activity.units[0].options.length >= 2, 'Incorrect tiles are replaced with word segments from the cited sentence');
+        assert.equal(activity.units[0].prompt, 'Xếp các thẻ thành câu.');
+        assert.equal(activity.units[0].explanation, '', 'An unlocalized explanation is left for the teacher to fill');
+      }
+      if (activityType === 'dictation') {
+        assert.equal(activity.units[0].correctAnswer, '我想喝茶。');
+        assert.equal(activity.units[0].requiresAudio, true);
+        assert.equal(activity.units[0].audioAssetId, undefined);
+      }
+    }
+    assert.equal(saved.length, 0);
+    scanText = scanned;
+  });
+
   function previewPage(token = 'teacher', page = 2) {
     const form = new FormData();
     form.set('file', new Blob([fixturePdf([first, second])], { type: 'application/pdf' }), 'review.pdf');
@@ -544,13 +608,30 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
     assert.equal(options.type, 'authenticated');
     return { public_id: options.public_id };
   });
-  t.mock.method(cloudinary, 'url', () => `${new URL(base).origin}/mock-image.jpg`);
+  const uploadPdf = t.mock.method(cloudinary.uploader, 'upload_stream', (options, callback) => {
+    assert.equal(options.type, 'authenticated');
+    assert.equal(options.resource_type, 'raw');
+    return new Writable({ write(chunk, _, done) {
+      storedPdfs.set(options.public_id, Buffer.from(chunk));
+      callback(null, { public_id: options.public_id });
+      done();
+    } });
+  });
+  t.mock.method(cloudinary, 'url', (publicId, options) => {
+    assert.equal(options.sign_url, true);
+    const path = options.resource_type === 'raw' ? `/mock-source/${encodeURIComponent(publicId)}` : '/mock-image.jpg';
+    return `${new URL(base).origin}${path}`;
+  });
 
   const { sourcePage, sourceQuote, ...unit } = questions[0];
-  const save = () => fetch(`${endpoint}/activities`, {
-    method: 'POST', headers: { Authorization: 'Bearer teacher', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'quiz', readingText, title: 'PDF reading review', expectedDraftVersionId: version, units: [{ ...unit, id: 'u1', pdfImage: jpegData }] }),
-  });
+  const sources = [fixturePdf([first]), fixturePdf([second])];
+  const save = (token = 'teacher', pdfs = sources) => {
+    const body = new FormData();
+    body.set('activity', JSON.stringify({ type: 'quiz', readingText, title: 'PDF reading review', expectedDraftVersionId: version,
+      units: [{ ...unit, id: 'u1', pdfImage: jpegData }] }));
+    for (const [index, pdf] of pdfs.entries()) body.append('file', new Blob([pdf], { type: 'application/pdf' }), `Ôn tập ${index + 1}.pdf`);
+    return fetch(`${endpoint}/pdf-review/activity`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body });
+  };
   currentVersion = 'ffffff6789abcdef01234567';
   const stale = await save();
   assert.equal(stale.status, 409);
@@ -558,14 +639,21 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.equal((await generate()).status, 409);
   assert.equal(saved.length, 0);
   assert.equal(upload.mock.callCount(), 0);
+  assert.equal(uploadPdf.mock.callCount(), 0);
 
   currentVersion = version;
+  assert.equal((await save('student')).status, 403);
+  assert.equal((await save('another-teacher')).status, 403);
+  assert.equal((await save('teacher', [sources[0], Buffer.from('invalid')])).status, 400);
+  assert.equal(uploadPdf.mock.callCount(), 0);
   assert.equal((await save()).status, 201);
   assert.equal(saved[0].lessonVersionId, version);
   assert.equal(saved[0].units[0].correctAnswer, 'Saturday');
   assert.match(saved[0].units[0].pdfImageId, /^kazhen\/pdf-question-images\//u);
   assert.ok(!('pdfImage' in saved[0].units[0]));
   assert.ok(!('sourceQuote' in saved[0].units[0]));
+  assert.deepEqual(saved[0].pdfSources.map(file => file.name), ['Ôn tập 1.pdf', 'Ôn tập 2.pdf']);
+  assert.equal(uploadPdf.mock.callCount(), 2);
 
   const student = { headers: { Authorization: 'Bearer student' } };
   assert.equal((await fetch(endpoint, student)).status, 404);
@@ -579,11 +667,24 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.equal(activity.units[0].hasPdfImage, true);
   assert.ok(!('pdfImageId' in activity.units[0]));
 
-  const questionImage = `${await app.getUrl()}/api/v1/practice-attempts/attempt/units/u1/image`;
+  const attemptUrl = `${await app.getUrl()}/api/v1/practice-attempts/attempt`;
+  const questionImage = `${attemptUrl}/units/u1/image`;
   assert.equal((await fetch(questionImage, { headers: { Authorization: 'Bearer another-teacher' } })).status, 403);
   const publishedImage = await fetch(questionImage, student);
   assert.equal(publishedImage.status, 200);
   assert.deepEqual(Buffer.from(await publishedImage.arrayBuffer()), previewJpeg);
+  const attempt = (await (await fetch(attemptUrl, student)).json()).data;
+  assert.deepEqual(attempt.activity.pdfSourceNames, ['Ôn tập 1.pdf', 'Ôn tập 2.pdf']);
+  assert.ok(!('pdfSources' in attempt.activity));
+  const reviewSource = `${attemptUrl}/review-sources/1`;
+  assert.equal((await fetch(reviewSource)).status, 401);
+  assert.equal((await fetch(reviewSource, { headers: { Authorization: 'Bearer another-teacher' } })).status, 403);
+  assert.equal((await fetch(`${attemptUrl}/review-sources/2`, student)).status, 404);
+  const originalPdf = await fetch(reviewSource, student);
+  assert.equal(originalPdf.headers.get('content-type'), 'application/pdf');
+  assert.deepEqual(Buffer.from(await originalPdf.arrayBuffer()), sources[1]);
   hasClassAccess = false;
   assert.equal((await fetch(questionImage, student)).status, 403);
+  assert.equal((await fetch(reviewSource, student)).status, 403);
+  assert.ok(!('pdfSourceNames' in (await (await fetch(attemptUrl, student)).json()).data.activity));
 });

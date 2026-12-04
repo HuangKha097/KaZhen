@@ -9,6 +9,7 @@ import { LessonVersionsRepository } from "./lesson-versions.repository.js";
 import { ActivitiesRepository } from "./activities.repository.js";
 import { ClassesRepository } from "../classes/classes.repository.js";
 import { ClassesService } from "../classes/classes.service.js";
+import { MediaService } from "../media/media.service.js";
 import type {
   ActivityUnitDto,
   CreateActivityDto,
@@ -18,8 +19,11 @@ import type {
 } from "./lessons.dto.js";
 import { pdfReviewError } from "../pdf-review/pdf-review-document.js";
 import { deletePdfQuestionImage, uploadPdfQuestionImage } from "../pdf-review/pdf-review-images.js";
+import { deletePdfSource, uploadPdfSource, type PdfSource, type PdfSourceFile } from "../pdf-review/pdf-review-sources.js";
+import { DICTATION_PLAYBACK_RATES, learnerActivityUnit, validateNewActivityUnits } from "./activity-content.js";
+import type { ActivityType } from "./schemas/activity.schema.js";
 
-type PracticeKind = "listening" | "reading" | "quiz" | "matching";
+type PracticeKind = "listening" | "reading" | ActivityType;
 
 function slugify(text: string): string {
   return text
@@ -54,7 +58,8 @@ export class LessonsService {
     private readonly lessonVersionsRepository: LessonVersionsRepository,
     private readonly activitiesRepository: ActivitiesRepository,
     private readonly classesRepository: ClassesRepository,
-    private readonly classesService: ClassesService
+    private readonly classesService: ClassesService,
+    private readonly mediaService: MediaService,
   ) {}
 
   private reviewSettings(dto: Pick<UpdateLessonDto, "opensAt" | "closesAt" | "passScore">,
@@ -315,6 +320,7 @@ export class LessonsService {
           lessonVersionId: newDraftVersion._id.toString(),
           type: act.type,
           ...(act.readingText ? { readingText: act.readingText } : {}),
+          ...(act.pdfSources?.length ? { pdfSources: act.pdfSources } : {}),
           title: act.title,
           instructions: act.instructions,
           order: act.order,
@@ -364,11 +370,12 @@ export class LessonsService {
     return draftVersion;
   }
 
-  async addActivity(teacherId: string, lessonId: string, dto: CreateActivityDto) {
+  async addActivity(teacherId: string, lessonId: string, dto: CreateActivityDto, files: PdfSourceFile[] = []) {
     const draftVersion = await this.getActivityDraft(teacherId, lessonId, dto.expectedDraftVersionId);
     const readingText = dto.type === "quiz" ? dto.readingText?.trim() : undefined;
     const images = [...new Set(dto.units.flatMap(unit => unit.pdfImage ? [unit.pdfImage] : []))];
     const uploaded = new Map<string, string>();
+    const pdfSources: PdfSource[] = [];
     if (images.length && (dto.type !== "quiz" || !dto.expectedDraftVersionId)) {
       throw pdfReviewError("IMAGE_INVALID", "Attach PDF crops to a specific quiz draft.");
     }
@@ -376,18 +383,22 @@ export class LessonsService {
     let created;
     try {
       for (const image of images) uploaded.set(image, await uploadPdfQuestionImage(image));
-      if (uploaded.size) await this.getActivityDraft(teacherId, lessonId, dto.expectedDraftVersionId);
+      const units = dto.units.map(unit => normalizeActivityUnit(unit, unit.pdfImage ? uploaded.get(unit.pdfImage) : undefined));
+      validateNewActivityUnits(dto.type, units);
+      for (const file of files) pdfSources.push(await uploadPdfSource(file));
+      if (uploaded.size || pdfSources.length) await this.getActivityDraft(teacherId, lessonId, dto.expectedDraftVersionId);
       created = await this.activitiesRepository.create({
         lessonVersionId: draftVersion._id.toString(),
         type: dto.type,
         ...(readingText ? { readingText } : {}),
+        ...(pdfSources.length ? { pdfSources } : {}),
         title: dto.title.trim(),
         instructions: dto.instructions?.trim() ?? "",
         order: dto.order ?? 0,
-        units: dto.units.map(unit => normalizeActivityUnit(unit, unit.pdfImage ? uploaded.get(unit.pdfImage) : undefined)),
+        units,
       });
     } catch (error) {
-      await Promise.all([...uploaded.values()].map(deletePdfQuestionImage));
+      await Promise.all([...uploaded.values()].map(deletePdfQuestionImage).concat(pdfSources.map(file => deletePdfSource(file.publicId))));
       throw error;
     }
 
@@ -419,6 +430,7 @@ export class LessonsService {
     if (dto.units !== undefined) {
       const imageIds = new Map(activity.units.filter(unit => unit.pdfImageId).map(unit => [unit.id, unit.pdfImageId]));
       updateData.units = dto.units.map(unit => normalizeActivityUnit(unit, imageIds.get(unit.id)));
+      validateNewActivityUnits(activity.type, updateData.units);
     }
 
     const updated = await this.activitiesRepository.update(activityId, updateData);
@@ -543,6 +555,7 @@ export class LessonsService {
       });
     }
 
+    const dictationAudioIds: string[] = [];
     for (const activity of activities) {
       if (!activity.units || activity.units.length === 0) {
         throw new BadRequestException({
@@ -619,7 +632,13 @@ export class LessonsService {
             });
           }
         }
+      } else {
+        validateNewActivityUnits(activity.type, activity.units);
+        if (activity.type === "dictation") dictationAudioIds.push(...activity.units.map(unit => unit.audioAssetId!));
       }
+    }
+    if (dictationAudioIds.length) {
+      await this.mediaService.verifyDictationAudio(dictationAudioIds, teacherId, lesson.scope, lesson.classId ?? undefined);
     }
 
     // Validation passed: update draft to published
@@ -765,20 +784,16 @@ export class LessonsService {
       activities: activities.map((act) => ({
         id: act._id.toString(),
         type: act.type,
+        ...(act.type === "dictation" ? { playbackRates: DICTATION_PLAYBACK_RATES } : {}),
         ...(act.readingText ? { readingText: act.readingText } : {}),
         title: act.title,
         instructions: act.instructions,
         order: act.order,
         units: act.units.map(unit => ({
-          id: unit.id,
-          prompt: unit.prompt,
-          pinyin: unit.pinyin,
-          translation: unit.translation,
-          audioAssetId: unit.audioAssetId,
-          options: unit.options,
-          requiresAudio: unit.requiresAudio,
-          ...(unit.pdfImageId ? { hasPdfImage: true } : {}),
-          ...(isTeacherOwner || lesson.scope !== "class" ? { correctAnswer: unit.correctAnswer, explanation: unit.explanation } : {}),
+          ...learnerActivityUnit(act.type, unit),
+          ...(isTeacherOwner ? { options: unit.options, pinyin: unit.pinyin, translation: unit.translation } : {}),
+          ...(isTeacherOwner || (lesson.scope !== "class" && (act.type === "quiz" || act.type === "matching"))
+            ? { correctAnswer: unit.correctAnswer, explanation: unit.explanation } : {}),
         })),
       })),
       createdAt: (lesson as any).createdAt,
@@ -826,19 +841,19 @@ export class LessonsService {
         const lessonId = String(version.lessonId);
         const kinds = practiceKinds.get(lessonId) ?? new Set<PracticeKind>();
         practiceKinds.set(lessonId, kinds);
-        if (activity.type === "matching") {
-          kinds.add("matching");
-          continue;
-        }
-        const listening = activity.units.some(unit => unit.audioAssetId);
-        const reading = (activity.readingText?.trim() || version.content?.text?.trim()) &&
-          activity.units.some(unit => !unit.requiresAudio && !unit.audioAssetId);
+        const quiz = activity.type === "quiz";
+        if (!quiz) kinds.add(activity.type);
+        if (activity.type === "matching" || activity.type === "flashcard") continue;
+        const listening = activity.type === "dictation" || (quiz && activity.units.some(unit => unit.audioAssetId));
+        const reading = activity.type === "sentence_order" || (quiz &&
+          Boolean(activity.readingText?.trim() || version.content?.text?.trim()) &&
+          activity.units.some(unit => !unit.requiresAudio && !unit.audioAssetId));
         if (listening) kinds.add("listening");
         if (reading) kinds.add("reading");
-        if (!listening && !reading) kinds.add("quiz");
+        if (quiz && !listening && !reading) kinds.add("quiz");
         if (reviewSkills) {
           const skills = reviewSkills.get(lessonId) ?? new Set<"listening" | "reading">();
-          if (listening || version.content?.audioAssetId) skills.add("listening");
+          if (listening || (quiz && version.content?.audioAssetId)) skills.add("listening");
           if (reading) skills.add("reading");
           reviewSkills.set(lessonId, skills);
         }

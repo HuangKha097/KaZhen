@@ -1,4 +1,6 @@
 import { requestApiResponse, type ApiError } from "../api-response";
+import type { ActivityKind, InteractiveKind } from "../activity-kinds";
+import type { ActivityUnit } from "../lessons-api";
 
 export interface PdfReviewQuestion {
   prompt: string;
@@ -11,9 +13,7 @@ export interface PdfReviewQuestion {
   sourceImage?: boolean;
 }
 
-export interface PdfReview {
-  questions: PdfReviewQuestion[];
-  readingText: string;
+export interface PdfReviewSources {
   skippedPages: number[];
   ocrPages: number[];
   visualPages?: number[];
@@ -21,6 +21,10 @@ export interface PdfReview {
   documents?: { fileIndex: number; skippedPages: number[]; ocrPages: number[]; visualPages: number[]; unreadVisualPages: number[] }[];
   interrupted?: boolean;
 }
+
+export type PdfPracticeUnit = ActivityUnit & { sourcePage: number; sourceFileIndex: number };
+export type PdfPracticeDraft = { type: InteractiveKind; title: string; units: PdfPracticeUnit[] };
+export type PdfReview = PdfReviewSources & ({ questions: PdfReviewQuestion[]; readingText: string } | { activity: PdfPracticeDraft });
 
 export type PdfReviewProgress =
   | { type: "ready" }
@@ -33,13 +37,16 @@ export async function generatePdfReview(
   token: string,
   target: { lessonId: string; draftVersionId: string } | { classId: string },
   files: File[],
-  options: { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string },
+  options: { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string; activityType?: ActivityKind },
   signal: AbortSignal,
   onProgress: (event: PdfReviewProgress) => void,
 ): Promise<PdfReview> {
   const body = new FormData();
   for (const file of files) body.append("file", file);
-  if ("lessonId" in target) body.set("draftVersionId", target.draftVersionId);
+  if ("lessonId" in target) {
+    body.set("draftVersionId", target.draftVersionId);
+    if (options.activityType) body.set("activityType", options.activityType);
+  }
   const endpoint = "lessonId" in target
     ? "/lessons/" + encodeURIComponent(target.lessonId) + "/pdf-review/stream"
     : "/classes/" + encodeURIComponent(target.classId) + "/challenges/pdf-review/stream";

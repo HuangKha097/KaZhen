@@ -5,12 +5,15 @@ import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import { Roles } from "../auth/roles.decorator.js";
 import { ApiData } from "../contract/openapi.js";
+import { contractValidationPipe } from "../contract/http-contract.js";
 import { LessonsService } from "./lessons.service.js";
-import { PDF_REVIEW_MAX_FILES, PDF_REVIEW_MAX_QUESTIONS, renderReviewPage } from "../pdf-review/pdf-review-document.js";
+import { PDF_REVIEW_MAX_FILES, PDF_REVIEW_MAX_QUESTIONS, pdfReviewError, renderReviewPage, validateReviewPdf } from "../pdf-review/pdf-review-document.js";
 import { PdfReviewService } from "../pdf-review/pdf-review.service.js";
-import { GeneratePdfReviewDto, PdfReviewDraftDto } from "./lessons.dto.js";
+import type { PdfSourceFile } from "../pdf-review/pdf-review-sources.js";
+import { CreateActivityDto, GeneratePdfReviewDto, LessonDraftDto } from "./lessons.dto.js";
+import { ACTIVITY_TYPES } from "./schemas/activity.schema.js";
 
-import { PdfFileInterceptor, PdfFilesInterceptor, whileConnected, writePdfReviewStream } from "../pdf-review/pdf-review-stream.js";
+import { PdfActivityFilesInterceptor, PdfFileInterceptor, PdfFilesInterceptor, whileConnected, writePdfReviewStream } from "../pdf-review/pdf-review-stream.js";
 
 const pageNumbers = { type: "array", items: { type: "integer" } } as const;
 
@@ -22,25 +25,56 @@ const pageNumbers = { type: "array", items: { type: "integer" } } as const;
 export class PdfReviewController {
   constructor(private readonly lessonsService: LessonsService, private readonly pdfReviewService: PdfReviewService) {}
 
+  @Post(":lessonId/pdf-review/activity")
+  @UseInterceptors(PdfActivityFilesInterceptor)
+  @Header("Cache-Control", "no-store")
+  @ApiConsumes("multipart/form-data")
+  @ApiOperation({ summary: "Lưu bài ôn và các PDF nguồn trong bản nháp" })
+  @ApiBody({ schema: { type: "object", required: ["activity", "file"], properties: {
+    activity: { type: "string", description: "JSON CreateActivityDto" },
+    file: { type: "array", items: { type: "string", format: "binary" }, minItems: 1, maxItems: PDF_REVIEW_MAX_FILES },
+  } } })
+  @ApiData()
+  async savePdfActivity(
+    @Req() req: HttpRequest,
+    @Param("lessonId") lessonId: string,
+    @Body("activity") payload: string,
+    @UploadedFiles() files: PdfSourceFile[] = [],
+  ) {
+    let raw: unknown;
+    try { raw = JSON.parse(payload); } catch { throw pdfReviewError("ACTIVITY_INVALID", "Invalid PDF activity data."); }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw pdfReviewError("ACTIVITY_INVALID", "Invalid PDF activity data.");
+    const dto: CreateActivityDto = await contractValidationPipe().transform(raw, { type: "body", metatype: CreateActivityDto });
+    if (!dto.expectedDraftVersionId) throw pdfReviewError("ACTIVITY_INVALID", "Choose the current lesson draft.");
+    if (!files.length) throw pdfReviewError("FILES", "Attach the original PDF files.");
+    for (const file of files) validateReviewPdf(file);
+    return this.lessonsService.addActivity(req.user!.clerkUserId, lessonId, dto, files);
+  }
+
   @Post(":lessonId/pdf-review")
   @HttpCode(200)
   @Header("Cache-Control", "no-store")
   @UseInterceptors(PdfFilesInterceptor)
-  @ApiOperation({ summary: "Tạo câu hỏi ôn đọc từ PDF bằng AI local cho giáo viên duyệt" })
+  @ApiOperation({ summary: "Tạo bài ôn theo dạng đã chọn từ PDF bằng AI local" })
   @ApiConsumes("multipart/form-data")
   @ApiBody({ schema: {
     type: "object", required: ["file", "draftVersionId", "language", "count"], properties: {
       file: { type: "array", items: { type: "string", format: "binary" }, minItems: 1, maxItems: PDF_REVIEW_MAX_FILES }, draftVersionId: { type: "string" },
       language: { type: "string", enum: ["vi", "en"] }, count: { type: "integer", minimum: 1, maximum: PDF_REVIEW_MAX_QUESTIONS },
+      activityType: { type: "string", enum: [...ACTIVITY_TYPES], default: "quiz" }, requirements: { type: "string", maxLength: 1_000 },
       startPage: { type: "integer", minimum: 1 }, endPage: { type: "integer", minimum: 1 },
     },
   } })
   @ApiResponse({ status: 422, description: "Không đọc được nội dung hoặc thiếu câu hỏi có trích đoạn hợp lệ" })
-  @ApiData(200, { type: "object", required: ["questions", "readingText", "skippedPages", "ocrPages"], properties: {
+  @ApiData(200, { type: "object", required: ["skippedPages", "ocrPages"], properties: {
     questions: { type: "array", items: { type: "object", required: ["prompt", "options", "correctAnswer", "explanation", "sourcePage", "sourceQuote"], properties: {
       prompt: { type: "string" }, options: { type: "array", items: { type: "string" } }, correctAnswer: { type: "string" },
       explanation: { type: "string" }, sourcePage: { type: "integer" }, sourceFileIndex: { type: "integer", minimum: 0, default: 0 }, sourceQuote: { type: "string" },
     } } },
+    activity: { type: "object", required: ["type", "title", "units"], properties: {
+      type: { type: "string", enum: ACTIVITY_TYPES.filter(type => type !== "quiz") }, title: { type: "string" },
+      units: { type: "array", items: { type: "object", additionalProperties: true } },
+    } },
     readingText: { type: "string" }, skippedPages: pageNumbers, ocrPages: pageNumbers,
     visualPages: pageNumbers, unreadVisualPages: pageNumbers, interrupted: { type: "boolean" },
     documents: { type: "array", items: { type: "object", properties: { fileIndex: { type: "integer", minimum: 0 },
@@ -79,7 +113,7 @@ export class PdfReviewController {
     @Req() req: HttpRequest,
     @Param("lessonId") lessonId: string,
     @Param("page", ParseIntPipe) page: number,
-    @Body() dto: PdfReviewDraftDto,
+    @Body() dto: LessonDraftDto,
     @UploadedFile() file: { buffer: Buffer } | undefined,
     @Res() response: ServerResponse,
   ) {

@@ -1,5 +1,7 @@
 # Deployment
 
+Mốc hosting bên dưới được xác minh ngày 2026-10-05. Đợt cập nhật luyện tập và PDF ngày 2026-12-04 được kiểm trong workspace local; chưa xác minh triển khai những thay đổi này trên hosting. [Kết quả kiểm thử](./validation/practice-pdf-2026-12-04.md)
+
 ## Bản ứng dụng đã xác minh ngày 2026-10-05
 
 Theo yêu cầu trực tiếp của người dùng: kiểm tra/tích hợp các nhánh, xóa nhánh thừa và deploy bản mới nhất. App source commit là `04d07b8a34d63365307e1d6262d5d9647edd55d9` (`Codex/v2 audit v3 plan (#2)`) trên `main`. Commit tài liệu triển khai có thể mới hơn nhưng không đổi app source.
@@ -19,6 +21,7 @@ Vercel build đã Ready được promote vào domain hiện có; xác minh lại
 - Render service `kazhen-api`, repository `HuangKha097/KaZhen`, branch `main`. Dùng Manual Deploy → Deploy latest commit; chờ Deploy succeeded / Live và kiểm tra source SHA trước smoke test.
 - Backend build/start trong cấu hình hiện có: `pnpm install --frozen-lockfile && pnpm --filter @kazhen/api build`, `pnpm --filter @kazhen/api start`; health path `/api/v1/health`. Không tự sửa port/env theo Blueprint vì dashboard/log có thể khác cấu hình khai báo.
 - Tên biến frontend: `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. Backend dùng các tên trong `render.yaml` và mẫu env; giữ giá trị bí mật ngoài Git. Lần này không chỉnh hay xuất giá trị secrets.
+- AI Service và hai model có cấu hình chạy local bằng Compose. `/api/v1/health` chỉ kiểm tra API; kiểm model qua AI Service trước khi xác nhận chức năng tạo bài PDF sẵn sàng. [Chạy AI local](./pdf-review-local.md)
 
 ## Git và rollback
 
@@ -38,4 +41,4 @@ Sau khi Render báo Live, probe chỉ đọc đạt 8/8: health, CORS origin h�
 
 Build/typecheck và các kiểm tra trước deploy nằm trong [audit V2/V3](./validation/v2-audit-v3-preparation-2026-10-05.md); suite API ở ngày thực tế có failure fixture tuần cố định, không báo toàn bộ test PASS. Lần triển khai này không sửa code/test.
 
-V2-P3-02, V2-P3-04, V2-P4-01 và V2-P4-02 tiếp tục **Blocked** theo [board V2](./kanban-v2.md): thiếu ma trận thiết bị thật/30 browser/4G và các ngưỡng/evidence còn thiếu; production acceptance, backup đúng nguồn production và bàn giao chưa đạt. Không đánh dấu Done từ deploy hoặc smoke test. V3 mới là kế hoạch, chưa triển khai.
+V2-P3-02, V2-P3-04, V2-P4-01 và V2-P4-02 tiếp tục **Blocked** theo [board V2](./kanban-v2.md), với các chốt thiết bị, tải, backup production và bàn giao còn thiếu. Các luồng chính của V3 đã có code và đang In Review ở [board V3](./kanban-v3.md).

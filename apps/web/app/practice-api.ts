@@ -1,3 +1,5 @@
+export type FlashcardRating = "review" | "remembered";
+
 export interface PracticeAttempt {
   id: string;
   userId: string;
@@ -43,8 +45,9 @@ export interface RecordedAnswer {
   id: string;
   unitId: string;
   firstAnswer: string;
-  isCorrect: boolean;
-  scoreUnits: number;
+  isCorrect: boolean | null;
+  scoreUnits: number | null;
+  rating?: FlashcardRating;
   acceptedAt: string;
 }
 
@@ -55,7 +58,7 @@ export interface SubmitAnswerFeedback {
   submittedAnswer: string;
 }
 
-export interface SubmitAnswerResponse {
+interface ScoredAnswerResponse {
   id: string;
   attemptId: string;
   unitId: string;
@@ -72,6 +75,11 @@ export interface SubmitAnswerResponse {
   rawScore: number;
   progress: PracticeProgress;
 }
+
+export type SubmitAnswerResponse = ScoredAnswerResponse | (RecordedAnswer & {
+  attemptId: string; rating: FlashcardRating; progress: PracticeProgress;
+  score: null; scoreFormatted: null; rawScore: null;
+});
 
 export interface PracticeAttemptSummary {
   id: string;
@@ -116,6 +124,9 @@ export interface GetAttemptResponse {
     instructions?: string;
     order: number;
     units: PracticeUnit[];
+    matchingChoices?: string[];
+    playbackRates?: number[];
+    pdfSourceNames?: string[];
   };
   answers: RecordedAnswer[];
   progress: PracticeProgress;
@@ -309,9 +320,9 @@ export async function listPracticeAttempts(
 
 export interface CompleteAttemptResponse {
   attempt: PracticeAttempt;
-  score: number;
-  scoreFormatted: string;
-  rawScore: number;
+  score: number | null;
+  scoreFormatted: string | null;
+  rawScore: number | null;
   xpAwarded: number;
   totalXp: number;
   isNewCompletion: boolean;

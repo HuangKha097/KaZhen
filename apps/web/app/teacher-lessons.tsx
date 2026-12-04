@@ -15,6 +15,7 @@ import { TeacherReviewResults } from "./teacher-review-results";
 import { AuthoringSchedule, type ScheduleInput } from "./ui/authoring-schedule";
 import { fromLocalDateTimeInput, toLocalDateTimeInput } from "./open-schedule";
 import { TeacherPdfReview } from "./_pdf-review/teacher-pdf-review";
+import { ACTIVITY_KINDS } from "./activity-kinds";
 import { Mascot } from "./mascot/mascot";
 import {
   addActivity,
@@ -469,6 +470,16 @@ export function TeacherLessonsSection() {
   };
 
   // Publish Lesson
+  async function refreshLessonActivities(lessonId: string) {
+    try {
+      const token = await getToken();
+      const next = await fetchLessonDetail(token ?? "", lessonId);
+      setLessonDetail(current => current?.id === next.id && current.version?.id === next.version?.id ? { ...current, activities: next.activities } : current);
+    } catch {
+      setActionErrorMsg(t("Đã lưu hoạt động. Hãy mở lại bài để cập nhật danh sách.", "Activity saved. Reopen the lesson to refresh the list."));
+    }
+  }
+
   const handlePublish = async () => {
     if (!selectedLessonId || !lessonDetail || savingMeta || uploadingReadingAudio || uploadingQuestionAudio || hasUnsavedAudio) return;
     setPublishing(true);
@@ -1203,8 +1214,8 @@ export function TeacherLessonsSection() {
                 </h2>
                 <p className="mt-1 text-xs text-ink-muted">
                   {t(
-                    "Bao gồm Trắc nghiệm (cần giải thích và audio nếu là câu nghe) và Ghép cặp (ít nhất 2 cặp).",
-                    "Includes Quizzes (with explanation & audio if required) and Matching (min 2 pairs)."
+                    "Thêm hoạt động hoặc chọn dạng bài để AI soạn từ PDF.",
+                    "Add an activity or choose a format for AI to draft from PDF."
                   )}
                 </p>
               </div>
@@ -1237,6 +1248,7 @@ export function TeacherLessonsSection() {
                 lessonId={selectedLessonId}
                 draftVersionId={lessonDetail.version.id}
                 order={lessonDetail.activities.length + 1}
+                media={{ scope: lessonDetail.scope, classId: lessonDetail.classId ?? undefined, lessonAudio: lessonDetail.version.content?.audioAssetId }}
                 onClose={() => setShowPdfReview(false)}
                 allowPublish={quickPublishPdf && !uploadingReadingAudio && !uploadingQuestionAudio && !hasUnsavedAudio}
                 onSaved={publish => {
@@ -1244,13 +1256,7 @@ export function TeacherLessonsSection() {
                   setQuickPublishPdf(false);
                   void (async () => {
                     if (publish && await handlePublish()) return;
-                    try {
-                      const token = await getToken();
-                      const next = await fetchLessonDetail(token ?? "", selectedLessonId);
-                      setLessonDetail(current => current?.id === next.id && current.version?.id === next.version?.id ? { ...current, activities: next.activities } : current);
-                    } catch {
-                      setActionErrorMsg(t("Đã lưu câu hỏi. Hãy mở lại bài để cập nhật danh sách.", "Questions saved. Reopen the lesson to refresh the activity list."));
-                    }
+                    await refreshLessonActivities(selectedLessonId);
                   })();
                 }}
               />
@@ -1270,7 +1276,7 @@ export function TeacherLessonsSection() {
                           #{actIdx + 1}
                         </span>
                         <span className="badge bg-lavender uppercase text-xs font-semibold">
-                          {act.type === "quiz" ? t("Trắc nghiệm", "Quiz") : t("Ghép cặp", "Matching")}
+                          {t(ACTIVITY_KINDS[act.type].vi, ACTIVITY_KINDS[act.type].en)}
                         </span>
                         <h3 className="font-bold">{act.title}</h3>
                       </div>
@@ -1306,7 +1312,7 @@ export function TeacherLessonsSection() {
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-semibold text-forest">
-                              {act.type === "quiz" ? t(`Câu ${uIdx + 1}: `, `Question ${uIdx + 1}: `) : t(`Cặp ${uIdx + 1}: `, `Pair ${uIdx + 1}: `)}
+                              {uIdx + 1}. {" "}
                               <span className="text-ink">{unit.prompt}</span>
                             </span>
 
@@ -1360,7 +1366,8 @@ export function TeacherLessonsSection() {
                             </div>
                           )}
 
-                          {act.type === "quiz" && unit.explanation && (
+                          {(act.type === "sentence_order" || act.type === "dictation") && <p className="mt-2 font-bold" lang="zh">{unit.correctAnswer}</p>}
+                          {unit.explanation && (
                             <div className="mt-3 rounded-lg bg-mint/20 p-2.5 text-xs text-forest">
                               <span className="font-semibold"><AppIcon name="idea" size={20} /> {t("Giải thích: ", "Explanation: ")}</span>
                               {unit.explanation}

@@ -1,4 +1,5 @@
 import type { PdfPageProgress, ReviewPage } from "./pdf-review-document.js";
+import type { ActivityType } from "../lessons/schemas/activity.schema.js";
 
 export interface PdfReviewOptions {
   language: "vi" | "en";
@@ -6,6 +7,7 @@ export interface PdfReviewOptions {
   startPage?: number;
   endPage?: number;
   requirements?: string;
+  activityType?: ActivityType;
 }
 
 export type PdfFile = { buffer: Buffer };

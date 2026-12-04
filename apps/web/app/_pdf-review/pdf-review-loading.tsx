@@ -8,7 +8,7 @@ import { useUi } from "../ui-provider";
 export type QuestionProgress = Extract<PdfReviewProgress, { type: "question" }>;
 export type StageProgress = Exclude<PdfReviewProgress, QuestionProgress>;
 
-function statusMessage(stage: StageProgress | null, t: (vi: string, en: string) => string, fileNames: string[]) {
+function statusMessage(stage: StageProgress | null, t: (vi: string, en: string) => string, fileNames: string[], practice: boolean) {
   if (!stage) return t("Đang tải tài liệu lên.", "Uploading the document.");
   if (stage.type === "ready") return t("Đang kiểm tra kết nối với AI local.", "Checking the connection to local AI.");
   if (stage.type === "batch") {
@@ -17,7 +17,8 @@ function statusMessage(stage: StageProgress | null, t: (vi: string, en: string) 
       const span = firstPage === lastPage ? `${firstPage}` : `${firstPage}–${lastPage}`;
       return fileNames.length > 1 ? `${fileNames[fileIndex]} (${span})` : span;
     }).join(", ");
-    return t(`Đang soạn câu hỏi từ trích đoạn ở trang ${pages}.`, `Writing questions from excerpts on pages ${pages}.`);
+    return practice ? t(`Đang soạn bài luyện từ trang ${pages}.`, `Drafting practice from pages ${pages}.`) :
+      t(`Đang soạn câu hỏi từ trích đoạn ở trang ${pages}.`, `Writing questions from excerpts on pages ${pages}.`);
   }
   if (stage.type === "check") {
     return stage.accepted === undefined
@@ -32,7 +33,7 @@ function statusMessage(stage: StageProgress | null, t: (vi: string, en: string) 
   return prefix + t(`Đã quét lớp chữ ${stage.processed}/${stage.total} trang.`, `Scanned the text layer of ${stage.processed} of ${stage.total} pages.`);
 }
 
-export function PdfReviewLog({ events, fileNames }: { events: PdfReviewProgress[]; fileNames: string[] }) {
+export function PdfReviewLog({ events, fileNames, practice = false }: { events: PdfReviewProgress[]; fileNames: string[]; practice?: boolean }) {
   const { t } = useUi();
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -44,20 +45,22 @@ export function PdfReviewLog({ events, fileNames }: { events: PdfReviewProgress[
     {events.length === 0 && <li>{t("Đang gửi tài liệu.", "Sending the document.")}</li>}
     {events.map((event, index) => <li key={index} className="break-words text-ink-muted">
       {event.type === "question" ? <>
-        <p className="font-semibold text-ink">{t("Đã kiểm câu " + event.index + " · trang " + event.page, "Checked question " + event.index + " · page " + event.page)}{fileNames.length > 1 && ` · ${fileNames[event.fileIndex ?? 0]}`}</p>
+        <p className="font-semibold text-ink">{practice ? t(`Mục ${event.index} có nguồn · trang ${event.page}`, `Item ${event.index} has a source · page ${event.page}`) :
+          t(`Đã kiểm câu ${event.index} · trang ${event.page}`, `Checked question ${event.index} · page ${event.page}`)}{fileNames.length > 1 && ` · ${fileNames[event.fileIndex ?? 0]}`}</p>
         <p>{event.prompt}</p><p>{event.explanation}</p>
-      </> : statusMessage(event, t, fileNames)}
+      </> : statusMessage(event, t, fileNames, practice)}
     </li>)}
   </ol>;
 }
 
-export function PdfReviewLoading({ stage, events, verified, count, fileNames, onCancel }: {
+export function PdfReviewLoading({ stage, events, verified, count, fileNames, onCancel, practice = false }: {
   stage: StageProgress | null;
   events: PdfReviewProgress[];
   verified: number;
   count: number;
   fileNames: string[];
   onCancel: () => void;
+  practice?: boolean;
 }) {
   const { t } = useUi();
   const cancel = useRef<HTMLButtonElement>(null);
@@ -78,15 +81,15 @@ export function PdfReviewLoading({ stage, events, verified, count, fileNames, on
         <div className="min-w-0 space-y-4">
           <div>
             <h3 className="text-xl font-bold text-ink">{t("Chờ chút nhé, KaZhen đang soạn bài cho bạn", "Hang tight, KaZhen is preparing your review")}</h3>
-            <p role="status" className="mt-1 text-sm leading-relaxed text-ink-muted">{statusMessage(stage, t, fileNames)}</p>
+            <p role="status" className="mt-1 text-sm leading-relaxed text-ink-muted">{statusMessage(stage, t, fileNames, practice)}</p>
           </div>
           <div className="space-y-1.5">
-            <p className="text-sm font-semibold tabular-nums text-ink">{t(`${verified}/${count} câu đã đối chiếu`, `${verified}/${count} questions checked`)}</p>
-            <progress value={verified} max={count} className="pdf-generation-progress" aria-label={t("Số câu đã đối chiếu", "Checked question count")} />
+            <p className="text-sm font-semibold tabular-nums text-ink">{practice ? t(`${verified}/${count} mục có nguồn đối chiếu`, `${verified}/${count} items with a source`) : t(`${verified}/${count} câu đã đối chiếu`, `${verified}/${count} questions checked`)}</p>
+            <progress value={verified} max={count} className="pdf-generation-progress" aria-label={t("Số mục đã đối chiếu", "Source-checked item count")} />
           </div>
           <div className="min-w-0 rounded-lg border border-line bg-canvas/60">
             <p className="border-b border-line px-3 py-2 text-xs font-bold text-ink">{t("Nhật ký tạo đề", "Review activity")}</p>
-            <PdfReviewLog events={events} fileNames={fileNames} />
+            <PdfReviewLog events={events} fileNames={fileNames} practice={practice} />
           </div>
           <div className="flex justify-end">
             <button ref={cancel} type="button" className="secondary min-h-11" onClick={onCancel}>{t("Dừng tạo đề", "Stop generation")}</button>

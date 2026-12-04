@@ -95,7 +95,7 @@ export class LessonsController {
   @UseGuards(AuthGuard, RolesGuard)
   @Roles("teacher")
   @Header("Cache-Control", "no-store")
-  @ApiOperation({ summary: "Giáo viên thêm hoạt động (trắc nghiệm / ghép cặp) vào phiên bản nháp" })
+  @ApiOperation({ summary: "Giáo viên thêm hoạt động luyện tập vào phiên bản nháp" })
   @ApiResponse({ status: 201, description: "Thêm hoạt động thành công" })
   @ApiResponse({ status: 403, description: "Yêu cầu quyền giáo viên sở hữu bài" })
   @ApiData()

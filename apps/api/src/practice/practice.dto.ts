@@ -26,7 +26,7 @@ export class SubmitAnswerDto {
   @IsNotEmpty()
   unitId!: string;
 
-  @ApiProperty({ description: "Answer chosen or entered by the student" })
+  @ApiProperty({ description: "Selected answer, joined sentence tiles, dictation text, or the flashcard rating 'review' or 'remembered'." })
   @IsString()
   @IsNotEmpty()
   answer!: string;

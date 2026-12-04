@@ -4,8 +4,7 @@ import { AppIcon } from "./ui/app-icon";
 import { CountUp } from "./ui/count-up";
 
 import { useAuth } from "@clerk/nextjs";
-import { ArrowLeft, ArrowRight, BookOpen, CircleCheck, ClipboardCheck, LayoutGrid, Pencil } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./audio-player";
 import { PracticeCompletionGate, PracticeResultMascot } from "./practice-completion";
 import {
@@ -19,17 +18,19 @@ import {
   type PracticeProgress,
   type PracticeUnit,
   type RecordedAnswer,
+  type StudentProgress,
   type SubmitAnswerFeedback,
 } from "./practice-api";
-import { AnimatedButton } from "./ui/animated-button";
-import { PracticeSkeleton } from "./ui/workspace-skeletons";
+import { ExerciseFooter, ExerciseHeading, PracticeFrame, PracticeSkeleton } from "./practice/practice-frame";
+import { PracticeThinking, usePracticeMascot } from "./practice/practice-mascot";
+import styles from "./practice/practice-flow.module.css";
 import { Modal } from "./ui/modal";
 import { useUi } from "./ui-provider";
 
 interface QuizPracticeViewProps {
   activityId: string;
   lessonTitle: string;
-  currentStreak?: number | null;
+  metrics: StudentProgress | null;
   onExit: () => void;
   onStartNewAttempt?: () => void;
   attemptId?: string;
@@ -67,7 +68,7 @@ function PdfQuestionImage({ attemptId, unitId }: { attemptId: string; unitId: st
 export function QuizPracticeView({
   activityId,
   lessonTitle,
-  currentStreak,
+  metrics,
   onExit,
   onStartNewAttempt,
   attemptId,
@@ -84,6 +85,9 @@ export function QuizPracticeView({
   const [error, setError] = useState<string | null>(null);
 
   const [attempt, setAttempt] = useState<PracticeAttempt | null>(null);
+  const [pdfSourceNames, setPdfSourceNames] = useState<string[]>();
+  const mascot = usePracticeMascot("quiz", attempt?.id, pdfSourceNames);
+  const resetMascot = mascot.reset;
   const [activityTitle, setActivityTitle] = useState("");
   const [instructions, setInstructions] = useState<string | undefined>();
   const [units, setUnits] = useState<PracticeUnit[]>([]);
@@ -94,7 +98,6 @@ export function QuizPracticeView({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Retry state for learning (BR-01)
@@ -171,6 +174,7 @@ export function QuizPracticeView({
         setViewCompletedScreen(data.attempt.status === "completed");
 
         setAttempt(data.attempt);
+        setPdfSourceNames(data.activity.pdfSourceNames);
         setActivityTitle(data.activity.title);
         setInstructions(data.activity.instructions);
         setUnits(data.activity.units);
@@ -184,7 +188,7 @@ export function QuizPracticeView({
           const u = data.activity.units.find((unit: PracticeUnit) => unit.id === ans.unitId);
           if (u && u.correctAnswer) {
             fbMap.set(ans.unitId, {
-              isCorrect: ans.isCorrect,
+              isCorrect: ans.isCorrect === true,
               correctAnswer: u.correctAnswer,
               explanation: u.explanation || "",
               submittedAnswer: ans.firstAnswer,
@@ -197,8 +201,8 @@ export function QuizPracticeView({
         setIsRetrying(false);
         setRetryAnswer("");
         setRetryFeedback(null);
-        setSaveStatus("idle");
         setSubmitError(null);
+        resetMascot();
 
         // Find first unanswered unit to resume smoothly
         const firstUnansweredIdx = data.activity.units.findIndex(
@@ -219,7 +223,7 @@ export function QuizPracticeView({
         setLoading(false);
       }
     },
-    [activityId, getToken, locale, onStartNewAttempt, sessionKey, t]
+    [activityId, getToken, locale, onStartNewAttempt, resetMascot, sessionKey, t]
   );
 
   useEffect(() => {
@@ -233,17 +237,16 @@ export function QuizPracticeView({
     setRetryAnswer("");
     setRetryFeedback(null);
     setSubmitError(null);
-    setSaveStatus("idle");
-  }, [currentIndex]);
+    resetMascot();
+  }, [currentIndex, resetMascot]);
 
   // 2. Submit Answer
   const handleSubmit = async () => {
-    if (!currentUnit || !attempt) return;
+    if (!currentUnit || !attempt || isSubmitting || attempt.status === "completed" || (isAnswered && !isRetrying)) return;
     const answerToSubmit = isRetrying ? retryAnswer : selectedAnswer;
     if (!answerToSubmit) return;
 
     setIsSubmitting(true);
-    setSaveStatus("saving");
     setSubmitError(null);
 
     try {
@@ -261,8 +264,8 @@ export function QuizPracticeView({
         answerToSubmit,
         opKey
       );
+      if (!("feedback" in res)) throw new Error("Expected scored quiz feedback");
 
-      setSaveStatus("saved");
 
       if (isRetrying) {
         // Feedback for learning retry
@@ -271,6 +274,7 @@ export function QuizPracticeView({
           answer: answerToSubmit,
         });
       } else {
+        mascot.record(res, answersMap.values());
         // First answer recording
         setAnswersMap((prev) => {
           const next = new Map(prev);
@@ -304,7 +308,6 @@ export function QuizPracticeView({
         );
       }
     } catch (err: any) {
-      setSaveStatus("error");
       setSubmitError(formatPracticeError(err?.code || "SUBMIT_FAILED", err?.message, locale));
     } finally {
       setIsSubmitting(false);
@@ -312,7 +315,7 @@ export function QuizPracticeView({
   };
 
   // 3. Navigation
-  const handleNext = () => {
+  const handleNext = () => mascot.proceed(currentUnit?.id, () => {
     if (currentIndex < units.length - 1) {
       setCurrentIndex((prev) => prev + 1);
     } else {
@@ -323,7 +326,7 @@ export function QuizPracticeView({
         setViewCompletedScreen(true);
       }
     }
-  };
+  });
 
   const handlePrevious = () => {
     if (currentIndex > 0) {
@@ -340,7 +343,7 @@ export function QuizPracticeView({
         return;
       }
 
-      if (!currentUnit || loading || isSubmitting || showPaletteModal || showShortcutsModal) return;
+      if (!currentUnit || loading || isSubmitting || mascot.interlude || viewCompletedScreen || showPaletteModal || showShortcutsModal || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
 
       const opts = currentUnit.options || [];
 
@@ -355,6 +358,7 @@ export function QuizPracticeView({
             setSelectedAnswer(targetOpt);
           } else if (isRetrying) {
             setRetryAnswer(targetOpt);
+            setRetryFeedback(null);
           }
         }
       }
@@ -379,10 +383,12 @@ export function QuizPracticeView({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     currentUnit,
+    mascot.interlude,
     loading,
     isSubmitting,
     isAnswered,
     isRetrying,
+    viewCompletedScreen,
     showPaletteModal,
     showShortcutsModal,
     selectedAnswer,
@@ -397,37 +403,24 @@ export function QuizPracticeView({
     initAttempt(true);
   };
 
-  // Calculate percentage of progress
   const answeredCount = progress?.answeredUnits ?? answersMap.size;
   const totalCount = units.length;
-  const progressPercent = totalCount > 0 ? Math.round((answeredCount / totalCount) * 100) : 0;
+  const score = progress?.score ?? attempt?.score ?? 0;
 
   // -------------------------------------------------------------
   // Render: Loading
   // -------------------------------------------------------------
-  if (loading) return <PracticeSkeleton label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
+  if (loading) return <PracticeSkeleton type="quiz" onExit={onExit} />;
 
   if (error || !attempt || units.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-5">
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-rose-100 text-rose-600 text-2xl font-bold">
-          <AppIcon name="close" size={48} />
+      <PracticeFrame onExit={onExit} done={0} total={1} metrics={metrics}>
+        <div className={`${styles.result} ${styles.panel}`}>
+          <h1>{t("Không thể tải bài luyện tập", "Unable to load practice")}</h1>
+          <p className={styles.alert} role="alert">{error || t("Hoạt động này chưa có câu hỏi nào.", "This activity has no questions.")}</p>
+          <button type="button" onClick={() => initAttempt(false)} className={styles.primary}>{t("Thử lại", "Try again")}</button>
         </div>
-        <h2 className="text-xl font-bold text-ink">
-          {t("Không thể tải bài luyện tập", "Unable to load practice")}
-        </h2>
-        <p className="text-sm text-ink-muted leading-relaxed">
-          {error || t("Hoạt động này chưa có câu hỏi nào.", "This activity has no questions.")}
-        </p>
-        <div className="flex justify-center gap-3 pt-2">
-          <button type="button" onClick={() => initAttempt(false)} className="primary">
-            {t("Thử lại", "Try again")}
-          </button>
-          <button type="button" onClick={onExit} className="secondary">
-            {t("Quay lại bài học", "Back to lesson")}
-          </button>
-        </div>
-      </div>
+      </PracticeFrame>
     );
   }
 
@@ -438,11 +431,12 @@ export function QuizPracticeView({
     const totalUnits = units.length;
 
     return (
+      <PracticeFrame onExit={onExit} done={answeredCount} total={totalCount} metrics={metrics} score={score} wide mascot={mascot}>
       <PracticeCompletionGate key={attempt.id} attempt={attempt} onExit={onExit}>
       {(completion) => (
       <div className="mx-auto max-w-3xl space-y-6">
-        <div className="rounded-2xl bg-white p-6 shadow-card sm:p-10 text-center space-y-6">
-          <PracticeResultMascot score={completion.score} />
+        <div className={`${styles.result} ${styles.panel} space-y-4`}>
+          {completion.score !== null && <PracticeResultMascot score={completion.score} />}
 
           <div className="space-y-2">
             <span className="badge bg-mint text-forest text-xs font-semibold">
@@ -457,12 +451,12 @@ export function QuizPracticeView({
           </div>
 
           {/* Official 100-point score card (BR-01) */}
-          <div className="mx-auto max-w-sm rounded-2xl border border-forest/20 bg-canvas p-6 space-y-2 shadow-xs">
+          <div className="mx-auto max-w-sm rounded-xl border border-line bg-white px-5 py-4 space-y-2">
             <span className="text-[11px] font-bold text-ink-muted uppercase tracking-wider">
               {t("Điểm số chính thức (Thang 100)", "Official score (100-point scale)")}
             </span>
             <div className="text-4xl font-extrabold text-forest tracking-tight tabular-nums">
-              <CountUp to={Math.round(completion.score ?? 0)} from={0} duration={0.7} decimals={0} />{" "}
+              <CountUp to={completion.score ?? 0} from={0} duration={0.7} decimals={2} />{" "}
               <span className="text-xl font-normal text-ink-muted">/ 100</span>
             </div>
             {passScore != null && <p className="text-sm font-semibold">{(completion.rawScore ?? completion.score ?? 0) >= passScore ? t("Đạt yêu cầu", "Passed") : t("Chưa đạt yêu cầu", "Below passing score")} · {t(`Ngưỡng ${passScore}/100`, `Target ${passScore}/100`)}</p>}
@@ -479,7 +473,7 @@ export function QuizPracticeView({
             <button
               type="button"
               onClick={handlePracticeAgain}
-              className="primary active:scale-[0.98]"
+              className={styles.primary}
             >
               <span aria-hidden="true"><AppIcon name="refresh" size={18} /></span>
               {t("Luyện tập lại (Lượt mới)", "Practice again (New attempt)")}
@@ -487,17 +481,18 @@ export function QuizPracticeView({
             <button
               type="button"
               onClick={() => {
+                setAttempt(completion.attempt);
                 setViewCompletedScreen(false);
                 setCurrentIndex(0);
               }}
-              className="secondary active:scale-[0.98]"
+              className={styles.button}
             >
               {t("Xem lại các câu đã làm", "Review questions")}
             </button>
             <button
               type="button"
               onClick={onExit}
-              className="secondary active:scale-[0.98]"
+              className={styles.button}
             >
               {t("Quay lại bài học", "Back to lesson")}
             </button>
@@ -505,7 +500,7 @@ export function QuizPracticeView({
         </div>
 
         {/* Question Review List */}
-        <div className="rounded-2xl bg-white p-6 shadow-card space-y-4">
+        <div className={`${styles.panel} space-y-4`}>
           <h2 className="text-base font-bold text-ink">
             {t("Tổng kết chi tiết từng câu", "Detailed question review")}
           </h2>
@@ -564,548 +559,140 @@ export function QuizPracticeView({
       </div>
       )}
       </PracticeCompletionGate>
+      </PracticeFrame>
     );
   }
 
-  // -------------------------------------------------------------
-  // Render: Active Question Screen
-  // -------------------------------------------------------------
   if (!currentUnit) return null;
 
-  const currentScoreDisplay =
-    progress?.rawScore !== undefined && progress?.rawScore !== null
-      ? Math.round(progress.rawScore)
-      : (attempt?.score !== null && attempt?.score !== undefined
-          ? Math.round(attempt.score)
-          : 0);
-
-  const questionButtons = units.map((unit, idx) => {
-    const answer = answersMap.get(unit.id);
-    const isCurrent = idx === currentIndex;
-    const status = answer ? (answer.isCorrect ? t("Đúng", "Correct") : t("Sai", "Incorrect")) : t("Chưa trả lời", "Unanswered");
-    const color = isCurrent ? "quiz-palette-current"
-      : answer ? (answer.isCorrect ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-rose-300 bg-rose-50 text-rose-900")
-      : "border-line bg-white text-ink";
-    return (
-      <button
-        key={unit.id}
-        type="button"
-        aria-current={isCurrent ? "step" : undefined}
-        aria-label={t(`Câu ${idx + 1}, ${status}`, `Question ${idx + 1}, ${status}`)}
-        disabled={isSubmitting}
-        onClick={() => { setCurrentIndex(idx); setShowPaletteModal(false); }}
-        className={`min-h-11 min-w-11 rounded-xl border px-2 text-sm font-bold transition-colors hover:border-forest ${color}`}
-      >
-        {idx + 1}
-      </button>
-    );
-  });
+  const canSelect = !isAnswered || isRetrying;
+  const choice = isRetrying ? retryAnswer : isAnswered ? currentRecordedAnswer?.firstAnswer : selectedAnswer;
+  const feedback = isRetrying ? retryFeedback : currentFeedback;
+  const tone = feedback ? feedback.isCorrect ? "correct" : "incorrect" : undefined;
+  const nextUnanswered = units.findIndex((unit, index) => index > currentIndex && !answersMap.has(unit.id));
+  const skipIndex = nextUnanswered >= 0 ? nextUnanswered : units.findIndex((unit, index) => index < currentIndex && !answersMap.has(unit.id));
+  const resultNext = isAnswered && currentIndex === totalCount - 1 && answeredCount === totalCount;
+  const footerTitle = isSubmitting ? t("Đang ghi nhận…", "Saving answer…") :
+    feedback ? feedback.isCorrect ? t("Chính xác", "Correct") : t("Chưa chính xác", "Not quite") :
+      isRetrying ? t("Chọn lại để ôn tập", "Try another answer") :
+        isAnswered ? t("Đã lưu câu trả lời", "Answer recorded") : t("Phân tích và ghi nhớ", "Feedback and review");
+  const footerText = isAnswered ? t("Điểm được tính theo câu trả lời đầu tiên.", "Your first answer counts toward your score.") :
+    t("Chọn đáp án rồi kiểm tra để xem lời giải.", "Choose an answer and check it to see the explanation.");
 
   return (
-    <div className="space-y-4">
-      <header className="quiz-surface space-y-4 p-4 sm:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={onExit}
-              className="secondary size-11 shrink-0 p-0"
-              aria-label={t("Quay lại bài học", "Back to lesson")}
-            >
-              <ArrowLeft size={19} aria-hidden="true" />
+    <PracticeFrame onExit={onExit} done={answeredCount} total={totalCount} metrics={metrics} score={score} mascot={mascot} footer={
+      <ExerciseFooter title={footerTitle} text={footerText} tone={tone}>
+        {isRetrying ? <>
+          <button type="button" className={styles.button} disabled={isSubmitting} onClick={() => { setIsRetrying(false); setSubmitError(null); }}>
+            {t("Hủy thử lại", "Cancel retry")}
+          </button>
+          <button type="button" className={styles.primary} disabled={!retryAnswer || isSubmitting} onClick={handleSubmit}>
+            {t("Kiểm tra lại", "Check again")}
+          </button>
+        </> : <>
+          {currentIndex > 0 && <button type="button" className={styles.button} disabled={isSubmitting} onClick={handlePrevious}>
+            <AppIcon name="previous" size={17} />{t("Câu trước", "Previous")}
+          </button>}
+          {isAnswered ? <>
+            {attempt.status !== "completed" && <button type="button" className={styles.button} onClick={() => {
+              setIsRetrying(true); setRetryAnswer(""); setRetryFeedback(null);
+            }}>{t("Thử chọn lại", "Retry question")}</button>}
+            <button type="button" className={styles.primary} onClick={handleNext}>
+              {resultNext ? t("Xem kết quả", "View results") : t("Câu tiếp", "Next")}
             </button>
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-peach text-forest" aria-hidden="true"><ClipboardCheck size={20} /></span>
-              <h1 className="text-lg font-extrabold text-ink sm:text-xl">{lessonTitle}</h1>
-              <span className="badge bg-peach font-bold text-forest">{t("Trắc nghiệm", "Quiz")}</span>
-              <span className="text-xs text-ink-muted">{activityTitle}</span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPaletteModal(true)}
-              className="secondary min-w-11 px-2.5 text-xs font-semibold sm:px-4"
-              title={t("Mở bảng danh sách câu hỏi", "Open question palette")}
-            >
-              <AppIcon name="progress" size={16} />
-              <span className="hidden sm:inline">{t("Bảng câu hỏi", "Questions")}</span>
-              <span className="font-bold">({answeredCount}/{totalCount})</span>
+          </> : <>
+            {skipIndex >= 0 && <button type="button" className={styles.button} disabled={isSubmitting} onClick={() => setCurrentIndex(skipIndex)}>
+              {t("Bỏ qua tạm", "Skip for now")}
+            </button>}
+            <button type="button" className={styles.primary} disabled={!selectedAnswer || isSubmitting} onClick={handleSubmit}>
+              {t("Kiểm tra câu trả lời", "Check answer")}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowShortcutsModal(true)}
-              className="secondary min-w-11 px-2.5 text-xs font-semibold sm:px-4"
-              title={t("Phím tắt & Quy tắc chấm điểm", "Shortcuts & Scoring Rules")}
-            >
-              <AppIcon name="idea" size={16} />
-              <span className="hidden sm:inline">{t("Hướng dẫn", "Guide")}</span>
-            </button>
-            {currentStreak !== null && currentStreak !== undefined && (
-              <span className="inline-flex items-center gap-1 rounded-xl bg-amber-50 border border-amber-200/80 px-2 py-1.5 text-xs font-bold text-amber-800 sm:px-3">
-                <AppIcon name="streak" size={20} />
-                {t(`${currentStreak} ngày`, `${currentStreak} days`)}
-              </span>
-            )}
-            <div className="rounded-xl bg-canvas border border-line px-2 py-1.5 text-right sm:px-3.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-ink-muted">{t("Điểm số", "Score")}</span>
-              <span className="text-lg font-extrabold text-forest tabular-nums">{currentScoreDisplay}</span>
-              <span className="ml-1 text-xs text-ink-muted">/ 100</span>
-            </div>
+          </>}
+        </>}
+      </ExerciseFooter>
+    }>
+      <ExerciseHeading type="quiz" title={t(`Câu hỏi ${currentIndex + 1} / ${totalCount}`, `Question ${currentIndex + 1} of ${totalCount}`)}
+        detail={activityTitle && activityTitle !== lessonTitle ? `${lessonTitle} · ${activityTitle}` : lessonTitle}
+        action={<div className={styles.quizHeadingActions}>
+          <button type="button" className={styles.button} aria-label={t("Bảng câu hỏi", "Question palette")} onClick={() => setShowPaletteModal(true)}>
+            <AppIcon name="clipboard" size={17} /><span>{answeredCount}/{totalCount}</span>
+          </button>
+          <button type="button" className={styles.button} aria-label={t("Phím tắt", "Keyboard shortcuts")} onClick={() => setShowShortcutsModal(true)}>
+            <AppIcon name="info" size={16} />{t("Phím tắt", "Keyboard shortcuts")} <kbd className="hidden sm:inline">1–4 / A–D</kbd>
+          </button>
+        </div>} />
+      <section key={currentUnit.id} className={styles.group} aria-labelledby="quiz-question-prompt" aria-busy={isSubmitting}>
+        <div className={`${styles.panel} ${styles.quizPrompt}`}>
+          {readingText && <details className={styles.passage}>
+            <summary className={styles.label}>{t("Đọc lại bài giáo viên giao", "Reread the assigned passage")}<AppIcon name="book" size={19} /></summary>
+            <p>{readingText}</p>
+          </details>}
+          <div className={styles.promptWithMascot}>
+            <h2 id="quiz-question-prompt">{currentUnit.prompt}</h2>
+            <PracticeThinking active={!isAnswered && !isSubmitting} />
           </div>
+          {currentUnit.hasPdfImage && <PdfQuestionImage attemptId={attempt.id} unitId={currentUnit.id} />}
+          {currentUnit.pinyin && <p className={styles.label} lang="zh-Latn">{currentUnit.pinyin}</p>}
+          {currentUnit.translation && <p className={styles.label}>{currentUnit.translation}</p>}
         </div>
+        {instructions && <p className={styles.label}>{instructions}</p>}
+        {lessonAudio && lessonAudio !== currentUnit.audioAssetId && (
+          <AudioPlayer assetId={lessonAudio} title={t("Audio bài giáo viên giao", "Assignment recording")} practiceRates={[1]} />
+        )}
+        {currentUnit.audioAssetId ? <AudioPlayer assetId={currentUnit.audioAssetId} title={t("Âm thanh câu hỏi", "Question audio")} practiceRates={[1]} />
+          : currentUnit.requiresAudio && <p role="alert" className={styles.alert}>{t("Câu hỏi yêu cầu nghe nhưng chưa có bản thu.", "Audio is required for this question, but no recording is attached.")}</p>}
+      </section>
 
-        <div className="space-y-2">
-          <div className="flex flex-wrap justify-between gap-2 text-xs text-ink-muted">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-forest">
-              {t(`Tiến độ câu hỏi: ${answeredCount}/${totalCount}`, `Question progress: ${answeredCount}/${totalCount}`)}
-            </span>
-            <span>{t(`Hoàn thành ${progressPercent}%`, `${progressPercent}% complete`)}</span>
-          </div>
-          <progress className="quiz-progress" value={answeredCount} max={totalCount} aria-label={t("Tiến độ hoàn thành", "Completion progress")} />
-        </div>
-      </header>
+      <div className={styles.group} role="radiogroup" aria-label={t("Lựa chọn trả lời", "Answer options")}>
+        {currentUnit.options.map((option, index) => {
+          const selected = choice === option;
+          const correct = !canSelect && currentFeedback?.correctAnswer === option;
+          const incorrect = !canSelect && selected && !correct;
+          const status = correct ? "correct" : incorrect ? "incorrect" : selected ? "selected" : undefined;
+          return <button key={index} type="button" role="radio" aria-checked={selected} disabled={!canSelect || isSubmitting}
+            data-state={status} className={`${styles.pair} ${styles.quizOption}`}
+            onClick={() => {
+              if (isRetrying) { setRetryAnswer(option); setRetryFeedback(null); } else setSelectedAnswer(option);
+            }}>
+            <span className={styles.pairKey} aria-hidden="true">{String.fromCharCode(65 + index)}</span>
+            <span className={styles.optionText}>{option}</span>
+            {correct ? <span className={styles.optionState}><AppIcon name="check" size={16} />{t("Đáp án đúng", "Correct answer")}</span>
+              : incorrect ? <span className={styles.optionState}><AppIcon name="close" size={16} />{t("Bạn đã chọn", "Your choice")}</span>
+                : selected && <span className={styles.choiceDot} aria-hidden="true" />}
+          </button>;
+        })}
+      </div>
 
-      <div className="quiz-grid">
-      <section className="quiz-surface quiz-question" aria-labelledby="quiz-question-heading">
-      <div key={currentUnit.id} className="practice-question space-y-5 p-4 sm:p-6">
-        {/* Unit header / audio if listening */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-sm font-extrabold text-ink sm:text-base">
-              <AppIcon name={currentUnit.requiresAudio || currentUnit.audioAssetId || lessonAudio ? "headphones" : "book"} size={21} />
-              {t(`Câu hỏi ${currentIndex + 1} / ${units.length}`, `Question ${currentIndex + 1} of ${units.length}`)}
-            </span>
+      {submitError && <p role="alert" className={styles.alert}>{submitError}</p>}
+      {isAnswered && currentFeedback && <section className={`${styles.panel} ${styles.quizReview}`} aria-label={t("Lời giải", "Explanation")}>
+        <p><strong>{t("Đáp án đúng", "Correct answer")}</strong> · {currentFeedback.correctAnswer}</p>
+        {currentFeedback.explanation && <p>{currentFeedback.explanation}</p>}
+      </section>}
 
-            {/* Persistence status badge (BR-06) */}
-            <div className="text-[11px] flex items-center gap-1.5">
-              {saveStatus === "saving" && (
-                <span className="text-amber-700 font-medium animate-pulse">
-                  <AppIcon name="clock" size={16} /> {t("Đang ghi nhận...", "Saving answer...")}
-                </span>
-              )}
-              {saveStatus === "saved" && (
-                <span className="text-emerald-700 font-medium">
-                  <AppIcon name="check" size={16} /> {t("Đã lưu câu trả lời", "Answer saved")}
-                </span>
-              )}
-              {saveStatus === "error" && (
-                <span className="text-rose-700 font-medium">
-                  <AppIcon name="close" size={16} /> {t("Lưu thất bại", "Save failed")}
-                </span>
-              )}
-              {isAnswered && saveStatus === "idle" && (
-                <span className="text-ink-muted">
-                  <AppIcon name="check" size={16} /> {t("Đã ghi nhận", "Recorded")}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {lessonAudio && <AudioPlayer className="quiz-material" assetId={lessonAudio} title={t("Audio bài giáo viên giao", "Assignment recording")} />}
-          {readingText && (
-            <details className="quiz-material rounded-xl border px-3 text-sm">
-              <summary className="min-h-11 cursor-pointer content-center font-bold text-forest">{t("Đọc lại bài giáo viên giao", "Reread the assigned passage")}</summary>
-              <div lang="zh-Hans" className="whitespace-pre-wrap break-words pb-4 leading-relaxed">{readingText}</div>
-            </details>
-          )}
-
-          {/* Audio Player for listening questions */}
-          {(currentUnit.requiresAudio || currentUnit.audioAssetId) && (
-            <>
-              {currentUnit.audioAssetId ? (
-                <AudioPlayer
-                  assetId={currentUnit.audioAssetId}
-                  title={t("Âm thanh câu hỏi", "Question audio")}
-                  className="quiz-material"
-                />
-              ) : (
-                <p className="quiz-material rounded-xl p-3 text-sm text-rose-700">
-                  {t("Câu hỏi yêu cầu nghe nhưng chưa có file âm thanh.", "Audio required but no asset attached.")}
-                </p>
-              )}
-            </>
-          )}
-
-          {/* Question Prompt */}
-          <div className="space-y-1.5 pt-2">
-            <h2 id="quiz-question-heading" className="quiz-prompt content-center text-xl leading-snug font-extrabold text-ink sm:text-[clamp(1.35rem,2vw,1.875rem)]">
-              {currentUnit.prompt}
-            </h2>
-
-            {currentUnit.hasPdfImage && attempt && <PdfQuestionImage key={`${attempt.id}:${currentUnit.id}`} attemptId={attempt.id} unitId={currentUnit.id} />}
-
-            {currentUnit.pinyin && (
-              <p className="text-sm font-semibold text-forest/90" lang="zh-Latn">
-                {currentUnit.pinyin}
-              </p>
-            )}
-
-            {currentUnit.translation && (
-              <p className="text-xs text-ink-muted leading-relaxed">
-                {currentUnit.translation}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Options List */}
-        <div className="space-y-2" role="radiogroup" aria-label={t("Lựa chọn trả lời", "Answer options")}>
-          <div className="flex flex-wrap justify-between gap-2 text-sm font-bold text-ink-muted">
-            <span>{t("Các phương án lựa chọn", "Answer choices")}</span>
-            <span>{t("Phím tắt: [1–4] / [A–D]", "Keys: [1–4] / [A–D]")}</span>
-          </div>
-          {currentUnit.options?.map((opt, idx) => {
-            const numKey = idx + 1;
-            const isCurrentlySelected = isRetrying
-              ? retryAnswer === opt
-              : !isAnswered
-              ? selectedAnswer === opt
-              : currentRecordedAnswer?.firstAnswer === opt;
-
-            // Feedback styling (AC-09: Not color-only, includes text and badges)
-            let optionStyle =
-              "border-line bg-white hover:border-forest/50 hover:bg-canvas text-ink shadow-xs";
-            let indicator = null;
-
-            if (isAnswered && !isRetrying && currentFeedback) {
-              const isCorrectOpt = opt === currentFeedback.correctAnswer;
-              const isUserFirstChoice = opt === currentRecordedAnswer?.firstAnswer;
-
-              if (isCorrectOpt) {
-                optionStyle = "border-emerald-500 bg-emerald-50/70 text-emerald-950 font-semibold shadow-xs";
-                indicator = (
-                  <span className="badge bg-emerald-100 text-emerald-800 shrink-0 ml-auto font-bold">
-                    <span aria-hidden="true"><AppIcon name="check" size={16} /></span> {t("Đáp án đúng", "Correct")}
-                  </span>
-                );
-              } else if (isUserFirstChoice && !currentRecordedAnswer?.isCorrect) {
-                optionStyle = "border-rose-400 bg-rose-50 text-rose-950";
-                indicator = (
-                  <span className="badge bg-rose-100 text-rose-800 shrink-0 ml-auto font-bold">
-                    <span aria-hidden="true"><AppIcon name="close" size={16} /></span> {t("Bạn đã chọn", "Your choice")}
-                  </span>
-                );
-              } else {
-                optionStyle = "border-line/60 bg-white text-ink-muted opacity-80";
-              }
-            } else if (isRetrying) {
-              if (retryAnswer === opt) {
-                optionStyle = "border-forest bg-mint/20 text-forest font-bold ring-2 ring-forest/20 shadow-xs";
-              } else {
-                optionStyle = "border-line bg-white hover:border-forest/50 text-ink shadow-xs";
-              }
-            } else if (isCurrentlySelected) {
-              optionStyle = "border-forest bg-mint/20 text-forest font-bold ring-2 ring-forest/20 shadow-xs";
-            }
-
-            const canSelect = !isAnswered || isRetrying;
-
-            return (
-              <button
-                key={opt}
-                type="button"
-                role="radio"
-                aria-checked={isCurrentlySelected}
-                disabled={!canSelect || isSubmitting}
-                onClick={() => {
-                  if (!canSelect) return;
-                  if (isRetrying) {
-                    setRetryAnswer(opt);
-                  } else {
-                    setSelectedAnswer(opt);
-                  }
-                }}
-                className={`practice-option quiz-option grid w-full min-h-13 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-sm transition-colors sm:px-3 sm:text-base focus-visible:outline-forest ${optionStyle} ${
-                  canSelect ? "cursor-pointer" : "cursor-default"
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className={`grid size-8 place-items-center rounded-xl text-xs font-bold shrink-0 transition-colors ${
-                    isCurrentlySelected ? "bg-forest text-white" : "bg-peach/75 text-forest"
-                  }`}>
-                    {String.fromCharCode(64 + numKey)}
-                  </span>
-                  <span className="leading-snug">{opt}</span>
-                </div>
-                {indicator ?? <span className="quiz-choice-dot size-5 shrink-0 rounded-full border-2 border-line" aria-hidden="true" />}
-              </button>
-            );
+      <Modal open={showPaletteModal} onOpenChange={setShowPaletteModal} title={t("Bảng câu hỏi", "Question palette")}
+        subtitle={t(`Đã trả lời ${answeredCount}/${totalCount} câu. Chọn số câu để chuyển nhanh.`, `Answered ${answeredCount}/${totalCount}. Pick a number to jump to that question.`)}
+        closeLabel={t("Đóng", "Close")}>
+        <div className="flex flex-wrap gap-2">
+          {units.map((unit, index) => {
+            const answer = answersMap.get(unit.id);
+            const status = answer ? (answer.isCorrect ? t("đúng", "correct") : t("sai", "incorrect")) : t("chưa trả lời", "unanswered");
+            return <button key={unit.id} type="button" disabled={isSubmitting} aria-current={index === currentIndex ? "step" : undefined}
+              aria-label={t(`Câu ${index + 1}, ${status}`, `Question ${index + 1}, ${status}`)}
+              className={`secondary min-w-11 px-2 ${index === currentIndex ? "!bg-forest !text-white" : answer ? answer.isCorrect ? "!bg-emerald-100 !text-emerald-900" : "!bg-rose-100 !text-rose-900" : ""}`}
+              onClick={() => { setCurrentIndex(index); setShowPaletteModal(false); }}>
+              {index + 1}
+            </button>;
           })}
         </div>
-      </div>
-      <nav className="quiz-question-nav flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6" aria-label={t("Điều hướng câu hỏi", "Question navigation")}>
-        <button type="button" disabled={currentIndex === 0 || isSubmitting} onClick={handlePrevious} className="secondary px-3 text-xs">
-          <ArrowLeft size={16} aria-hidden="true" /> {t("Câu trước", "Previous")}
-        </button>
-        <span className="ml-auto hidden text-xs font-bold text-ink-muted sm:inline">{t(`Câu ${currentIndex + 1} / ${totalCount}`, `Q ${currentIndex + 1} / ${totalCount}`)}</span>
-        <button type="button" disabled={!isAnswered || isRetrying || isSubmitting} onClick={handleNext} className="secondary border-forest/30 px-3 text-xs font-bold text-forest">
-          {currentIndex === units.length - 1 ? t("Xem kết quả", "View results") : t("Câu tiếp", "Next")}
-          <ArrowRight size={16} aria-hidden="true" />
-        </button>
-      </nav>
-      </section>
-
-      <div className="quiz-actions space-y-2" aria-busy={isSubmitting}>
-          {/* If NOT answered yet: Submit Answer Button */}
-          {!isAnswered && (
-            <AnimatedButton
-              type="button"
-              disabled={!selectedAnswer || isSubmitting}
-              onClick={handleSubmit}
-              className="primary quiz-check px-3"
-            >
-              {isSubmitting ? (
-                <span className="flex items-center gap-2">
-                  <span className="loading-spinner size-3.5" aria-hidden="true" />
-                  <span>{t("Đang chấm điểm…", "Grading…")}</span>
-                </span>
-              ) : (
-                <>
-                  <CircleCheck size={19} aria-hidden="true" />
-                  {t("Kiểm tra câu trả lời", "Check answer")}
-                  <span className="text-[11px] opacity-75 hidden sm:inline">(Enter)</span>
-                </>
-              )}
-            </AnimatedButton>
-          )}
-
-          {/* If in Retrying mode: Show "Check Retry" and "Back to results" */}
-          {isRetrying && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setIsRetrying(false)}
-                className="secondary text-xs py-2 px-3.5 active:scale-[0.98]"
-              >
-                {t("Hủy thử lại", "Cancel retry")}
-              </button>
-
-              <button
-                type="button"
-                disabled={!retryAnswer || isSubmitting}
-                onClick={handleSubmit}
-                className="primary flex-1 px-3 text-xs"
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center gap-2">
-                    <span className="loading-spinner size-3.5" aria-hidden="true" />
-                    <span>{t("Đang kiểm tra...", "Checking...")}</span>
-                  </span>
-                ) : (
-                  t("Kiểm tra lại", "Check again")
-                )}
-              </button>
-            </div>
-          )}
-          {isAnswered && !isRetrying && (
-            <button
-              type="button"
-              onClick={() => { setIsRetrying(true); setRetryAnswer(""); setRetryFeedback(null); }}
-              className="secondary w-full px-3 text-xs"
-            >
-              <span aria-hidden="true"><AppIcon name="refresh" size={16} /></span>
-              {t("Thử chọn lại câu này", "Retry question")}
-            </button>
-          )}
-        {/* Submit Error */}
-        {submitError && (
-          <div role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800">
-            {submitError}
-          </div>
-        )}
-      </div>
-
-      <div className={`quiz-sidebar min-w-0 space-y-4 ${!isAnswered && !isRetrying ? "hidden lg:block" : ""}`}>
-      <section className="quiz-surface hidden space-y-4 p-5 lg:block" aria-labelledby="quiz-palette-heading">
-        <h2 id="quiz-palette-heading" className="flex items-center gap-2.5 text-base font-extrabold text-ink">
-          <LayoutGrid size={20} className="text-forest" aria-hidden="true" /> {t("Danh sách câu hỏi", "Question list")}
-        </h2>
-        <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto p-1">{questionButtons}</div>
-      </section>
-      <aside className={`quiz-surface space-y-4 p-4 sm:p-5 ${isAnswered ? "practice-feedback" : ""}`} aria-label={t("Phân tích và ghi nhớ", "Feedback and review")}>
-        {!isAnswered && (
-          <div className="space-y-3">
-            <h2 className="flex items-center gap-2.5 font-extrabold text-ink">
-              <Pencil size={19} className="shrink-0 text-forest" aria-hidden="true" />
-              {t("Phân tích & ghi nhớ chi tiết", "Feedback and review")}
-            </h2>
-            <div className="flex items-center gap-2">
-              <p className="text-sm leading-relaxed text-ink-muted">{t("Chọn đáp án và kiểm tra để xem kết quả, đáp án đúng và lời giải thích.", "Choose an answer and check it to see the result, correct answer and explanation.")}</p>
-              <BookOpen size={42} strokeWidth={1.4} className="shrink-0 text-apricot" aria-hidden="true" />
-            </div>
-          </div>
-        )}
-
-        {/* Immediate Feedback Box (FR-04, FR-09, BR-01, AC-09) */}
-        {isAnswered && currentFeedback && !isRetrying && (
-          <div
-            role="status"
-            aria-label={t("Phản hồi câu trả lời", "Answer feedback")}
-            className={`rounded-xl p-5 space-y-3 ${
-              currentRecordedAnswer?.isCorrect
-                ? "bg-lavender/70"
-                : "bg-rose-50"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <span
-                key={currentRecordedAnswer?.isCorrect ? "correct" : "incorrect"}
-                className="grid size-9 place-items-center shrink-0 animate-bump"
-                aria-hidden="true"
-              >
-                {currentRecordedAnswer?.isCorrect ? <AppIcon name="check" size={38} /> : <AppIcon name="close" size={38} />}
-              </span>
-              <div>
-                <h3
-                  className={`text-base font-bold ${
-                    currentRecordedAnswer?.isCorrect ? "text-emerald-900" : "text-rose-900"
-                  }`}
-                >
-                  {currentRecordedAnswer?.isCorrect
-                    ? t("Chính xác!", "Correct!")
-                    : t("Chưa chính xác", "Incorrect")}
-                </h3>
-              </div>
-            </div>
-
-          </div>
-        )}
-
-        {isAnswered && currentFeedback && <div className="space-y-4 border-t border-lavender pt-4">
-          <h2 className="font-extrabold text-ink">{t("Phân tích & ghi nhớ chi tiết", "Detailed review")}</h2>
-          <div className="rounded-xl bg-canvas p-3">
-            <p className="text-xs font-bold text-ink-muted">{t("Đáp án đúng", "Correct answer")}</p>
-            <p className="mt-1 break-words font-bold text-forest">{currentFeedback.correctAnswer}</p>
-          </div>
-          {currentFeedback.explanation && <div className="rounded-xl bg-lavender/60 p-4 text-xs leading-relaxed text-ink-muted"><strong className="mb-1 block text-forest">{t("Ghi nhớ", "Remember")}</strong>{currentFeedback.explanation}</div>}
-        </div>}
-
-        {/* Retry Feedback Banner if user just retried for learning */}
-        {retryFeedback && (
-          <div
-            className={`rounded-xl border p-4 text-xs space-y-1 ${
-              retryFeedback.isCorrect
-                ? "bg-emerald-50 border-emerald-300 text-emerald-900"
-                : "bg-amber-50 border-amber-300 text-amber-900"
-            }`}
-          >
-            <p className="font-bold flex items-center gap-1.5">
-              <span><AppIcon name={retryFeedback.isCorrect ? "check" : "idea"} size={24} /></span>
-              {retryFeedback.isCorrect
-                ? t("Thử lại: Chính xác! Bạn đã chọn đúng.", "Retry: Correct! You selected the right answer.")
-                : t(
-                    "Thử lại: Vẫn chưa đúng. Hãy đọc kỹ phần giải thích nhé.",
-                    "Retry: Still incorrect. Please review the explanation carefully."
-                  )}
-            </p>
-            <p className="text-[11px] opacity-90">
-              {t(
-                "Lưu ý: Điểm số của bài luyện được giữ nguyên theo câu trả lời đầu tiên.",
-                "Note: Your practice score is preserved from your first answer."
-              )}
-            </p>
-          </div>
-        )}
-
-        {/* Retry Learning Notice (BR-01) */}
-        {isRetrying && (
-          <div className="rounded-xl bg-lavender/70 border border-lavender p-3 text-xs text-ink-muted space-y-1">
-            <p className="font-bold text-ink">
-              <AppIcon name="refresh" size={20} /> {t("Ôn tập kiến thức", "Practice review")}
-            </p>
-            <p className="text-[11px] leading-relaxed">
-              {t(
-                `Câu trả lời đầu tiên của bạn ("${currentRecordedAnswer?.firstAnswer}") đã được khóa để tính điểm (${
-                  currentRecordedAnswer?.isCorrect ? "Đúng" : "Sai"
-                }). Bạn có thể chọn phương án khác để kiểm tra kiến thức, điểm số sẽ không thay đổi.`,
-                `Your first answer ("${currentRecordedAnswer?.firstAnswer}") is locked for scoring (${
-                  currentRecordedAnswer?.isCorrect ? "Correct" : "Incorrect"
-                }). You may pick another option to test your understanding, but your score remains unchanged.`
-              )}
-            </p>
-          </div>
-        )}
-        {isAnswered && <p className="text-[11px] leading-relaxed text-ink-muted">{t("Điểm của lượt này chỉ tính đáp án đầu tiên. Chọn lại để ôn tập không đổi điểm.", "This attempt is scored from the first answer. Retrying for review does not change the score.")}</p>}
-      </aside>
-      </div>
-      </div>
-
-      {/* Question Palette Modal */}
-      <Modal
-        open={showPaletteModal}
-        onOpenChange={setShowPaletteModal}
-        title={t("Bảng danh sách câu hỏi", "Question Palette")}
-        subtitle={t(
-          `Đã hoàn thành ${answeredCount} / ${totalCount} câu hỏi. Chạm vào số câu để chuyển nhanh.`,
-          `Completed ${answeredCount} / ${totalCount} questions. Tap any number to jump.`
-        )}
-        closeLabel={t("Đóng", "Close")}
-      >
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-full bg-emerald-500" />
-              {t("Trả lời đúng", "Correct")}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-full bg-rose-500" />
-              {t("Trả lời sai", "Incorrect")}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-full bg-lavender border border-line" />
-              {t("Chưa trả lời", "Unanswered")}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-5 sm:grid-cols-6 gap-2.5">
-            {questionButtons}
-          </div>
-        </div>
       </Modal>
-
-      {/* Keyboard Shortcuts & Scoring Rules Modal */}
-      <Modal
-        open={showShortcutsModal}
-        onOpenChange={setShowShortcutsModal}
-        title={t("Phím tắt & Quy tắc tính điểm", "Keyboard Shortcuts & Scoring Rules")}
-        subtitle={t(
-          "Dùng phím tắt để chọn đáp án hoặc chuyển câu.",
-          "Use keyboard shortcuts to choose an answer or move between questions."
-        )}
-        closeLabel={t("Đóng", "Close")}
-      >
-        <div className="space-y-4 text-sm">
-          <div className="rounded-xl border border-line bg-canvas p-4 space-y-2.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-forest">
-              {t("Phím tắt bàn phím", "Keyboard Shortcuts")}
-            </p>
-            <div className="grid gap-2 text-xs">
-              <div className="flex items-center justify-between gap-2 py-1 border-b border-line/60">
-                <span className="text-ink-muted">{t("Chọn phương án trả lời", "Select answer choice")}</span>
-                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">1 – 4 / A – D</kbd>
-              </div>
-              <div className="flex items-center justify-between gap-2 py-1 border-b border-line/60">
-                <span className="text-ink-muted">{t("Kiểm tra đáp án / Câu tiếp theo", "Check answer / Next question")}</span>
-                <kbd className="rounded-lg bg-white border border-line px-2 py-1 font-mono font-bold text-ink">Enter</kbd>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-forest/20 bg-mint/25 p-4 space-y-1.5 text-xs">
-            <p className="font-bold text-forest">
-              {t("Quy tắc tính điểm câu trả lời đầu tiên", "First-Answer Scoring Rule")}
-            </p>
-            <p className="text-ink-muted leading-relaxed">
-              {t(
-                "Điểm số chính thức của lượt luyện tập được ghi nhận dựa trên câu trả lời đầu tiên của bạn ở mỗi câu hỏi. Nếu chọn sai, bạn vẫn có thể bấm 'Thử chọn lại câu này' để ôn lại kiến thức mà không làm thay đổi điểm.",
-                "Your official attempt score is recorded based on your first answer to each question. If incorrect, you can still click 'Retry question' to review without altering your score."
-              )}
-            </p>
-          </div>
-        </div>
+      <Modal open={showShortcutsModal} onOpenChange={setShowShortcutsModal} title={t("Phím tắt và cách tính điểm", "Keyboard shortcuts and scoring")}
+        closeLabel={t("Đóng", "Close")}>
+        <dl className="grid gap-3 text-sm">
+          <div className="flex justify-between gap-3"><dt>{t("Chọn đáp án", "Choose an answer")}</dt><dd><kbd>1–4 / A–D</kbd></dd></div>
+          <div className="flex justify-between gap-3"><dt>{t("Kiểm tra hoặc sang câu tiếp", "Check or move to the next question")}</dt><dd><kbd>Enter</kbd></dd></div>
+        </dl>
+        <p className="mt-4 text-sm text-ink-muted">{t("Điểm tính theo đáp án đầu tiên. Bạn có thể chọn lại để ôn tập.", "Your first answer counts toward your score. You can retry for review.")}</p>
       </Modal>
-    </div>
+    </PracticeFrame>
   );
 }

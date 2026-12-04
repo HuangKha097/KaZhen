@@ -12,6 +12,7 @@ export function generationError(error: Partial<ApiError>, t: (vi: string, en: st
     case "PDF_REVIEW_PAGE_RANGE": return t("Khoảng trang phải nằm trong PDF và đúng thứ tự.", "Enter an ordered range within the PDF.");
     case "PDF_REVIEW_IMAGE_INVALID": return t("Ảnh đính kèm không hợp lệ. Hãy cắt lại ảnh từ PDF.", "The attachment is invalid. Crop it again from the PDF.");
     case "PDF_REVIEW_IMAGE_STORAGE": return t("Chưa lưu được ảnh đính kèm. Hãy thử lưu lại.", "Could not store the attached image. Try saving again.");
+    case "PDF_REVIEW_SOURCE_STORAGE": return t("Chưa lưu được PDF gốc. Hãy thử lưu lại.", "Could not store the original PDF. Try saving again.");
     case "PDF_REVIEW_STREAM_INTERRUPTED": return t("Kết nối bị gián đoạn khi tạo đề. Hãy thử lại.", "The connection was interrupted during generation. Try again.");
     case "PDF_REVIEW_DRAFT_CHANGED": return t("Bản nháp đã thay đổi. Hãy mở lại bài để tiếp tục.", "This draft has changed. Reopen the lesson to continue.");
     case "PDF_REVIEW_OCR_REQUIRED": return t("Các trang này cần OCR. Hãy dùng bản PDF có thể chọn chữ hoặc bật OCR local.", "These pages need OCR. Use a PDF with selectable text or configure local OCR.");
@@ -22,6 +23,9 @@ export function generationError(error: Partial<ApiError>, t: (vi: string, en: st
     case "PDF_REVIEW_TIMEOUT": return t("AI xử lý quá lâu. Hãy chọn ít trang hoặc ít câu hơn rồi thử lại.", "AI took too long. Choose fewer pages or questions and retry.");
     case "PDF_REVIEW_BUSY": return t("Máy AI đang xử lý một PDF khác. Hãy thử lại sau.", "The local model is processing another PDF. Try again shortly.");
     case "PDF_REVIEW_NO_QUESTIONS": return t("Các câu AI soạn chưa qua bước kiểm đáp án và đối chiếu nguồn. Xem nhật ký để biết tiến độ.", "The drafts did not pass the answer and source checks. See the activity log.");
+    case "PDF_REVIEW_MATCH_COUNT": return t("Ghép từ cần ít nhất hai cặp.", "Word matching needs at least two pairs.");
+    case "PDF_REVIEW_NO_ACTIVITY_SOURCE": return t("Mỗi PDF cần có chữ Hán phù hợp với dạng bài đã chọn. Hãy đổi trang hoặc đổi tệp.", "Each PDF needs Chinese text suitable for this activity. Change the page range or files.");
+    case "PDF_REVIEW_NO_ACTIVITY": return t("AI chưa soạn được đủ mục từ các trang đã chọn. Hãy chọn trang có thêm từ hoặc câu tiếng Trung.", "The AI returned too few usable items. Choose pages with more Chinese words or sentences.");
     default:
       if (error.statusCode === 408 || error.statusCode === 504) return generationError({ code: "PDF_REVIEW_TIMEOUT" }, t, locale);
       if (error instanceof TypeError || error.statusCode === 502 || error.statusCode === 503) {

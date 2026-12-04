@@ -36,13 +36,13 @@ Hệ thống KaZhen V1 B được thiết kế chuyên biệt cho việc dạy v
 1. **Bước 1: Chuẩn bị học liệu âm thanh (Audio Assets):**
    - Định dạng khuyến nghị: `.mp3` chất lượng tiêu chuẩn (128 kbps, dung lượng < 2 MB/file).
    - Đặt tên file rõ ràng, không dấu, ví dụ: `hsk1_bai1_chao_hoi.mp3`.
-   - Âm thanh được tải lên thông qua giao diện giáo viên; hệ thống tự động lưu trữ bảo mật trên Cloudinary (thư mục `kazhen_audio_prod/`) và phát qua gateway bảo vệ có hỗ trợ tua/Range (HTTP 206 Partial Content).
+   - Tải audio từ giao diện giáo viên. KaZhen lưu trên Cloudinary và phát qua API có kiểm tra quyền, hỗ trợ tua qua HTTP Range.
 
 2. **Bước 2: Tạo nội dung luyện tập tương tác:**
    - **Trắc nghiệm âm thanh / nghĩa từ (Quiz):**
      - Nhập câu hỏi Hán tự, Pinyin, và nghĩa tiếng Việt.
      - Tạo 4 phương án lựa chọn, chỉ định 1 đáp án chính xác.
-     - *Quy tắc nghiệp vụ BR-01:* Hệ thống phản hồi kết quả ngay lập tức khi học sinh chọn. Điểm số (100.00) được chốt cố định theo lần chọn đầu tiên để đảm bảo tính công bằng.
+     - Khi học sinh bấm **Kiểm tra**, hệ thống trả phản hồi và tính điểm thang 100 theo câu trả lời đầu tiên (BR-01).
    - **Ghép thẻ Hán tự (Card Matching):**
      - Tạo các cặp thẻ tương ứng: `[Hán tự]` $\leftrightarrow$ `[Pinyin / Nghĩa tiếng Việt]`.
      - Học sinh có thể làm đi làm lại không giới hạn số lần cho đến khi thành thạo.
@@ -58,6 +58,16 @@ Hệ thống KaZhen V1 B được thiết kế chuyên biệt cho việc dạy v
      - Toàn bộ học sinh trong lớp được phê duyệt sẽ nhìn thấy bài học trên bảng điều khiển.
      - *Quy tắc nghiệp vụ:* Học sinh được tự do lựa chọn bài học theo nhu cầu cá nhân, **không bị khóa tuần tự** (non-sequential learning).
      - Mỗi lượt luyện hoàn thành và được hệ thống ghi nhận nhận **10 XP**, kể cả lượt mới luyện lại cùng bài/game (BR-02); không yêu cầu ngưỡng điểm đạt. Gửi lại hoặc mở lại **cùng lượt đã hoàn thành** không cộng XP lần hai. Ví dụ hai lượt luyện độc lập nhận tổng 20 XP.
+
+### 2.2. Tạo bài ôn từ PDF và xem kết quả
+
+1. Trong **Bài Nghe & Đọc**, mở **Tạo bài ôn từ PDF**. Nếu đã có bản nháp, mở công cụ này ở **Hoạt động & Câu hỏi luyện tập**.
+2. Chọn trắc nghiệm, ghép từ, xếp câu, nghe phản xạ hoặc lật thẻ. Thêm từ một đến ba PDF, tối đa 25 MiB mỗi tệp. Có thể chọn khoảng trang khi dùng một tệp.
+3. Kiểm từng mục trước khi lưu. Màn duyệt hiện tệp và trang nguồn. Với trắc nghiệm, có thể cắt ảnh để gắn vào câu. Với nghe phản xạ, gắn bản thu đọc đúng câu cho từng mục được giữ.
+4. Lưu nháp hoặc lưu và xuất bản khi biểu mẫu cho phép. PDF gốc được lưu cùng hoạt động. Học sinh có quyền có thể chọn tài liệu ở màn động viên để ôn lại rồi quay về lượt đang làm.
+5. Với bài ôn của lớp, dùng **Kết quả lớp** để xem các lượt đã hoàn thành của bài có chấm điểm. Nếu đặt lịch đóng, học sinh không mở lượt mới sau mốc đó. Ngưỡng điểm tùy chọn trên màn kết quả trắc nghiệm giúp đọc kết quả; lượt vẫn hoàn thành theo BR-01.
+
+Khi AI hoặc kho tệp báo lỗi, đọc thông báo ngay trong màn duyệt và thử lại từ bản nháp còn mở. [Cài đặt AI và kiểm thử PDF](./pdf-review-local.md)
 
 ---
 

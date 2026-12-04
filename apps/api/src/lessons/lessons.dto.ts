@@ -20,6 +20,8 @@ import {
 } from "class-validator";
 import { PDF_REVIEW_MAX_READING_CHARS } from "../pdf-review/pdf-review-document.js";
 import { PdfReviewOptionsDto } from "../pdf-review/pdf-review.dto.js";
+import { ACTIVITY_TYPES } from "./schemas/activity.schema.js";
+import type { ActivityType } from "./schemas/activity.schema.js";
 
 export class LessonContentDto {
   @ApiPropertyOptional({ description: "Văn bản bài học (chữ Hán / bài đọc / hội thoại)" })
@@ -160,7 +162,7 @@ export class ActivityUnitDto {
   audioAssetId?: string;
 
   @ApiPropertyOptional({
-    description: "Danh sách đáp án lựa chọn (cho câu hỏi trắc nghiệm)",
+    description: "Đáp án lựa chọn của trắc nghiệm hoặc các thẻ theo thứ tự đúng của bài xếp câu",
     example: ["Xin chào", "Cảm ơn", "Tạm biệt", "Xin lỗi"],
   })
   @IsOptional()
@@ -168,7 +170,7 @@ export class ActivityUnitDto {
   @IsString({ each: true })
   options?: string[];
 
-  @ApiProperty({ description: "Đáp án đúng (hoặc vế ghép tương ứng)", example: "Xin chào" })
+  @ApiProperty({ description: "Đáp án đúng, vế ghép tương ứng hoặc nghĩa ở mặt sau thẻ", example: "Xin chào" })
   @IsString()
   @IsNotEmpty()
   correctAnswer!: string;
@@ -210,12 +212,12 @@ export class CreateActivityDto {
 
   @ApiProperty({
     description: "Loại hoạt động luyện tập",
-    enum: ["quiz", "matching"],
+    enum: ACTIVITY_TYPES,
     example: "quiz",
   })
   @IsString()
-  @IsIn(["quiz", "matching"])
-  type!: "quiz" | "matching";
+  @IsIn(ACTIVITY_TYPES)
+  type!: ActivityType;
 
   @ApiProperty({ description: "Tiêu đề hoạt động", example: "Trắc nghiệm từ vựng Bài 1" })
   @IsString()
@@ -243,7 +245,8 @@ export class CreateActivityDto {
   units!: CreateActivityUnitDto[];
 }
 
-export class PdfReviewDraftDto {
+export class LessonDraftDto {
+  @ApiProperty({ description: "ID của phiên bản nháp đang soạn" })
   @IsMongoId()
   draftVersionId!: string;
 }
@@ -251,6 +254,11 @@ export class PdfReviewDraftDto {
 export class GeneratePdfReviewDto extends PdfReviewOptionsDto {
   @IsMongoId()
   draftVersionId!: string;
+
+  @ApiPropertyOptional({ enum: ACTIVITY_TYPES, default: "quiz" })
+  @IsOptional()
+  @IsIn(ACTIVITY_TYPES)
+  activityType?: ActivityType;
 }
 
 export class UpdateActivityDto {

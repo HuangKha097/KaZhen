@@ -1,12 +1,10 @@
 # Plan — Thiết kế kỹ thuật và thứ tự triển khai
 
-Phiên bản: 2.2 — Baseline V1/V2 giữ nguyên; WHAT V3 đã duyệt một phần, HOW/limits/recovery còn chờ hoàn tất P0.
-Ngày cập nhật: 2026-10-05 (Bản gốc V1: 2026-09-29).
-Trạng thái: V1 B đã hoàn thành triển khai và nghiệm thu toàn diện (P0-01 → P6-03, xem [nghiệm thu V1](./kanban.md) và [baseline V2-P0-01](./validation/V2-P0-01-progress.md)). Thiết kế kỹ thuật V2 được chốt tại mục 10 làm chuẩn triển khai cho các ticket Phase V2-P1 → V2-P4.
-Đầu vào: [prd.md](./prd.md) (V1 LOCKED; V2 xác nhận ngày 2026-10-01; BR-01 → BR-08); [kanban-v2.md](./kanban-v2.md).
-Nguồn ban đầu: [research.md](./research.md). Stack mới nhất thay thế các ứng viên cũ; không sửa lịch sử research.
+Baseline 2.2 · Cập nhật 2026-12-04 · Bản gốc V1 ngày 2026-09-29.
 
-**Rà soát 2026-10-05:** V2 có 13 ticket Done, 4 Blocked; chưa nghiệm thu/phát hành/bàn giao. Xem [audit hiện tại](./validation/v2-audit-v3-preparation-2026-10-05.md). Các mô tả “chưa tạo scaffold/API/audio/deployment” trong phần baseline lịch sử bên dưới không phải trạng thái hiện tại: repository đã có workspace/lockfile, API V1/V2 và preview online, được ghi trong validation. Môi trường mang nhãn hosting Production vẫn dùng DB preview/Clerk development theo bằng chứng P3-04/P4-01; không suy ra production đã đạt. Mục 11 là đề xuất V3 được giao lập kế hoạch, chưa phải thiết kế đã chốt hoặc runtime đã hoạt động.
+Tài liệu này mô tả cách KaZhen được xây và vận hành. [PRD](./prd.md) xác định phạm vi và quy tắc. [Kanban V1](./kanban.md), [V2](./kanban-v2.md) và [V3](./kanban-v3.md) giữ trạng thái ticket và chốt nghiệm thu.
+
+V1 B đã nghiệm thu. V2 còn các chốt tải, thiết bị và bàn giao. Các luồng chính V3 đã có code và đang In Review. Mục 2.4 cập nhật luồng luyện tập/PDF đã kiểm cục bộ. [Kết quả kiểm thử](./validation/practice-pdf-2026-12-04.md) · [Mốc triển khai đã xác minh](./deployment.md)
 
 ## 1. Stack đã chốt
 
@@ -16,18 +14,17 @@ Nguồn ban đầu: [research.md](./research.md). Stack mới nhất thay thế 
 | Backend | NestJS | API, quyền lớp/nội dung, chấm điểm, XP/streak và tích hợp dịch vụ. |
 | Database | MongoDB Atlas | Dữ liệu học tập, membership, lịch sử và sự kiện thưởng. |
 | Auth | Clerk | Email/username + mật khẩu, Google, session, liên kết và recovery. |
-| Storage | Cloudinary | Audio V1; ảnh/bài nộp khi có phiên bản tương ứng. |
+| Storage | Cloudinary | Audio, ảnh cắt và PDF học liệu có xác thực; media bài nộp V3 theo policy riêng. |
+| AI local | AI Service + llama.cpp | Qwen soạn và kiểm câu, PaddleOCR đọc trang scan. NestJS điều phối và kiểm căn cứ. |
 | Email | Resend | Gửi email được giao từ luồng ứng dụng/Clerk theo mục 6. |
 | Frontend hosting | Vercel | Deploy Next.js. |
 | Backend hosting | Render | Deploy API NestJS độc lập. |
 
 Lựa chọn này thay thế phương án trước dùng Next.js cho cả frontend/backend. Baseline versions/runtime được ghi ở mục 2.1; ngân sách, region và manifest môi trường hiện tại được xác định tại [V2-P0-01-environment-manifest.md](./validation/V2-P0-01-environment-manifest.md).
 
-PRD giữ WHAT/WHY; plan giữ HOW/ORDER. V1 đã nghiệm thu vòng học và game ghép cặp. V2 triển khai Weekly Challenge và Leaderboard trong lớp (mục 10). Bài nói/viết được lập kế hoạch V3 (mục 11); OTP đăng nhập, TTS và import tiếp tục ngoài phạm vi.
-
 ## 2. Ranh giới ứng dụng
 
-Đã chọn 1A/2A: TypeScript, Node.js 24 LTS và pnpm workspace; một repository có apps/web (Next.js) và apps/api (NestJS), dùng chung pnpm-lock.yaml. Workspace/package/lockfile đã có; baseline dựng ứng dụng tại [P0-02](./validation/runtime-baseline.md).
+Repository dùng Node.js 24, TypeScript cho web/API và pnpm workspace với một lockfile chung. `apps/web` chạy Next.js, `apps/api` chạy NestJS và `apps/ai-service` là dịch vụ Node kết nối các model local. [Baseline runtime P0-02](./validation/runtime-baseline.md)
 
 ### 2.1. Baseline phiên bản và runtime
 
@@ -63,34 +60,36 @@ flowchart LR
     Api --> Atlas["MongoDB Atlas"]
     Api --> Media["Cloudinary"]
     Web -->|"Giáo viên upload có chữ ký"| Media
-    Web -->|"Audio riêng: kiểm tra quyền mỗi request"| Api
+    Web -->|"Audio và PDF riêng qua API"| Api
     Clerk -->|"Webhook đã xác minh"| Api
     Api --> Mail["Resend"]
+    Api -->|"AI_SERVICE_BASE_URL · local"| Ai["AI Service"]
+    Ai --> Qwen["Qwen qua llama.cpp"]
+    Ai --> Ocr["PaddleOCR qua llama.cpp"]
 ```
 
 - Next.js dùng App Router, server rendering khi phù hợp và client components cho game/form/audio. Server-side fetch gọi NestJS với danh tính đã xác minh.
-- Mỗi hoạt động trắc nghiệm/ghép cặp từ trình đọc bài học mở tab trình duyệt mới tại `/practice?activityId=<id>&lessonId=<id>`; liên kết lịch sử thêm `attemptId=<id>` để resume/xem kết quả đúng lượt. Trang này đọc lại bài học và hoạt động theo ID, kiểm tra quyền qua API hiện có trước khi khởi tạo hoặc đọc lượt; quay lại bài học qua `/?lessonId=<id>`. URL không mang đáp án, điểm hay token.
-- Định hướng thị giác được người dùng chọn ngày 2026-10-03 là [Mơ & Kem](./design-guidelines.md): cam đào/nền kem, Nunito Sans cho Việt/Anh/pinyin, Noto Sans SC cho chữ Hán; sidebar desktop và điều hướng đáy mobile tổ chức các khu theo quyền hiện có. Đã triển khai và kiểm tra local theo [bằng chứng UI](./validation/mo-kem-ui-2026-10-03.md); chưa deploy. Nunito Sans dùng file local kèm OFL. `/classes` chỉ nhóm lại khu lớp có sẵn; các URL reader/practice, API, stack và nghiệp vụ giữ nguyên.
-- UI `/practice` dùng khung tập trung vào câu hỏi/bảng ghép, tiến độ từng đơn vị, điểm, xác nhận và phản hồi; không bắt buộc mang sidebar toàn app vào màn luyện. Hai frame Figma `9:381` (trắc nghiệm) và `9:5` (ghép cặp) là tham khảo lịch sử, không còn ràng buộc sao chép bố cục/màu/font. Trên màn hình hẹp các vùng xếp dọc, hành động không che nội dung. Ghép cặp xác nhận bằng nút hoặc Enter sau khi chọn hai thẻ; phản hồi vẫn do API trả về, điểm vẫn theo lựa chọn đầu BR-01. Vùng phản hồi chỉ hiển thị dữ liệu có thật trong lesson/attempt; nội dung mẫu ở Figma hoặc mockup như streak, phân tích bộ thủ hoặc ví dụ câu không được hardcode thành dữ liệu học sinh.
+- Reader ở `/lessons/:lessonId`. Màn luyện ở `/practice?activityId=<id>&lessonId=<id>`. Lịch sử ở `/?tab=history` mở lại đúng lượt bằng `attemptId`. Luồng bài ôn của lớp mang thêm `classId` và `skill` để quay về đúng ngữ cảnh. URL chỉ mang ID và ngữ cảnh điều hướng.
+- [Mơ & Kem](./design-guidelines.md) quy định palette, font và điều hướng. Auth và màn luyện có khung riêng. `/practice` dùng chung bố cục tiến độ, nội dung và phản hồi với năm dạng bài.
 - Theo yêu cầu dùng chung navbar/top bar ngày 2026-10-03, `ApplicationShell` nằm trong root `app/layout.tsx` dưới `AppProviders`; page không bọc shell riêng. Link App Router chỉ thay nội dung và trạng thái điều hướng của workspace. Tab giáo viên dùng query `tab` với panel đã mở giữ mounted; header progress không phụ thuộc pathname. Auth và practice giữ khung riêng, không đổi API/URL nghiệp vụ.
 - Theo yêu cầu React Bits ngày 2026-10-03, `ShapeGrid-TS-CSS` dùng cho nền auth và `MorphSlider-TS-CSS` dùng ở bài nổi bật home. Source registry được lưu cục bộ và giữ [license/provenance](../apps/web/app/ui/react-bits/README.md). MorphSlider thêm dependencies runtime `ogl` 1.0.11 và `gsap` 3.15.0; shadcn CLI chỉ dùng để cài source. `components.json`/alias `@/*` đặt output trong `app/ui/react-bits`, không thay theme. Các hiệu ứng có reduced-motion/static fallback; dữ liệu, quyền và link bài học/luyện tập vẫn theo API/route hiện có. Kiểm tra runtime ghi riêng trong validation; không thay provider hoặc nghiệp vụ.
 - NestJS quyết định quyền và ghi dữ liệu nghiệp vụ. Next.js không triển khai một bản chấm/thưởng thứ hai.
 - Đã chọn 3A: REST/JSON, prefix /api/v1, OpenAPI/Swagger, DTO validation và lỗi nhất quán. Public endpoints lọc quyền, endpoints riêng kiểm tra danh tính/membership.
-- Đề xuất module Auth, Users, Classes, Lessons, Practice, Progress, Media, Mail và Webhooks; không thêm module thi đua/chấm bài mở.
+- NestJS tổ chức nghiệp vụ theo module. `lessons` và `practice` quản lý học liệu/lượt luyện, `pdf-review` xử lý PDF, `challenges` phụ trách thi tuần và `open-work` phụ trách bài nói/viết cùng rubric.
 - MongoDB credentials, Cloudinary API secret và Resend API key chỉ ở backend. Clerk secret chỉ ở runtime server cần SDK; browser chỉ có publishable key và URL API công khai.
 
-### 2.3. API contract và DTO dự kiến
+### 2.3. API contract và DTO
 
-Hướng REST/OpenAPI/DTO đã chốt; hợp đồng dưới đây là thiết kế cụ thể để review/triển khai, chưa có API đang chạy. NestJS sinh OpenAPI từ controller/DTO; client dùng cùng contract. Swagger private/internal, không công khai schema quản trị ở production.
+Các nhóm route chính chạy dưới `/api/v1`. Controller/DTO và [tài liệu API](./api/contract.md) mô tả hợp đồng hiện có; artifact Swagger nền P1-01 được dùng nội bộ.
 
-| Nhóm | Route dự kiến dưới /api/v1 | Contract chính |
+| Nhóm | Route dưới `/api/v1` | Contract chính |
 | --- | --- | --- |
 | Hồ sơ | GET/PATCH /me; GET /me/progress | Profile/locale và progress của người trong token; role không thuộc DTO client được sửa. |
 | Lớp | POST /classes; POST /classes/join; PATCH /classes/:classId/members/:memberId | Teacher tạo/duyệt; JoinClassDto có code, MembershipDecisionDto có trạng thái cho phép. |
 | Bài học | GET/POST /lessons; GET/PATCH /lessons/:lessonId; POST /lessons/:lessonId/publish | LessonDraftDto gồm nội dung, scope/lớp; validate đáp án/giải thích/audio bắt buộc khi publish. |
 | Luyện tập | POST /practice-attempts; POST /practice-attempts/:attemptId/answers; POST /practice-attempts/:attemptId/complete | StartAttemptDto có activityId/version; AnswerDto có unitId và lựa chọn; điểm/XP do backend tính, không nhận từ body. |
 | Lịch sử | GET /me/practice-attempts; GET /practice-attempts/:attemptId | Chỉ chủ sở hữu đọc lịch sử/lượt luyện cá nhân trong V1. |
-| Audio | POST /media/upload-signature; POST /media/confirm; GET /media/:assetId/playback | Teacher upload; confirm kiểm tra Cloudinary metadata/chữ ký; playback theo hành vi đã chọn ở mục 5.2, cơ chế stream/Range phải kiểm chứng. |
+| Audio | POST /media/upload; POST /media/:assetId/grant; POST /media/:assetId/renew; GET /media/:assetId/stream | Giáo viên tải lên. Người học lấy hoặc gia hạn vé nghe. API xác minh quyền khi phục vụ audio/Range. |
 | Webhooks | POST /webhooks/clerk | Raw body/chữ ký webhook, không dùng token học sinh; identity events ở mục 3.3, Clerk gửi email hiện tại theo 8A. |
 
 - DTO dùng class-validator/class-transformer và ValidationPipe; whitelist, reject trường ngoài DTO, chuyển kiểu rõ ràng. IDs/date/enum/required fields được kiểm tra; ownership kiểm tra ở service/guard.
@@ -98,6 +97,14 @@ Hướng REST/OpenAPI/DTO đã chốt; hợp đồng dưới đây là thiết k
 - Quy ước status: 400 dữ liệu sai, 401 chưa xác thực, 403 không đủ quyền, 404 không có tài nguyên được phép thấy, 409 xung đột, 429 rate limit; lỗi dịch vụ có mã retryable rõ.
 - List mặc định 20, tối đa 100 mục; sort có tie-breaker ổn định. Thời điểm trao đổi là ISO-8601 UTC, ngày streak dùng localDate Việt Nam.
 - Start/answer/complete có operation key và request fingerprint: cùng key/cùng payload trả kết quả cũ; cùng key/khác payload trả conflict. Lượt luyện mới dùng key mới, không hạn chế quyền luyện lại nhận XP.
+
+### 2.4. Tạo bài từ PDF, lưu tài liệu và mở lại lượt luyện
+
+1. **Tạo bản nháp.** Web gửi PDF và cấu hình dạng bài theo multipart. NestJS xác minh giáo viên sở hữu bài và đúng phiên bản nháp, đọc lớp chữ trước rồi dùng OCR khi cần. API gửi trích đoạn hoặc ảnh trang tới AI Service qua mạng nội bộ và trả tiến độ NDJSON. Qwen tạo nội dung; NestJS đối chiếu căn cứ, kiểm đáp án trắc nghiệm và gắn chỉ số tệp/trang cho màn duyệt. [Hướng dẫn AI local](./pdf-review-local.md)
+2. **Lưu học liệu.** Giáo viên gửi nội dung đã duyệt cùng PDF gốc khi lưu nháp. Bản ghi `activities` lưu tham chiếu PDF theo thứ tự tệp và tham chiếu ảnh cắt nếu có. Cloudinary lưu bản gốc ở chế độ có xác thực. API kiểm tra lại phiên bản nháp sau tải lên, gọi xóa file mới tải nếu thao tác lưu lỗi và giữ tham chiếu khi nhân bản sang phiên bản học liệu mới. [Dữ liệu và chỉ mục](./api/database.md#bài-học-lượt-luyện-và-tệp-nguồn)
+3. **Luyện và ôn lại.** `practiceattempts` gắn với phiên bản học liệu dùng cho lượt. API kiểm tra chủ lượt và quyền vào lớp khi đọc PDF, trả binary qua backend. Web đưa `attemptId` vào mục lịch sử trình duyệt trước khi mở PDF cùng tab và đọc lại lượt khi quay về. Khung mascot chỉ đọc kết quả đã lưu để chọn thời điểm động viên. [Route PDF và luyện tập](./api/contract.md#bài-ôn-từ-pdf-và-lượt-luyện)
+
+Đã kiểm tra các nhánh quyền, lưu file, đọc lại lượt và chuyển cảnh cục bộ với API/provider giả lập. Kiểm tra model thật là phép thử riêng tại tầng AI/service. [Bằng chứng và giới hạn runtime](./validation/practice-pdf-2026-12-04.md)
 
 ## 3. Clerk giữa Next.js và NestJS
 
@@ -591,9 +598,9 @@ BR/AC V1/V2 giữ nguyên. Rà soát 2026-10-05 chỉnh mô tả boundary submit
 
 ## 11. Kỹ thuật V3 — bài mở, rubric và phản hồi (đề xuất)
 
-Phạm vi người dùng xác nhận ngày 2026-10-05: bài nói ghi âm web hoặc upload; bài viết chữ Hán/ảnh theo research 21C; giáo viên chấm rubric và phản hồi. [PRD mục 3.3/7.3](./prd.md) xác định WHAT; [v3-design.md](./v3-design.md) và [contract V3](./v3-contract.md) mô tả HOW/fields/roles/state/routes/errors/index/rollback; [kanban-v3.md](./kanban-v3.md) điều phối. P0-01 Done audit; P0-02/03 đóng Done theo [ngoại lệ user](./validation/V3-P0-02-03-waiver.md), D06/D07 bản đầu đã khóa theo [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md); P0 implementation readiness theo waiver+policy. P1-01 tầng dữ liệu đã triển khai tại [evidence V3-P1-01](./validation/V3-P1-01-progress.md); chưa có runtime luồng sản phẩm V3, không coi V2 đạt gate. [Biên bản P0-02](./validation/V3-P0-02-progress.md) ghi nguồn ba nhóm user đã duyệt.
+Phạm vi đã duyệt gồm bài nói ghi âm web hoặc upload, bài viết chữ Hán/ảnh, giáo viên chấm rubric và phản hồi. Module `open-work` đã có schema, API và các màn cho những luồng được giao. Upload, nháp, nộp và chấm đang In Review. D06/D07 bản đầu đã khóa; các chốt thiết bị, quyền riêng tư, tải và khôi phục còn theo board. [PRD V3](./prd.md#33-phạm-vi-chuẩn-bị-v3--bài-nóiviết-và-giáo-viên-chấm) · [Thiết kế V3](./v3-design.md) · [Kanban V3](./kanban-v3.md) · [Kết quả rà soát](./validation/V3-open-work-repair-progress.md)
 
-Giữ stack/version nền V1/V2: Next.js/Tailwind, NestJS REST `/api/v1`, Atlas, Clerk, Cloudinary, Resend, Vercel/Render và pnpm. Không đổi provider, thêm OTP/TTS/import/game/AI hoặc xếp hạng bài mở. Các schema/API bên dưới và trong v3-design là **đề xuất, chưa tồn tại trong runtime**.
+V3 dùng stack ở mục 1. Bảng dưới ghi thiết kế và điều kiện xác minh. Đọc [controller bài mở](../apps/api/src/open-work/open-work.controller.ts) để đối chiếu các route đã triển khai và [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md) để đọc giới hạn bản đầu.
 
 | Phần | Đề xuất kỹ thuật và điều kiện xác minh |
 | --- | --- |
@@ -608,7 +615,7 @@ Giữ stack/version nền V1/V2: Next.js/Tailwind, NestJS REST `/api/v1`, Atlas,
 
 Contract HOW P0-02 giữ module V3 riêng; dùng auth/transaction/pagination/HTTP nền đã kiểm tra, receipt và ledger V3 riêng tương thích. P1-01 phải verify unique/index/EXPLAIN trên Atlas và additive migration, P1-02 phải cập nhật OpenAPI/error-filter theo contract cuối; không tự tạo schema/routes tại P0. Không TTL/history delete hoặc đổi provider/tier.
 
-Ranh giới vận hành: artifact GitHub hiện có chỉ là ứng viên binary recovery cần số đo/storage decision; dump DB không thay binary. Rollback về tham chiếu 04d07b8 phải giữ data/media V3 và không cho cleanup V1/V2 coi file bài nộp là orphan. V2 13 Done/4 Blocked, QA thật/30 người/hiệu năng/production và bàn giao giáo viên vẫn chặn release; WHAT đã duyệt không là PASS runtime.
+Ranh giới vận hành: D07 chọn GitHub Actions artifact riêng tư, được mã hóa, cho backup V3. Drill khôi phục binary vẫn cần kiểm chứng. Rollback code phải giữ dữ liệu và media V3. V2 còn 4 ticket Blocked và giữ các chốt QA thật, tải, production và bàn giao theo board.
 
 
 ## Cập nhật đầu vào triển khai V3-P1-01 — 2026-10-05

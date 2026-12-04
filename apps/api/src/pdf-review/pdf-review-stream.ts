@@ -4,10 +4,13 @@ import type { ServerResponse } from "node:http";
 import { PDF_REVIEW_MAX_BYTES, PDF_REVIEW_MAX_FILES } from "./pdf-review-document.js";
 import type { PdfReviewProgress } from "./pdf-review-types.js";
 
-const uploadLimits = { fileSize: PDF_REVIEW_MAX_BYTES + 1, fields: 6, fieldSize: 4_000 };
+const uploadLimits = { fileSize: PDF_REVIEW_MAX_BYTES + 1, fields: 7, fieldSize: 4_000 };
 export const PdfFileInterceptor = FileInterceptor("file", { limits: { ...uploadLimits, files: 1 } });
 export const PdfFilesInterceptor = FilesInterceptor("file", PDF_REVIEW_MAX_FILES, {
   limits: { ...uploadLimits, files: PDF_REVIEW_MAX_FILES },
+});
+export const PdfActivityFilesInterceptor = FilesInterceptor("file", PDF_REVIEW_MAX_FILES, {
+  limits: { ...uploadLimits, files: PDF_REVIEW_MAX_FILES, fields: 1, fieldSize: 30 * 1024 * 1024 },
 });
 
 export async function whileConnected<T>(response: ServerResponse, perform: (signal: AbortSignal) => Promise<T>) {

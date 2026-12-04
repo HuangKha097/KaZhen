@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, Query, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Param, ParseIntPipe, Post, Query, Res, UseGuards } from "@nestjs/common";
 import type { ServerResponse } from "node:http";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { AuthGuard } from "../auth/auth.guard.js";
@@ -35,7 +35,7 @@ export class PracticeAttemptsController {
   @Get("class-lesson/:id/results")
   @Roles("teacher")
   @Header("Cache-Control", "no-store")
-  @ApiOperation({ summary: "List completed quiz results from the teacher's class lesson" })
+  @ApiOperation({ summary: "List completed scored reviews from the teacher's class lesson" })
   async listClassReviewResults(
     @CurrentUser("clerkUserId") userId: string,
     @Param() params: ObjectIdDto,
@@ -98,6 +98,20 @@ export class PracticeAttemptsController {
     const image = await this.practiceService.getQuestionImage(userId, attemptId, unitId);
     response.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
     response.end(image);
+  }
+
+  @Get(":attemptId/review-sources/:index")
+  @ApiOperation({ summary: "Read an original PDF attached to an owned practice attempt" })
+  @ApiResponse({ status: 200, content: { "application/pdf": { schema: { type: "string", format: "binary" } } } })
+  async getReviewSource(
+    @CurrentUser("clerkUserId") userId: string,
+    @Param("attemptId") attemptId: string,
+    @Param("index", ParseIntPipe) index: number,
+    @Res() response: ServerResponse,
+  ) {
+    const pdf = await this.practiceService.getReviewSource(userId, attemptId, index);
+    response.writeHead(200, { "Content-Type": "application/pdf", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    response.end(pdf);
   }
 
   @Get(":attemptId")

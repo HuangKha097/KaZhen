@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { ACTIVITY_KINDS, INTERACTIVE_KINDS, type ActivityKind } from "../activity-kinds";
 import { useUi } from "../ui-provider";
 import { fieldClass, labelClass } from "./review-fields";
 
@@ -17,18 +18,25 @@ type Props = {
   maxQuestions: number;
   disabled: boolean;
   options: GenerationOptions;
+  activityType?: ActivityKind;
+  onActivityTypeChange?: (type: ActivityKind) => void;
   onChange: (options: GenerationOptions) => void;
   onAddFiles: (files: File[]) => void;
   onRemoveFile: (index: number) => void;
 };
 
-export function ReviewUploadFields({ files, maxQuestions, disabled, options, onChange, onAddFiles, onRemoveFile }: Props) {
+export function ReviewUploadFields({ files, maxQuestions, disabled, options, activityType, onActivityTypeChange, onChange, onAddFiles, onRemoveFile }: Props) {
   const { t } = useUi();
   const fileHintId = useId();
-  const minQuestions = Math.max(1, files.length);
+  const minQuestions = Math.max(activityType === "matching" ? 2 : 1, files.length);
   const { count, requirements, pageMode, startPage, endPage } = options;
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-4">
+      {activityType && <label className={labelClass}>{t("Loại bài", "Activity type")}
+        <select className={fieldClass} value={activityType} onChange={event => onActivityTypeChange?.(event.target.value as ActivityKind)}>
+          {(["quiz", ...INTERACTIVE_KINDS] as const).map(type => <option key={type} value={type}>{t(ACTIVITY_KINDS[type].vi, ACTIVITY_KINDS[type].en)}</option>)}
+        </select>
+      </label>}
       <label className={labelClass}>{t("Yêu cầu soạn đề (tùy chọn)", "Question writing requirements (optional)")}
         <textarea className={`${fieldClass} resize-y`} rows={3} value={requirements} maxLength={1000} onChange={event => onChange({ ...options, requirements: event.target.value })} placeholder={t("Ví dụ: HSK 3, kiểm tra tình huống ứng dụng, giải thích bằng tiếng Việt", "For example: HSK 3, application questions, explanations in English")} />
       </label>
@@ -64,7 +72,7 @@ export function ReviewUploadFields({ files, maxQuestions, disabled, options, onC
         <label className={labelClass}>{t("Đến trang", "To page")}
           <input className={fieldClass} type="number" min={Number(startPage) || 1} step={1} value={endPage} disabled={pageMode === "all"} required={pageMode === "range"} onChange={event => onChange({ ...options, endPage: event.target.value })} />
         </label>
-        <label className={labelClass}>{t("Số câu cần tạo", "Questions to generate")}
+        <label className={labelClass}>{activityType === "matching" ? t("Số cặp cần tạo", "Pairs to generate") : activityType === "flashcard" ? t("Số thẻ cần tạo", "Cards to generate") : t("Số câu cần tạo", "Questions to generate")}
           <select className={fieldClass} value={count} onChange={event => onChange({ ...options, count: Number(event.target.value) })}>
             {Array.from({ length: maxQuestions - minQuestions + 1 }, (_, index) => index + minQuestions).map(value => <option key={value} value={value}>{value}</option>)}
           </select>

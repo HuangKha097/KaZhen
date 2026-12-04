@@ -366,6 +366,17 @@ export class MediaService {
     }
   }
 
+  async verifyDictationAudio(assetIds: string[], teacherId: string, scope: "public" | "class", classId?: string) {
+    const ids = [...new Set(assetIds)];
+    const ready = await this.assetModel.countDocuments({
+      assetId: { $in: ids }, ownerId: teacherId, status: "ready", scope,
+      ...(scope === "class" ? { classId } : {}),
+    });
+    if (ready !== ids.length) {
+      throw new BadRequestException({ code: "ACTIVITY_DICTATION_AUDIO_UNAVAILABLE", message: "Dictation audio must be ready, owned by the teacher and match the lesson's visibility." });
+    }
+  }
+
   async grantAccess(
     assetId: string,
     userId: string

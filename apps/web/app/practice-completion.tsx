@@ -140,7 +140,7 @@ export function PracticeCompletionGate({ attempt, onExit, children }: Props) {
               <span className="animate-bump inline-flex shrink-0 items-center justify-center">
                 <AppIcon name="xp" size={24} animated />
               </span>
-              <span>+<CountUp to={result.xpAwarded || 10} from={0} duration={0.6} decimals={0} /> XP</span>
+              <span>+<CountUp to={result.xpAwarded} from={0} duration={0.6} decimals={0} /> XP</span>
             </p>
           </div>
           <div className="rounded-xl bg-canvas border border-line p-3.5">

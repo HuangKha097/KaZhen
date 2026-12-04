@@ -4,13 +4,14 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { isActivityKind, type ActivityKind } from "../activity-kinds";
 import { fetchStudentLessonDetail } from "../lessons-api";
-import { MatchingPracticeView } from "../matching-practice";
-import { fetchStudentProgress, getPracticeAttempt } from "../practice-api";
+import { fetchStudentProgress, getPracticeAttempt, type GetAttemptResponse, type StudentProgress } from "../practice-api";
 import { lessonHref, type ClassReviewRoute } from "../practice-route";
 import { QuizPracticeView } from "../quiz-practice";
-import { PracticeSkeleton } from "../ui/workspace-skeletons";
 import { useUi } from "../ui-provider";
+import { InteractivePractice } from "./interactive-practice";
+import { PracticeSkeleton } from "./practice-frame";
 
 interface Props {
   activityId: string | null;
@@ -19,7 +20,7 @@ interface Props {
   review?: ClassReviewRoute;
 }
 
-type PracticeInfo = { type: "quiz" | "matching"; lessonTitle: string; lessonAudio?: string; readingText?: string; passScore?: number | null };
+type PracticeInfo = { type: ActivityKind; lessonTitle: string; lessonAudio?: string; readingText?: string; passScore?: number | null; saved?: GetAttemptResponse };
 
 export function PracticePageContent({ activityId, lessonId, attemptId, review }: Props) {
   const router = useRouter();
@@ -27,7 +28,7 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
   const { t, state } = useUi();
   const [info, setInfo] = useState<PracticeInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [currentStreak, setCurrentStreak] = useState<number | null>(null);
+  const [metrics, setMetrics] = useState<StudentProgress | null>(null);
   const [retry, setRetry] = useState(0);
   const reviewClassId = review?.classId;
   const reviewSkill = review?.skill;
@@ -47,14 +48,17 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
     let active = true;
     setInfo(null);
     setError(null);
-    setCurrentStreak(null);
     void (async () => {
       try {
         const token = await getToken();
         if (!token) throw new Error(t("Phiên đăng nhập đã hết hạn.", "Session expired."));
-        const lesson = await fetchStudentLessonDetail(token, lessonId);
+        const [lesson, saved] = await Promise.all([
+          fetchStudentLessonDetail(token, lessonId),
+          attemptId ? getPracticeAttempt(token, attemptId) : undefined,
+        ]);
         const activity = lesson.activities.find((item) => item.id === activityId);
-        if (!activity || (activity.type !== "quiz" && activity.type !== "matching")) {
+        const type = saved?.activity.type ?? activity?.type;
+        if (!type || !isActivityKind(type)) {
           throw new Error(t("Không tìm thấy hoạt động luyện tập trong bài học này.", "This practice activity was not found in the lesson."));
         }
         if (!attemptId && lesson.status === "archived") {
@@ -63,10 +67,9 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
         if (!attemptId && lesson.closesAt && Date.parse(lesson.closesAt) <= Date.now()) {
           throw new Error(t("Bài ôn đã đóng lượt luyện mới.", "This review is closed to new attempts."));
         }
-        if (attemptId) {
-          const saved = await getPracticeAttempt(token, attemptId);
+        if (saved) {
           if (saved.attempt.activityId !== activityId || saved.attempt.lessonId !== lessonId ||
-              saved.activity.type !== activity.type || saved.contentRestricted) {
+              (activity && saved.activity.type !== activity.type) || saved.contentRestricted) {
             throw new Error(t("Lượt luyện tập không khớp hoặc bạn không còn quyền xem nội dung.", "Attempt does not match or you no longer have access to its content."));
           }
         }
@@ -75,15 +78,13 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
             ? lesson.version?.content
             : undefined;
           setInfo({
-            type: activity.type,
+            type,
             lessonTitle: lesson.title,
             passScore: lesson.passScore,
+            saved,
             lessonAudio: reviewSkill === "listening" ? reviewContent?.audioAssetId ?? undefined : undefined,
-            readingText: activity.readingText || (reviewSkill === "reading" ? reviewContent?.text : undefined),
+            readingText: activity?.readingText || (reviewSkill === "reading" ? reviewContent?.text : undefined),
           });
-          void fetchStudentProgress(token)
-            .then((progress) => { if (active) setCurrentStreak(progress.currentStreak); })
-            .catch(() => { /* The practice screen remains available without this optional metric. */ });
         }
       } catch (cause: unknown) {
         if (active) {
@@ -95,12 +96,30 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
     return () => { active = false; };
   }, [activityId, attemptId, getToken, isLoaded, lessonId, retry, reviewClassId, reviewSkill, state, t, userId]);
 
+  useEffect(() => {
+    setMetrics(null);
+    if (!isLoaded || state !== "ready" || !userId) return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const progress = await fetchStudentProgress(token);
+        if (active) setMetrics(progress);
+      } catch { /* Progress is optional when opening practice. */ }
+    };
+    void refresh();
+    window.addEventListener("kazhen:practice-completed", refresh);
+    return () => { active = false; window.removeEventListener("kazhen:practice-completed", refresh); };
+  }, [getToken, isLoaded, state, userId]);
+
   const backHref = lessonId ? `${lessonHref(lessonId)}${review ? `?${new URLSearchParams(review)}` : ""}` : "/";
+  const onExit = () => { router.push(backHref); };
   if (state === "error") {
     return <div className="rounded-2xl bg-white p-8 shadow-card" role="alert">{t("Không thể xác nhận hồ sơ. Hãy tải lại trang để thử lại.", "Unable to verify your profile. Reload to try again.")}</div>;
   }
   if (!isLoaded || state === "loading" || (userId && !info && !error)) {
-    return <PracticeSkeleton label={t("Đang mở bài luyện tập…", "Opening practice…")} />;
+    return <PracticeSkeleton onExit={onExit} />;
   }
   if (!userId) {
     return <div className="rounded-2xl bg-white p-8 shadow-card space-y-4">
@@ -108,7 +127,7 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
       <Link href="/sign-in" className="primary inline-flex">{t("Đăng nhập", "Sign in")}</Link>
     </div>;
   }
-  if (error || !info || !activityId) {
+  if (error || !info || !activityId || !lessonId) {
     return <div className="rounded-2xl bg-white p-8 shadow-card space-y-4" role="alert">
       <h1 className="text-xl font-bold">{t("Không thể mở bài luyện tập", "Unable to open practice")}</h1>
       <p>{error}</p>
@@ -119,9 +138,9 @@ export function PracticePageContent({ activityId, lessonId, attemptId, review }:
     </div>;
   }
 
-  const onExit = () => { router.push(backHref); };
-  const props = { activityId, lessonTitle: info.lessonTitle, currentStreak, onExit, onStartNewAttempt, ...(attemptId ? { attemptId } : {}) };
-  return info.type === "matching"
-    ? <MatchingPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} />
-    : <QuizPracticeView key={`${activityId}:${attemptId || "new"}`} {...props} lessonAudio={info.lessonAudio} readingText={info.readingText} passScore={info.passScore} />;
+  const props = { activityId, onExit, onStartNewAttempt, attemptId: attemptId ?? undefined };
+  const key = `${activityId}:${attemptId || "new"}`;
+  return info.type === "quiz"
+    ? <QuizPracticeView key={key} {...props} lessonTitle={info.lessonTitle} metrics={metrics} lessonAudio={info.lessonAudio} readingText={info.readingText} passScore={info.passScore} />
+    : <InteractivePractice key={key} {...props} type={info.type} lessonId={lessonId} saved={info.saved} metrics={metrics} />;
 }

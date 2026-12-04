@@ -1,10 +1,11 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { Schema as MongooseSchema, type HydratedDocument } from "mongoose";
 import { PDF_REVIEW_MAX_READING_CHARS } from "../../pdf-review/pdf-review-document.js";
+import type { PdfSource } from "../../pdf-review/pdf-review-sources.js";
 
 export type ActivityDocument = HydratedDocument<Activity>;
 
-export const ACTIVITY_TYPES = ["quiz", "matching"] as const;
+export const ACTIVITY_TYPES = ["quiz", "matching", "sentence_order", "dictation", "flashcard"] as const;
 export type ActivityType = typeof ACTIVITY_TYPES[number];
 
 @Schema({ _id: false, strict: "throw" })
@@ -51,6 +52,9 @@ export class Activity {
 
   @Prop({ type: String, maxlength: PDF_REVIEW_MAX_READING_CHARS })
   readingText?: string;
+
+  @Prop({ type: [{ _id: false, publicId: { type: String, required: true }, name: { type: String, required: true } }], default: undefined })
+  pdfSources?: PdfSource[];
 
   @Prop({ required: true, trim: true, maxlength: 200 })
   title!: string;

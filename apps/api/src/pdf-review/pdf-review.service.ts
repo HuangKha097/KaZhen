@@ -4,6 +4,7 @@ import { completion, createImageReaders, loadPdfReviewModels } from "./ai-servic
 import { planSourceBatches, QUESTIONS_PER_CALL } from "./source-batches.js";
 import { verifyDraft, writeDraft, type VerifiedQuestion } from "./review-questions.js";
 import { readSources } from "./read-sources.js";
+import { generatePdfPractice } from "./pdf-practice.js";
 import type { PdfFile, PdfReviewOptions, PdfReviewProgress } from "./pdf-review-types.js";
 
 const MAX_REFILL_ROUNDS = 2;
@@ -15,6 +16,7 @@ export class PdfReviewService {
     const files = Array.isArray(input) ? input : input ? [input] : [];
     if (!files.length) throw pdfReviewError("INVALID", "Upload a valid PDF file.");
     if (files.length > PDF_REVIEW_MAX_FILES) throw pdfReviewError("FILES", "Upload at most three PDF files.");
+    if (options.activityType === "matching" && options.count < 2) throw pdfReviewError("MATCH_COUNT", "Word matching needs at least two pairs.");
     if (options.count < files.length) throw pdfReviewError("FILE_COVERAGE", "Request at least one question for each PDF.", 422);
     if (files.length > 1 && (options.startPage !== undefined || options.endPage !== undefined)) {
       throw pdfReviewError("PAGE_RANGE", "Choose one PDF to specify a page range.");
@@ -30,6 +32,12 @@ export class PdfReviewService {
       const complete = (prompt: object) => completion(model, prompt, signal);
       const { pages: preparedPages, documents } = await readSources(files, options, signal, createImageReaders(model, ocr, signal), onProgress);
       const remainingByFile = files.map((_, index) => Math.floor(options.count / files.length) + Number(index < options.count % files.length));
+      const { skippedPages, ocrPages, visualPages, unreadVisualPages } = documents[0]!;
+      const sourceDetails = { skippedPages, ocrPages, visualPages, unreadVisualPages, ...(documents.length > 1 ? { documents } : {}) };
+      if (options.activityType && options.activityType !== "quiz") {
+        const activity = await generatePdfPractice(complete, preparedPages, remainingByFile, options, options.activityType, onProgress);
+        return { activity, ...sourceDetails };
+      }
       const batches = planSourceBatches(preparedPages, remainingByFile, options.requirements);
       const usedPages = new Set<number>();
       const questions: VerifiedQuestion[] = [];
@@ -96,9 +104,7 @@ export class PdfReviewService {
       if (!questions.length) throw pdfReviewError("NO_QUESTIONS", "No draft questions passed source and answer checks.", 422);
       if (questions.length !== options.count) throw pdfReviewError("INCOMPLETE", "Could not verify the requested number of questions for every PDF.", 422);
       const readingText = [...new Set(summaries)].join("\n\n").slice(0, PDF_REVIEW_MAX_READING_CHARS);
-      const { skippedPages, ocrPages, visualPages, unreadVisualPages } = documents[0]!;
-      return { questions, readingText, skippedPages, ocrPages, visualPages, unreadVisualPages,
-        ...(documents.length > 1 ? { documents } : {}) };
+      return { questions, readingText, ...sourceDetails };
     } catch (error) {
       if (signal.aborted) throw pdfReviewError("TIMEOUT", "PDF processing did not complete in time.", 504);
       throw error;

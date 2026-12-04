@@ -132,7 +132,7 @@ export function LessonPreview({ lessonDetail, checklist, open, onOpenChange, onP
                   <div key={unit.id} className="rounded-xl border border-lavender p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold">
-                        {act.type === "quiz" ? `${uIdx + 1}. ` : `Cặp ${uIdx + 1}: `}
+                        {uIdx + 1}. {" "}
                         {unit.prompt}
                       </span>
                       {unit.requiresAudio && (
@@ -164,7 +164,9 @@ export function LessonPreview({ lessonDetail, checklist, open, onOpenChange, onP
                       </div>
                     )}
 
-                    {act.type === "quiz" && unit.explanation && (
+                    {(act.type === "sentence_order" || act.type === "dictation") && <p className="font-bold" lang="zh">{unit.correctAnswer}</p>}
+                    {act.type === "flashcard" && <p className="text-sm">{unit.pinyin} · {unit.correctAnswer}</p>}
+                    {unit.explanation && (
                       <div className="rounded-lg bg-mint/10 p-2.5 text-xs text-forest">
                         <span className="font-semibold"><AppIcon name="idea" size={20} /> {t("Giải thích đáp án: ", "Explanation: ")}</span>
                         {unit.explanation}

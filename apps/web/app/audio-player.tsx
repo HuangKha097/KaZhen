@@ -7,15 +7,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
 import { formatLessonError, grantAudioAccess, type AudioGrantResponse } from "./lessons-api";
+import practiceStyles from "./practice/practice-flow.module.css";
 
 interface AudioPlayerProps {
   assetId: string;
   title?: string;
   autoPlay?: boolean;
   className?: string;
+  practiceRates?: readonly number[];
 }
 
-export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps) {
+export function AudioPlayer({ assetId, title, className = "", practiceRates }: AudioPlayerProps) {
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
   const playerTitle = title || t("Âm thanh bài học", "Lesson audio");
@@ -26,6 +28,7 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [playingRate, setPlayingRate] = useState(1);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -48,6 +51,11 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
     loadGrant();
   }, [loadGrant]);
 
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => { audio?.pause(); };
+  }, [grant]);
+
   const getFullStreamUrl = (streamUrl: string): string => {
     const base = process.env.NEXT_PUBLIC_API_BASE_URL || "";
     try {
@@ -58,13 +66,16 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
     }
   };
 
-  const handlePlayPause = async () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
+  const handlePlayPause = async (rate = 1) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlaying && audio.playbackRate === rate) {
+      audio.pause();
     } else {
       try {
-        await audioRef.current.play();
+        audio.playbackRate = rate;
+        setPlayingRate(rate);
+        await audio.play();
       } catch (e: any) {
         if (e.name === "NotAllowedError") {
           setError(t("Trình duyệt chặn tự động phát. Vui lòng bấm để phát.", "Autoplay blocked. Please click play."));
@@ -87,16 +98,36 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
     return null;
   }
 
+  const normal = practiceRates?.[0] ?? 1;
+  const slow = practiceRates?.[1];
+  const speed = (rate: number) => `${new Intl.NumberFormat(locale).format(rate)}×`;
+
   return (
     <div
-      className={`rounded-xl border border-mint/60 bg-white p-3 shadow-xs ${className}`}
+      className={`${practiceRates ? `${practiceStyles.panel} ${practiceStyles.audio}` : "rounded-xl border border-mint/60 bg-white p-3 shadow-xs"} ${className}`}
       aria-label={t(`Trình phát âm thanh: ${playerTitle}`, `Audio player: ${playerTitle}`)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {practiceRates ? <>
+        <div className={practiceStyles.audioMain}>
+          <button type="button" className={practiceStyles.primary} disabled={loading || !grant || Boolean(error)}
+            onClick={() => void handlePlayPause(normal)} aria-label={isPlaying && playingRate === normal ? t("Tạm dừng", "Pause") : t("Phát âm thanh", "Play audio")}>
+            <AppIcon name={isPlaying && playingRate === normal ? "pause" : "speaker"} size={22} />
+          </button>
+          <span className={practiceStyles.audioText}><strong>{playerTitle}</strong><small>{loading ? t("Đang mở audio…", "Preparing audio…") : isPlaying ? speed(playingRate) : t(`Tốc độ thường (${speed(normal)})`, `Normal speed (${speed(normal)})`)}</small></span>
+        </div>
+        {slow !== undefined && <button type="button" className={practiceStyles.button} disabled={loading || !grant || Boolean(error)}
+          onClick={() => void handlePlayPause(slow)} aria-pressed={isPlaying && playingRate === slow}>
+          <AppIcon name={isPlaying && playingRate === slow ? "pause" : "clock"} size={17} /> {t(`Nghe chậm (${speed(slow)})`, `Slow audio (${speed(slow)})`)}
+        </button>}
+        {error && <div className="flex w-full flex-wrap items-center gap-2 text-sm">
+          <span role="alert" className={practiceStyles.alert}>{error}</span>
+          <button type="button" className={practiceStyles.button} onClick={() => void loadGrant()}>{t("Thử lại", "Retry")}</button>
+        </div>}
+      </> : <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
-            onClick={handlePlayPause}
+            onClick={() => void handlePlayPause()}
             disabled={loading || Boolean(error)}
             aria-label={isPlaying ? t("Tạm dừng", "Pause") : t("Phát âm thanh", "Play audio")}
             className="grid size-11 shrink-0 place-items-center rounded-full border border-mint bg-mint/30 text-forest transition-transform hover:scale-105 active:scale-95 disabled:opacity-50"
@@ -143,7 +174,7 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
             {t("Thử lại", "Retry")}
           </button>
         )}
-      </div>
+      </div>}
 
       {grant && (
         <audio
@@ -170,7 +201,7 @@ export function AudioPlayer({ assetId, title, className = "" }: AudioPlayerProps
         />
       )}
 
-      {duration > 0 && (
+      {!practiceRates && duration > 0 && (
         <div className="mt-2">
           <input
             type="range"

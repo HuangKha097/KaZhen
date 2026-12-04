@@ -73,43 +73,6 @@ export function LessonReaderSkeleton({ label, guest }: { label: string; guest: b
   );
 }
 
-export function PracticeSkeleton({ label }: { label: string }) {
-  return (
-    <SkeletonStatus label={label}>
-      <div className="space-y-5">
-        <div className="space-y-5 rounded-2xl bg-white p-4 shadow-card sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <SkeletonBlock className="size-11 rounded-xl" />
-              <div className="space-y-2">
-                <SkeletonBlock className="h-5 w-28 rounded-full" />
-                <SkeletonBlock className="h-5 w-40" />
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <SkeletonBlock className="h-10 w-20 rounded-xl" />
-              <SkeletonBlock className="h-10 w-20 rounded-xl" />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <div className="flex justify-between gap-2">
-              <SkeletonBlock className="h-4 w-28" />
-              <SkeletonBlock className="h-4 w-20" />
-            </div>
-            <SkeletonBlock className="h-2 w-full rounded-full" />
-          </div>
-        </div>
-        <div className="space-y-5 rounded-2xl bg-white p-5 shadow-card sm:p-6">
-          <SkeletonBlock className="h-6 w-2/3 sm:w-2/5" />
-          <div className="grid gap-3 sm:grid-cols-2">
-            {Array.from({ length: 4 }, (_, index) => <SkeletonBlock key={index} className="h-14 rounded-xl" />)}
-          </div>
-        </div>
-      </div>
-    </SkeletonStatus>
-  );
-}
-
 export function ProfileSkeleton({ label }: { label: string }) {
   return (
     <SkeletonStatus label={label}>

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchStudentProgress, listPracticeAttempts, type ListAttemptsResponse, type StudentProgress } from "./practice-api";
 import { LatestRequest } from "./latest-request";
 import { practiceHref } from "./practice-route";
+import { ACTIVITY_KINDS, isActivityKind } from "./activity-kinds";
 import { AppIcon } from "./ui/app-icon";
 import { LoadingState } from "./ui/loading-state";
 import { ListPagination } from "./ui/list-pagination";
@@ -119,13 +120,13 @@ function HistoryList({ getToken }: { getToken: () => Promise<string | null> }) {
         <div>
           <Link href={`/lessons/${item.lessonId}`} className="font-extrabold hover:text-forest hover:underline">{item.lessonTitle}</Link>
           <p className="text-xs text-ink-muted">
-            {item.activityTitle} · {item.activityType === "matching" ? t("Ghép thẻ", "Matching") : t("Trắc nghiệm", "Quiz")} · {new Date(item.createdAt).toLocaleDateString(locale)}
+            {item.activityTitle} · {isActivityKind(item.activityType) ? t(ACTIVITY_KINDS[item.activityType].vi, ACTIVITY_KINDS[item.activityType].en) : t("Luyện tập", "Practice")} · {new Date(item.createdAt).toLocaleDateString(locale)}
             {item.scope === "class" ? ` · ${t("Lớp học", "Class")}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-sm">
-            <p className="font-bold text-forest">{item.scoreFormatted ? `${item.scoreFormatted} / 100` : t("Chưa có điểm", "No score")}</p>
+            {item.activityType !== "flashcard" && <p className="font-bold text-forest">{item.scoreFormatted ? `${item.scoreFormatted} / 100` : t("Chưa có điểm", "No score")}</p>}
             <p className="text-xs text-ink-muted">{item.status === "completed" ? t("Đã hoàn thành", "Completed") : item.status === "abandoned" ? t("Đã bỏ dở", "Abandoned") : t("Đang làm", "In progress")}</p>
           </div>
           {item.contentRestricted ? <span className="badge bg-lavender text-ink-muted"><AppIcon name="lock" size={16} /> {t("Lớp đã rời", "Left class")}</span>

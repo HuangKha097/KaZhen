@@ -1,8 +1,8 @@
 # PRD — Nền tảng học và luyện tập tiếng Trung
 
-Phiên bản: 2.2 — V1/V2 giữ nguyên; quyết định nghiệp vụ V3-P0-02 đã duyệt, limits/recovery media còn chờ spike.
-Ngày: 2026-10-05 (Bản gốc V1: 2026-09-29).
-Trạng thái: V1 LOCKED; V2 đã được người dùng xác nhận phạm vi ngày 2026-10-01 theo BR-01 → BR-08 đã đồng ý.
+Baseline 2.2 · Cập nhật 2026-12-04 · Bản gốc V1 ngày 2026-09-29.
+
+V1 B đã nghiệm thu theo phạm vi khóa. V2 giữ phạm vi đã duyệt và còn chốt phát hành bị Blocked. Luồng nộp bài và chấm rubric V3 đã có code, đang In Review. Mục 3.6 ghi phần bổ sung đã triển khai trong bản làm việc hiện tại. [Kanban V1](./kanban.md) · [V2](./kanban-v2.md) · [V3](./kanban-v3.md)
 Nguồn: [research.md](./research.md). Research ghi nhận tầm nhìn sản phẩm; PRD xác định phần sẽ phát hành.
 Tài liệu kỹ thuật và thứ tự triển khai: [plan.md](./plan.md) (kỹ thuật V1 đã hoàn thành; V2 quy định tại mục 10).
 
@@ -61,7 +61,7 @@ V2 bổ sung tính năng thi đua có kiểm soát trong từng lớp học theo
 
 ### 3.3. Phạm vi chuẩn bị V3 — bài nói/viết và giáo viên chấm
 
-Người dùng yêu cầu lập kế hoạch V3 và xác nhận ngày 2026-10-05: “Nộp bài nói/viết có thể thao tác ghi âm trên web hoặc upload, giáo viên chấm theo rubric và phản hồi”. Đây là phạm vi chuẩn bị, chưa là lệnh triển khai các ticket V3 hoặc chứng nhận V2 đã hoàn thành. Bài viết gõ chữ Hán hoặc ảnh viết tay và streak ngay khi nộp hợp lệ kế thừa research 21C/31A, BR-03.
+Ngày 2026-10-05, người dùng duyệt phạm vi bài nói/viết, ghi âm web hoặc upload, giáo viên chấm theo rubric và phản hồi. Ngày 2026-10-07, người dùng giao rà soát và sửa các luồng này. Upload, lưu nháp, nộp và chấm đã có code, đang In Review theo board V3. Bài viết gõ chữ Hán hoặc dùng ảnh viết tay. Streak ghi nhận khi nộp hợp lệ theo BR-03 và quyết định V3. [Kết quả rà soát V3](./validation/V3-open-work-repair-progress.md)
 
 | Nhóm | Phạm vi V3 | Điều kiện còn phải chốt |
 | --- | --- | --- |
@@ -107,6 +107,18 @@ Các tính năng dưới đây vẫn thuộc tầm nhìn sản phẩm, ngoài k�
 
 Nhiều giáo viên độc lập, bảng hạng toàn nền tảng, thanh toán học sinh, AI chấm nói/viết, nhận dạng chữ viết, chat và lớp trực tuyến.
 
+### 3.6. Luyện tập và tạo bài từ PDF trong bản làm việc hiện tại
+
+| Luồng | Hành vi hiện có |
+| --- | --- |
+| Giáo viên tạo bài từ PDF | Chọn dạng luyện, số mục và tài liệu. AI tạo bản nháp có căn cứ theo tệp/trang. Giáo viên sửa, bỏ mục, bổ sung audio nếu cần, rồi lưu để xuất bản theo quyền của bài. |
+| Học sinh luyện tập | Có trắc nghiệm, ghép từ, xếp câu, nghe phản xạ và lật thẻ. Các dạng chấm đúng/sai dùng câu trả lời đầu tiên để tính điểm. Lật thẻ ghi nhận **Đã nhớ** hoặc **Ôn lại** và không có điểm thang 100. |
+| Bài ôn trong lớp | Giáo viên có thể đặt lịch mở/đóng lượt mới và xem kết quả đã hoàn thành của các dạng có chấm điểm. Ngưỡng điểm tùy chọn dùng để đọc kết quả trắc nghiệm. |
+| Động viên trong lượt | Mascot có thể xuất hiện cạnh đề. Sau phản hồi, màn ăn mừng mở ở mốc 3, 5, 10… câu đúng liên tiếp, và màn động viên mở khi sai hai câu liên tiếp. Lật thẻ dùng chuỗi tự đánh giá tương ứng. Đây là phản hồi trong lượt học, riêng với chuỗi ngày học và XP. |
+| Ôn lại tài liệu | Màn động viên hiển thị **Ôn lại bài ngay** khi lượt luyện có PDF gốc đã lưu và người học còn quyền. Mở PDF trong cùng tab, câu đã nộp được giữ lại. Khi quay lại, bài mở câu chưa trả lời của đúng lượt. |
+
+Xếp câu và nghe phản xạ ở đây là dạng luyện thường. Phạm vi phát hành V1/V2/V3, BR và tiêu chí nghiệm thu bên dưới vẫn theo quyết định đã chốt. [Thiết kế màn luyện](./design-guidelines.md#reader-và-luyện-tập) · [Kết quả kiểm thử](./validation/practice-pdf-2026-12-04.md)
+
 ## 4. Hành trình sử dụng
 
 ### 4.1. Học sinh
@@ -114,20 +126,20 @@ Nhiều giáo viên độc lập, bảng hạng toàn nền tảng, thanh toán 
 1. Xem bài công khai hoặc đăng nhập để lưu kết quả.
 2. Nhập mã lớp nếu cần học bài riêng; thấy trạng thái chờ/được duyệt.
 3. Tự chọn bài được phép xem, đọc chữ Hán/pinyin/nghĩa và nghe audio.
-4. Từ bài học, mở từng bài trắc nghiệm hoặc game ghép cặp trong tab trình duyệt mới; URL mang ID hoạt động luyện tập. Màn hình toàn trang tập trung vào câu hỏi hoặc hai cột ghép cặp, có tiến độ và điểm lượt làm; phản hồi và phần ghi nhớ hiện cạnh nội dung trên màn hình rộng, xếp dưới trên màn hình hẹp. Với game ghép cặp, chọn một thẻ mỗi cột rồi xác nhận để nhận phản hồi. Lịch sử mở lại đúng lượt đã lưu.
+4. Từ bài học, mở hoạt động ở màn luyện riêng. Tiến độ ở đầu trang, câu hỏi hoặc thẻ ở giữa và phản hồi/hành động ở cuối. Ghép cặp phản hồi khi chọn đủ hai thẻ. Lịch sử mở lại đúng lượt đã lưu.
 5. Hoàn thành lượt, xem điểm, XP và streak; có thể luyện lại.
 
 ### 4.2. Giáo viên
 
 1. Tạo lớp, cấp mã và duyệt học sinh thực tế.
-2. Soạn bài/câu hỏi, tải audio và kiểm tra nội dung.
+2. Soạn bài, tải audio và kiểm tra nội dung. Có thể tạo bản nháp từ PDF rồi duyệt từng mục theo luồng ở mục 3.6.
 3. Chọn công khai hoặc lớp được truy cập; xem trước và xuất bản.
 
 Nội dung nháp chưa xuất hiện cho học sinh. Cập nhật học liệu không thay đổi kết quả các lượt đã hoàn thành.
 
 ## 5. Yêu cầu chức năng V1/V2 và phạm vi dự thảo V3
 
-Giữ các mã FR của bản trước để đối chiếu. FR-06/07/08 về bài mở được lập kế hoạch V3, chưa triển khai; FR-11 thuộc V2.
+Giữ các mã FR để đối chiếu. FR-06/07/08 thuộc V3, với luồng chính còn In Review. FR-11 thuộc V2.
 
 | Mã | User story | Hành vi bắt buộc |
 | --- | --- | --- |

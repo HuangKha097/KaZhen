@@ -14,7 +14,10 @@ import { PracticeAnswersRepository } from "./practice-answers.repository.js";
 import { ActivitiesRepository } from "../lessons/activities.repository.js";
 import { LessonVersionsRepository } from "../lessons/lesson-versions.repository.js";
 import { LessonsRepository } from "../lessons/lessons.repository.js";
+import { DICTATION_PLAYBACK_RATES, learnerActivityUnit, normalizeDictation } from "../lessons/activity-content.js";
+import type { ActivityDocument, ActivityUnit } from "../lessons/schemas/activity.schema.js";
 import { readPdfQuestionImage } from "../pdf-review/pdf-review-images.js";
+import { readPdfSource } from "../pdf-review/pdf-review-sources.js";
 import { ClassesService } from "../classes/classes.service.js";
 import { XpEventsRepository } from "../progress/xp-events.repository.js";
 import { StreakService } from "../progress/streak.service.js";
@@ -60,8 +63,8 @@ export class PracticeService {
     const versionIds = versions.map(version => version._id.toString());
     if (!versionIds.length) return pageResult([], 0, query);
 
-    const quizzes = await this.activitiesRepository.findReviewQuizzes(versionIds);
-    const titles = new Map(quizzes.map(quiz => [quiz._id.toString(), quiz.title]));
+    const activities = await this.activitiesRepository.findScoredReviewActivities(versionIds);
+    const titles = new Map(activities.map(activity => [activity._id.toString(), activity.title]));
     if (!titles.size) return pageResult([], 0, query);
     const members = await this.classesService.listClassMembers(teacherId, lesson.classId);
     const names = new Map(members.map(member => [member.userId, member.displayName]));
@@ -126,7 +129,7 @@ export class PracticeService {
     }
 
     // BR-05: Archived lessons cannot start new attempts
-    if (lesson.status === "archived") {
+    if (lesson.status === "archived" || lessonVersion.status === "archived") {
       throw new BadRequestException({
         code: "VALIDATION_ERROR",
         message: "Cannot start an attempt on an archived lesson.",
@@ -134,7 +137,7 @@ export class PracticeService {
     }
 
     // BR-05: Draft lessons are invisible to non-teacher owners
-    if (lesson.status === "draft" && lesson.teacherId !== userId) {
+    if ((lesson.status === "draft" || lessonVersion.status === "draft") && lesson.teacherId !== userId) {
       throw new NotFoundException({
         code: "NOT_FOUND",
         message: "Lesson not found or not published.",
@@ -255,13 +258,29 @@ export class PracticeService {
       });
     }
 
+    const submittedAnswer = dto.answer.trim();
+    const flashcard = activity.type === "flashcard";
+    if (flashcard && submittedAnswer !== "review" && submittedAnswer !== "remembered") {
+      throw new BadRequestException({ code: "ACTIVITY_INVALID_FLASHCARD_RATING", message: "Choose review or remembered." });
+    }
+    const isCorrect = flashcard ? null : activity.type === "dictation"
+      ? evaluateUnitAnswer(normalizeDictation(submittedAnswer), normalizeDictation(unit.correctAnswer))
+      : evaluateUnitAnswer(submittedAnswer, unit.correctAnswer);
+
+    const afterFirstAnswer = (first: PracticeAnswerDocument) => {
+      if (flashcard && first.firstAnswer !== submittedAnswer) {
+        throw new ConflictException({ code: "ACTIVITY_FLASHCARD_ALREADY_RATED", message: "This card has already been rated in this attempt." });
+      }
+      return this.formatAnswer(activity, first, unit, false, isCorrect, submittedAnswer);
+    };
+
     const fingerprint = operationFingerprint(
       userId,
       "submit_answer",
       `${attemptId}:${dto.unitId}`,
       {
         unitId: dto.unitId,
-        answer: dto.answer.trim(),
+        answer: submittedAnswer,
       }
     );
 
@@ -275,7 +294,7 @@ export class PracticeService {
         { fingerprint: existingByOpKey.requestFingerprint, result: existingByOpKey },
         fingerprint
       );
-      return this.formatAnswer(attempt, activity, existingByOpKey, unit, true);
+      return this.formatAnswer(activity, existingByOpKey, unit, true);
     }
 
     // 2. Check if unit is already answered (BR-01 first-answer locking)
@@ -285,49 +304,24 @@ export class PracticeService {
     );
     if (existingUnitAnswer) {
       // First answer is permanently locked. Resubmission helps learning but does NOT overwrite firstAnswer (BR-01).
-      const currentEvaluation = evaluateUnitAnswer(dto.answer, unit.correctAnswer);
-      return this.formatAnswer(
-        attempt,
-        activity,
-        existingUnitAnswer,
-        unit,
-        false,
-        currentEvaluation,
-        dto.answer.trim()
-      );
+      return afterFirstAnswer(existingUnitAnswer);
     }
-
-    // 3. Evaluate answer correctness against unit definition
-    const isCorrect = evaluateUnitAnswer(dto.answer, unit.correctAnswer);
 
     try {
       const created = await this.practiceAnswersRepository.create({
         attemptId,
         unitId: dto.unitId,
-        firstAnswer: dto.answer.trim(),
+        firstAnswer: submittedAnswer,
         isCorrect,
         acceptedAt: new Date(),
         operationKey: dto.operationKey,
         requestFingerprint: fingerprint,
       });
 
-      return this.formatAnswer(attempt, activity, created, unit, true);
+      return this.formatAnswer(activity, created, unit, true);
     } catch (err: any) {
       if (err?.code === 11000) {
         // Race condition: another concurrent answer for this unit or operationKey won
-        const raceUnit = await this.practiceAnswersRepository.findByUnit(attemptId, dto.unitId);
-        if (raceUnit) {
-          const currentEvaluation = evaluateUnitAnswer(dto.answer, unit.correctAnswer);
-          return this.formatAnswer(
-            attempt,
-            activity,
-            raceUnit,
-            unit,
-            false,
-            currentEvaluation,
-            dto.answer.trim()
-          );
-        }
         const raceOpKey = await this.practiceAnswersRepository.findByOperationKey(
           attemptId,
           dto.operationKey
@@ -337,8 +331,10 @@ export class PracticeService {
             { fingerprint: raceOpKey.requestFingerprint, result: raceOpKey },
             fingerprint
           );
-          return this.formatAnswer(attempt, activity, raceOpKey, unit, true);
+          return this.formatAnswer(activity, raceOpKey, unit, true);
         }
+        const raceUnit = await this.practiceAnswersRepository.findByUnit(attemptId, dto.unitId);
+        if (raceUnit) return afterFirstAnswer(raceUnit);
       }
       throw err;
     }
@@ -454,8 +450,16 @@ export class PracticeService {
     return readPdfQuestionImage(publicId);
   }
 
+  async getReviewSource(userId: string, attemptId: string, index: number) {
+    const { activity, lesson, hasContentAccess } = await this.readAttemptContext(userId, attemptId);
+    if (!hasContentAccess) throw new ForbiddenException({ code: "FORBIDDEN", message: "Class content is no longer available." });
+    const source = lesson && activity.pdfSources?.[index];
+    if (!source) throw new NotFoundException({ code: "NOT_FOUND", message: "The original PDF was not found." });
+    return readPdfSource(source.publicId);
+  }
+
   async getAttempt(userId: string, attemptId: string) {
-    const { attempt, activity, hasContentAccess } = await this.readAttemptContext(userId, attemptId);
+    const { attempt, activity, lesson, hasContentAccess } = await this.readAttemptContext(userId, attemptId);
 
     const answers = await this.practiceAnswersRepository.findByAttemptId(attemptId);
     const answersMap = new Map(answers.map((a) => [a.unitId, a]));
@@ -463,11 +467,12 @@ export class PracticeService {
     const totalUnits = activity.units.length;
     const answeredUnits = answers.length;
     const correctUnits = answers.filter((a) => a.isCorrect === true).length;
-    const incorrectUnits = answeredUnits - correctUnits;
+    const flashcard = activity.type === "flashcard";
+    const incorrectUnits = flashcard ? 0 : answeredUnits - correctUnits;
     const isComplete = totalUnits > 0 && answeredUnits >= totalUnits;
     const scoreResult = calculateScore(correctUnits, totalUnits);
 
-    if (answeredUnits > 0 && attempt.score !== scoreResult.score) {
+    if (!flashcard && answeredUnits > 0 && attempt.score !== scoreResult.score) {
       await this.practiceAttemptsRepository.update(attemptId, { score: scoreResult.score });
       attempt.score = scoreResult.score;
     }
@@ -480,16 +485,9 @@ export class PracticeService {
       ? activity.units.map((u) => {
           const answered = answersMap.has(u.id);
           return {
-            id: u.id,
-            prompt: u.prompt,
-            pinyin: u.pinyin ?? "",
-            translation: u.translation ?? "",
-            audioAssetId: u.audioAssetId ?? null,
-            ...(u.pdfImageId ? { hasPdfImage: true } : {}),
-            options: u.options ?? [],
-            requiresAudio: Boolean(u.requiresAudio),
+            ...learnerActivityUnit(activity.type, u, answered),
             answered,
-            ...(answered
+            ...(answered && !flashcard
               ? {
                   correctAnswer: u.correctAnswer,
                   explanation: u.explanation ?? "",
@@ -512,6 +510,9 @@ export class PracticeService {
       activity: {
         id: activity._id.toString(),
         type: activity.type,
+        ...(activity.type === "dictation" ? { playbackRates: DICTATION_PLAYBACK_RATES } : {}),
+        ...(hasContentAccess && activity.type === "matching" ? { matchingChoices: activity.units.map(unit => unit.correctAnswer).sort() } : {}),
+        ...(hasContentAccess && lesson && activity.pdfSources?.length ? { pdfSourceNames: activity.pdfSources.map(file => file.name) } : {}),
         title: activity.title,
         instructions: hasContentAccess ? activity.instructions : "",
         order: activity.order,
@@ -522,7 +523,8 @@ export class PracticeService {
         unitId: a.unitId,
         firstAnswer: a.firstAnswer,
         isCorrect: a.isCorrect,
-        scoreUnits: a.isCorrect ? 1 : 0,
+        scoreUnits: flashcard ? null : a.isCorrect ? 1 : 0,
+        ...(flashcard ? { rating: a.firstAnswer } : {}),
         acceptedAt: a.acceptedAt,
       })),
       progress: {
@@ -531,14 +533,14 @@ export class PracticeService {
         correctUnits,
         incorrectUnits,
         isComplete,
-        score: answeredUnits > 0 ? scoreResult.score : (attempt.score ?? null),
+        score: flashcard ? null : answeredUnits > 0 ? scoreResult.score : (attempt.score ?? null),
         scoreFormatted:
-          answeredUnits > 0
+          flashcard ? null : answeredUnits > 0
             ? scoreResult.scoreFormatted
             : typeof attempt.score === "number"
             ? attempt.score.toFixed(2)
             : null,
-        rawScore: answeredUnits > 0 ? scoreResult.rawScore : (attempt.score ?? null),
+        rawScore: flashcard ? null : answeredUnits > 0 ? scoreResult.rawScore : (attempt.score ?? null),
       },
     };
   }
@@ -565,12 +567,11 @@ export class PracticeService {
   }
 
   private async formatAnswer(
-    attempt: PracticeAttemptDocument | any,
-    activity: any,
-    answer: PracticeAnswerDocument | any,
-    unit: any,
+    activity: ActivityDocument,
+    answer: PracticeAnswerDocument,
+    unit: ActivityUnit,
     isFirstAnswer: boolean,
-    currentEvaluation?: boolean,
+    currentEvaluation?: boolean | null,
     currentSubmittedAnswer?: string
   ) {
     const allAnswers = await this.practiceAnswersRepository.findByAttemptId(
@@ -579,16 +580,16 @@ export class PracticeService {
     const totalUnits = activity.units.length;
     const answeredUnits = allAnswers.length;
     const correctUnits = allAnswers.filter((a) => a.isCorrect === true).length;
-    const incorrectUnits = answeredUnits - correctUnits;
-    const scoreResult = calculateScore(correctUnits, totalUnits);
+    const flashcard = activity.type === "flashcard";
+    const incorrectUnits = flashcard ? 0 : answeredUnits - correctUnits;
+    const scoreResult = flashcard ? null : calculateScore(correctUnits, totalUnits);
 
     // Persist score on attempt document
-    await this.practiceAttemptsRepository.update(answer.attemptId.toString(), {
-      score: scoreResult.score,
-    });
+    if (scoreResult) {
+      await this.practiceAttemptsRepository.update(answer.attemptId.toString(), { score: scoreResult.score });
+    }
 
-    const isSubmissionCorrect =
-      currentEvaluation !== undefined ? currentEvaluation : Boolean(answer.isCorrect);
+    const scores = { score: scoreResult?.score ?? null, scoreFormatted: scoreResult?.scoreFormatted ?? null, rawScore: scoreResult?.rawScore ?? null };
 
     return {
       id: answer._id.toString(),
@@ -596,29 +597,27 @@ export class PracticeService {
       unitId: answer.unitId,
       firstAnswer: answer.firstAnswer,
       isCorrect: answer.isCorrect,
-      scoreUnits: answer.isCorrect ? 1 : 0,
+      scoreUnits: flashcard ? null : answer.isCorrect ? 1 : 0,
       acceptedAt: answer.acceptedAt,
       isFirstAnswer,
-      correctAnswer: unit.correctAnswer,
-      explanation: unit.explanation ?? "",
-      feedback: {
-        isCorrect: isSubmissionCorrect,
+      ...(flashcard ? { rating: answer.firstAnswer } : {
         correctAnswer: unit.correctAnswer,
         explanation: unit.explanation ?? "",
-        submittedAnswer: currentSubmittedAnswer ?? answer.firstAnswer,
-      },
-      score: scoreResult.score,
-      scoreFormatted: scoreResult.scoreFormatted,
-      rawScore: scoreResult.rawScore,
+        feedback: {
+          isCorrect: currentEvaluation ?? Boolean(answer.isCorrect),
+          correctAnswer: unit.correctAnswer,
+          explanation: unit.explanation ?? "",
+          submittedAnswer: currentSubmittedAnswer ?? answer.firstAnswer,
+        },
+      }),
+      ...scores,
       progress: {
         totalUnits,
         answeredUnits,
         correctUnits,
         incorrectUnits,
         isComplete: totalUnits > 0 && answeredUnits >= totalUnits,
-        score: scoreResult.score,
-        scoreFormatted: scoreResult.scoreFormatted,
-        rawScore: scoreResult.rawScore,
+        ...scores,
       },
     };
   }
@@ -699,7 +698,7 @@ export class PracticeService {
 
     // 4. Calculate final score from firstAnswer of each unit (BR-01)
     const correctUnits = allAnswers.filter((a) => a.isCorrect === true).length;
-    const scoreResult = calculateScore(correctUnits, totalUnits);
+    const score = activity?.type === "flashcard" ? null : calculateScore(correctUnits, totalUnits).score;
     const now = new Date();
 
     let isNewXp = false;
@@ -724,7 +723,7 @@ export class PracticeService {
             attemptId,
             {
               status: "completed",
-              score: scoreResult.score,
+              score,
               completedAt: now,
               completionOperationKey: dto.operationKey,
               completionFingerprint: fingerprint,
@@ -759,7 +758,7 @@ export class PracticeService {
       // Fallback for standalone / unit tests
       await this.practiceAttemptsRepository.update(attemptId, {
         status: "completed",
-        score: scoreResult.score,
+        score,
         completedAt: now,
         completionOperationKey: dto.operationKey,
         completionFingerprint: fingerprint,
@@ -819,8 +818,6 @@ export class PracticeService {
       correctUnits = allAnswers.filter((a) => a.isCorrect === true).length;
     }
 
-    const scoreResult = calculateScore(correctUnits, totalUnits > 0 ? totalUnits : 1);
-
     return {
       attempt: {
         id: attempt._id.toString(),
@@ -846,7 +843,7 @@ export class PracticeService {
         totalUnits,
         answeredUnits: totalUnits,
         correctUnits,
-        incorrectUnits: totalUnits - correctUnits,
+        incorrectUnits: rawScore === null ? 0 : totalUnits - correctUnits,
         isComplete: true,
         score: rawScore,
         scoreFormatted,

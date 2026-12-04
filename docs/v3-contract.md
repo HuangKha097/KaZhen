@@ -1,8 +1,8 @@
-# V3-P0-02 — Contract và truy vết để duyệt
+# V3 — Contract và truy vết quyết định
 
-Ngày 2026-10-05. **Dự thảo HOW 0.2; WHAT A/B/C đã được user duyệt ngày 2026-10-05, chưa có endpoint/schema/runtime V3.** User trả lời “Đồng ý nhóm A”, “Đồng ý nhóm B”, “Đồng ý nhóm C, XP +10” trong [bộ đề xuất](./validation/V3-P0-02-decision-proposal.md). Không dùng tài liệu này để vượt gate P0 hoặc tự viết P1. WHAT đã cập nhật vào [PRD](./prd.md); [biên bản](./validation/V3-P0-02-progress.md) giữ nguồn quyết định. HOW/limits/recovery chưa khóa toàn bộ, còn D06/D07 cuối.
+Cập nhật **2026-12-04**. Tài liệu giữ nguồn quyết định A/B/C, XP và quyền riêng tư từ P0-02. D06/D07 đã chốt cấu hình bản đầu. Các route upload, lưu nháp, nộp và chấm đã có code; các luồng chính vẫn In Review. [PRD](./prd.md) · [Biên bản quyết định](./validation/V3-P0-02-progress.md) · [Kết quả rà soát](./validation/V3-open-work-repair-progress.md)
 
-Nguồn nền: [plan §11](./plan.md#11-kỹ-thuật-v3--bài-mở-rubric-và-phản-hồi-đề-xuất), [design](./v3-design.md), [baseline](./validation/V3-P0-01-progress.md). Contract hiện hành [http-contract](../apps/api/src/contract/http-contract.ts) và [operations](../apps/api/src/contract/operations.ts) là code V1/V2; domain errors/receipts V3 dưới đây chưa tồn tại. Cần mở rộng allowlist error filter đúng ticket P1-02, không tuyên bố filter hiện có đã giữ mã V3/415.
+Quy ước chung lấy từ [HTTP contract](../apps/api/src/contract/http-contract.ts) và [operation keys](../apps/api/src/contract/operations.ts). Các bảng bên dưới ghi ý định thiết kế. Đối chiếu đường dẫn và DTO triển khai tại [controller bài mở](../apps/api/src/open-work/open-work.controller.ts). [Kiến trúc V3](./plan.md#11-kỹ-thuật-v3--bài-mở-rubric-và-phản-hồi-đề-xuất) · [Thiết kế V3](./v3-design.md)
 
 ## 1. Quyết định, phạm vi và giá trị chưa được chọn
 
@@ -11,8 +11,8 @@ Nguồn nền: [plan §11](./plan.md#11-kỹ-thuật-v3--bài-mở-rubric-và-ph
 | A: D01/D04 | Đã duyệt nhóm A; rubric tùy đề, normalized weighted score, công bố riêng/regrade có audit | RubricSnapshot, CriterionScore, AssessmentRevision, publication DTO |
 | B: D02/D03/D05/placement | Đã duyệt nhóm B; phương thức theo đề, teacher reopen, pinned version/lịch, archive chặn nộp, bài ở lớp | SubmissionSlot, reopen permit, status và boundary |
 | C: quyền/history/D07/D08 | Đã duyệt nhóm C; owner/current teacher, own submitted history sau leave, retention, XP +10 lần đầu mỗi activity/user | Projection, media purpose/refs, ledger invariant |
-| D06 limits cuối | Chờ P0-03 và user; không số mặc định | limitsVersion, MIME/codec/count/bytes/duration/dimensions/text bounds |
-| D07 binary storage/quota | Chờ số đo P0-03 và quyết định cuối | BackupManifest/version/checksum/holds; release readiness |
+| D06 giới hạn bản đầu | Đã chốt [cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md) | `limitsVersion`, MIME/codec, số lượng, dung lượng, thời lượng và giới hạn nội dung |
+| D07 binary storage/quota | Đã chốt chính sách bản đầu; quota thực và khôi phục đầy đủ còn chờ xác minh | BackupManifest/version/checksum/holds và chốt phát hành |
 
 `limitsVersion` phải tham chiếu chính sách đã duyệt với tất cả trường cần thiết; thiếu allowlist/limits hoặc backup/quota decision liên quan thì publish/intent không Ready. Không có fallback lấy 20 MB/300s của học liệu V1. Nếu user đổi nhóm, sửa state/DTO/index/oracle tương ứng trước khóa contract.
 

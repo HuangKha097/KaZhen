@@ -33,9 +33,9 @@ export class ActivitiesRepository {
       .exec();
   }
 
-  findReviewQuizzes(versionIds: string[]) {
-    return this.model.find({ lessonVersionId: { $in: versionIds }, type: "quiz" })
-      .select("lessonVersionId readingText title units.audioAssetId units.requiresAudio")
+  findScoredReviewActivities(versionIds: string[]) {
+    return this.model.find({ lessonVersionId: { $in: versionIds }, type: { $in: ["quiz", "dictation", "sentence_order"] } })
+      .select("title")
       .lean().exec();
   }
 

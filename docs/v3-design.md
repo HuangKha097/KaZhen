@@ -1,6 +1,6 @@
 # V3 — Thiết kế bài nói/viết, nộp bài và giáo viên chấm rubric
 
-Ngày cập nhật: 2026-10-05, giờ Việt Nam. Trạng thái: **WHAT nhóm A/B/C đã được user duyệt trong P0-02; HOW/limits/recovery chưa khóa toàn bộ, chưa triển khai/chưa nghiệm thu**. [Contract P0-02](./v3-contract.md) là đặc tả chi tiết đang chờ D06/D07 cuối; [biên bản quyết định](./validation/V3-P0-02-progress.md) ghi nguồn user.
+Cập nhật **2026-12-04**. D01–D05, D08 và phạm vi riêng tư theo quyết định của người dùng. D06/D07 đã chọn cấu hình bản đầu. Luồng upload, lưu nháp, nộp và chấm đã có code, đang **In Review**. [Cấu hình D06/D07](./validation/V3-P1-01-policy-decision.md) · [Kết quả rà soát và giới hạn](./validation/V3-open-work-repair-progress.md)
 
 Nguồn WHAT: [PRD](./prd.md), BR-03/04/05/06 và mục V3. Nguồn lịch sử: [research](./research.md), lựa chọn 19C/21C/31A. Nguồn stack/HOW: [plan](./plan.md). Điều phối: [kanban V3](./kanban-v3.md). Thiết kế này không đổi luật V1/V2 hoặc chứng nhận V2 đã hoàn thành.
 
@@ -8,12 +8,12 @@ Nguồn WHAT: [PRD](./prd.md), BR-03/04/05/06 và mục V3. Nguồn lịch sử:
 
 | Nhóm | Đã xác nhận / kế thừa | Chưa xác nhận |
 | --- | --- | --- |
-| Nói | D02: một audio ghi web hoặc upload ready; teacher rubric/feedback | MIME/codec/bytes/duration cuối và recording thực |
-| Viết | D02: text/ảnh/kết hợp theo method policy đề; không OCR | Số ảnh/bytes/dimensions/text caps cuối |
-| Streak/XP | Valid submit đã commit tính day ngay; D08 +10 XP lần đầu mỗi activity/user, retry/reopen/regrade không thêm | Transaction/ledger/delta thực chưa triển khai |
-| Điểm | D01 weighted-normalized100/raw/half-up2; D04 chấm nháp/công bố riêng/regrade audit | Ground truth/runtime theo snapshot phải chứng minh |
+| Nói | D02: một audio ghi web hoặc tải lên; giáo viên chấm rubric và phản hồi. Định dạng và dung lượng theo D06. | Ghi âm, lỗi quyền và phát lại trên đủ thiết bị thật |
+| Viết | D02: chữ Hán, ảnh hoặc cả hai theo đề; giới hạn theo D06. | Nhập chữ và xem ảnh riêng trên đủ thiết bị thật |
+| Streak/XP | Nộp hợp lệ ghi ngày học. D08 cấp 10 XP lần đầu cho mỗi hoạt động/học sinh. | Kiểm toàn bộ race, ranh giới ngày và đối chiếu sổ cái |
+| Điểm | D01 tính điểm theo trọng số và rubric của phiên bản. D04 lưu nháp, công bố riêng, chấm lại có lịch sử. | Kiểm đầy đủ quyền, race và luồng công bố trên môi trường phát hành |
 | Quyền đã duyệt | Owner/current teacher; own submitted content/media/published assessments sau leave; không đề/nháp/write lớp | Provider original/derived/thumbnail/race/history projections phải kiểm chứng |
-| Stack | Next.js/Tailwind, NestJS, MongoDB Atlas, Clerk, Cloudinary, Resend, Vercel/Render, pnpm, REST `/api/v1` | Runtime recording/private-upload/restore binary V3 chưa kiểm chứng |
+| Stack | Theo [plan](./plan.md). Một số phép thử dùng Atlas/Cloudinary trong môi trường cách ly. | Luồng browser với Clerk thật, tải và khôi phục binary đầy đủ |
 
 V3 không gồm AI chấm/nhận dạng chữ viết, giám sát, TTS, OTP login, import, trò chơi mới, bảng hạng liên lớp, thưởng thứ hạng hoặc chuyển provider. Điểm nói/viết không tham gia Weekly Challenge/Leaderboard V2. Không dùng tỷ lệ câu trắc nghiệm đúng để chấm bài mở.
 
@@ -47,7 +47,7 @@ Không công bố SLA chấm bài. Không TTL xóa nháp/submission/media/histor
 - [xp-event.schema.ts](../apps/api/src/progress/schemas/xp-event.schema.ts): `eventType` hiện chỉ practice/challenge, tham chiếu `attemptId`, amount default 10. D08 nay có nguồn user riêng, nhưng schema chưa hỗ trợ V3: cần source/ledger tương thích và unique activity/user, không nhét submission vào attemptId/default completion V1.
 - [backup-core.mjs](../.tools/backup-core.mjs): backup BSON/database; không chứng minh sao lưu Cloudinary binary hoặc Clerk identities.
 
-**Đề xuất HOW:** module bài mở riêng trong `apps/api/src` và các màn web tương ứng khi ticket được giao. Tái dùng auth, membership repositories, transaction và lịch Việt Nam sau kiểm chứng contract. Không nối submission vào `challengeattempts`, không đổi scoring/reward/leaderboard V2. Tên module/collections/API dưới đây là **đề xuất, chưa tồn tại**.
+Module [open-work](../apps/api/src/open-work) giữ bài giao, nháp, bài nộp, media và rubric riêng. Module tái dùng auth, quyền lớp, transaction và lịch Việt Nam. Bài mở có quy tắc điểm và thưởng riêng theo D08.
 
 ## 4. Mô hình dữ liệu đề xuất
 
@@ -113,9 +113,9 @@ Trong giới hạn được duyệt, hiển thị đồng hồ/size và cảnh b
 
 Text input hỗ trợ composition Hanzi IME: không submit giữa `compositionstart/end`, đếm độ dài theo quy tắc được chốt, giữ ký tự Unicode sau save/reload. Image input hiển thị thumbnail private, trạng thái upload/confirm/fail, xem rõ và thay/xóa draft theo D02/D06; MIME/dimensions kiểm tra server. Không OCR hoặc tự chấm chữ viết. D02 đã duyệt text/ảnh/kết hợp theo phương thức của đề; UI không nhận phương thức ngoài policy snapshot.
 
-## 6. Contract API đề xuất — chưa tồn tại
+## 6. Contract API và quyền
 
-Tất cả routes dưới prefix `/api/v1`; sử dụng auth/DTO/envelope/error baseline thực sau P0. Bảng là đặc tả dự kiến, không ví dụ API đang chạy. Không dùng Clerk ID/teacherId do client gửi để quyết định quyền.
+Tất cả route dưới `/api/v1`. Bảng tóm tắt thiết kế. Dùng [controller](../apps/api/src/open-work/open-work.controller.ts) để đối chiếu đường dẫn và DTO thực tế. Quyền đến từ phiên của người dùng và kiểm tra quyền lớp trên máy chủ.
 
 VI/EN là ngôn ngữ giao diện; user đã chọn không bắt buộc đề/feedback song ngữ hoặc dịch tự động. Instructions là nội dung giáo viên nhập; representation chi tiết và API/errors/state/receipt/reopen/history ở [contract P0-02](./v3-contract.md) thay các conditional lựa chọn chưa chốt trong bảng dự thảo dưới đây.
 
@@ -181,7 +181,7 @@ Mỗi artifact ghi commit, URL/môi trường đã xác minh, DB namespace khôn
 
 Chỉ chuyển ticket Ready khi dependency/exit gate đạt, D liên quan đã có quyết định, nguồn runtime/input cần thiết có thật và người dùng giao ticket. Freeze baseline V1/V2 cho thiết kế không đồng nghĩa V2 exit passed; phát hành V3 phải có release baseline được nghiệm thu hoặc quyết định nguồn/đường phát hành riêng ghi rõ, không miễn lỗi nền.
 
-P1-01 schema/index/migration đã triển khai tại [evidence V3-P1-01](./validation/V3-P1-01-progress.md); chưa triển khai endpoint/UI/media flow. P0-01 Done baseline; P0-02/03 đóng theo waiver, A/B/C và D06/D07 bản đầu đã khóa qua ủy quyền. Thiếu Android/30 người/production giữ gate QA/release, không khai PASS hoặc tự tạo tài khoản.
+P1-01 ghi kết quả schema/index/migration. Đợt 2026-10-07 đã rà luồng upload, lưu nháp, nộp và chấm. Xem các chốt còn lại về thiết bị, quyền và phát hành trong [board V3](./kanban-v3.md). [Bằng chứng P1-01](./validation/V3-P1-01-progress.md) · [Kết quả sửa luồng](./validation/V3-open-work-repair-progress.md)
 
 
 ## Cập nhật đầu vào triển khai V3-P1-01 — 2026-10-05
@@ -190,4 +190,4 @@ User đã ủy quyền “tự chọn”/“Giao bạn chọn cấu hình ban đ
 
 D07 chọn encrypted private GitHub Actions artifacts scope V3;7successful/90dexpiry, RPO24h/RTO4h targets; dataset50MiB/retained encrypted500MiB là policy ceilings, effective budget không vượt actual verified allowance, unknown quota chặn intent. Không đổi provider/tier, không nâng gói, chưa full binary workflow/drill. No TTL/history delete, orphan24h/refs/holds/fence giữ nguyên. Các dòng D06/D07 còn mở/readiness chưa đạt ở phần trên là lịch sử trước ủy quyền; nay P0 implementation readiness theo waiver+policy đã đủ cho ticket được giao. P1 checks và full release gates vẫn phải đạt.
 
-**Model implementation P1-01:** [schemas.ts](../apps/api/src/open-work/schemas.ts) và [runbook](./validation/V3-P1-01-migration.md) là ánh xạ đã kiểm cho schema/keys/indexes/migration/CAS. Các route/auth/provider/business services của P1-02 trở đi vẫn chưa triển khai. [evidence V3-P1-01](./validation/V3-P1-01-progress.md) giữ runtime assertions và phần chưa kiểm chứng.
+**Tầng dữ liệu P1-01** dùng [schemas.ts](../apps/api/src/open-work/schemas.ts) và [runbook](./validation/V3-P1-01-migration.md) cho schema, khóa, index và migration. Kết quả kiểm tra các lớp phía trên có trong [báo cáo sửa luồng](./validation/V3-open-work-repair-progress.md).

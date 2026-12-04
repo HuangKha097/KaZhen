@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Module, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Module, UnauthorizedException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { LessonsController } from '../dist/lessons/lessons.controller.js';
 import { LessonsService } from '../dist/lessons/lessons.service.js';
@@ -16,6 +16,7 @@ import { AuthGuard } from '../dist/auth/auth.guard.js';
 import { RolesGuard } from '../dist/auth/roles.guard.js';
 import { OptionalAuthGuard } from '../dist/auth/optional-auth.guard.js';
 import { configureHttpContract } from '../dist/contract/http-contract.js';
+import { MediaService } from '../dist/media/media.service.js';
 
 test('P2-03 Lessons contract, version immutability, scope & publish validation', async (t) => {
   // In-memory mock repositories
@@ -145,7 +146,7 @@ test('P2-03 Lessons contract, version immutability, scope & publish validation',
 
   const mockLessonVersionsRepository = {
     async create(data) {
-      const id = `version_${versionIdCounter++}`;
+      const id = (versionIdCounter++).toString(16).padStart(24, '0');
       const record = {
         _id: id,
         lessonId: data.lessonId,
@@ -321,6 +322,11 @@ test('P2-03 Lessons contract, version immutability, scope & publish validation',
       { provide: ClassesRepository, useValue: mockClassesRepository },
       { provide: MembershipsRepository, useValue: mockMembershipsRepository },
       { provide: UsersRepository, useValue: mockUsersRepository },
+      { provide: MediaService, useValue: {
+        async verifyDictationAudio(ids) {
+          if (ids.some(id => id !== 'recording_ready')) throw new BadRequestException({ code: 'ACTIVITY_DICTATION_AUDIO_UNAVAILABLE', message: 'Fixture clip unavailable' });
+        },
+      } },
     ],
   })(LessonsTestModule);
 
@@ -748,5 +754,56 @@ test('P2-03 Lessons contract, version immutability, scope & publish validation',
     });
     assert.equal(pubArchRes.status, 400);
     assert.equal(pubArchRes.body.error?.code, 'VALIDATION_ERROR');
+  });
+
+  await t.test('Practice activities save, validate and publish through the lesson endpoints', async () => {
+    const fixtures = {
+      matching: [
+        { id: 'p1', prompt: '水', translation: 'Nước', correctAnswer: 'Nước' },
+        { id: 'p2', prompt: '茶', translation: 'Trà', correctAnswer: 'Trà' },
+      ],
+      sentence_order: [{ id: 'sentence', prompt: 'Tôi muốn uống trà', options: ['我', '想', '喝', '茶', '。'], correctAnswer: '我想喝茶。', explanation: 'Chủ ngữ đứng trước động từ.' }],
+      dictation: [{ id: 'listen', prompt: 'Nghe và chép lại câu', correctAnswer: '我想喝茶。', audioAssetId: 'recording_missing', explanation: 'Người nói muốn uống trà.' }],
+      flashcard: [{ id: 'card', prompt: '谢谢', pinyin: 'xièxie', translation: 'Cảm ơn', correctAnswer: 'Cảm ơn' }],
+    };
+    const create = await apiRequest('/lessons', {
+      method: 'POST', user: 'teacher_1', body: { title: 'Luyện Nghe và Đọc', content: { text: '水。茶。谢谢！我想喝茶。' } },
+    });
+    assert.equal(create.status, 201);
+    const path = `/lessons/${create.body.data.id}`;
+    const draft = await apiRequest(path, { user: 'teacher_1' });
+    const expectedDraftVersionId = draft.body.data.version.id;
+    const post = (suffix, body) => apiRequest(path + suffix, { method: 'POST', user: 'teacher_1', body });
+
+    let dictationId;
+    for (const [type, units] of Object.entries(fixtures)) {
+      const activity = { type, title: type, units, expectedDraftVersionId };
+      if (type === 'sentence_order') {
+        assert.equal((await post('/activities', { ...activity, units: [{ ...units[0], options: ['我', '茶'] }] })).status, 400);
+      }
+      if (type === 'dictation') {
+        const { audioAssetId: _audio, ...withoutAudio } = units[0];
+        assert.equal((await post('/activities', { ...activity, units: [withoutAudio] })).status, 400);
+      }
+      const saved = await post('/activities', activity);
+      assert.equal(saved.status, 201, JSON.stringify(saved.body));
+      if (type === 'dictation') dictationId = saved.body.data.id;
+    }
+
+    assert.equal((await post('/publish')).body.error?.code, 'ACTIVITY_DICTATION_AUDIO_UNAVAILABLE');
+    fixtures.dictation[0].audioAssetId = 'recording_ready';
+    const patched = await apiRequest(`${path}/activities/${dictationId}`, {
+      method: 'PATCH', user: 'teacher_1', body: { units: fixtures.dictation },
+    });
+    assert.equal(patched.status, 200);
+    assert.equal((await post('/publish')).status, 200);
+    const { activities } = (await apiRequest(path)).body.data;
+    const sentence = activities.find(item => item.type === 'sentence_order').units[0];
+    assert.notEqual(sentence.options.join(''), '我想喝茶。');
+    assert.equal(sentence.correctAnswer, undefined);
+    const dictation = activities.find(item => item.type === 'dictation');
+    assert.deepEqual(dictation.playbackRates, [1, 0.75]);
+    assert.equal(dictation.units[0].correctAnswer, undefined);
+    assert.equal(activities.find(item => item.type === 'flashcard').units[0].translation, 'Cảm ơn');
   });
 });

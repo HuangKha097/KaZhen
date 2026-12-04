@@ -133,6 +133,7 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 .loading-spinner { display: inline-block; flex-shrink: 0; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ui-spin 900ms linear infinite; }
 .loading-skeleton { display: grid; gap: 16px; }
 .practice-page { @apply mx-auto min-h-screen max-w-[1240px] px-4 py-5 sm:px-8 sm:py-6; }
+.practice-page:has(> [data-interactive-practice]) { max-width: none; padding: 0; }
 .skeleton-block { display: block; background: var(--color-line); animation: ui-pulse 1.8s ease-in-out infinite; }
 .skeleton-block:not([class*="rounded-"]) { border-radius: 6px; }
 .mascot { position: relative; display: inline-block; max-width: 100%; flex-shrink: 0; vertical-align: middle; }
@@ -185,36 +186,6 @@ h1, h2, h3, p, a, button { overflow-wrap: anywhere; }
 .disclosure > :not(summary) { margin-bottom: 20px; }
 
 .reader-copy { max-width: 72ch; }
-.practice-question { animation: ui-enter var(--motion-panel) ease-out; }
-.practice-feedback { animation: ui-enter var(--motion-panel) ease-out; }
-.practice-option:disabled { opacity: 1; }
-.quiz-surface {
-  min-width: 0;
-  border: 1px solid var(--card-border);
-  border-radius: 22px;
-  background: rgb(255 253 251 / 96%);
-  box-shadow: 0 8px 24px rgb(117 59 31 / 7%);
-}
-.quiz-grid { display: grid; gap: 16px; }
-.quiz-progress { display: block; width: 100%; height: 9px; appearance: none; border: 0; border-radius: 999px; background: #ebe1d9; }
-.quiz-progress::-webkit-progress-bar { border-radius: 999px; background: #ebe1d9; }
-.quiz-progress::-webkit-progress-value { border-radius: 999px; background: #e0783c; }
-.quiz-progress::-moz-progress-bar { border-radius: 999px; background: #e0783c; }
-.quiz-material { background: #fff0e3; border-color: #f6e1d1; box-shadow: none; }
-.quiz-question-nav { border-top: 1px solid var(--card-border); }
-.quiz-option[aria-checked="true"] .quiz-choice-dot { border-color: var(--color-forest); background: var(--color-forest); box-shadow: inset 0 0 0 3px #fff; }
-.quiz-palette-current { border-color: #b94d16; background: #b94d16; color: #fff; }
-.quiz-check.primary { min-height: 52px; width: 100%; border-radius: 16px; background: linear-gradient(110deg, #bf4f17, #b23d10); box-shadow: inset 0 -3px 0 rgb(122 44 17 / 22%); }
-.quiz-check.primary:hover:not(:disabled) { background: #9c3712; }
-@media (min-width: 768px) {
-  .quiz-prompt { min-height: 94px; padding-right: 118px; background: url("/images/decorative/08-stacked-books.png") right center / 104px auto no-repeat; }
-}
-@media (min-width: 1024px) {
-  .quiz-grid { grid-template: "question sidebar" 1fr "question actions" auto / minmax(0, 2.08fr) minmax(0, 1fr); align-items: start; }
-  .quiz-question { grid-area: question; }
-  .quiz-sidebar { grid-area: sidebar; }
-  .quiz-actions { grid-area: actions; align-self: end; }
-}
 .animate-shake { animation: ui-shake 200ms ease-out 1; }
 .completion-confirmed { border-top: 3px solid var(--color-forest); }
 

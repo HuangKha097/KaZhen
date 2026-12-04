@@ -1,6 +1,6 @@
 # KaZhen — định hướng giao diện Mơ & Kem
 
-Cập nhật: **2026-10-03**. Người dùng chọn mẫu **01 — Mơ & Kem** và giao triển khai UI: sidebar trên desktop, điều hướng đáy trên mobile. **Đã triển khai và kiểm tra trên build production local**; phạm vi và giới hạn kiểm tra tại [bằng chứng UI](./validation/mo-kem-ui-2026-10-03.md).
+Cập nhật **2026-12-04**. Mẫu **01 — Mơ & Kem** được chọn ngày 2026-10-03. Tài liệu ghi bố cục đang dùng cho workspace, bài học và màn luyện tập. [Kiểm thử nền giao diện](./validation/mo-kem-ui-2026-10-03.md) · [Kiểm thử màn luyện và ôn PDF](./validation/practice-pdf-2026-12-04.md)
 
 ## 1. Quyết định và nguồn áp dụng
 
@@ -45,7 +45,8 @@ Nunito Sans được lưu trong app và nạp bằng `next/font/local`, kèm [ng
     - *Tối ưu Mobile*: ẩn khỏi header trên màn hình hẹp (`< 640px`), chuyển thành thẻ điều khiển nhạc chuyên dụng (`BgmDropdownCard`) ở đầu menu dropdown của Avatar (`.account-dropdown`).
     - *Điều phối âm thanh (`audioCoordinator`)*: tự động tạm dừng nhạc nền khi học sinh nghe audio bài học/luyện tập và tự động phát tiếp ngay khi kết thúc.
   - **Khối Chuỗi học và Tổng EXP** hiển thị lửa, tia sét và số, dùng `/me/progress` hiện có. Nhãn trợ năng đọc đầy đủ đơn vị. Tải lỗi dùng dấu “—”. Số đếm tăng tốc mượt mà và chỉ làm mới theo phiên tài khoản hoặc sự kiện tiến độ.
-  - Nút chuông của tài khoản mở bảng **Thông báo trong 7 ngày gần nhất**. Nút **Đọc tất cả** xóa dấu chưa đọc trong bản xem trước cục bộ.
+  - Nút chuông mở bảng thông báo mẫu. **Đọc tất cả** cập nhật dấu chưa đọc trong bản xem trước cục bộ.
+- Nút chat nổi mở bản xem trước có lời chào. Khung nhập hiện ở trạng thái chưa hỗ trợ gửi.
 - Menu avatar là dropdown neo dưới avatar, không dùng dialog/backdrop; chỉ có **Trang cá nhân, About, Upgrade plans, Đăng xuất** (kèm thẻ BGM trên mobile) theo yêu cầu tiếp theo của người dùng. Đóng khi bấm ra ngoài, Tab/Escape hoặc đổi trang; hỗ trợ phím mũi tên/Home/End. `/about` giới thiệu sản phẩm hiện có; `/upgrade-plans` có trạng thái chưa có thông tin gói, không tự thêm giá, checkout hoặc quyền thuê bao.
 - Mobile: header gọn với brand, tiến độ và tài khoản. Điều hướng chính nằm dưới, giữ biểu tượng, nhãn và nền riêng cho mục hiện tại. Khi cuộn, thanh dưới cách mép màn hình và bo hai đầu, có đệm cho vùng thao tác hệ thống.
 - Nút **KaZhen AI** đổi từ Bot01 sang Bot02 khi rê chuột và hiện dấu ba chấm trước lời chào VI/EN. Bấm nút mở khung chat nổi tại góc phải. Ô soạn tin dùng để xem trước giao diện. **Về đầu trang** xuất hiện khi cuộn xuống. Trên mobile, hai nút nằm trên thanh điều hướng đáy.
@@ -72,11 +73,19 @@ Danh sách bài học dùng hai cột trên desktop và một cột dưới 640 
 
 Khung ứng dụng dùng ảnh nền hoa đào và dãy núi do người dùng cung cấp. Màn đăng nhập và đăng ký dùng nền ShapeGrid của React Bits.
 
-Màn trắc nghiệm `/practice` đặt điểm và tiến độ thực ở đầu trang, câu hỏi và đáp án trong thẻ chính, danh sách câu và phản hồi ở cột phải trên desktop. Mobile xếp câu hỏi, nút kiểm tra và phản hồi theo thứ tự đọc. Bảng câu hỏi vẫn mở từ thanh đầu trang.
+Reader có chế độ đọc tập trung, pinyin, bản dịch và audio. Người học mở lượt luyện từ hành động ở đầu bài hoặc từ card của từng dạng bài. `/practice` dùng khung riêng với thanh tiến độ ở trên, câu hỏi hoặc thẻ ở giữa và phản hồi/hành động ở cuối. Bảng câu hỏi trắc nghiệm mở từ tiêu đề bài. Nút thoát đưa về đúng bài học.
 
-Reader có thể thu gọn shell để ưu tiên đọc/nghe. `/practice` dùng khung tập trung: câu hỏi/bảng ghép, tiến độ, xác nhận, feedback và đường về đúng bài. Không bắt buộc sidebar toàn app trong luyện tập. Giữ route/tab riêng, `activityId`, `lessonId`, `attemptId` và đường quay lại theo plan §2.2; không đưa đáp án/điểm/token vào URL.
+- **Trắc nghiệm:** chọn đáp án rồi kiểm tra. Phản hồi có nhãn, biểu tượng, đáp án đúng và lời giải đã được máy chủ cấp.
+- **Ghép từ:** chọn một thẻ mỗi cột để nhận phản hồi. Có thể ghép lại cặp sai, với điểm vẫn theo lần đầu.
+- **Xếp câu, nghe phản xạ, lật thẻ:** cùng bố cục nhưng giữ điều khiển riêng. Xếp câu dùng khay thẻ. Nghe phản xạ đặt bản thu cạnh vùng nhập, hỗ trợ tốc độ chậm. Lật thẻ hiện nghĩa khi lật và lưu lựa chọn **Đã nhớ** hoặc **Ôn lại**.
 
-Reader chỉ có nút bắt đầu trong từng card hoạt động, bỏ nhóm nút lặp ở cuối; nút trắc nghiệm không có emoji viết tay. Nhãn “Tiến độ câu hỏi” không có icon phụ. Feedback dùng “Đúng/Sai”, “Chính xác/Chưa chính xác”, “Lần đầu đúng/sai” thay thuật ngữ nội bộ “+1/0 đơn vị”; điểm vẫn theo BR-01 và câu trả lời đầu tiên, không đổi sang cộng 1 điểm cho từng câu.
+#### Mascot và màn chuyển câu
+
+Mascot suy nghĩ thỉnh thoảng hiện cạnh đề hoặc hướng dẫn sau một nhịp chờ. Chỗ đặt ảnh đã được dành sẵn trên các câu được chọn để các đáp án không nhảy. Sau khi người học xem phản hồi và tiếp tục, mascot có màn riêng ở giữa trang để ăn mừng chuỗi đúng hoặc động viên sau hai câu sai liên tiếp.
+
+Lời khen và lời động viên thay đổi theo lượt xuất hiện. Ảnh và chữ mờ dần khi vào và ra. Nền kem được giữ liền mạch qua đoạn chuyển, tránh lộ mảng trắng sau ảnh. Màn tự chuyển sau khoảng **2,8 giây**. Khi bật giảm chuyển động, mascot dùng ảnh tĩnh và thông điệp vẫn đọc được.
+
+Nếu bài có PDF gốc, màn động viên có mục **Ôn lại bài ngay** và danh sách tên tệp. Màn chờ người học chọn PDF hoặc bấm **Tiếp tục**. Lỗi tải tệp hiện ngay dưới danh sách và cho phép thử lại. PDF mở trong cùng tab; quay lại dùng lượt đã lưu.
 
 ### Đăng nhập và đăng ký
 
@@ -95,8 +104,7 @@ Thiết kế phải kiểm tra 320/390/768/1280 px, chiều cao thấp, VI/EN d�
 | Bài học | Lời chào ngắn, banner tĩnh có nút **Học ngay**, tìm kiếm gọn và danh sách/card bài có nút mở bài. | Tự chọn bất kỳ bài xuất bản có quyền xem; không khóa tuần tự. Banner không đại diện dữ liệu tiến độ. |
 | CTA học | **Tiếp tục học** khi có lượt dở dang thật và đích resume hợp lệ; nếu không có, dùng **Mở bài** hoặc hành động chọn bài phù hợp. | Nút không tự tạo lượt/resume dựa trên bài minh họa trong ảnh. |
 | Đọc/nghe | Hanzi lớn, pinyin/dịch bật tắt, audio gần nội dung; hoạt động dễ tìm sau phần đọc hoặc khu cạnh. | Nội dung giáo viên, quyền nghe và lỗi grant giữ nguyên; không thêm TTS/ghi âm. |
-| Trắc nghiệm | Một câu làm trọng tâm, lựa chọn lớn, nút xác nhận gần câu; feedback cạnh hoặc dưới câu. | Chỉ hiển thị đúng/sai/lời giải khi API cho phép, tính điểm lựa chọn đầu như V1. |
-| Ghép cặp | Hai nhóm thẻ rõ, vùng chọn/xác nhận sát bảng; trạng thái có chữ/ký hiệu. | Giữ chạm/phím và xác nhận; ghép lại để học không sửa điểm lần đầu. |
+| Màn luyện | Khung dùng chung cho năm dạng bài, với tiến độ, vùng bài tập và phản hồi tách rõ. | Chạm và bàn phím theo từng dạng; điểm, lời giải và trạng thái lưu theo phản hồi của API. |
 | Kết quả/lịch sử | Điểm rõ, XP/streak phụ; quay bài/luyện lại phân cấp, lịch sử dễ đọc. | Thành công/thưởng chỉ sau backend xác nhận; lịch sử mở đúng lượt và theo quyền hiện tại. |
 | Lớp học sinh | Danh sách lớp, mã tham gia và trạng thái membership trong khu Lớp học. | Pending/rejected/revoked có nhãn; không thay quy tắc duyệt/quyền học liệu. |
 | Giáo viên | Danh sách học liệu/lớp/audio trước; editor chia nhóm thông tin, nội dung, hoạt động và preview. | Draft/publish/archive, upload và quyền giáo viên giữ nguyên; lỗi gần trường. |
@@ -113,8 +121,8 @@ Theo yêu cầu custom cursor, app dùng [hai SVG tự vẽ](../apps/web/public/
 
 Loading theo tác vụ, không phần trăm giả; empty khác lỗi; thông báo lưu/hoàn thành dựa trên API. Motion ngắn để phản hồi thao tác, không trang trí liên tục. Animate UI/Motion trong đặc tả V1 là **lựa chọn prototype cần đánh giá**, không yêu cầu thêm dependency hoặc thay kiến trúc vì quyết định này.
 
-## 6. Tình trạng và bước triển khai
+## 6. Kết quả kiểm tra
 
-Đã triển khai theo yêu cầu trực tiếp: shell học sinh/giáo viên, trang bài học, khu lớp riêng tại `/classes`, hệ màu/font/control dùng chung, hồ sơ và khung xác thực. Reader/quiz/matching dùng theme chung và giữ logic luyện tập hiện có. Build/typecheck và 6 test API client đã qua; kiểm tra browser local có [bằng chứng riêng](./validation/mo-kem-ui-2026-10-03.md). Chưa deploy, chưa nghiệm thu thiết bị thật hoặc đo hiệu năng; không đổi trạng thái ticket V1/V2 hay lịch sử nghiệm thu cũ.
+Bản giao diện nền được kiểm trên build local. Màn luyện mới được kiểm trên Edge với viewport điện thoại và máy tính, dữ liệu giả lập, bàn phím, giảm chuyển động và trạng thái lỗi khi tải PDF. Kết quả theo từng trường hợp và các giới hạn được ghi trong [bằng chứng giao diện nền](./validation/mo-kem-ui-2026-10-03.md) và [kết quả luyện tập/PDF](./validation/practice-pdf-2026-12-04.md).
 
 Tham chiếu: [bộ đề xuất và quyết định chọn mẫu](./design/orange-redesign-2026-10-03/README.md), [brief tạo ảnh](./design/orange-redesign-2026-10-03/prompts.md), [đặc tả UI V1](./v1-ui-refresh-spec.md).

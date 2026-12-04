@@ -1,4 +1,4 @@
-# Database foundations — P1-02
+# Database — nền dữ liệu và học liệu luyện tập
 
 P1-02 cung cấp schema/repository/index/transaction cho bốn collection. [Bằng chứng Atlas](../validation/P1-02-db-evidence.json) được tạo bởi `apps/api/test/database.test.mjs`; [báo cáo nghiệm thu](../validation/P1-02-progress.md) phân biệt kết quả thật và phần chưa làm.
 
@@ -32,4 +32,16 @@ Nguồn kỹ thuật đã đối chiếu: [Mongoose transactions](https://mongoo
 - `pnpm --filter @kazhen/api build`, rồi `pnpm --filter @kazhen/api test:db`: test dùng credential từ môi trường/`apps/api/.env`, tự tạo namespace test ngắn và riêng cho mỗi lần chạy; kiểm tra DB rỗng trước seed, dọn đúng database này sau test. Không dùng DB ứng dụng cho fixtures và không chạy trên NODE_ENV=production. Test thiếu credentials/kết nối thật sẽ fail, không chuyển sang mock hoặc skip.
 - Atlas của lần kiểm chứng giới hạn tên DB 38 bytes; namespace test hiện ngắn hơn. Đây là chi tiết vận hành thực tế, không phải thay đổi plan.
 
-Chưa triển khai production, không migrate/xóa dữ liệu kazhen_dev, không tạo dữ liệu lớp/người dùng thật. Chưa nghiệm thu login/linking, webhook out-of-order/tombstone, ownership hoặc tính năng học.
+Kiểm thử P1-02 chỉ xác nhận tầng nền dữ liệu trong phạm vi ghi ở báo cáo của ticket. Xem [Deployment](../deployment.md) cho các môi trường đã được kiểm tra sau đó.
+
+## Bài học, lượt luyện và tệp nguồn
+
+| Collection | Dữ liệu sử dụng trong luồng hiện tại |
+| --- | --- |
+| `lessons` / `lessonversions` | Bài có trạng thái nháp, xuất bản hoặc lưu trữ. Phiên bản giữ nội dung, phạm vi và lớp được xem. Một bài có thể có lịch mở/đóng lượt mới và ngưỡng điểm tùy chọn. |
+| `activities` | Thuộc một `lessonVersionId`, có `type` và các đơn vị để luyện. `readingText`, `units[].pdfImageId` và `pdfSources` là các trường bổ sung tùy bài. |
+| `practiceattempts` / `practiceanswers` | Lượt gắn với bài, phiên bản và hoạt động. Câu trả lời đầu tiên được lưu để khôi phục tiến độ và tính điểm. Đánh giá lật thẻ được trả về qua `rating`; điểm để `null`. |
+
+`pdfSources` lưu tên và mã Cloudinary của PDF gốc theo thứ tự tệp. PDF và ảnh cắt lưu riêng ở Cloudinary dưới chế độ có xác thực. API chỉ trả tên tệp cho lượt có quyền và cấp binary qua route riêng. Bài cũ chưa có trường `pdfSources` tiếp tục dùng nội dung đã lưu. Khi tạo phiên bản nháp mới từ bản xuất bản, mã nguồn giữ tham chiếu PDF cùng hoạt động được sao chép. [Thiết kế luồng PDF](../plan.md#24-tạo-bài-từ-pdf-lưu-tài-liệu-và-mở-lại-lượt-luyện)
+
+`draft` là trạng thái của bài học, phiên bản học liệu hoặc thử thách tuần. Lớp mới được tạo với trạng thái `active`; dùng trạng thái của bản ghi để xác định phạm vi dọn dữ liệu. Ngày 2026-12-04 đã xác minh xóa đúng bốn bài nháp được duyệt và bốn phiên bản tương ứng trong `kazhen_dev`, sau khi lưu bản sao và kiểm tra lượt luyện tham chiếu.
