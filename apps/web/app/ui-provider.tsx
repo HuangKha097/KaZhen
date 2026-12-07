@@ -4,13 +4,15 @@ import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { enUS, viVN } from "@clerk/localizations";
 import { MotionConfig } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { requestApiData } from "./api-response";
+import type { Entitlement } from "./ui/chat-api";
 
 export type Locale = "vi" | "en";
-type Profile = { clerkUserId: string; displayName: string; role: "student" | "teacher"; locale: Locale; status: "active" };
+type Profile = { clerkUserId: string; displayName: string; role: "student" | "teacher"; locale: Locale; status: "active"; canReviewTeachers?: boolean };
 type State = "loading" | "ready" | "error";
 const UiContext = createContext<{
   locale: Locale; t: (vi: string, en: string) => string; setLocale: (locale: Locale) => Promise<void>;
-  profile: Profile | null; state: State; saving: boolean; saveError: boolean; retry: () => void;
+  profile: Profile | null; entitlement: Entitlement | null; state: State; saving: boolean; saveError: boolean; retry: () => void;
 } | null>(null);
 
 function remember(locale: Locale) {
@@ -29,6 +31,7 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
   const { getToken, userId, isLoaded } = useAuth();
   const [locale, updateLocale] = useState(initialLocale);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [membership, setMembership] = useState<{ owner: string; entitlement: Entitlement } | null>(null);
   const [state, setState] = useState<State>("loading");
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -86,6 +89,30 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
     return () => { active = false; controller.abort(); clearTimeout(timeout); };
   }, [isLoaded, userId, request, attempt]);
 
+  useEffect(() => {
+    if (!isLoaded || !userId || state !== "ready") return;
+    let controller: AbortController | undefined;
+    const refresh = (refreshRole: boolean) => {
+      if (document.visibilityState !== "visible" || controller) return;
+      const reading = new AbortController();
+      controller = reading;
+      const signal = AbortSignal.any([reading.signal, AbortSignal.timeout(10_000)]);
+      const roleCheck = refreshRole ? request(signal).then(user => {
+        if (!reading.signal.aborted && identity.current === userId) setProfile(current =>
+          current && (user.role !== current.role || user.canReviewTeachers !== current.canReviewTeachers) ? user : current);
+      }) : undefined;
+      const planCheck = requestApiData<Entitlement>(getToken, "/chat/entitlement", { signal }).then(entitlement => {
+        if (!signal.aborted && identity.current === userId) setMembership({ owner: userId, entitlement });
+      });
+      void Promise.allSettled([roleCheck, planCheck]).finally(() => { if (controller === reading) controller = undefined; });
+    };
+    const refreshAccount = () => refresh(true);
+    refresh(false);
+    window.addEventListener("focus", refreshAccount);
+    const timer = setInterval(refreshAccount, 60_000);
+    return () => { controller?.abort(); clearInterval(timer); window.removeEventListener("focus", refreshAccount); };
+  }, [getToken, isLoaded, request, state, userId]);
+
   async function setLocale(next: Locale) {
     if (saveLock.current || state !== "ready") return;
     setSaveError(false);
@@ -105,6 +132,7 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
 
   return <UiContext.Provider value={{ locale, t, setLocale,
     profile: profile?.clerkUserId === userId ? profile : null,
+    entitlement: membership && membership.owner === userId ? membership.entitlement : null,
     state: !isLoaded ? (authTimedOut ? "error" : "loading") : (userId && profile?.clerkUserId !== userId && state === "ready") ? "loading" : state,
     saving, saveError, retry: () => { if (!isLoaded) location.reload(); else setAttempt(value => value + 1); } }}>{children}</UiContext.Provider>;
 }

@@ -3,6 +3,7 @@ export interface ApiError {
   code: string;
   message: string;
   requestId?: string;
+  retryAfterSeconds?: number;
 }
 
 export async function requestApiResponse(
@@ -53,9 +54,17 @@ export async function requestApiResponse(
       code: json?.code || json?.error?.code || "UNKNOWN_ERROR",
       message: json?.message || json?.error?.message || "An unexpected error occurred",
       requestId: json?.requestId,
+      retryAfterSeconds: Number(response.headers.get("Retry-After")) || undefined,
     };
     throw error;
   }
 
   return response;
+}
+
+export async function requestApiData<T>(getToken: () => Promise<string | null>, endpoint: string, options?: RequestInit): Promise<T> {
+  const signal = options?.signal ?? AbortSignal.timeout(15_000);
+  const response = await requestApiResponse(endpoint, await getToken(), { ...options, signal });
+  if (response.status === 204) return undefined as T;
+  return (await response.json()).data as T;
 }

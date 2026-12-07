@@ -7,8 +7,11 @@ import { useUi } from "../ui-provider";
 import { PracticeThinking, type usePracticeMascot } from "./practice-mascot";
 import styles from "./practice-flow.module.css";
 
-function PracticeLayout({ top, children, footer, wide, returning }: { top: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean; returning?: boolean }) {
-  return <div className={styles.frame} data-interactive-practice data-mascot-returning={returning || undefined}>
+type TutorPosition = { attemptId: string; unitId?: string };
+
+function PracticeLayout({ top, children, footer, wide, returning, tutor }: { top: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean; returning?: boolean; tutor?: TutorPosition }) {
+  return <div className={styles.frame} data-interactive-practice data-mascot-returning={returning || undefined}
+    data-tutor-attempt={tutor?.attemptId} data-tutor-unit={tutor?.unitId}>
     <div className={styles.top}>{top}</div>
     <div className={styles.stage}><div className={`${styles.content} ${wide ? styles.wide : ""}`}>{children}</div></div>
     {footer && <div className={styles.footer}><div className={styles.footerInner}>{footer}</div></div>}
@@ -22,15 +25,16 @@ function PracticeExit({ onExit }: { onExit: () => void }) {
   </button>;
 }
 
-export function PracticeFrame({ onExit, done, total, metrics, score, children, footer, wide, mascot }: {
+export function PracticeFrame({ onExit, done, total, metrics, score, children, footer, wide, mascot, tutor }: {
   onExit: () => void; done: number; total: number; metrics: StudentProgress | null;
   score?: number; children: ReactNode; footer?: ReactNode; wide?: boolean;
   mascot?: Pick<ReturnType<typeof usePracticeMascot>, "interlude" | "preload" | "returning">;
+  tutor?: TutorPosition;
 }) {
   const { t } = useUi();
   if (mascot?.interlude) return mascot.interlude;
   const points = score !== undefined ? `${score} / 100` : typeof metrics?.totalXp === "number" ? `${metrics.totalXp} XP` : null;
-  return <PracticeLayout wide={wide} footer={footer} returning={mascot?.returning} top={<>
+  return <PracticeLayout wide={wide} footer={footer} returning={mascot?.returning} tutor={tutor} top={<>
       <PracticeExit onExit={onExit} />
       <progress className={styles.progress} value={done} max={total || 1} aria-label={t("Tiến độ luyện tập", "Practice progress")} />
       {(metrics || points) && <div className={styles.metrics}>

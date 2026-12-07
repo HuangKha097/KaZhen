@@ -253,45 +253,6 @@ export class MediaService {
     return asset;
   }
 
-  async confirmAsset(assetId: string, teacherId: string): Promise<MediaAssetDocument> {
-    const asset = await this.assetModel.findOne({ assetId });
-    if (!asset) {
-      throw new NotFoundException({
-        code: "MEDIA_NOT_FOUND",
-        message: `Media asset '${assetId}' not found`,
-      });
-    }
-    if (asset.ownerId !== teacherId) {
-      throw new ForbiddenException({
-        code: "FORBIDDEN",
-        message: "Cannot confirm media asset owned by another user",
-      });
-    }
-    try {
-      const resource = await cloudinary.api.resource(asset.publicId, {
-        resource_type: "video",
-        type: "authenticated",
-      });
-      if (resource.duration && resource.duration > 300) {
-        asset.status = "failed";
-        await asset.save();
-        throw new BadRequestException(
-          `Audio duration ${resource.duration}s exceeds maximum allowed limit of 300 seconds (5 minutes)`
-        );
-      }
-      asset.status = "ready";
-      return await asset.save();
-    } catch (err: any) {
-      if (err instanceof BadRequestException || err instanceof ForbiddenException || err instanceof NotFoundException) {
-        throw err;
-      }
-      throw new BadGatewayException({
-        code: "STORAGE_VERIFICATION_ERROR",
-        message: err.message ?? "Failed to verify asset with Cloudinary",
-        retryable: true,
-      });
-    }
-  }
 
   async checkUserAccess(
     asset: MediaAsset,

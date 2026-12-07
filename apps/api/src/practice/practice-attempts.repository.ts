@@ -33,6 +33,11 @@ export class PracticeAttemptsRepository {
     return this.model.findOne({ userId, completionOperationKey }).session(session ?? null).exec();
   }
 
+  findLatestCompleted(userId: string) {
+    return this.model.findOne({ userId, status: "completed", completedAt: { $type: "date" } })
+      .sort({ completedAt: -1, _id: -1 }).select("_id").lean().exec();
+  }
+
   findByUserId(
     userId: string,
     filter?: { activityId?: string; lessonId?: string; status?: string },

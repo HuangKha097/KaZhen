@@ -166,7 +166,7 @@ export function InteractivePractice({ type, activityId, lessonId, attemptId, sav
         <button type="button" className={styles.primary} onClick={restart}>{t("Luyện lại", "Practice again")}</button>
       </div>
     </div>;
-    return <PracticeFrame done={total} total={total} metrics={metrics} onExit={onExit} wide mascot={mascot}>
+    return <PracticeFrame done={total} total={total} metrics={metrics} onExit={onExit} wide mascot={mascot} tutor={{ attemptId: data.attempt.id }}>
       {data.attempt.status === "completed" ? result(data.attempt.score, data.attempt.scoreFormatted)
         : <PracticeCompletionGate attempt={data.attempt} onExit={onExit}>{savedResult => result(savedResult.score, savedResult.scoreFormatted)}</PracticeCompletionGate>}
     </PracticeFrame>;

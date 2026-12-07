@@ -1,307 +1,94 @@
-# AGENTS.md
+# AGENTS.md — Quy chuẩn Làm việc & Quản trị Tài liệu cho AI Agents
 
-## 1. Mục đích
-
-Repository này dùng để triển khai nền tảng học và luyện tập tiếng Trung:
-- Phiên bản V1 B: Vòng học luyện tập, audio bài học và game ghép cặp (đã hoàn thành nghiệm thu).
-- Phiên bản V2: Weekly Challenge và Leaderboard trong lớp (đang triển khai theo `docs/kanban-v2.md`).
-- Phiên bản V3: bài nói/viết và giáo viên chấm rubric đã có code theo ticket được giao; các phần upload/save/submit/chấm đang In Review theo `docs/kanban-v3.md`, chưa nghiệm thu hoặc phát hành toàn bộ V3.
-
-File này quy định cách mọi coding agent phải làm việc trong repository.
-
-Đây KHÔNG phải tài liệu yêu cầu sản phẩm.
-
-Không được tự bịa yêu cầu, tính năng, quyết định kỹ thuật hoặc trạng thái
-triển khai nếu các nguồn chính thức bên dưới không xác nhận.
+Tài liệu này là quy tắc cấp dự án bắt buộc đối với mọi AI coding agent (Antigravity, Codex, Claude Code, Cursor, v.v.) làm việc trong repository **KaZhen**.
 
 ---
 
-## 2. Nguồn sự thật
+## 1. Kiến trúc hệ thống & Công nghệ thực tế
 
-Mỗi tài liệu có một trách nhiệm riêng.
-
-### 1. `kanban.md`, `kanban-v2.md` và `kanban-v3.md`
-
-Dùng để xác định:
-
-- ticket hiện tại;
-- phạm vi ticket;
-- dependency;
-- trạng thái;
-- điều kiện hoàn thành;
-- exit gate của phase.
-
-Phân định nguồn:
-- `docs/kanban.md`: Lưu lịch sử thực thi và biên bản nghiệm thu của V1 B (P0-01 → P6-03).
-- `docs/kanban-v2.md`: Board điều phối và thực thi chính thức của V2 (Weekly Challenge và Leaderboard trong lớp). Agent làm việc trên V2 phải đọc đúng ticket trong `kanban-v2.md`.
-- `docs/kanban-v3.md`: Board thực thi V3; dùng trạng thái cập nhật và evidence của đúng ticket, không dùng snapshot Backlog ban đầu. Chỉ triển khai ticket được giao sau khi đạt dependency và chốt quyết định cần thiết. PRD xác định phạm vi; `docs/plan.md` mục 11 và `docs/v3-design.md` xác định thiết kế, phần chưa kiểm chứng phải giữ nguyên giới hạn.
-
-Chỉ thực hiện ticket mà người dùng giao rõ ràng.
-
-Không tự động bắt đầu ticket tiếp theo.
-
----
-
-### 2. `prd.md`
-
-Dùng để xác định:
-
-- sản phẩm phải làm GÌ;
-- phạm vi V1;
-- FR;
-- BR;
-- AC;
-- hành vi nghiệp vụ.
-
-Phạm vi V1 và Business Rules đang LOCKED.
-
-Không được:
-
-- tự thay đổi BR;
-- tự sửa AC;
-- thêm tính năng ngoài V1;
-- diễn giải lại yêu cầu chỉ để code dễ hơn.
-
----
-
-### 3. `plan.md`
-
-Dùng để xác định:
-
-- sản phẩm được xây NHƯ THẾ NÀO;
-- stack;
-- versions;
-- kiến trúc;
-- API;
-- schema;
-- auth;
-- media;
-- environment;
-- hosting;
-- backup;
-- quy tắc kỹ thuật.
-
-Nếu một nội dung trong plan ghi là:
-
-- chưa kiểm chứng;
-- dự kiến;
-- cần test;
-- cần xác minh;
-
-thì không được tuyên bố nội dung đó đã hoạt động thật.
-
----
-
-### 4. `docs/validation/`
-
-Dùng để lưu bằng chứng từ các ticket đã hoàn thành.
-
-Nếu ticket hiện tại phụ thuộc ticket trước,
-phải đọc validation output liên quan trước khi triển khai.
-
-Bằng chứng runtime thực tế có giá trị cao hơn giả định kỹ thuật chưa kiểm chứng.
-
-Nếu bằng chứng thực tế mâu thuẫn với plan:
-
-- không tự sửa yêu cầu;
-- không tự chọn cách khác;
-- ghi rõ mâu thuẫn;
-- báo cho người dùng.
-
----
-
-### 5. `research.md`
-
-Chỉ dùng làm:
-
-- lịch sử research;
-- lý do quyết định;
-- tham khảo nguồn ban đầu.
-
-Không dùng `research.md` để chọn stack hiện tại nếu nó khác `plan.md`.
-
-Ví dụ các lựa chọn cũ như:
-
-- Better Auth;
-- PostgreSQL;
-- Supabase Storage;
-- Netlify;
-
-không được dùng thay cho stack đã chốt trong `plan.md`.
-
-Chỉ đọc `research.md` khi thực sự cần tra cứu lịch sử hoặc lý do quyết định.
-
----
-
-## 3. Quy tắc khi tài liệu mâu thuẫn
-
-Nếu các tài liệu có vẻ mâu thuẫn:
-
-### Hành vi sản phẩm / phạm vi
-`prd.md` là nguồn chính.
-
-### Ticket / thứ tự / dependency
-`kanban.md` là nguồn chính.
-
-### Kỹ thuật / kiến trúc
-`plan.md` là nguồn chính.
-
-### Research cũ
-không được ghi đè quyết định trong `plan.md`.
-
-### Runtime thực tế
-nếu test thực tế khác với giả định trong plan:
-
-1. ghi bằng chứng;
-2. báo mâu thuẫn;
-3. không tự thay đổi PRD hoặc plan;
-4. chờ quyết định nếu thay đổi ảnh hưởng thiết kế.
-
-Không được tự đoán để giải quyết mâu thuẫn.
-
----
-
-## 4. Cách đọc tài liệu để tiết kiệm context
-
-Không được đọc toàn bộ mọi tài liệu cho mỗi ticket.
-
-Mỗi ticket thực hiện theo thứ tự:
-
-1. Đọc `AGENTS.md`.
-2. Đọc đúng ticket được giao trong `docs/kanban-v2.md`, `docs/kanban-v3.md` hoặc `docs/kanban.md` nếu xử lý bảo trì V1.
-3. Xác định FR / BR / AC liên quan.
-4. Đọc đúng phần liên quan trong `prd.md`.
-5. Đọc đúng phần kỹ thuật liên quan trong `plan.md` (mục 10 cho V2, mục 11 và `v3-design.md` cho V3).
-6. Đọc validation output từ dependency nếu có.
-7. Chỉ đọc `research.md` khi thực sự cần.
-
-Ngoại lệ:
-
-`P0-01` và `V2-P0-01` được phép đọc rộng hơn vì mục tiêu của ticket là đối chiếu baseline
-của toàn project.
-
----
-
-## 5. Kỷ luật phạm vi
-
-Chỉ thực hiện ticket đang được giao.
-
-Không được:
-
-- làm trước ticket tương lai;
-- làm luôn ticket kế tiếp;
-- thêm chức năng phase sau;
-- thêm chức năng "để dùng sau";
-- refactor phần không liên quan;
-- thay đổi architecture ngoài phạm vi ticket;
-- thêm dependency không cần thiết;
-- chuẩn bị tính năng sau V2 khi chưa có ticket;
-- thay đổi provider vì thấy provider khác tốt hơn.
-
-Phạm vi V2 bao gồm:
-- Weekly Challenge (một thử thách tính hạng/lớp/tuần Việt Nam, một lượt duy nhất, sửa trước nộp, nộp đủ câu trước hạn nhận 10 XP và streak).
-- Leaderboard trong lớp (công bố sau hạn, điểm chưa làm tròn giảm dần, thời gian tăng dần, đồng hạng 1, 1, 3, bảo mật danh tính).
-
-Các tính năng sau tiếp tục NGOÀI phạm vi V2:
-
-- Bảng xếp hạng toàn trường / toàn nền tảng / liên lớp;
-- OTP login;
-- hai game còn lại (game nghe/chọn đáp án mới, game sắp xếp câu);
-- game challenge mode (thời gian/lượt sai);
-- speaking / ghi âm trực tiếp;
-- writing / nộp ảnh viết tay / chấm rubric;
-- TTS;
-- Excel/CSV import;
-- Anti-cheat AI / camera / giám sát;
-- Thưởng thứ hạng / tiền mặt;
-- Tự động nộp bài khi hết hạn;
-- Lượt thi lại (chỉ cho phép đúng 1 lượt duy nhất).
-
-Không triển khai các phần này nếu chưa có ticket phiên bản sau.
-
-Yêu cầu ban đầu ngày 2026-10-05 chỉ giao **chuẩn bị tài liệu V3**: bài nói ghi âm web hoặc upload, bài viết gõ chữ Hán/ảnh, giáo viên chấm rubric và phản hồi. Ngày 2026-10-07 người dùng giao rà soát/sửa luồng đó, tiếp tục chỉnh nhạc nền, rồi dọn code và push main. Phạm vi đã thực hiện và bằng chứng nằm trong `docs/validation/V3-open-work-repair-progress.md`; trạng thái ticket và quyết định đã duyệt nằm trong `docs/kanban-v3.md` và PRD. Không tự mở backlog tiếp theo hoặc tự chọn quyết định còn chưa chốt. V2 còn Blocked không được đánh dấu Done vì thiếu thiết bị/30 người thật hoặc vì đã triển khai code V3.
-
----
-
-## 6. Không được bịa hoặc giả định
-
-Không được tự tạo hoặc giả định:
-
-- API key;
-- secret;
-- token;
-- project ID;
-- database URL;
-- domain;
-- deployed URL;
-- environment value;
-- quota;
-- paid plan;
-- provider resource;
-- tài khoản service;
-- test result;
-- performance result;
-- browser compatibility;
-- backup thành công;
-- deployment thành công.
-
-Nếu chưa kiểm chứng thì ghi rõ:
-
-`Chưa kiểm chứng`.
-
-Không được biến:
-
-`Đã chọn Cloudinary`
-
-thành:
-
-`Cloudinary đã hoạt động`.
-
-Không được biến:
-
-`Đã chọn MongoDB Atlas`
-
-thành:
-
-`Database đã được cấu hình`.
-
----
-
-## 7. Kiến trúc hiện tại
-
-Stack hiện tại:
-
-- Frontend: Next.js + Tailwind CSS
-- Backend: NestJS
-- Database: MongoDB Atlas
-- Auth: Clerk
-- Media: Cloudinary
-- Email: Resend
-- Frontend hosting: Vercel
-- Backend hosting: Render
-- Package manager: pnpm workspace
-- API: REST/JSON dưới `/api/v1`
-
-Cấu trúc repository mục tiêu:
+KaZhen là một **Distributed Monorepo** quản lý bằng `pnpm@12.6.0` trên `Node.js 24.21.0 LTS` (`TypeScript 6.0.3`, ghim phiên bản chính xác cho mọi dependency trực tiếp), gồm 3 ứng dụng độc lập dưới `apps/`:
 
 ```text
 apps/
-├── web
-└── api
+├── web/          # @kazhen/web — Next.js 16.3.6 (App Router), React 19.3.0, Tailwind CSS 4.3.3, Clerk SDK
+├── api/          # @kazhen/api — NestJS 12.1.1 Modular Monolith (/api/v1), Mongoose 9.10.2, Cloudinary, Resend
+└── ai-service/   # @kazhen/ai-service — Node.js 24 HTTP gateway (cổng 3002) điều phối hàng đợi tới llama.cpp
 ```
 
-## Handoff giữa các agent
+- **Hạ tầng ngoài & Local AI:** MongoDB Atlas (Replica Set, 29 collections), Clerk (Auth & Svix raw-body webhooks), Cloudinary (`authenticated` delivery phát qua NestJS Streaming Proxy HTTP 206), Resend (email outbox), Vercel (frontend), Render Singapore (backend), GitHub Actions (`BSON EJSON + gzip + AES-256-GCM` daily backup) và Docker Compose chạy `Qwen3.5-4B`, `PaddleOCR-VL-1.6`, tùy chọn `multilingual-e5-small`.
+- **Tệp quy tắc framework bảo vệ riêng:** Giữ nguyên `apps/web/AGENTS.md` và `apps/web/CLAUDE.md` do Next.js 16 tự sinh.
 
-Nếu ticket chưa hoàn thành mà phiên làm việc sắp kết thúc:
+---
 
-- cập nhật trạng thái ticket;
-- ghi phần đã làm;
-- ghi file đã thay đổi;
-- ghi validation đã chạy;
-- ghi validation còn thiếu;
-- ghi blocker;
-- ghi bước tiếp theo;
+## 2. Cấu trúc Nguồn sự thật (Single Source of Truth)
 
-vào file progress/evidence của ticket.
+Toàn bộ tài liệu dự án được chuẩn hóa cố định theo cấu trúc sau; mỗi tài liệu chịu trách nhiệm duy nhất cho một miền thông tin:
 
-Agent tiếp theo phải đọc file handoff này trước khi tiếp tục.
+| Đường dẫn | Trách nhiệm duy nhất |
+| --- | --- |
+| `README.md` | Giới thiệu dự án, tính năng chính, công nghệ, hướng dẫn cài đặt/chạy và liên kết tới tài liệu chuẩn. |
+| `AGENTS.md` | Quy tắc vận hành của AI agent, coding conventions, yêu cầu kiểm thử, quản trị tài liệu và Definition of Done. |
+| `CHANGELOG.md` | Lịch sử thay đổi theo phiên bản/mốc triển khai (không tự ý tăng version hay tạo release khi chưa được yêu cầu). |
+| `docs/PRD.md` | Yêu cầu sản phẩm, user stories, Business Rules (`BR-01..08`, `D01..08`), FR, NFR, Acceptance Criteria và trạng thái tính năng. |
+| `docs/DESIGN.md` | Thiết kế kỹ thuật, hợp đồng REST API `/api/v1`, thiết kế 29 collections MongoDB, auth/RBAC, caching, AI pipeline, integrations, hệ màu *Mơ & Kem*, xử lý lỗi và chiến lược kiểm thử. |
+| `docs/ADR.md` | Các quyết định kiến trúc theo ID duy nhất (`ADR-xxx`), giữ nguyên lịch sử và đánh dấu `Superseded` khi thay đổi. |
+| `docs/ARCHITECTURE.md` | Kiến trúc thực tế, mô hình C4 (Level 1–3), ranh giới module, quy tắc phụ thuộc, hạ tầng triển khai và luồng giao tiếp. |
+| `docs/VERSIONING.md` | Semantic Versioning, chính sách môi trường phát hành, kiểm soát breaking changes, Git tags và quy trình cập nhật `CHANGELOG.md`. |
+| `docs/diagrams/*.svg` | Bộ sơ đồ kiến trúc/dữ liệu SVG ổn định nhúng trực tiếp vào các tài liệu chính. |
+
+*(Lưu ý kỹ thuật: `docs/api/openapi.json` là artifact kiểm thử bắt buộc của `apps/api/test/contract.test.mjs`, không xóa).*
+
+### Thứ tự ưu tiên khi đối chiếu
+1. **Phạm vi & hành vi nghiệp vụ:** `docs/PRD.md` là nguồn chuẩn (Business Rules đang khóa, không tự ý sửa đổi để code dễ hơn).
+2. **Kiến trúc, hợp đồng API & mô hình dữ liệu:** Mã nguồn thực tế kết hợp `docs/DESIGN.md`, `docs/ARCHITECTURE.md` và `docs/ADR.md`. Nếu phát hiện runtime thực tế khác với tài liệu, phải ghi nhận bằng chứng, báo rõ mâu thuẫn cho người dùng và không tự ý đoán.
+
+---
+
+## 3. Quy ước Lập trình & Kỷ luật Phạm vi (Coding Conventions)
+
+1. **Kỷ luật phạm vi:** Chỉ thực hiện đúng nhiệm vụ người dùng giao. Không tự thêm tính năng ngoài phạm vi, không refactor lan man, không tự nâng cấp gói dịch vụ trả phí, không đổi provider và không cài thêm dependency nếu chưa thật sự cần thiết (khi thêm phải ghim phiên bản chính xác, không dùng `^`/`~` hoặc bản beta).
+2. **Tách biệt trách nhiệm ứng dụng:** Không import chéo mã nguồn giữa `apps/web`, `apps/api` và `apps/ai-service`. Mọi quyền truy cập, chấm điểm, tính thời gian, hạn nộp và cộng XP/streak đều do `apps/api` quyết định; không bao giờ tin `userId`, `role`, `score`, `xp` hay đồng hồ thiết bị từ client.
+3. **Hợp đồng HTTP & DTO:** Mọi endpoint mới trong `apps/api` đặt dưới `/api/v1`, tuân thủ envelope `{ data, meta }` / `{ error, requestId }`, dùng class DTO thật với `class-validator` (`whitelist` + `forbidNonWhitelisted`). Không lộ stack trace, token, PII, URL Cloudinary nội bộ hoặc giá trị nhập lỗi trong response/log.
+4. **Tính toàn vẹn dữ liệu & Đồng thời:** Dùng `strict: "throw"` cho Mongoose schema; sử dụng `TransactionService.run` (`snapshot`/`majority`, truyền `session` và `await` tuần tự, không gọi HTTP/email bên trong callback) cho các đột biến nhiều bảng; áp dụng Optimistic Concurrency Control (`revision`/`__v`) và `operationKey` chống ghi đè hoặc cộng thưởng trùng.
+5. **Không bịa đặt thông tin:** Tuyệt đối không tự bịa API key, secret, domain, URL triển khai, kết quả kiểm thử, số đo hiệu năng, độ tương thích thiết bị thật hay trạng thái backup. Phần chưa chạy kiểm chứng thực tế phải ghi rõ là `Chưa kiểm chứng`.
+
+---
+
+## 4. Yêu cầu Kiểm thử (Testing Requirements)
+
+- Trước khi kết thúc nhiệm vụ thay đổi mã nguồn, bắt buộc chạy kiểm tra kiểu và build tương ứng (`pnpm typecheck`, `pnpm build`) cùng các bộ test `node --test` liên quan.
+- Không sửa, xóa hoặc bỏ qua (`skip`) bài test hiện hữu chỉ để làm lệnh kiểm tra báo đạt; không dùng hằng số giả hoặc mock che giấu lỗi hợp đồng/index.
+- Khi thay đổi controller thuộc phạm vi kiểm thử hợp đồng nền, kiểm tra `pnpm --filter @kazhen/api test:contract` (và cập nhật `openapi:generate` nếu hợp đồng nền thay đổi hợp lệ).
+- Các bài test tích hợp MongoDB thật chỉ được phép ghi dữ liệu khi có `ENABLE_DB_FIXTURES=true`, `NODE_ENV !== "production"` và kết nối vào database cách ly `kazhen_test_*` (tên `≤ 38 bytes`), đồng thời phải xóa sạch database tạm sau khi chạy xong.
+
+---
+
+## 5. Quy tắc Quản trị Tài liệu Vĩnh viễn (Permanent Documentation Governance)
+
+Mọi agent phải tuyệt đối tuân thủ **12 quy tắc bất biến** dưới đây trong mọi phiên làm việc:
+
+1. Các tài liệu chính (`README.md`, `AGENTS.md`, `CHANGELOG.md`, `docs/PRD.md`, `docs/DESIGN.md`, `docs/ADR.md`, `docs/ARCHITECTURE.md`, `docs/VERSIONING.md`) là nguồn thông tin chuẩn, mỗi tài liệu có một trách nhiệm riêng.
+2. Trước khi triển khai, chỉ đọc những phần tài liệu liên quan trực tiếp đến nhiệm vụ để tiết kiệm context token.
+3. Sau khi triển khai thành công, xác định chính xác tài liệu nào trong cấu trúc chuẩn thực sự bị ảnh hưởng.
+4. Cập nhật trực tiếp vào file gốc tương ứng.
+5. **Tuyệt đối không** tạo thêm file Markdown rời cho từng task, bug fix, implementation plan, audit, progress log hoặc completion report.
+6. Báo cáo tiến độ, kết quả kiểm thử, bằng chứng chạy lệnh và tóm tắt công việc **trực tiếp trong khung chat**.
+7. Không sao chép cùng một nội dung vào nhiều tài liệu; sử dụng liên kết tham chiếu tương đối giữa các tài liệu chuẩn.
+8. Không mô tả tính năng chưa hoàn thành, đang `In Review` hoặc đang `Blocked` là đã triển khai/phát hành hoàn chỉnh.
+9. Không tự ý tạo document mới ngoài cấu trúc đã thống nhất nếu chưa được người dùng cho phép rõ ràng.
+10. Khi cập nhật kiến trúc hoặc mô hình dữ liệu, cập nhật sơ đồ liên quan ngay tại đường dẫn ổn định hiện có trong `docs/diagrams/` bằng skill `diagram-design`.
+11. Không tự động thay đổi lịch sử các bản ghi `ADR` đã chấp nhận (chỉ đánh dấu `Superseded` và thêm bản ghi mới khi đổi quyết định) hoặc các mục `CHANGELOG.md` đã phát hành; không tự ý tăng version.
+12. Chỉ đánh dấu nhiệm vụ hoàn thành sau khi đã kiểm tra đồng bộ mã nguồn, kết quả test và tính nhất quán của tài liệu.
+
+---
+
+## 6. Definition of Done (DoD)
+
+Một nhiệm vụ chỉ được xem là hoàn tất khi thỏa mãn toàn bộ các điều kiện sau:
+
+- [ ] Thực hiện đúng và đủ phạm vi người dùng yêu cầu, không làm thay đổi ngoài phạm vi.
+- [ ] Mã nguồn (nếu có chỉnh sửa) vượt qua `typecheck`, `build` và các bài kiểm thử liên quan.
+- [ ] Tài liệu chuẩn bị ảnh hưởng đã được cập nhật trực tiếp, phản ánh trung thực trạng thái thực tế của dự án (bao gồm cả phần `Chưa kiểm chứng` nếu có).
+- [ ] Không phát sinh bất kỳ file báo cáo, kế hoạch hay nhật ký Markdown dư thừa nào.
+- [ ] Không có liên kết nội bộ bị hỏng giữa các tài liệu Markdown và sơ đồ `docs/diagrams/`.
+- [ ] Đã rà soát `git status` và `git diff` sạch sẽ trước khi bàn giao kết quả trong chat.

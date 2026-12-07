@@ -4,6 +4,7 @@ import { AuthGuard, HttpRequest } from "../auth/auth.guard.js";
 import { UsersService } from "./users.service.js";
 import { ApiBearerAuth } from "@nestjs/swagger";
 import { ApiData } from "../contract/openapi.js";
+import { canReviewTeachers } from "../auth/teacher-review-permission.js";
 
 @Controller("users")
 export class UsersController {
@@ -37,6 +38,7 @@ export function profileResponse(profile: UserDocument) {
         status: profile.status,
         createdAt: (profile as any).createdAt,
         updatedAt: (profile as any).updatedAt,
+        ...(canReviewTeachers(profile.clerkUserId) ? { canReviewTeachers: true } : {}),
       },
     };
 }

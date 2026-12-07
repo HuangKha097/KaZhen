@@ -74,7 +74,8 @@ export class ContractExceptionFilter implements ExceptionFilter {
       message = "Audio exceeds the five-minute limit.";
     }
     if (structured?.code && (structured.code.startsWith("OPEN_") || structured.code.startsWith("PDF_REVIEW_") ||
-        structured.code.startsWith("LESSON_REVIEW_") || structured.code.startsWith("ACTIVITY_"))) {
+        structured.code.startsWith("LESSON_REVIEW_") || structured.code.startsWith("ACTIVITY_") ||
+        structured.code.startsWith("CHAT_") || structured.code.startsWith("TEACHER_APPLICATION_"))) {
       code = structured.code;
       if (typeof structured.message === "string") message = structured.message;
       if (structured.fields) fields = structured.fields;

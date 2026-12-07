@@ -16,7 +16,7 @@ const languages = [
 ] as const;
 
 export function AccountMenu() {
-  const { profile, state, t, locale, setLocale, saving, saveError } = useUi();
+  const { profile, entitlement, state, t, locale, setLocale, saving, saveError } = useUi();
   const { user } = useUser();
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -86,6 +86,7 @@ export function AccountMenu() {
     {!profile && <Link className="account-signin" href="/sign-in">{t("Đăng nhập", "Sign in")} <AppIcon name="external" size={16} /></Link>}
     <div className="account-menu-anchor" ref={wrapper}>
       <motion.button ref={trigger} type="button" className={profile ? "account-avatar" : "account-language-trigger"}
+        data-avatar-plan={profile ? entitlement?.plan?.id : undefined}
         aria-label={profile ? t("Mở tài khoản", "Open account") : label} aria-haspopup="menu" aria-expanded={open}
         aria-controls={open ? menuId : undefined} whileHover={reduced ? undefined : { scale: 1.04 }}
         whileTap={reduced ? undefined : { scale: 0.96 }} transition={{ duration: 0.14 }}
@@ -106,6 +107,7 @@ export function AccountMenu() {
         animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: reduced ? 0 : 0.16, ease: "easeOut" }}>
         {profile && <>
           <Link href="/profile" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="profile" /><span>{t("Trang cá nhân", "Profile")}</span></Link>
+          {profile.canReviewTeachers && <Link href="/admin/teacher-applications" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="profile" /><span>{t("Xét duyệt giảng viên", "Teacher applications")}</span></Link>}
           <Link href="/about" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="info" /><span>{t("Về KaZhen", "About")}</span></Link>
           <Link href="/upgrade-plans" role="menuitem" tabIndex={-1} className="account-dropdown-item account-dropdown-upgrade" onClick={() => setOpen(false)}><NavigationIcon name="sparkles" /><span>{t("Gói nâng cấp", "Upgrade plans")}</span></Link>
           <div className="account-dropdown-divider" role="separator" />

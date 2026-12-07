@@ -545,6 +545,50 @@ export class PracticeService {
     };
   }
 
+  async getTutorResult(userId: string, attemptId: string) {
+    const { attempt, activity, lesson, hasContentAccess } = await this.readAttemptContext(userId, attemptId);
+    if (!hasContentAccess || !lesson || attempt.status !== "completed" || !attempt.completedAt) {
+      throw new ForbiddenException("Practice results are not available for tutoring.");
+    }
+    const answers = await this.practiceAnswersRepository.findByAttemptId(attemptId);
+    const byUnit = new Map(answers.map(answer => [answer.unitId, answer]));
+    const flashcard = activity.type === "flashcard";
+    const errors = activity.units.flatMap((unit, index) => {
+      const answer = byUnit.get(unit.id);
+      return !flashcard && answer?.isCorrect === false
+        ? [{ number: index + 1, question: unit.prompt, explanation: unit.explanation }] : [];
+    });
+    const completedUnits = activity.units.filter(unit => byUnit.has(unit.id)).length;
+    return { attemptId, lessonId: String(lesson._id), lessonTitle: lesson.title, title: activity.title, flashcard,
+      totalUnits: activity.units.length, completedUnits, errors,
+      correctUnits: flashcard ? null : activity.units.filter(unit => byUnit.get(unit.id)?.isCorrect === true).length,
+      score: flashcard || typeof attempt.score !== "number" ? null : attempt.score };
+  }
+
+  async getLatestTutorResult(userId: string) {
+    const attempt = await this.practiceAttemptsRepository.findLatestCompleted(userId);
+    return attempt ? this.getTutorResult(userId, String(attempt._id)) : null;
+  }
+
+  async getTutorQuestion(userId: string, attemptId: string, unitId: string, requestedNumber?: number) {
+    const { attempt, activity, lesson, hasContentAccess } = await this.readAttemptContext(userId, attemptId);
+    const currentIndex = activity.units.findIndex(unit => unit.id === unitId);
+    const index = requestedNumber === undefined ? currentIndex : requestedNumber - 1;
+    const unit = activity.units[index];
+    if (!hasContentAccess || !lesson || attempt.status === "abandoned" || currentIndex < 0) {
+      throw new ForbiddenException("This practice question is not available for tutoring.");
+    }
+    if (!unit) throw new NotFoundException("This question number is not present in the practice activity.");
+    const answered = await this.practiceAnswersRepository.findByUnit(attemptId, unit.id);
+    const { prompt, options, requiresAudio, audioAssetId } = learnerActivityUnit(activity.type, unit);
+    return {
+      lessonId: String(lesson._id), lessonTitle: lesson.title, activityTitle: activity.title,
+      number: index + 1, unitId: unit.id, type: activity.type,
+      visible: { prompt, options, requiresAudio, audioAssetId },
+      review: answered && activity.type !== "flashcard" ? { correct: unit.correctAnswer, explanation: unit.explanation } : undefined,
+    };
+  }
+
 
   private formatAttempt(attempt: PracticeAttemptDocument | any) {
     const rawScore = typeof attempt.score === "number" ? attempt.score : null;

@@ -97,7 +97,8 @@ export function MatchingExercise({ data, metrics, busy, error, submit, finish, o
   }, []);
 
   const tone = notice ? notice.correct ? "correct" : "incorrect" : undefined;
-  return <PracticeFrame done={matched} total={units.length} metrics={metrics} onExit={onExit} wide mascot={mascot} footer={
+  return <PracticeFrame done={matched} total={units.length} metrics={metrics} onExit={onExit} wide mascot={mascot}
+    tutor={{ attemptId: data.attempt.id, unitId: left === null ? noticeUnitId : units[left]?.id }} footer={
     <ExerciseFooter title={busy ? t("Đang kiểm tra…", "Checking…") : notice
       ? notice.correct ? t("Ghép đúng", "Nice match") : t("Cặp này chưa đúng", "Try another pair")
       : t("Chạm để ghép từ", "Tap to match")} text={notice?.text ?? t("Chọn một từ và nghĩa tương ứng. Dùng phím 1–9 và A–I để chọn nhanh.", "Choose a word and its meaning. Use keys 1–9 and A–I to select quickly.")} tone={tone}>

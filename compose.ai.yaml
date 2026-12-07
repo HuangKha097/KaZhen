@@ -78,3 +78,30 @@ services:
       - "1"
       - -t
       - "4"
+
+  chat-embeddings:
+    <<: *local-ai
+    profiles: ["chat-embeddings"]
+    command:
+      - --host
+      - 0.0.0.0
+      - --alias
+      - multilingual-e5-small
+      - --model
+      - /models/multilingual-e5-small-q8_0.gguf
+      - --no-ui
+      - --embeddings
+      - --pooling
+      - mean
+      - -ngl
+      - "0"
+      - -c
+      - "511"
+      - -b
+      - "512"
+      - -ub
+      - "512"
+      - -np
+      - "1"
+      - -t
+      - "2"

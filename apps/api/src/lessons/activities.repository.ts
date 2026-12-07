@@ -55,12 +55,6 @@ export class ActivitiesRepository {
     return this.model.findOneAndDelete({ _id: id }).session(session ?? null).exec();
   }
 
-  deleteByLessonVersionId(lessonVersionId: string, session?: ClientSession) {
-    return this.model
-      .deleteMany({ lessonVersionId })
-      .session(session ?? null)
-      .exec();
-  }
 
   async getAllReferencedAudioIds(): Promise<string[]> {
     const ids = await this.model

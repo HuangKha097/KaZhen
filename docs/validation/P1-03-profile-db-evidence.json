@@ -1,7 +1,0 @@
-{
-  "recordedAt": "2026-09-30T11:21:23.009Z",
-  "database": "kazhen_test_p103_muo0lozv_8561d0",
-  "passed": true,
-  "cleanup": true,
-  "scope": "Repository persistence only; no live Clerk sign-in"
-}

@@ -1,8 +1,0 @@
-{
-  "ticket": "V2-P3-03",
-  "legacyFormat": "1.0",
-  "authenticated": true,
-  "collections": 18,
-  "canonicalTypeFidelity": false,
-  "note": "Legacy relaxed EJSON cannot reconstruct already-lost numeric subtypes. Restore still requires isolated empty target and explicit checksum."
-}

@@ -254,6 +254,34 @@ button.header-progress-item:hover { transform: translateY(-1px); }
 .workspace-mobile-brand, .workspace-bottom-nav { display: none; }
 .account-avatar { display: grid; place-items: center; width: 44px; height: 44px; padding: 3px; background: var(--color-peach); border-radius: 50%; font-size: 17px; font-weight: 800; color: var(--color-forest); }
 .account-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+:is([data-avatar-plan="teacher_pro"], .account-avatar-ring-teacher_pro, [data-account-plan="teacher_pro"]) {
+  --plan-ring: #df781c;
+  --plan-glow: #f5ac2e77;
+  --plan-tag-bg: #fff0cd;
+  --plan-tag-ink: #78400c;
+}
+:is([data-avatar-plan="student_plus"], .account-avatar-ring-student_plus, [data-account-plan="student_plus"]) {
+  --plan-ring: #258c9d;
+  --plan-glow: #51cede77;
+  --plan-tag-bg: #def6f6;
+  --plan-tag-ink: #165565;
+}
+:is([data-avatar-plan="teacher_pro"], [data-avatar-plan="student_plus"], .account-avatar-ring-teacher_pro, .account-avatar-ring-student_plus) {
+  box-shadow: 0 0 0 2px var(--plan-ring), 0 0 13px 4px var(--plan-glow);
+}
+.account-plan-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: .18rem .72rem;
+  border: 1px solid var(--plan-ring, var(--color-line));
+  border-radius: 999px;
+  background: var(--plan-tag-bg, white);
+  color: var(--plan-tag-ink, var(--color-ink));
+  font-size: .75rem;
+  font-weight: 800;
+}
+.account-plan-tag:hover { text-decoration: underline; }
 .account-language-trigger { display: grid; place-items: center; width: 40px; height: 44px; color: var(--color-ink-muted); }
 .account-menu-anchor { position: relative; flex-shrink: 0; }
 .account-dropdown, .header-notification-panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 60; max-height: calc(100dvh - 90px); overflow-y: auto; border: 1px solid var(--color-line); border-radius: 16px; background: #fffdfb; box-shadow: 0 12px 32px rgb(113 69 40 / 16%); }

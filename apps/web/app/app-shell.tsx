@@ -313,7 +313,8 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     </Link>;
   });
   const navLabel = t("Điều hướng chính", "Main navigation");
-  if (barePage) return <>{children}</>;
+  if (barePage) return <>{children}{pathname === "/practice" && userId &&
+    <div className="workspace-quick-actions chat-practice-actions"><WorkspaceChat /></div>}</>;
   return <div className={`workspace${isTeacherSpace ? "" : " workspace--learner"}${scrolled ? " is-scrolled" : ""}`}>
     <a className="skip-link" href="#main-content">{t("Đến nội dung chính", "Skip to content")}</a>
     {isTeacherSpace && <aside className="workspace-sidebar">

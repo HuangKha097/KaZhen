@@ -402,10 +402,10 @@ export class ClassesService {
     );
   }
 
-  async canAccessClassContent(userId: string, classId: string): Promise<boolean> {
+  async canAccessClassContent(userId: string, classId: string, allowOwner = true): Promise<boolean> {
     const cls = await this.classesRepository.findById(classId);
     if (!cls || cls.status !== "active") return false;
-    if (cls.teacherId === userId) return true;
+    if (allowOwner && cls.teacherId === userId) return true;
 
     const membership = await this.membershipsRepository.find(userId, classId);
     return membership?.status === "approved";

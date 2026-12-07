@@ -13,15 +13,18 @@ import { StudentOpenHistory } from "../student-open-history";
 import { fetchStudentProgress, type StudentProgress } from "../practice-api";
 import { fetchStudentMemberships, type StudentMembership } from "../classes-api";
 import { classroomHref } from "../classroom-navigation";
+import { TeacherApplication } from "./teacher-application";
 import "./profile.css";
 
 export function ProfileView() {
-  const { t, profile, state, retry, locale } = useUi();
+  const { t, profile, entitlement, state, retry, locale } = useUi();
+  const plan = entitlement?.plan;
   const { user } = useUser();
   const { getToken } = useAuth();
   const tab = useSearchParams().get("tab");
   const clerkSubpage = usePathname().startsWith("/profile/");
-  const activeTab = clerkSubpage || tab === "security" ? "security" : tab === "open-history" ? "open-history" : "overview";
+  const activeTab = clerkSubpage || tab === "security" ? "security"
+    : tab === "open-history" || tab === "teacher-application" ? tab : "overview";
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [memberships, setMemberships] = useState<StudentMembership[] | null>(null);
   const [loadingData, setLoadingData] = useState(true);
@@ -60,6 +63,7 @@ export function ProfileView() {
   const sections = [
     ["overview", "progress", t("Tổng quan", "Overview")],
     ["open-history", "writing", t("Bài nói & viết", "Speaking & writing")],
+    ["teacher-application", "academy", t("Trở thành giảng viên", "Become a teacher")],
     ["security", "shield", t("Bảo mật", "Security")],
   ] as const;
   const stats = [
@@ -76,7 +80,7 @@ export function ProfileView() {
     </div>}
     <header className="surface profile-banner flex flex-wrap items-center justify-between gap-4 p-4 sm:px-6">
       <div className="flex min-w-0 flex-wrap items-center gap-4 sm:flex-nowrap">
-        <span className="grid size-18 shrink-0 place-items-center overflow-hidden rounded-full border-3 border-white bg-peach text-2xl font-extrabold text-forest sm:size-20">
+        <span data-avatar-plan={plan?.id} className="grid size-18 shrink-0 place-items-center overflow-hidden rounded-full border-3 border-white bg-peach text-2xl font-extrabold text-forest sm:size-20">
           {user?.imageUrl ? <img src={user.imageUrl} alt="" className="size-full object-cover" /> : (displayName[0] || "K").toUpperCase()}
         </span>
         <div className="min-w-0 space-y-1.5">
@@ -94,9 +98,13 @@ export function ProfileView() {
           </div>
         </div>
       </div>
-      <button type="button" className="secondary rounded-full bg-white/80 text-xs" onClick={() => setShowRulesModal(true)}>
-        <AppIcon name="trophy" size={16} /> {t("EXP & Streak", "XP & Streak")}
-      </button>
+      <div className="grid justify-items-start gap-2 sm:justify-items-end">
+        <button type="button" className="secondary rounded-full bg-white/80 text-xs" onClick={() => setShowRulesModal(true)}>
+          <AppIcon name="trophy" size={16} /> {t("EXP & Streak", "XP & Streak")}
+        </button>
+        {plan && <Link href="/upgrade-plans" className="account-plan-tag" data-account-plan={plan.id}
+          aria-label={t("Gói hiện tại", "Current plan") + " · " + plan.name}>{plan.name}</Link>}
+      </div>
     </header>
 
     <section className="grid gap-3 sm:grid-cols-3" aria-label={t("Tổng quan thành tích", "Achievement summary")}>
@@ -169,10 +177,12 @@ export function ProfileView() {
         <StudentOpenHistory getToken={getToken} memberships={classes} />
       )}
 
+      {activeTab === "teacher-application" && <TeacherApplication key={user?.id} />}
+
       {activeTab === "security" && (
         <section className="surface min-w-0 overflow-x-auto p-4 sm:p-6">
           <h2 className="mb-4 text-xl font-black">{t("Cài đặt bảo mật", "Security settings")}</h2>
-          <UserProfile routing="path" path="/profile" />
+          <UserProfile routing="path" path="/profile" appearance={plan ? { elements: { avatarBox: `account-avatar-ring-${plan.id}` } } : undefined} />
         </section>
       )}
     </div>

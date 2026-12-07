@@ -1,216 +1,111 @@
-# KaZhen
+# KaZhen — AI-Powered Chinese Learning Platform
 
-### AI-Powered Chinese Learning Platform
+KaZhen là nền tảng học và luyện tập tiếng Trung tích hợp trí tuệ nhân tạo cục bộ (Local AI), kết nối học sinh và giáo viên trong một hệ sinh thái học tập tương tác, quản lý lớp học khép kín và tự chủ chi phí vận hành.
 
-KaZhen là nền tảng học tiếng Trung tích hợp trí tuệ nhân tạo, được xây dựng nhằm kết nối người học và giáo viên trong một hệ sinh thái học tập thông minh, tương tác và cá nhân hóa.
-
-Thay vì chỉ cung cấp các bài học truyền thống, KaZhen ứng dụng AI vào quá trình xây dựng học liệu, luyện tập, giải đáp kiến thức và hỗ trợ người dùng trong toàn bộ quá trình sử dụng nền tảng.
-
-<img width="1903" height="946" alt="image" src="https://github.com/user-attachments/assets/7d02bddc-2d0e-4f84-8b72-c2d30d985f89" />
+<img width="1903" height="946" alt="KaZhen Workspace Preview" src="https://github.com/user-attachments/assets/7d02bddc-2d0e-4f84-8b72-c2d30d985f89" />
 
 ---
 
-## Tổng quan sản phẩm
+## Tính năng chính
 
-KaZhen hướng đến giải quyết những vấn đề thường gặp trong quá trình dạy và học ngoại ngữ:
+- **Vòng học & 5 dạng luyện tập tương tác:** Tự do chọn học bài Nghe/Đọc chữ Hán giản thể, Pinyin và bản dịch (không khóa tuần tự); phát audio bản ngữ có điều phối nhạc nền BGM; luyện tập qua **Trắc nghiệm, Ghép từ, Xếp câu, Nghe phản xạ** và **Lật thẻ** kèm phản hồi mascot, sổ cái **XP** và chuỗi ngày học **Streak** (múi giờ Việt Nam, tự động bảo vệ 1 ngày nghỉ/tuần).
+- **Tạo học liệu từ PDF bằng Local AI:** Giáo viên tải 1–3 tệp PDF để mô hình `Qwen3.5-4B` và `PaddleOCR-VL-1.6` trích xuất văn bản/trang scan, sinh bản nháp câu hỏi có dẫn chứng trang nguồn, đối chiếu đáp án 2 lượt, cắt ảnh minh họa và lưu PDF gốc có xác thực cho học sinh ôn lại.
+- **Trợ lý ứng dụng & Context-Aware AI Tutor:** Hỗ trợ giải đáp thao tác hệ thống theo vai trò (không tốn lượt) và gợi ý học thuật bám sát bài đọc hoặc câu hỏi đang mở mà không làm lộ đáp án chưa nộp; tích hợp kho RAG từ PDF đã duyệt và từ điển `CC-CEDICT` cục bộ.
+- **Quản lý lớp & Thi đua Thử thách tuần (V2):** Gia nhập lớp qua mã 6 ký tự có giáo viên phê duyệt; tổ chức 1 kỳ thi trắc nghiệm tính hạng/lớp/tuần Việt Nam với cơ chế tự động khóa đề khi có người bắt đầu, 1 lượt làm bài duy nhất và bảng xếp hạng đồng hạng `1, 1, 3` công bố sau hạn.
+- **Bài Nói/Viết & Chấm điểm Rubric (V3 — *Đang rà soát*):** Học sinh ghi âm trực tiếp trên trình duyệt hoặc tải file audio, gõ chữ Hán IME hoặc đính kèm ảnh viết tay; giáo viên chấm điểm theo tiêu chí trọng số và công bố phản hồi riêng tư.
+- **Đăng ký & Xét duyệt Giảng viên:** Luồng nộp hồ sơ chuyên môn kèm minh chứng PDF/JPG/PNG và bảng điều khiển xét duyệt nguyên tử với hàng đợi thông báo email.
 
-| Vấn đề | Giải pháp của KaZhen |
-|---|---|
-| Giáo viên mất nhiều thời gian soạn bài | Tự động tạo học liệu từ tài liệu PDF bằng AI |
-| Hình thức học thiếu tương tác | Luyện tập thông qua Mini Learning Games |
-| Người học gặp khó khăn khi tự học | Trợ lý AI hỗ trợ theo ngữ cảnh |
-| Khó quản lý tiến độ học tập | Theo dõi kết quả và bài tập |
-| Chi phí sử dụng AI | Triển khai mô hình AI trên hạ tầng riêng |
-
-## Tính năng nổi bật
-
-### 01. AI-Powered Lesson Generation
-
-Hệ thống hỗ trợ giáo viên chuyển đổi tài liệu giảng dạy thành nội dung luyện tập thông qua mô hình AI.
-
-- Phân tích và trích xuất nội dung từ tài liệu PDF.
-- Nhận diện văn bản trong tài liệu hình ảnh bằng OCR.
-- Khai thác kiến thức từ vựng, ngữ pháp và cấu trúc câu tiếng Trung.
-- Tự động tạo bản nháp bài tập dựa trên học liệu.
-- Cho phép giáo viên kiểm tra và điều chỉnh nội dung trước khi giao bài.
-
-Quy trình xử lý:
-
-**PDF → Text Extraction / OCR → AI Analysis → Lesson Generation → Teacher Review → Publish**
-
-### 02. Context-Aware AI Assistant
-
-Trợ lý AI chuyên biệt được định hướng hoạt động trong phạm vi dữ liệu, kiến thức và nghiệp vụ của KaZhen.
-
-Khác với chatbot hỏi đáp thông thường, trợ lý AI hướng đến khả năng hiểu ngữ cảnh trang đang truy cập và hỗ trợ người dùng dựa trên thông tin liên quan trong hệ thống.
-
-| Hỗ trợ học tập | Hỗ trợ hệ thống |
-|---|---|
-| Giải thích câu hỏi đang làm | Hướng dẫn quản lý tài khoản |
-| Tóm tắt nội dung bài học | Giải đáp về gói thành viên |
-| Gợi ý lời giải | Hướng dẫn đăng ký làm giáo viên |
-| Tra cứu bài tập chưa hoàn thành | Hướng dẫn sử dụng chức năng |
-| Hỗ trợ theo dõi tiến độ | Giải đáp nghiệp vụ theo vai trò |
-
-Mục tiêu là xây dựng một trợ lý AI có khả năng đồng hành cùng người dùng mà không cần rời khỏi trang đang học hoặc làm việc.
-
-### 03. Interactive Learning Experience
-
-KaZhen mang đến trải nghiệm học tập tương tác thông qua các dạng bài luyện tập và Mini Learning Games.
-
-- Luyện tập từ vựng và ngữ pháp.
-- Ghép cặp và nhận diện kiến thức.
-- Luyện nghe và phản xạ ngôn ngữ.
-- Phản hồi kết quả bằng mascot KaZhen.
-- Theo dõi tiến độ và phần thưởng học tập.
-
-Giao diện luyện tập được thiết kế nhất quán, kết hợp phản hồi trực quan nhằm tạo động lực và duy trì thói quen học tập.
-
-### 04. Classroom Management
-
-Cung cấp môi trường hỗ trợ giáo viên tổ chức và quản lý hoạt động giảng dạy trên cùng một nền tảng.
-
-- Tạo và quản lý lớp học.
-- Quản lý học viên.
-- Đăng tải tài liệu giảng dạy.
-- Soạn bài và giao bài tập.
-- Theo dõi kết quả học tập.
-- Chấm bài nói và viết theo tiêu chí đánh giá.
-
-### 05. Gamification
-
-Tích hợp các yếu tố trò chơi nhằm tăng mức độ tương tác và tạo động lực học tập.
-
-- Weekly Challenge.
-- Bảng xếp hạng trong lớp.
-- Hệ thống phần thưởng.
-- Theo dõi tiến độ học tập.
-- Mascot tương tác theo kết quả luyện tập.
-
-### 06. Membership & Access Control
-
-Hệ thống được tổ chức theo ba nhóm người dùng chính:
-
-| Vai trò | Chức năng |
-|---|---|
-| Student | Học tập, luyện tập và sử dụng trợ lý AI |
-| Teacher | Quản lý lớp, soạn bài, giao bài và đánh giá |
-| Administrator | Quản lý người dùng và vận hành hệ thống |
-
-Định hướng tích hợp gói thành viên, quản lý hạn mức sử dụng AI và thanh toán nhằm hỗ trợ mô hình vận hành lâu dài.
+*(Xem bảng trạng thái nghiệm thu chi tiết của từng nhóm tính năng tại [docs/PRD.md](docs/PRD.md#7-trạng-thái-tính-năng-thực-tế-feature-status)).*
 
 ---
 
-## Artificial Intelligence
+## Kiến trúc & Công nghệ
 
-KaZhen sử dụng Local AI thay vì phụ thuộc hoàn toàn vào các dịch vụ mô hình ngôn ngữ thương mại.
+![Sơ đồ Container hệ thống KaZhen](docs/diagrams/c4-l2-containers.svg)
 
-| Thành phần | Vai trò |
-|---|---|
-| Qwen | Phân tích học liệu và sinh nội dung |
-| PaddleOCR | Nhận diện văn bản từ hình ảnh |
-| AI Service | Trung gian kết nối ứng dụng với mô hình AI |
-| Context-Aware Assistant | Hỗ trợ học tập và nghiệp vụ theo ngữ cảnh |
-
-Cách tiếp cận này hướng đến khả năng chủ động kiểm soát hạ tầng, dữ liệu, chi phí và phạm vi hoạt động của AI.
-
-## System Architecture
-
-KaZhen được phát triển theo kiến trúc Monorepo, phân tách các thành phần giao diện, nghiệp vụ và xử lý AI thành những ứng dụng riêng biệt.
-
-**Web Application — Next.js**
-
-Phụ trách giao diện, trải nghiệm học tập, quản lý lớp học và tương tác người dùng.
-
-**Backend API — NestJS**
-
-Xử lý nghiệp vụ, quản lý dữ liệu, xác thực, phân quyền và giao tiếp giữa các thành phần hệ thống.
-
-**AI Service**
-
-Đóng vai trò trung gian kết nối Backend API với mô hình AI local và các công cụ xử lý tài liệu.
-
-**Local AI Infrastructure**
-
-Cung cấp khả năng suy luận mô hình ngôn ngữ và nhận diện văn bản phục vụ các tính năng AI.
-
-## Technology Stack
-
-| Layer | Technologies |
-|---|---|
-| Frontend | Next.js, React, Tailwind CSS |
-| Backend | NestJS, Node.js, REST API |
-| Database | MongoDB |
-| Authentication | Clerk |
-| Artificial Intelligence | Qwen |
-| Optical Character Recognition | PaddleOCR |
-| Workspace | pnpm, Monorepo |
-| Infrastructure | Docker, Docker Compose |
-| Deployment | Vercel, Render configuration |
-
-## Repository Structure
-
-| Directory / File | Description |
-|---|---|
-| apps/web | Web application |
-| apps/api | Backend API |
-| apps/ai-service | AI integration service |
-| docs | Product and technical documentation |
-| .github/workflows | Automation workflows |
-| compose.yaml | Application containers |
-| compose.ai.yaml | AI infrastructure containers |
-| start-local.ps1 | Local startup automation |
-
-## Engineering Practices
-
-Dự án hướng đến các nguyên tắc phát triển phần mềm có khả năng bảo trì và mở rộng:
-
-- Separation of Concerns.
-- Modular Architecture.
-- Role-based Access Control.
-- API Contract Validation.
-- Database Integration Testing.
-- Containerized Development.
-- Product Requirements & Technical Documentation.
-
-## Development Status
-
-| Giai đoạn | Phạm vi | Trạng thái |
-|---|---|---|
-| V1 | Học tập, luyện tập, audio và tiến độ | Đã nghiệm thu phạm vi V1 B |
-| V2 | Weekly Challenge và bảng xếp hạng | Đã có tính năng, còn các hạng mục cần xác minh |
-| V3 | Bài nói, bài viết và đánh giá | Đang rà soát và hoàn thiện |
-| AI Lesson Generation | Soạn bài từ PDF bằng Local AI | Đã có luồng tạo bản nháp |
-| AI Assistant | Trợ lý theo ngữ cảnh và nghiệp vụ | Đang phát triển |
-
-Trạng thái tham chiếu theo tài liệu dự án ngày 04/12/2026.
-
-## Documentation
-
-| Document | Description |
-|---|---|
-| [Product Requirements](docs/prd.md) | Phạm vi và yêu cầu sản phẩm |
-| [System Architecture](docs/plan.md) | Kiến trúc hệ thống |
-| [Design Guidelines](docs/design-guidelines.md) | Nguyên tắc thiết kế giao diện |
-| [API Contract](docs/api/contract.md) | Đặc tả API |
-| [Database Design](docs/api/database.md) | Thiết kế cơ sở dữ liệu |
-| [Teacher Operations](docs/teacher-operations-manual.md) | Nghiệp vụ giáo viên |
-| [Local AI Guide](docs/pdf-review-local.md) | Cấu hình và vận hành AI local |
-| [Deployment Guide](docs/deployment.md) | Hướng dẫn triển khai |
-| [QA & Validation](docs/validation/practice-pdf-2026-12-04.md) | Kết quả kiểm thử |
-
-## Project Vision
-
-KaZhen hướng đến xây dựng một nền tảng giáo dục nơi trí tuệ nhân tạo không chỉ hỗ trợ giải đáp kiến thức mà còn tham gia vào quá trình xây dựng học liệu, cá nhân hóa trải nghiệm và vận hành hệ thống.
-
-Dự án là sự kết hợp giữa Fullstack Development, Artificial Intelligence, Software Architecture và User Experience.
+| Tầng | Công nghệ sử dụng |
+| --- | --- |
+| **Frontend (`apps/web`)** | Next.js `16.3.6` (App Router), React `19.3.0`, Tailwind CSS `4.3.3`, Motion |
+| **Backend (`apps/api`)** | NestJS `12.1.1`, TypeScript `6.0.3`, REST/NDJSON dưới `/api/v1`, `class-validator` |
+| **AI Gateway (`apps/ai-service`)** | Node.js `24` HTTP Server (hàng đợi ưu tiên 1 slot, circuit breaker) |
+| **Local AI (`llama.cpp`)** | `Qwen3.5-4B` (GGUF Q4_K_M), `PaddleOCR-VL-1.6`, tùy chọn `multilingual-e5-small` |
+| **Database** | MongoDB Atlas (Replica Set, Mongoose `9.10.2`, multi-document transactions) |
+| **Authentication & Media** | Clerk (`@clerk/nextjs`, `@clerk/backend`, Svix webhooks), Cloudinary (`authenticated` proxy stream) |
+| **Email & Backup DR** | Resend REST Outbox, GitHub Actions (`BSON EJSON + gzip + AES-256-GCM`, giữ 7 bản) |
+| **Workspace & Hạ tầng** | `pnpm@12.6.0` Monorepo, Node.js `24.21.0 LTS`, Docker Compose, Vercel & Render |
 
 ---
 
-### Author
+## Cài đặt & Chạy dự án
 
-**Quách Hoàng Kha**
+### 1. Yêu cầu môi trường
+- **Node.js:** `>= 24.0.0` (khuyến nghị `24.21.0 LTS`) và **pnpm:** `12.6.0`.
+- **Dịch vụ cấu hình:** Cụm MongoDB Replica Set (Atlas hoặc Docker), khóa Clerk Development, tài khoản Cloudinary (và tùy chọn Resend).
+- **Chạy kèm Local AI:** Docker Desktop + thư mục chứa file mô hình `.gguf` (mặc định `D:\KaZhen-LocalAI`).
 
-[GitHub](https://github.com/HuangKha097)
+### 2. Khởi tạo biến môi trường & Cài đặt gói
+Sao chép các tệp mẫu và điền thông tin kết nối thực tế (không commit tệp `.env` chứa khóa bí mật):
+
+```powershell
+Copy-Item apps/api/.env.example apps/api/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
+Copy-Item apps/ai-service/.env.example apps/ai-service/.env
+
+pnpm install --frozen-lockfile
+```
+
+### 3. Chạy ứng dụng
+
+**Cách A — Khởi chạy toàn bộ Web + API + AI Service + Qwen + PaddleOCR bằng Docker trên Windows:**
+```powershell
+.\start-local.ps1
+# Xem 30 dòng log gần nhất của các container:
+.\start-local.ps1 -Logs
+```
+
+**Cách B — Chạy trực tiếp trên máy phát triển (Local Node.js):**
+```powershell
+# Biên dịch và kiểm tra kiểu toàn bộ monorepo
+pnpm typecheck
+pnpm build
+
+# Chạy đồng thời các ứng dụng (Web tại http://localhost:3000, API tại http://localhost:3001)
+pnpm --filter @kazhen/api start
+pnpm --filter @kazhen/web dev
+# Tùy chọn bật cổng AI khi đã chạy llama-server ở cổng 8091/8092:
+pnpm --filter @kazhen/ai-service start
+```
+
+### 4. Kiểm thử & Tiện ích quản trị
+```powershell
+# Kiểm thử hợp đồng API & logic cốt lõi (không cần kết nối cloud thật)
+pnpm --filter @kazhen/api test:contract
+pnpm --filter @kazhen/api test:practice
+pnpm --filter @kazhen/api test:challenges
+pnpm --filter @kazhen/api test:leaderboard
+
+# Gán hoặc thu hồi vai trò giáo viên qua CLI
+pnpm assign-role <clerkUserId> teacher
+```
+
+---
+
+## Hệ thống Tài liệu Chuẩn
+
+| Tài liệu | Trách nhiệm quản lý |
+| --- | --- |
+| [docs/PRD.md](docs/PRD.md) | Yêu cầu sản phẩm, user stories, quy tắc nghiệp vụ (`BR-01..08`, `D01..08`), NFR, tiêu chí nghiệm thu và trạng thái tính năng. |
+| [docs/DESIGN.md](docs/DESIGN.md) | Thiết kế kỹ thuật, hợp đồng REST API `/api/v1`, mô hình 29 collections MongoDB, xác thực/phân quyền, media proxy, pipeline AI, xử lý lỗi và kiểm thử. |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc thực tế theo mô hình C4 (Level 1–3), ranh giới module, quy tắc phụ thuộc, hạ tầng triển khai và khôi phục thảm họa. |
+| [docs/ADR.md](docs/ADR.md) | Biên bản quyết định kiến trúc (`ADR-001` → `ADR-014`) và lịch sử các phương án đã thay thế (`Superseded`). |
+| [docs/VERSIONING.md](docs/VERSIONING.md) | Quy định Semantic Versioning, chính sách môi trường phát hành, kiểm soát breaking changes và quy ước Git tags. |
+| [CHANGELOG.md](CHANGELOG.md) | Lịch sử thay đổi theo các mốc phát hành và triển khai. |
+| [AGENTS.md](AGENTS.md) | Quy chuẩn làm việc, quy ước lập trình, quản trị tài liệu và Definition of Done dành cho AI coding agents. |
+
+---
+
+### Tác giả
+
+**Quách Hoàng Kha** — [GitHub @HuangKha097](https://github.com/HuangKha097)
 
 **KaZhen — Learn smarter, grow together.**

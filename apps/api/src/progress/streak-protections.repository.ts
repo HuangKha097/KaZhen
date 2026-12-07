@@ -92,15 +92,4 @@ export class StreakProtectionsRepository {
       .session(session ?? null)
       .exec();
   }
-
-  /**
-   * Delete protections for a user (primarily for test cleanup).
-   */
-  async deleteByUser(userId: string, session?: ClientSession): Promise<number> {
-    const res = await this.model
-      .deleteMany({ userId })
-      .session(session ?? null)
-      .exec();
-    return res.deletedCount;
-  }
 }

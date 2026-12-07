@@ -3,7 +3,7 @@
 35 icon được tạo bằng công cụ **image_gen tích hợp** ngày 2026-10-02.
 Phong cách **2D phẳng theo mẫu streak được người dùng chọn**, hình đơn giản, không viền ngoài, bóng, bevel hoặc khối phồng; palette theo `apps/web/app/globals.css`: forest `#006C49`, mint `#97F5CC`, ivory, vàng và cam.
 
-**Quyết định thiết kế 2026-10-03:** toàn app chuyển định hướng sang [Mơ & Kem](../../../../../docs/design-guidelines.md), cam đào/nền kem. Palette xanh/mint ở trên mô tả bộ PNG hiện có và lịch sử tạo ảnh, không ràng buộc palette tương lai. Chưa tạo lại hoặc đổi màu 35 icon theo hướng mới; hình minh họa trong mockup không phải asset production.
+**Quyết định thiết kế 2026-10-03:** toàn app chuyển định hướng sang hệ thiết kế **Mơ & Kem** tại [docs/DESIGN.md](../../../../../docs/DESIGN.md), cam đào/nền kem. Palette xanh/mint ở trên mô tả bộ PNG hiện có và lịch sử tạo ảnh, không ràng buộc palette tương lai. Chưa tạo lại hoặc đổi màu 35 icon theo hướng mới; hình minh họa trong mockup không phải asset production.
 
 ## File sử dụng
 
@@ -83,7 +83,6 @@ Giữ ảnh thay thế dưới tên phiên bản mới nếu cần so sánh. PNG
 ## Kiểm chứng
 
 Đã kiểm tra giải mã PNG, kích thước 256 × 256, kênh alpha, có pixel trong suốt và pixel đặc cho mọi icon; đã xem ảnh tổng hợp để đối chiếu chủ thể và phong cách.
-Bằng chứng: `docs/validation/custom-icons-flat-2026-10-02.json`.
 
 Các control/trạng thái bài học, audio, trắc nghiệm, ghép cặp, XP/streak và khu giáo viên tiếp tục dùng bộ icon qua `apps/web/app/ui/app-icon.tsx`. Từ bản Mơ & Kem ngày 2026-10-03, sidebar/bar đáy dùng SVG nét đơn trong `navigation-icon.tsx` để theo màu theme. Bộ PNG tại đây chưa được tạo lại màu cam.
 

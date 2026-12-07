@@ -339,7 +339,7 @@ export function QuizPracticeView({
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if user is inside an input field
       const activeEl = document.activeElement;
-      if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA")) {
+      if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.closest(".workspace-chat"))) {
         return;
       }
 
@@ -431,7 +431,7 @@ export function QuizPracticeView({
     const totalUnits = units.length;
 
     return (
-      <PracticeFrame onExit={onExit} done={answeredCount} total={totalCount} metrics={metrics} score={score} wide mascot={mascot}>
+      <PracticeFrame onExit={onExit} done={answeredCount} total={totalCount} metrics={metrics} score={score} wide mascot={mascot} tutor={{ attemptId: attempt.id }}>
       <PracticeCompletionGate key={attempt.id} attempt={attempt} onExit={onExit}>
       {(completion) => (
       <div className="mx-auto max-w-3xl space-y-6">
@@ -580,7 +580,8 @@ export function QuizPracticeView({
     t("Chọn đáp án rồi kiểm tra để xem lời giải.", "Choose an answer and check it to see the explanation.");
 
   return (
-    <PracticeFrame onExit={onExit} done={answeredCount} total={totalCount} metrics={metrics} score={score} mascot={mascot} footer={
+    <PracticeFrame onExit={onExit} done={answeredCount} total={totalCount} metrics={metrics} score={score} mascot={mascot}
+      tutor={{ attemptId: attempt.id, unitId: currentUnit.id }} footer={
       <ExerciseFooter title={footerTitle} text={footerText} tone={tone}>
         {isRetrying ? <>
           <button type="button" className={styles.button} disabled={isSubmitting} onClick={() => { setIsRetrying(false); setSubmitError(null); }}>

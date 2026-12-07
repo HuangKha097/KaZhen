@@ -4,7 +4,7 @@ node_modules/
 .pnpm-task-run-state-v1/
 
 # Local Tooling Binaries & Caches (.tools)
-# Keep .tools/*.mjs (backup.mjs, restore.mjs, probes) tracked for GitHub Actions CI/CD
+# Keep .tools/*.mjs (backup/restore, preview probe, QA tools) tracked for GitHub Actions CI/CD
 .tools/*.exe
 .tools/**/*.exe
 .tools/browser/
@@ -63,6 +63,11 @@ playwright/.cache/
 
 # Temporary & Scratch Files
 tmp/
+.shrink/
+
+# Generated DB test evidence
+docs/validation/*
+!docs/validation/.gitkeep
 temp/
 .temp/
 
@@ -84,3 +89,6 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# Local AI agent skills
+.agents/skills/

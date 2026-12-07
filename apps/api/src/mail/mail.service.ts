@@ -94,19 +94,20 @@ export class MailService {
           method: "POST",
           headers,
           body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(12_000),
         });
 
         const status = response.status;
         const data = (await response.json()) as any;
 
         if (response.ok) {
-          this.logger.log(`Email dispatched successfully to ${options.to} (ID: ${data.id})`);
+          this.logger.log("Email dispatched successfully.");
           return { success: true, messageId: data.id, statusCode: status, retries: attempt - 1 };
         }
 
         // Handle Resend testing domain restriction (403 validation_error) gracefully
         if (status === 403 && data.name === "validation_error") {
-          this.logger.warn(`Resend restricted testing domain limitation: ${data.message}`);
+          this.logger.warn("Resend restricted testing domain limitation.");
           return {
             success: false,
             statusCode: 403,

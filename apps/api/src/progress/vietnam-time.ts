@@ -160,16 +160,3 @@ export function getVietnamWeekDateRange(year: number, weekNumber: number): {
 
   return { mondayLocalDate, sundayLocalDate, startAtWindow, deadlineWindow };
 }
-
-/**
- * Checks whether a given Date falls within the Vietnam calendar week of (year, weekNumber).
- */
-export function isDateWithinVietnamWeek(
-  date: Date,
-  year: number,
-  weekNumber: number
-): boolean {
-  const { startAtWindow, deadlineWindow } = getVietnamWeekDateRange(year, weekNumber);
-  const time = date.getTime();
-  return time >= startAtWindow.getTime() && time <= deadlineWindow.getTime();
-}

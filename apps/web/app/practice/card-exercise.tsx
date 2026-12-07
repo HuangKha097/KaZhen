@@ -60,7 +60,8 @@ function CardQuestion({ type, unit, index, data, metrics, busy, error, submit, o
   const flip = () => setFlipped(value => !value);
   const genericSentencePrompt = unit.prompt === "Xếp các thẻ thành câu." || unit.prompt === "Arrange the tiles into a sentence.";
 
-  return <PracticeFrame done={data.progress.answeredUnits} total={total} metrics={metrics} onExit={onExit} wide={sentence} mascot={mascot} footer={
+  return <PracticeFrame done={data.progress.answeredUnits} total={total} metrics={metrics} onExit={onExit} wide={sentence} mascot={mascot}
+    tutor={{ attemptId: data.attempt.id, unitId: unit.id }} footer={
     <ExerciseFooter title={busy ? t("Đang lưu…", "Saving…") : feedback
       ? feedback.isCorrect ? t("Chính xác", "Correct") : t("Chưa chính xác", "Not quite")
       : rating ? (rating === "remembered" ? t("Đã nhớ", "Remembered") : t("Đánh dấu để ôn lại", "Marked for review"))
