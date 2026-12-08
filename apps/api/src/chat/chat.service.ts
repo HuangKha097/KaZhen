@@ -1,6 +1,6 @@
 import { HttpException, Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/mongoose";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Connection } from "mongoose";
 import { clerkAccount } from "../auth/clerk-account.js";
 import { canReviewTeachers } from "../auth/teacher-review-permission.js";
@@ -26,6 +26,12 @@ const outOfScope = "Mình chuyên hỗ trợ bạn học tiếng Trung và sử 
 const inAssessment = "Mình có thể giúp bạn sử dụng KaZhen trong lúc làm bài. Hãy quay lại sau khi bài kiểm tra kết thúc hoặc kết quả đã được công bố để cùng xem lại.";
 const temporaryFailure = { code: "SERVICE_UNAVAILABLE", text: "Có chút trục trặc rồi. Bạn thử lại giúp KaZhen nhé!" };
 const learningIntents = new Set<ChatIntent>(["tutor", "practiceHint", "recentPractice", "recommend"]);
+let chatPromptObserver: ((userId: string, promptHash: string, promptLength: number) => void) | null = null;
+export function setChatPromptObserver(
+  observer: ((userId: string, promptHash: string, promptLength: number) => void) | null,
+) {
+  chatPromptObserver = observer;
+}
 
 @Injectable()
 export class ChatService {
@@ -127,6 +133,15 @@ export class ChatService {
       throw chatError(429, "RATE_LIMITED", "Bạn gửi hơi nhanh. Hãy chờ rồi thử lại nhé.");
     }
     const input = parseChatInput(raw);
+    if (chatPromptObserver) {
+      try {
+        const normalized = normalizeChat(input.message);
+        const promptHash = createHash("sha256").update(normalized).digest("hex");
+        chatPromptObserver(userId, promptHash, Array.from(input.message).length);
+      } catch {
+        // Security telemetry must never block valid chat requests
+      }
+    }
     const actor = await this.identity(userId);
     if (input.previousId) await this.get(userId, input.previousId);
     const { job, created } = await this.store.prepare(userId, input);

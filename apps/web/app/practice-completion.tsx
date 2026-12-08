@@ -24,8 +24,13 @@ interface Props {
 }
 
 export function PracticeResultMascot({ score }: { score: number }) {
+  if (score <= 80) return null;
+  // practice-streak.webp natively has loops=1 (1.73s) so it celebrates once without looping.
   return (
-    <KaZhenMascot state={score > 50 ? "practice-celebrate" : "practice-encourage"} size={128} />
+    <picture className="mascot mix-blend-multiply" style={{ width: 152, aspectRatio: 1 }} aria-hidden="true">
+      <source media="(prefers-reduced-motion: reduce)" srcSet="/mascot/practice-streak-still.webp" />
+      <img src="/mascot/practice-streak.webp" alt="" width={152} height={152} draggable={false} />
+    </picture>
   );
 }
 

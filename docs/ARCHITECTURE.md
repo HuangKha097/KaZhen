@@ -11,7 +11,7 @@
 KaZhen **không phải** một ứng dụng Monolith đơn khối cho toàn hệ thống, mà là một **Distributed Monorepo gồm 3 ứng dụng triển khai độc lập** dưới `pnpm` workspace (`apps/*`):
 
 1. **`apps/web` (`@kazhen/web`):** Ứng dụng giao diện Next.js 16 (App Router, SSR + Client Components).
-2. **`apps/api` (`@kazhen/api`):** Backend nghiệp vụ trung tâm xây dựng trên NestJS 12 theo phong cách **Modular Monolith** (một đơn vị triển khai duy nhất chứa 15 module miền/hạ tầng có ranh giới rõ ràng, dùng chung kết nối MongoDB Replica Set và cổng hợp đồng HTTP `/api/v1`).
+2. **`apps/api` (`@kazhen/api`):** Backend nghiệp vụ trung tâm xây dựng trên NestJS 12 theo phong cách **Modular Monolith** (một đơn vị triển khai duy nhất chứa 16 module miền/hạ tầng có ranh giới rõ ràng, dùng chung kết nối MongoDB Replica Set và cổng hợp đồng HTTP `/api/v1`).
 3. **`apps/ai-service` (`@kazhen/ai-service`):** Dịch vụ cổng AI nội bộ viết bằng Node.js 24 thuần (`node:http`), điều phối hàng đợi ưu tiên và circuit breaker tới các máy chủ suy luận `llama.cpp` cục bộ.
 
 ### 1.2. Phân biệt Kiến trúc Đang chạy & Kiến trúc Đề xuất / Chờ chốt
@@ -32,9 +32,9 @@ KaZhen **không phải** một ứng dụng Monolith đơn khối cho toàn hệ
 | --- | --- | --- |
 | **Student / Guest** | HTTPS (Trình duyệt Desktop/Mobile) | Học bài công khai, đăng nhập, tham gia lớp, làm 5 dạng bài luyện, thi Thử thách tuần, nộp bài nói/viết và hỏi AI Tutor. |
 | **Teacher** | HTTPS (Trình duyệt Desktop/Mobile) | Quản lý lớp/thành viên, soạn bài & tạo đề từ PDF, tải audio, tổ chức Thử thách tuần và chấm điểm rubric. |
-| **Teacher Reviewer** | HTTPS (`/admin/teacher-applications`) | Xét duyệt/đình chỉ hồ sơ đăng ký giảng viên theo danh sách `TEACHER_REVIEWER_CLERK_IDS`. |
-| **Clerk** | JWKS/REST & Svix Webhook (HTTPS) | Quản lý mật khẩu, Google OAuth, phiên đăng nhập và phát sự kiện đồng bộ danh tính. |
-| **MongoDB Atlas** | MongoDB Wire Protocol over TLS (`27017`) | Lưu trữ bền vững 29 collections với giao dịch đa tài liệu trên Replica Set. |
+| **Admin Principal** | HTTPS (`/api/v1/admin/*`) | Quản trị người dùng, hồ sơ giảng viên, bài học công khai, vận hành AI/mail/webhook, an ninh và kiểm toán theo capability `admin_principals` + Clerk MFA step-up (`fva`) + `ADMIN_IP_ALLOWLIST` (song song `TEACHER_REVIEWER_CLERK_IDS` trong giai đoạn chuyển tiếp). |
+| **Clerk** | JWKS/REST & Svix Webhook (HTTPS) | Quản lý mật khẩu, Google OAuth, MFA reverification (`fva`), phiên đăng nhập/thu hồi phiên và phát sự kiện đồng bộ danh tính. |
+| **MongoDB Atlas** | MongoDB Wire Protocol over TLS (`27017`) | Lưu trữ bền vững 42 collections với giao dịch đa tài liệu trên Replica Set. |
 | **Cloudinary** | HTTPS Signed Upload & Authenticated Fetch | Lưu trữ file gốc/phái sinh cho audio bài học, PDF nguồn và media bài nộp V3 ở chế độ riêng tư. |
 | **llama.cpp Models** | HTTP OpenAI-compatible (`/v1/*`, mạng nội bộ) | Suy luận ngôn ngữ `Qwen3.5-4B`, nhận diện chữ `PaddleOCR-VL-1.6` và vector `multilingual-e5-small`. |
 | **Resend & GitHub Actions** | HTTPS REST (`api.resend.com`) & Runner CI | Gửi email từ hàng đợi outbox và chụp bản sao lưu mã hóa `AES-256-GCM` hằng ngày. |
@@ -71,6 +71,7 @@ Các module được đăng ký tại `apps/api/src/app.module.ts` tuân thủ *
    - `LessonsModule` + `PdfReviewModule` + `PracticeModule` + `MediaModule` xử lý học liệu và lượt luyện tự chấm V1.
    - `ChallengesModule` xử lý độc lập 2 collections thi đua V2, chỉ gọi sang `ProgressModule` (`XpEventsRepository`, `StreakService`) và kiểm tra membership qua `ClassesModule`.
    - `OpenWorkModule` sở hữu trọn vẹn 10 collections, media gateway và bộ tính điểm rubric riêng của V3; không ghi vào `mediaassets` hay `xpEvents` của V1/V2 (tổng XP chỉ tổng hợp ở chiều đọc tại `XpEventsRepository.getUserTotalXp`).
+   - `AdminModule` sở hữu 13 collections quản trị, nhật ký kiểm toán chuỗi băm (hash-chain TTL 365 ngày + daily checkpoints) và phòng vệ chống lạm dụng theo hành vi; chỉ đọc metadata đã qua whitelist của các miền nghiệp vụ và tuyệt đối không truy cập nội dung bài nộp, rubric, lịch sử chat hay URL Cloudinary riêng tư.
 4. **Truy cập AI đi qua cổng duy nhất:** Mọi yêu cầu suy luận từ `PdfReviewModule` và `ChatModule` phải gọi qua `AI_SERVICE_BASE_URL` tới `apps/ai-service`, tuyệt đối không gọi trực tiếp cổng `llama-server` từ các module nghiệp vụ.
 
 ---

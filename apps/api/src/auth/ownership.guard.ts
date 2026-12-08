@@ -59,7 +59,10 @@ export class OwnershipGuard implements CanActivate {
       request.dbUser = dbUser;
     }
 
-    if (dbUser.status === "deleted") {
+    if (dbUser.status === "suspended") {
+      throw new ForbiddenException({ code: "ACCOUNT_SUSPENDED", message: "Account is temporarily suspended." });
+    }
+    if (dbUser.status && dbUser.status !== "active") {
       throw new ForbiddenException("Account is deleted or inactive");
     }
 

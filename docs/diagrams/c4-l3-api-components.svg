@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg id="c4-l3-api-components-root" viewBox="0 0 1040 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-l3-api-components-title c4-l3-api-components-desc">
   <title id="c4-l3-api-components-title">NestJS Backend API — Internal Domain Modules &amp; Boundaries</title>
-  <desc id="c4-l3-api-components-desc">Component diagram of apps/api/src/app.module.ts showing ingress contract guards, six domain module groups, and shared persistence, media, and AI adapters.</desc>
+  <desc id="c4-l3-api-components-desc">Component diagram of apps/api/src/app.module.ts showing ingress contract and AdminModule security guards, five domain module groups, and shared persistence, media, and AI adapters.</desc>
   <defs>
     <marker id="c4-l3-api-components-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#5C5149"/>
@@ -12,28 +12,30 @@
     <marker id="c4-l3-api-components-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#1E5C7A"/>
     </marker>
-    <marker id="c4-l3-api-components-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
-      <polyline points="0 0, 8 3, 0 6" fill="none" stroke="#5C5149" stroke-width="1.2"/>
-    </marker>
   </defs>
   <rect width="100%" height="100%" fill="#FFF8F2"/>
-  <text x="32" y="28" fill="#B75022" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" letter-spacing="0.16em">C4 LEVEL 3 · @KAZHEN/API MODULAR MONOLITH</text>
+  <text x="32" y="28" fill="#B75022" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" letter-spacing="0.16em">C4 LEVEL 3 · @KAZHEN/API MODULAR MONOLITH (16 MODULES)</text>
   <text x="32" y="52" fill="#332D29" font-size="20" font-weight="400" font-family="'Instrument Serif', Georgia, serif">NestJS Backend API — Internal Domain Modules &amp; Boundaries</text>
+
+  <!-- Zones (max 3 flat zones per diagram-design type-architecture.md) -->
   <rect x="32" y="88" width="976" height="108" rx="8" fill="#FAF1E8" stroke="#DED2C7" stroke-width="1"/>
-  <rect x="48" y="80" width="196" height="16" rx="2" fill="#FFF8F2"/>
-  <text x="146" y="91" fill="#6E6158" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.14em">INGRESS, CONTRACT &amp; IDENTITY TIER</text>
+  <rect x="48" y="80" width="238" height="16" rx="2" fill="#FFF8F2"/>
+  <text x="167" y="91" fill="#6E6158" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.14em">INGRESS, CONTRACT, ADMIN &amp; SECURITY TIER</text>
+
   <rect x="32" y="224" width="976" height="168" rx="8" fill="#FAF1E8" stroke="#DED2C7" stroke-width="1"/>
   <rect x="48" y="216" width="240" height="16" rx="2" fill="#FFF8F2"/>
   <text x="168" y="227" fill="#6E6158" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.14em">CORE LEARNING &amp; ASSESSMENT DOMAIN MODULES</text>
+
   <rect x="32" y="420" width="976" height="108" rx="8" fill="#FAF1E8" stroke="#DED2C7" stroke-width="1"/>
   <rect x="48" y="412" width="236" height="16" rx="2" fill="#FFF8F2"/>
   <text x="166" y="423" fill="#6E6158" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.14em">SHARED INFRASTRUCTURE &amp; GATEWAY ADAPTERS</text>
-  
-  <path d="M 188,180 V 196 Q 188,204 180,204 H 148 Q 140,204 140,212 V 252" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
-  <line x1="332" y1="180" x2="332" y2="252" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
-  <path d="M 376,180 V 206 Q 376,214 384,214 H 516 Q 524,214 524,222 V 252" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
-  <path d="M 404,180 V 196 Q 404,204 412,204 H 708 Q 716,204 716,212 V 252" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
-  <path d="M 428,180 V 186 Q 428,194 436,194 H 898 Q 906,194 906,202 V 252" fill="none" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
+
+  <!-- Orthogonal connectors (drawn before nodes) -->
+  <path d="M 140,180 V 252" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
+  <path d="M 210,180 V 200 Q 210,208 218,208 H 324 Q 332,208 332,216 V 252" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
+  <path d="M 245,180 V 192 Q 245,200 253,200 H 516 Q 524,200 524,208 V 252" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
+  <path d="M 520,180 V 200 Q 520,208 528,208 H 708 Q 716,208 716,216 V 252" fill="none" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
+  <path d="M 580,180 V 192 Q 580,200 588,200 H 898 Q 906,200 906,208 V 252" fill="none" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
   <path d="M 140,368 V 396 Q 140,404 148,404 H 172 Q 180,404 180,412 V 444" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
   <line x1="300" y1="368" x2="300" y2="444" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
   <path d="M 500,368 V 388 Q 500,396 492,396 H 368 Q 360,396 360,404 V 444" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
@@ -41,80 +43,91 @@
   <path d="M 880,368 V 412 Q 880,420 872,420 H 452 Q 444,420 444,428 V 444" fill="none" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
   <path d="M 368,368 V 376 Q 368,384 376,384 H 632 Q 640,384 640,392 V 444" fill="none" stroke="#1E5C7A" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow-link)"/>
   <path d="M 556,368 V 388 Q 556,396 564,396 H 732 Q 740,396 740,404 V 444" fill="none" stroke="#1E5C7A" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#c4-l3-api-components-arrow-link)"/>
-  
-  <rect x="160" y="112" width="280" height="68" rx="6" fill="#FFF8F2"/>
-  <rect x="160" y="112" width="280" height="68" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
-  <rect x="168" y="118" width="44" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
-  <text x="190" y="127" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">INGRESS</text>
-  <text x="300" y="144" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">HTTP Contract &amp; Auth Guards</text>
-  <text x="300" y="158" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">ValidationPipe · ExceptionFilter</text>
-  <text x="300" y="170" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">AuthGuard · RolesGuard · Clerk JWT</text>
-  <rect x="600" y="112" width="280" height="68" rx="6" fill="#FFF8F2"/>
-  <rect x="600" y="112" width="280" height="68" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
-  <rect x="608" y="118" width="52" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
-  <text x="634" y="127" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">WEBHOOKS</text>
-  <text x="740" y="144" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Webhooks &amp; Mail Outbox</text>
-  <text x="740" y="158" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">WebhooksModule · MailModule</text>
-  <text x="740" y="170" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">/webhooks/clerk · /webhooks/clerk-email</text>
-  <rect x="52" y="252" width="176" height="116" rx="6" fill="#FFF8F2"/>
+
+  <!-- Tier 1: Ingress, Admin & Webhooks -->
+  <rect x="52" y="112" width="292" height="68" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
+  <rect x="60" y="118" width="44" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
+  <text x="82" y="127" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">INGRESS</text>
+  <text x="198" y="144" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">HTTP Contract &amp; Auth Guards</text>
+  <text x="198" y="158" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">ValidationPipe · RateLimitGuard · TrustProxy</text>
+  <text x="198" y="170" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">AuthGuard · RolesGuard · Clerk JWT</text>
+
+  <rect x="374" y="112" width="292" height="68" rx="6" fill="#FBE6D4" stroke="#B75022" stroke-width="1.4"/>
+  <rect x="382" y="118" width="52" height="12" rx="2" fill="none" stroke="#B75022" stroke-opacity="0.6" stroke-width="0.8"/>
+  <text x="408" y="127" fill="#B75022" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SECURITY</text>
+  <text x="520" y="144" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Admin Console &amp; Abuse Defense</text>
+  <text x="520" y="158" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">AdminModule · IP Allowlist · StepUp fva</text>
+  <text x="520" y="170" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">4-Eyes Intents · Audit Chain · Signals</text>
+
+  <rect x="696" y="112" width="296" height="68" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
+  <rect x="704" y="118" width="52" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
+  <text x="730" y="127" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">WEBHOOKS</text>
+  <text x="844" y="144" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Webhooks &amp; Transactional Outboxes</text>
+  <text x="844" y="158" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">WebhooksModule · MailModule · Outbox</text>
+  <text x="844" y="170" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Svix Sync · Clerk Revoke · Resend Batch</text>
+
+  <!-- Tier 2: Domain Modules -->
   <rect x="52" y="252" width="176" height="116" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
   <rect x="60" y="258" width="40" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="80" y="267" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DOMAIN</text>
   <text x="140" y="284" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Users &amp; Classes</text>
   <text x="140" y="298" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">UsersModule · Classes</text>
   <text x="140" y="310" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">TeacherApplications</text>
-  <rect x="244" y="252" width="176" height="116" rx="6" fill="#FFF8F2"/>
+
   <rect x="244" y="252" width="176" height="116" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
   <rect x="252" y="258" width="40" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="272" y="267" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DOMAIN</text>
   <text x="332" y="284" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Lessons &amp; PDF</text>
   <text x="332" y="298" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">LessonsModule</text>
   <text x="332" y="310" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">PdfReviewModule</text>
-  <rect x="436" y="252" width="176" height="116" rx="6" fill="#FFF8F2"/>
+
   <rect x="436" y="252" width="176" height="116" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
   <rect x="444" y="258" width="40" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="464" y="267" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">DOMAIN</text>
   <text x="524" y="284" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Practice &amp; XP</text>
   <text x="524" y="298" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">PracticeModule</text>
   <text x="524" y="310" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Progress · Streak VN</text>
-  <rect x="628" y="252" width="176" height="116" rx="6" fill="#FFF8F2"/>
+
   <rect x="628" y="252" width="176" height="116" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
   <rect x="636" y="258" width="56" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="664" y="267" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">V2 DOMAIN</text>
   <text x="716" y="284" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Challenges V2</text>
   <text x="716" y="298" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">ChallengesModule</text>
   <text x="716" y="310" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Immutability · 1-1-3 Rank</text>
-  <rect x="820" y="252" width="172" height="116" rx="6" fill="#FFF8F2"/>
+
   <rect x="820" y="252" width="172" height="116" rx="6" fill="#FBE6D4" stroke="#B75022" stroke-width="1.4"/>
   <rect x="828" y="258" width="56" height="12" rx="2" fill="none" stroke="#B75022" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="856" y="267" fill="#B75022" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">V3 DOMAIN</text>
   <text x="906" y="284" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Open Work V3</text>
   <text x="906" y="298" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">OpenWorkModule</text>
   <text x="906" y="310" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Speaking/Writing · Rubric</text>
-  <rect x="140" y="444" width="320" height="68" rx="6" fill="#FFF8F2"/>
+
+  <!-- Tier 3: Shared Infrastructure -->
   <rect x="140" y="444" width="320" height="68" rx="6" fill="#F5ECE4" stroke="#5C5149" stroke-width="1"/>
   <rect x="148" y="450" width="64" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="180" y="459" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SHARED DATA</text>
   <text x="300" y="476" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Foundations, Transactions &amp; Media</text>
   <text x="300" y="490" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">FoundationsModule · TransactionService</text>
   <text x="300" y="502" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">MediaModule · Streaming Proxy 206</text>
-  <rect x="580" y="444" width="320" height="68" rx="6" fill="#FFF8F2"/>
-  <rect x="580" y="444" width="320" height="68" rx="6" fill="#FBE6D4" stroke="#B75022" stroke-width="1.4"/>
-  <rect x="588" y="450" width="56" height="12" rx="2" fill="none" stroke="#B75022" stroke-opacity="0.55" stroke-width="0.8"/>
-  <text x="616" y="459" fill="#B75022" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">AI DOMAIN</text>
+
+  <rect x="580" y="444" width="320" height="68" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
+  <rect x="588" y="450" width="56" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
+  <text x="616" y="459" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">AI DOMAIN</text>
   <text x="740" y="476" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Chat &amp; AI Service Client</text>
   <text x="740" y="490" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">ChatModule · PracticeTutor · RAG</text>
   <text x="740" y="502" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">AiServiceClient -&gt; port 3002</text>
+
+  <!-- Legend -->
   <line x1="32" y1="548" x2="1008" y2="548" stroke="#E3D7CC" stroke-width="1"/>
   <text x="32" y="566" fill="#5C5149" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
   <rect x="104" y="556" width="14" height="12" rx="2" fill="#FBE6D4" stroke="#B75022" stroke-width="1.1"/>
-  <text x="124" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">Focal V3 / AI Module</text>
-  <rect x="272" y="556" width="14" height="12" rx="2" fill="#FFFFFF" stroke="#332D29" stroke-width="1.1"/>
-  <text x="292" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">NestJS Domain Module</text>
-  <rect x="440" y="556" width="14" height="12" rx="2" fill="#F5ECE4" stroke="#5C5149" stroke-width="1.1"/>
-  <text x="460" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">Shared Persistence / Media</text>
-  <line x1="628" y1="562" x2="650" y2="562" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
-  <text x="656" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">OpenWork Atomic Path</text>
+  <text x="124" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">Focal Security / V3 Module</text>
+  <rect x="284" y="556" width="14" height="12" rx="2" fill="#FFFFFF" stroke="#332D29" stroke-width="1.1"/>
+  <text x="304" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">NestJS Domain Module</text>
+  <rect x="446" y="556" width="14" height="12" rx="2" fill="#F5ECE4" stroke="#5C5149" stroke-width="1.1"/>
+  <text x="466" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">Shared Persistence / Media</text>
+  <line x1="632" y1="562" x2="654" y2="562" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
+  <text x="660" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">Audited / Atomic Path</text>
   <line x1="796" y1="562" x2="818" y2="562" stroke="#1E5C7A" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-link)"/>
   <text x="824" y="566" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">AI / Context Read</text>
 </svg>

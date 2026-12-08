@@ -119,7 +119,7 @@ export function StudentLessonsSection({ initialClassId, onReaderChange }: Studen
     try {
       const token = await getToken();
       const data = await fetchAvailableLessons(token, initialClassId || undefined);
-      if (request === lessonRequest.current) setLessons(data);
+      if (request === lessonRequest.current) setLessons(data.filter(lesson => lesson.status === "published"));
     } catch (err: any) {
       if (request === lessonRequest.current) setLoadError({ code: err?.code || "FETCH_FAILED", message: err?.message || "" });
     } finally {

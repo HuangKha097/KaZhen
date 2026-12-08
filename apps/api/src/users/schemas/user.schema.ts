@@ -17,8 +17,11 @@ export class User {
   @Prop({ default: "" })
   displayName!: string;
 
-  @Prop({ default: "active", enum: ["active", "deleted"] })
+  @Prop({ default: "active", enum: ["active", "suspended", "deleted"] })
   status!: string;
+
+  @Prop({ default: 1, min: 1 })
+  revision!: number;
 
   @Prop({ default: 0 })
   lastEventTimestamp!: number;

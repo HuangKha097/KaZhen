@@ -18,6 +18,14 @@ export interface HttpRequest {
   headers: Record<string, string | string[] | undefined>;
   user?: AuthenticatedUser;
   dbUser?: UserDocument;
+  ip?: string;
+  url?: string;
+  originalUrl?: string;
+}
+
+let missingAzpObserver: ((req: HttpRequest, clerkUserId: string) => void) | null = null;
+export function setMissingAzpObserver(observer: ((req: HttpRequest, clerkUserId: string) => void) | null) {
+  missingAzpObserver = observer;
 }
 
 @Injectable()
@@ -53,8 +61,18 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException("Invalid token: subject missing");
       }
 
-      // Check authorizedParties if azp claim is present in the token
-      if (verified.azp) {
+      // Check authorizedParties if azp claim is present in the token (or require it when AUTH_REQUIRE_AZP=true)
+      const requireAzp = process.env.AUTH_REQUIRE_AZP === "true";
+      if (!verified.azp) {
+        if (requireAzp) {
+          throw new UnauthorizedException("Invalid token: authorized party (azp) missing");
+        }
+        try {
+          missingAzpObserver?.(request, verified.sub);
+        } catch {
+          // Signal observer must never disrupt valid authentication
+        }
+      } else {
         const rawParties =
           (process.env.AUTHORIZED_PARTIES && process.env.AUTHORIZED_PARTIES.trim()) ||
           (process.env.ALLOWED_ORIGINS && process.env.ALLOWED_ORIGINS.trim()) ||
@@ -96,8 +114,17 @@ export class AuthGuard implements CanActivate {
     // A valid, previously issued Clerk token must not outlive a local deletion.
     // Missing profiles remain valid so the first request can bootstrap one.
     const dbUser = await this.usersRepository.findByClerkId(request.user!.clerkUserId);
+    const url = String(request.originalUrl ?? request.url ?? "");
+    const isAdminRoute = /^\/(?:api\/v1\/)?admin(?:\/|\?|$)/.test(url);
     if (dbUser?.status === "deleted") {
-      throw new ForbiddenException("Account is deleted or inactive");
+      if (!isAdminRoute) throw new ForbiddenException("Account is deleted or inactive");
+    } else if (dbUser?.status === "suspended") {
+      if (!isAdminRoute) {
+        throw new ForbiddenException({
+          code: "ACCOUNT_SUSPENDED",
+          message: "Account is temporarily suspended.",
+        });
+      }
     }
     if (dbUser) request.dbUser = dbUser;
     return true;

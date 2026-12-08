@@ -18,7 +18,9 @@ export type ChatJob = {
 type PlanId = "student_plus" | "teacher_pro";
 type Account = {
   _id: string; trial?: number; trialUsed?: number; plan?: "paid" | PlanId; planUntil?: Date;
-  paidPeriod?: string; paidUsed?: number; active?: string; leaseUntil?: Date;
+  paidPeriod?: string; paidUsed?: number; bonusCredits?: number;
+  adjustments?: { id: string; at: Date; actorId: string; delta?: number; previousPlan?: string | null; plan?: string | null; planUntil?: Date | null; reason: string; operationKey: string }[];
+  active?: string; leaseUntil?: Date;
   recent?: Date[]; lastAccepted?: string; blockedUntil?: Date; errorUntil?: Date;
 };
 
@@ -38,16 +40,23 @@ export function chatPlanCatalog() {
   } as const;
 }
 
-export function chatEntitlement(account: Account | null, now = new Date()) {
+function activePaidPlan(account: Account | null, now: Date) {
   const catalog = chatPlanCatalog();
   const legacy = legacyPaidPlan();
   const selected = account?.plan === "paid" ? legacy
     : account?.plan === "student_plus" || account?.plan === "teacher_pro" ? catalog[account.plan] : undefined;
-  const active = selected?.limit && account?.planUntil instanceof Date && account.planUntil > now ? selected : null;
+  return selected?.limit && account?.planUntil instanceof Date && account.planUntil > now ? selected : null;
+}
+
+export function chatEntitlement(account: Account | null, now = new Date()) {
+  const catalog = chatPlanCatalog();
+  const legacy = legacyPaidPlan();
+  const active = activePaidPlan(account, now);
   const period = now.toISOString().slice(0, 7);
-  const remaining = active
+  const baseRemaining = active
     ? Math.max(0, active.limit - (account?.paidPeriod === period ? account.paidUsed ?? 0 : 0))
     : Math.max(0, (account?.trial ?? 0) - (account?.trialUsed ?? 0));
+  const remaining = Math.max(0, baseRemaining + (account?.bonusCredits ?? 0));
   const plan = active ? { id: active.id, name: active.name, expiresAt: account!.planUntil! }
     : { id: "free", name: "Free", expiresAt: null } as const;
   const offer = active ?? legacy ?? (catalog.student_plus.limit ? catalog.student_plus : null);
@@ -207,9 +216,20 @@ export class ChatStore implements OnModuleInit {
         ? new Date(+now + 1_000 * numberSetting("CHAT_ERROR_COOLDOWN_SECONDS", 15, 300)) : undefined;
       await this.jobs.updateOne({ _id: job._id }, { $set: { state, ...(access ? { access } : {}),
         ...(!cancelled ? { reply } : {}), ...(retryAfter ? { retryAfter } : {}) }, $unset: { reservation: "" } }, { session });
-      const update = charge === "trial" ? { $inc: { trialUsed: 1 } }
-        : charge ? { $set: { paidPeriod: charge, paidUsed: (account.paidPeriod === charge ? account.paidUsed ?? 0 : 0) + 1 } }
-        : retryAfter ? { $set: { errorUntil: retryAfter } } : {};
+      let update: Record<string, unknown> = {};
+      if (charge === "trial") {
+        const trialBaseLeft = Math.max(0, (account.trial ?? 0) - (account.trialUsed ?? 0));
+        update = trialBaseLeft > 0 ? { $inc: { trialUsed: 1 } } : { $inc: { bonusCredits: -1 } };
+      } else if (charge) {
+        const active = activePaidPlan(account, now);
+        const paidUsedInPeriod = account.paidPeriod === charge ? account.paidUsed ?? 0 : 0;
+        const paidBaseLeft = active ? Math.max(0, active.limit - paidUsedInPeriod) : 0;
+        update = paidBaseLeft > 0
+          ? { $set: { paidPeriod: charge, paidUsed: paidUsedInPeriod + 1 } }
+          : { $inc: { bonusCredits: -1 } };
+      } else if (retryAfter) {
+        update = { $set: { errorUntil: retryAfter } };
+      }
       await this.accounts.updateOne({ _id: job.userId, active: job._id },
         { ...update, $unset: { active: "", leaseUntil: "" } }, { session });
     });

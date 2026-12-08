@@ -310,6 +310,11 @@ button.header-progress-item:hover { transform: translateY(-1px); }
 .account-dropdown-divider { height: 1px; margin: 6px 8px; background: var(--color-line); }
 .account-signin { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--color-forest); font-size: 14px; font-weight: 800; white-space: nowrap; }
 .workspace-main { max-width: 1160px; margin: auto; padding: 16px 42px 42px; min-height: calc(100dvh - 156px); }
+.workspace:has(.not-found-scene) > :not(.workspace-body),
+.workspace:has(.not-found-scene) .workspace-header,
+.workspace:has(.not-found-scene) .workspace-footer { display: none; }
+.workspace:has(.not-found-scene) .workspace-main,
+.workspace:has(.not-found-scene) .workspace-content { max-width: none; margin: 0; padding: 0; min-height: 100dvh; }
 .workspace-main > * + * { margin-top: 28px; }
 .workspace-content > * + * { margin-top: 28px; }
 .workspace-footer { display: flex; justify-content: space-between; gap: 20px; max-width: 1160px; margin: auto; padding: 20px 72px 28px 42px; color: var(--color-ink-muted); font-size: 12px; }

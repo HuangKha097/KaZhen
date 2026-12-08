@@ -1766,7 +1766,7 @@ export class OpenWorkService {
       await this.authService.verifyDraftAccess({ clerkUserId: actorId, role }, reference);
     } else {
       const user = await this.usersRepository.findByClerkId(actorId);
-      if (!user || user.status === "deleted") throw missing();
+      if (!user || user.status !== "active") throw missing();
       await this.authService.verifySubmissionAccess({ clerkUserId: actorId, role: user?.role || "student" }, reference);
     }
     const inContent = reference.content?.audioAssetId?.toString() === asset._id.toString() ||

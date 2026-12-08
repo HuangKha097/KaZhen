@@ -52,7 +52,7 @@ export const helpArticles = {
     text: "Trong Không gian giảng viên → Bài nói & viết, chọn lớp và bài giao, rồi mở Bài nộp & Chấm Rubric. Giáo viên chấm theo tiêu chí của bài và gửi phản hồi cho học sinh." },
   teacherClass: { title: "Quản lý lớp và duyệt thành viên", href: "/teacher?tab=classes", role: "teacher", terms: ["tao lop", "quan ly lop", "duyet hoc sinh", "duyet thanh vien", "hoc vien cua lop", "giao bai", "create a class", "manage class", "approve students"],
     text: "Trong Không gian giảng viên → Lớp học, tạo lớp, chia sẻ mã lớp và xử lý yêu cầu tham gia. Chọn đúng lớp để quản lý thành viên và giao bài." },
-  admin: { title: "Xét duyệt hồ sơ giảng viên", href: "/admin/teacher-applications", role: "admin", terms: ["xet duyet ho so", "duyet ho so", "xet duyet giang vien", "quan tri", "review teacher applications", "review applications", "admin dashboard", "teacher approval"],
+  admin: { title: "Quản trị & Xét duyệt hồ sơ giảng viên", href: "/admin?section=teacher-applications", role: "admin", terms: ["xet duyet ho so", "duyet ho so", "xet duyet giang vien", "quan tri", "review teacher applications", "review applications", "admin dashboard", "teacher approval"],
     text: "Mở danh sách hồ sơ, kiểm tra thông tin và minh chứng, rồi chọn duyệt, từ chối hoặc yêu cầu bổ sung. Hồ sơ được duyệt mới cấp quyền giảng viên." },
   contact: { title: "Trợ giúp và liên hệ", href: "/about#faq-heading", terms: ["bao loi", "khong tai duoc", "lien he", "gop y", "tro giup", "contact", "report a bug"],
     text: "Thử tải lại trang và kiểm tra kết nối. Nếu lỗi vẫn còn, mở Về KaZhen → Câu hỏi thường gặp để tìm mục liên hệ và gửi mô tả lỗi, kèm tên trang đang mở." },

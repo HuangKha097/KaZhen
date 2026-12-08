@@ -27,7 +27,10 @@ export class OpenWorkAuthService {
    */
   async verifyTeacherOfClass(actorId: string, classId: string) {
     const user = await this.usersRepository.findOrCreateFromClerk(actorId);
-    if (!user || user.status === "deleted" || user.role !== "teacher") {
+    if (user?.status === "suspended") {
+      throw new ForbiddenException({ code: "ACCOUNT_SUSPENDED", message: "Account is temporarily suspended." });
+    }
+    if (!user || user.status !== "active" || user.role !== "teacher") {
       throw new ForbiddenException({
         code: "FORBIDDEN_CLASS_ACCESS",
         message: "Teacher role required.",
@@ -65,7 +68,10 @@ export class OpenWorkAuthService {
    */
   async verifyApprovedStudentOfClass(actorId: string, classId: string) {
     const user = await this.usersRepository.findOrCreateFromClerk(actorId);
-    if (!user || user.status === "deleted") {
+    if (user?.status === "suspended") {
+      throw new ForbiddenException({ code: "ACCOUNT_SUSPENDED", message: "Account is temporarily suspended." });
+    }
+    if (!user || user.status !== "active") {
       throw new ForbiddenException({
         code: "FORBIDDEN_CLASS_ACCESS",
         message: "Approved student role required.",

@@ -167,7 +167,7 @@ const knowledge = [
     text: Object.entries(weddingGlossary).map(([term, gloss]) => `${term} là ${gloss}`).join(". ") + "." },
   { role: "student", title: "Câu so sánh với 比", words: "so sanh hon kem 比 更 最 comparison comparative", text: "Mẫu A 比 B + tính từ nêu khác biệt: 今天比昨天冷 (jīntiān bǐ zuótiān lěng, hôm nay lạnh hơn hôm qua). Dùng 没有 trong mẫu A 没有 B + tính từ khi A không bằng B ở tính chất đó." },
   { role: "teacher", title: "Hướng dẫn vận hành dành cho giảng viên KaZhen", href: "/teacher?tab=lessons", words: "tao dang xuat ban soan bai hoc bai tap pdf cham diem teacher lesson publish grading", text: "Mở Không gian giảng viên để tạo bản nháp, thêm hoạt động, xem trước rồi xuất bản. Quản lý bài giao và chấm bài trong đúng lớp bạn phụ trách." },
-  { role: "admin", title: "Xét duyệt hồ sơ giảng viên", href: "/admin/teacher-applications", words: "xet duyet duyet ho so admin review", text: "Mở danh sách hồ sơ, kiểm tra thông tin và minh chứng, rồi chọn duyệt, từ chối hoặc yêu cầu bổ sung. Hồ sơ được duyệt mới cấp quyền giảng viên." },
+  { role: "admin", title: "Quản trị & Xét duyệt hồ sơ giảng viên", href: "/admin?section=teacher-applications", words: "xet duyet duyet ho so admin review", text: "Mở danh sách hồ sơ, kiểm tra thông tin và minh chứng, rồi chọn duyệt, từ chối hoặc yêu cầu bổ sung. Hồ sơ được duyệt mới cấp quyền giảng viên." },
 ] as const;
 
 export function retrieveKnowledge(message: string, role: ChatRole) {

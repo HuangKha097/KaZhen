@@ -53,17 +53,67 @@ export function contractValidationPipe() {
   });
 }
 
+type ReverificationHint = { level: "first_factor" | "second_factor" | "multi_factor"; afterMinutes: number };
+type RestrictionHint = { type: string; expiresAt: string | Date | null };
+export type ContractErrorSignal = {
+  req: Record<string, unknown>;
+  status: number;
+  code: string;
+  fields?: Record<string, string[]>;
+};
+let errorObserver: ((event: ContractErrorSignal) => void) | null = null;
+export function setContractErrorObserver(observer: ((event: ContractErrorSignal) => void) | null) {
+  errorObserver = observer;
+}
+
+export function configureTrustProxy(app: { set?: (key: string, val: unknown) => void; getHttpAdapter?: () => { getInstance?: () => { set?: (key: string, val: unknown) => void } } }, env: NodeJS.ProcessEnv = process.env) {
+  const raw = env.ADMIN_TRUST_PROXY_HOPS ?? env.TRUST_PROXY_HOPS;
+  let hops: number;
+  if (raw === undefined || raw.trim() === "") {
+    hops = env.NODE_ENV === "production" || env.RENDER === "true" ? 1 : 0;
+  } else {
+    if (!/^\d+$/.test(raw.trim())) throw new Error("ADMIN_TRUST_PROXY_HOPS must be an integer between 0 and 10.");
+    hops = Number(raw.trim());
+    if (!Number.isSafeInteger(hops) || hops < 0 || hops > 10) throw new Error("ADMIN_TRUST_PROXY_HOPS must be an integer between 0 and 10.");
+  }
+  const instance = app.getHttpAdapter?.()?.getInstance?.();
+  const setter =
+    typeof app.set === "function"
+      ? app.set.bind(app)
+      : typeof instance?.set === "function"
+        ? instance.set.bind(instance)
+        : undefined;
+  if (setter) setter("trust proxy", hops === 0 ? false : hops);
+  return hops;
+}
+
+const CUSTOM_CODES = new Set([
+  "STEP_UP_REQUIRED",
+  "ACCOUNT_SUSPENDED",
+  "ACCOUNT_RESTRICTED",
+  "APPROVER_UNAVAILABLE",
+  "REVISION_CONFLICT",
+  "EXPORT_TOO_LARGE",
+  "RATE_LIMITED",
+  "OPERATION_KEY_CONFLICT",
+]);
+
 @Catch()
 export class ContractExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp();
+    const req = http.getRequest();
     const res = http.getResponse();
     if (res.headersSent) { res.end(); return; }
+    const url = String(req?.originalUrl ?? req?.url ?? "");
+    if (/^\/(?:api\/v1\/)?admin(?:\/|\?|$)/.test(url)) res.setHeader("Cache-Control", "no-store");
     const status = exception instanceof HttpException ? exception.getStatus()
       : (exception as { type?: string })?.type === "entity.parse.failed" ? 400
       : (exception as { type?: string })?.type === "entity.too.large" ? 413 : 500;
     const detail = exception instanceof HttpException ? exception.getResponse() : undefined;
-    const structured = typeof detail === "object" && detail !== null ? detail as { code?: string; message?: string; fields?: Record<string, string[]>; currentRevision?: number } : undefined;
+    const structured = typeof detail === "object" && detail !== null
+      ? detail as { code?: string; message?: string; fields?: Record<string, string[]>; currentRevision?: number; reverification?: ReverificationHint; restriction?: RestrictionHint }
+      : undefined;
     let [code, message] = errors[status] ?? ["HTTP_ERROR", "Request failed."];
     let fields: Record<string, string[]> | undefined;
     if (status === 400 && structured?.code === "VALIDATION_ERROR") {
@@ -73,9 +123,12 @@ export class ContractExceptionFilter implements ExceptionFilter {
       code = structured.code;
       message = "Audio exceeds the five-minute limit.";
     }
-    if (structured?.code && (structured.code.startsWith("OPEN_") || structured.code.startsWith("PDF_REVIEW_") ||
-        structured.code.startsWith("LESSON_REVIEW_") || structured.code.startsWith("ACTIVITY_") ||
-        structured.code.startsWith("CHAT_") || structured.code.startsWith("TEACHER_APPLICATION_"))) {
+    if (structured?.code && (
+      structured.code.startsWith("OPEN_") || structured.code.startsWith("PDF_REVIEW_") ||
+      structured.code.startsWith("LESSON_REVIEW_") || structured.code.startsWith("ACTIVITY_") ||
+      structured.code.startsWith("CHAT_") || structured.code.startsWith("TEACHER_APPLICATION_") ||
+      structured.code.startsWith("ADMIN_") || CUSTOM_CODES.has(structured.code)
+    )) {
       code = structured.code;
       if (typeof structured.message === "string") message = structured.message;
       if (structured.fields) fields = structured.fields;
@@ -88,7 +141,6 @@ export class ContractExceptionFilter implements ExceptionFilter {
       code = structured.code;
       if (typeof structured.message === "string") message = structured.message;
     }
-    if (status === 409 && structured?.code === "OPERATION_KEY_CONFLICT") code = "OPERATION_KEY_CONFLICT";
     if (status === 409 && structured?.code && structured.code.startsWith("CHALLENGE_")) {
       code = structured.code;
       if (typeof structured.message === "string") message = structured.message;
@@ -100,9 +152,23 @@ export class ContractExceptionFilter implements ExceptionFilter {
     if (status === 401 && structured?.code === "GRANT_EXPIRED") {
       code = "GRANT_EXPIRED"; message = "Playback grant expired. Request a new grant.";
     }
-    const requestId = http.getRequest().requestId ?? randomUUID();
+    if (errorObserver) {
+      try { errorObserver({ req, status, code, fields }); } catch { /* signal observer must never break error responses */ }
+    }
+    const requestId = req?.requestId ?? randomUUID();
     res.setHeader("X-Request-Id", requestId);
-    res.status(status).json({ error: { code, message, ...(fields ? { fields } : {}), ...(structured?.currentRevision !== undefined ? { currentRevision: structured.currentRevision } : {}), retryable: [429, 502, 503, 504].includes(status) }, requestId });
+    res.status(status).json({
+      error: {
+        code,
+        message,
+        ...(fields ? { fields } : {}),
+        ...(structured?.currentRevision !== undefined ? { currentRevision: structured.currentRevision } : {}),
+        ...(structured?.reverification ? { reverification: structured.reverification } : {}),
+        ...(structured?.restriction ? { restriction: structured.restriction } : {}),
+        retryable: [429, 502, 503, 504].includes(status),
+      },
+      requestId,
+    });
   }
 }
 
@@ -119,9 +185,12 @@ export class ContractResponseInterceptor implements NestInterceptor {
 
 /** Register before body parsers so malformed JSON also gets a requestId. */
 export function configureHttpContract(app: NestExpressApplication) {
-  app.use((_req: { requestId?: string }, res: { setHeader(name: string, value: string): void }, next: () => void) => {
-    _req.requestId = randomUUID();
-    res.setHeader("X-Request-Id", _req.requestId);
+  configureTrustProxy(app);
+  app.use((req: { requestId?: string; originalUrl?: string; url?: string }, res: { setHeader(name: string, value: string): void }, next: () => void) => {
+    req.requestId = randomUUID();
+    res.setHeader("X-Request-Id", req.requestId);
+    const url = String(req.originalUrl ?? req.url ?? "");
+    if (/^\/(?:api\/v1\/)?admin(?:\/|\?|$)/.test(url)) res.setHeader("Cache-Control", "no-store");
     next();
   });
   app.setGlobalPrefix("api/v1");

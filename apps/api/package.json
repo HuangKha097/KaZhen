@@ -35,7 +35,10 @@
     "test:leaderboard": "node --test test/leaderboard-contract.test.mjs",
     "test:leaderboard-db": "node --test test/leaderboard-db.test.mjs",
     "test:class-permissions": "node --test test/v2-p2-04-class-permissions-flow.test.mjs",
+    "test:admin": "node --test test/admin-console.test.mjs",
+    "test:admin-db": "node --test test/admin-db.test.mjs",
     "assign-role": "node scripts/assign-role.mjs",
+    "admin:bootstrap": "node scripts/admin-bootstrap.mjs",
     "openapi:generate": "node test/generate-openapi.mjs"
   },
   "dependencies": {
@@ -48,6 +51,7 @@
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "cloudinary": "2.11.0",
+    "exceljs": "4.4.0",
     "mongoose": "9.10.2",
     "pdfjs-dist": "6.5.438",
     "reflect-metadata": "0.2.2",

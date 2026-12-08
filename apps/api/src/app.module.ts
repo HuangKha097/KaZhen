@@ -17,6 +17,7 @@ import { MailModule } from "./mail/mail.module.js";
 import { ChallengesModule } from "./challenges/challenges.module.js";
 import { OpenWorkModule } from "./open-work/open-work.module.js";
 import { ChatModule } from "./chat/chat.module.js";
+import { AdminModule } from "./admin/admin.module.js";
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { ChatModule } from "./chat/chat.module.js";
     ChallengesModule,
     OpenWorkModule,
     ChatModule,
+    AdminModule,
   ],
   controllers: [HealthController],
 })

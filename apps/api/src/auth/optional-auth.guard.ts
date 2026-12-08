@@ -35,7 +35,7 @@ export class OptionalAuthGuard implements CanActivate {
         const dbUser = await this.usersRepository.findByClerkId(verified.sub);
         // A deleted identity may still read public lessons as a guest, but
         // must never carry its old userId into class-content authorization.
-        if (dbUser?.status === "deleted") return true;
+        if (dbUser?.status === "deleted" || dbUser?.status === "suspended") return true;
 
         request.user = {
           clerkUserId: verified.sub,

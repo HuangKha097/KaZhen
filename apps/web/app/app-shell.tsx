@@ -260,12 +260,12 @@ function HeaderProgress() {
 }
 
 export function ApplicationShell({ children }: { children: ReactNode }) {
-  const { t, profile } = useUi();
+  const { t, profile, restrictions } = useUi();
   const { userId } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const reduced = useReducedMotion();
-  const barePage = pathname === "/practice" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
+  const barePage = pathname === "/practice" || pathname === "/admin" || pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     if (barePage) return;
@@ -337,6 +337,21 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="workspace-main">
+        {restrictions.length > 0 && (
+          <div
+            role="status"
+            className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+          >
+            <strong className="font-bold">
+              {t("Tài khoản đang có hạn chế sử dụng tạm thời", "Temporary usage restriction active")}
+            </strong>
+            <span className="ml-2">
+              {restrictions
+                .map(r => `${r.type}${r.expiresAt ? ` (${new Date(r.expiresAt).toLocaleString()})` : ""}`)
+                .join(" · ")}
+            </span>
+          </div>
+        )}
         <div className="workspace-content">{children}</div>
       </main>
       <footer className="workspace-footer">

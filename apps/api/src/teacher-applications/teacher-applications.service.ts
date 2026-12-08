@@ -4,6 +4,8 @@ import { InjectConnection } from "@nestjs/mongoose";
 import { mongo, type ClientSession, type Connection } from "mongoose";
 import { clerkAccount } from "../auth/clerk-account.js";
 import { canReviewTeachers } from "../auth/teacher-review-permission.js";
+import { Permission, permissionsForRoles } from "../admin/admin-permissions.js";
+import { maskEmail } from "../admin/admin-crypto.js";
 import { TransactionService } from "../database/transaction.service.js";
 import { MailService } from "../mail/mail.service.js";
 import { UsersService } from "../users/users.service.js";
@@ -80,6 +82,7 @@ function withoutFiles(row: Application | null) {
 export class TeacherApplications implements OnModuleInit, OnModuleDestroy {
   private readonly applications;
   private readonly outbox;
+  private readonly adminPrincipals;
   private readonly logger = new Logger(TeacherApplications.name);
   private timer?: NodeJS.Timeout;
   private draining = false;
@@ -89,6 +92,7 @@ export class TeacherApplications implements OnModuleInit, OnModuleDestroy {
     const db = connection.getClient().db(connection.name);
     this.applications = db.collection<Application>("teacher_applications");
     this.outbox = db.collection<Notice>("teacher_application_mail");
+    this.adminPrincipals = db.collection<{ _id: string; status: string; roles: string[] }>("admin_principals");
   }
 
   async onModuleInit() {
@@ -173,12 +177,24 @@ export class TeacherApplications implements OnModuleInit, OnModuleDestroy {
     return result;
   }
 
-  private assertReviewer(actor: string, userId?: string) {
-    if (!canReviewTeachers(actor) || userId === actor) throw appError(403, "ROLE_FORBIDDEN", "Bạn không có quyền xét duyệt hồ sơ này.");
+  private async hasReviewerPermission(actor: string, mode: "read" | "decide"): Promise<boolean> {
+    if (canReviewTeachers(actor)) return true;
+    const principal = await this.adminPrincipals.findOne({ _id: actor, status: "active" });
+    if (!principal || !Array.isArray(principal.roles)) return false;
+    const perms = permissionsForRoles(principal.roles);
+    return mode === "decide"
+      ? perms.has(Permission.TEACHER_REVIEWS_DECIDE)
+      : perms.has(Permission.TEACHER_REVIEWS_READ) || perms.has(Permission.TEACHER_REVIEWS_DECIDE);
+  }
+
+  private async assertReviewer(actor: string, userId?: string, mode: "read" | "decide" = "read") {
+    if (userId === actor || !(await this.hasReviewerPermission(actor, mode))) {
+      throw appError(403, "ROLE_FORBIDDEN", "Bạn không có quyền xét duyệt hồ sơ này.");
+    }
   }
 
   async list(actor: string, status?: string, after?: string) {
-    this.assertReviewer(actor);
+    await this.assertReviewer(actor, undefined, "read");
     if (status && !["PENDING", "NEEDS_REVISION", "APPROVED", "REJECTED", "SUSPENDED"].includes(status)) {
       throw appError(400, "INVALID", "Trạng thái bộ lọc không hợp lệ.");
     }
@@ -189,50 +205,67 @@ export class TeacherApplications implements OnModuleInit, OnModuleDestroy {
       submittedAt: row.submittedAt, fullName: row.profile?.fullName })), next: rows.length > 25 ? rows[24]._id : null };
   }
 
-  async detail(actor: string, userId: string) {
-    this.assertReviewer(actor, userId);
+  async detail(actor: string, userId: string, redactPii = false) {
+    await this.assertReviewer(actor, userId, "read");
     const row = await this.applications.findOne({ _id: userId, status: { $ne: "DRAFT" } }, { projection: { "proofs.bytes": 0 } });
     if (!row) throw appError(404, "NOT_FOUND", "Không tìm thấy hồ sơ.");
     const mail = await this.outbox.findOne({ _id: `application:${userId}:${row.revision}` }, { projection: { status: 1, attempts: 1 } });
-    return { ...withoutFiles(row)!, submissions: row.submissions, mail: mail ? { status: mail.status, attempts: mail.attempts } : null };
+    const base = withoutFiles(row)!;
+    const profile = redactPii && base.profile
+      ? {
+          fullName: base.profile.fullName,
+          emailMasked: maskEmail(base.profile.email),
+          emailVerified: base.profile.emailVerified,
+          phoneVerified: base.profile.phoneVerified,
+          active: base.profile.active,
+        }
+      : base.profile;
+    return { ...base, profile, submissions: row.submissions, mail: mail ? { status: mail.status, attempts: mail.attempts } : null };
   }
 
   async proof(actor: string, userId: string, fileId: string) {
-    if (actor !== userId) this.assertReviewer(actor, userId);
+    if (actor !== userId) await this.assertReviewer(actor, userId, "read");
     const proof = (await this.applications.findOne({ _id: userId, "proofs.id": fileId,
       ...(actor !== userId ? { status: { $ne: "DRAFT" } } : {}) }, { projection: { "proofs.$": 1 } }))?.proofs[0];
     if (!proof?.bytes) throw appError(404, "NOT_FOUND", "Không tìm thấy minh chứng.");
     return { ...proof, buffer: Buffer.from(proof.bytes.value()) };
   }
 
+  async reviewInSession(actor: string, userId: string, revision: number, review: Review, session: ClientSession) {
+    if (userId === actor) throw appError(403, "ROLE_FORBIDDEN", "Bạn không có quyền xét duyệt hồ sơ này.");
+    const current = await this.applications.findOne({ _id: userId }, { projection: { "proofs.bytes": 0 }, session });
+    const suspended = review.action === "SUSPENDED";
+    if (!current || current.revision !== revision || (suspended ? current.status !== "APPROVED" : current.status !== "PENDING")) {
+      throw appError(409, "STALE_REVIEW", "Hồ sơ đã thay đổi. Hãy tải lại trước khi xét duyệt.");
+    }
+    if (review.action === "APPROVED" || suspended) await this.users.assignRole(userId, suspended ? "student" : "teacher", session);
+    const now = new Date();
+    const event = { actor, at: now, status: review.action, note: review.note, revision };
+    await this.applications.updateOne({ _id: userId }, { $set: { status: review.action, updatedAt: now },
+      $push: { history: event } }, { session });
+    if (current.profile?.email) await this.outbox.insertOne({
+      _id: `review:${userId}:${revision}:${review.action}`, to: current.profile.email,
+      subject: "[KaZhen] Kết quả xét duyệt giảng viên",
+      text: `Hồ sơ giảng viên của bạn: ${statusLabel[review.action]}.\n${review.note}\nXem chi tiết trong mục Trở thành giảng viên tại KaZhen.`,
+      status: "queued", attempts: 0, nextAt: now, expiresAt: new Date(+now + 7 * 86_400_000),
+    }, { session });
+    return { status: review.action, revision };
+  }
+
+  kickMailQueue() {
+    this.kickMail();
+  }
+
   async review(actor: string, userId: string, revision: number, review: Review) {
-    this.assertReviewer(actor, userId);
-    const result = await this.transactions.run(async session => {
-      const current = await this.applications.findOne({ _id: userId }, { projection: { "proofs.bytes": 0 }, session });
-      const suspended = review.action === "SUSPENDED";
-      if (!current || current.revision !== revision || (suspended ? current.status !== "APPROVED" : current.status !== "PENDING")) {
-        throw appError(409, "STALE_REVIEW", "Hồ sơ đã thay đổi. Hãy tải lại trước khi xét duyệt.");
-      }
-      if (review.action === "APPROVED" || suspended) await this.users.assignRole(userId, suspended ? "student" : "teacher", session);
-      const now = new Date();
-      const event = { actor, at: now, status: review.action, note: review.note, revision };
-      await this.applications.updateOne({ _id: userId }, { $set: { status: review.action, updatedAt: now },
-        $push: { history: event } }, { session });
-      if (current.profile?.email) await this.outbox.insertOne({
-        _id: `review:${userId}:${revision}:${review.action}`, to: current.profile.email,
-        subject: "[KaZhen] Kết quả xét duyệt giảng viên",
-        text: `Hồ sơ giảng viên của bạn: ${statusLabel[review.action]}.\n${review.note}\nXem chi tiết trong mục Trở thành giảng viên tại KaZhen.`,
-        status: "queued", attempts: 0, nextAt: now, expiresAt: new Date(+now + 7 * 86_400_000),
-      }, { session });
-      return { status: review.action, revision };
-    });
+    await this.assertReviewer(actor, userId, "decide");
+    const result = await this.transactions.run(session => this.reviewInSession(actor, userId, revision, review, session));
     this.kickMail();
     return result;
   }
 
   private async notifyAdmin(row: Application, session: ClientSession) {
     const { professional, profile, submittedAt } = row;
-    const reviewPath = `/admin/teacher-applications?application=${encodeURIComponent(row._id)}`;
+    const reviewPath = "/admin?section=teacher-applications";
     const text = [
       `Hồ sơ ${row._id} · Lần gửi ${row.revision} · Chờ xét duyệt`,
       `Họ tên: ${profile!.fullName}`, `Email đã xác minh: ${profile!.email}`,

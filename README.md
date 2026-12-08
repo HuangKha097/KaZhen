@@ -80,12 +80,14 @@ pnpm --filter @kazhen/ai-service start
 ```powershell
 # Kiểm thử hợp đồng API & logic cốt lõi (không cần kết nối cloud thật)
 pnpm --filter @kazhen/api test:contract
+pnpm --filter @kazhen/api test:admin
 pnpm --filter @kazhen/api test:practice
 pnpm --filter @kazhen/api test:challenges
 pnpm --filter @kazhen/api test:leaderboard
 
-# Gán hoặc thu hồi vai trò giáo viên qua CLI
+# Gán vai trò giáo viên hoặc khởi tạo super_admin đầu tiên qua CLI
 pnpm assign-role <clerkUserId> teacher
+pnpm --filter @kazhen/api admin:bootstrap -- --clerk-user-id <clerkUserId> --reason "Bootstrap initial super_admin"
 ```
 
 ---
@@ -95,9 +97,9 @@ pnpm assign-role <clerkUserId> teacher
 | Tài liệu | Trách nhiệm quản lý |
 | --- | --- |
 | [docs/PRD.md](docs/PRD.md) | Yêu cầu sản phẩm, user stories, quy tắc nghiệp vụ (`BR-01..08`, `D01..08`), NFR, tiêu chí nghiệm thu và trạng thái tính năng. |
-| [docs/DESIGN.md](docs/DESIGN.md) | Thiết kế kỹ thuật, hợp đồng REST API `/api/v1`, mô hình 29 collections MongoDB, xác thực/phân quyền, media proxy, pipeline AI, xử lý lỗi và kiểm thử. |
+| [docs/DESIGN.md](docs/DESIGN.md) | Thiết kế kỹ thuật, hợp đồng REST API `/api/v1`, mô hình 42 collections MongoDB, xác thực/phân quyền, media proxy, pipeline AI, xử lý lỗi và kiểm thử. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc thực tế theo mô hình C4 (Level 1–3), ranh giới module, quy tắc phụ thuộc, hạ tầng triển khai và khôi phục thảm họa. |
-| [docs/ADR.md](docs/ADR.md) | Biên bản quyết định kiến trúc (`ADR-001` → `ADR-014`) và lịch sử các phương án đã thay thế (`Superseded`). |
+| [docs/ADR.md](docs/ADR.md) | Biên bản quyết định kiến trúc (`ADR-001` → `ADR-015`) và lịch sử các phương án đã thay thế (`Superseded`). |
 | [docs/VERSIONING.md](docs/VERSIONING.md) | Quy định Semantic Versioning, chính sách môi trường phát hành, kiểm soát breaking changes và quy ước Git tags. |
 | [CHANGELOG.md](CHANGELOG.md) | Lịch sử thay đổi theo các mốc phát hành và triển khai. |
 | [AGENTS.md](AGENTS.md) | Quy chuẩn làm việc, quy ước lập trình, quản trị tài liệu và Definition of Done dành cho AI coding agents. |

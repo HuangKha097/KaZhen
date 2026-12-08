@@ -384,15 +384,16 @@ export class ClassesService {
 
   async getUserMemberships(userId: string) {
     const memberships = await this.membershipsRepository.findByUserId(userId);
-    return Promise.all(
+    const items = await Promise.all(
       memberships.map(async (m) => {
         const cls = await this.classesRepository.findById(m.classId);
+        if (!cls || cls.status !== "active") return null;
         return {
           id: m._id.toString(),
           classId: m.classId,
-          className: cls?.name || "Lớp học",
-          classCode: cls?.code || "",
-          teacherId: cls?.teacherId || "",
+          className: cls.name || "Lớp học",
+          classCode: cls.code || "",
+          teacherId: cls.teacherId || "",
           status: m.status,
           statusHistory: m.statusHistory,
           createdAt: (m as any).createdAt,
@@ -400,6 +401,7 @@ export class ClassesService {
         };
       })
     );
+    return items.filter((item): item is NonNullable<typeof item> => item !== null);
   }
 
   async canAccessClassContent(userId: string, classId: string, allowOwner = true): Promise<boolean> {

@@ -15,7 +15,7 @@ apps/
 └── ai-service/   # @kazhen/ai-service — Node.js 24 HTTP gateway (cổng 3002) điều phối hàng đợi tới llama.cpp
 ```
 
-- **Hạ tầng ngoài & Local AI:** MongoDB Atlas (Replica Set, 29 collections), Clerk (Auth & Svix raw-body webhooks), Cloudinary (`authenticated` delivery phát qua NestJS Streaming Proxy HTTP 206), Resend (email outbox), Vercel (frontend), Render Singapore (backend), GitHub Actions (`BSON EJSON + gzip + AES-256-GCM` daily backup) và Docker Compose chạy `Qwen3.5-4B`, `PaddleOCR-VL-1.6`, tùy chọn `multilingual-e5-small`.
+- **Hạ tầng ngoài & Local AI:** MongoDB Atlas (Replica Set, 42 collections), Clerk (Auth & Svix raw-body webhooks), Cloudinary (`authenticated` delivery phát qua NestJS Streaming Proxy HTTP 206), Resend (email outbox), Vercel (frontend), Render Singapore (backend), GitHub Actions (`BSON EJSON + gzip + AES-256-GCM` daily backup) và Docker Compose chạy `Qwen3.5-4B`, `PaddleOCR-VL-1.6`, tùy chọn `multilingual-e5-small`.
 - **Tệp quy tắc framework bảo vệ riêng:** Giữ nguyên `apps/web/AGENTS.md` và `apps/web/CLAUDE.md` do Next.js 16 tự sinh.
 
 ---
@@ -30,7 +30,7 @@ Toàn bộ tài liệu dự án được chuẩn hóa cố định theo cấu tr
 | `AGENTS.md` | Quy tắc vận hành của AI agent, coding conventions, yêu cầu kiểm thử, quản trị tài liệu và Definition of Done. |
 | `CHANGELOG.md` | Lịch sử thay đổi theo phiên bản/mốc triển khai (không tự ý tăng version hay tạo release khi chưa được yêu cầu). |
 | `docs/PRD.md` | Yêu cầu sản phẩm, user stories, Business Rules (`BR-01..08`, `D01..08`), FR, NFR, Acceptance Criteria và trạng thái tính năng. |
-| `docs/DESIGN.md` | Thiết kế kỹ thuật, hợp đồng REST API `/api/v1`, thiết kế 29 collections MongoDB, auth/RBAC, caching, AI pipeline, integrations, hệ màu *Mơ & Kem*, xử lý lỗi và chiến lược kiểm thử. |
+| `docs/DESIGN.md` | Thiết kế kỹ thuật, hợp đồng REST API `/api/v1`, thiết kế 42 collections MongoDB, auth/RBAC, caching, AI pipeline, integrations, hệ màu *Mơ & Kem*, xử lý lỗi và chiến lược kiểm thử. |
 | `docs/ADR.md` | Các quyết định kiến trúc theo ID duy nhất (`ADR-xxx`), giữ nguyên lịch sử và đánh dấu `Superseded` khi thay đổi. |
 | `docs/ARCHITECTURE.md` | Kiến trúc thực tế, mô hình C4 (Level 1–3), ranh giới module, quy tắc phụ thuộc, hạ tầng triển khai và luồng giao tiếp. |
 | `docs/VERSIONING.md` | Semantic Versioning, chính sách môi trường phát hành, kiểm soát breaking changes, Git tags và quy trình cập nhật `CHANGELOG.md`. |

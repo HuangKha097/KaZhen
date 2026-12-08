@@ -472,4 +472,18 @@ test('P2-01 Classes and Memberships HTTP contract & authorization', async (t) =>
     assert.equal(myMembershipsRes.body.data[0].status, 'revoked');
     assert.equal('email' in myMembershipsRes.body.data[0], false);
   });
+
+  // 15. Archived class is omitted from student memberships fetch
+  await t.test('15. Archived class is excluded from GET /classes/memberships/me until restored', async () => {
+    const cls = classesDb.get(createdClassId);
+    cls.status = 'archived';
+    const archivedRes = await apiRequest('/classes/memberships/me', { user: 'student_1' });
+    assert.equal(archivedRes.status, 200);
+    assert.equal(archivedRes.body.data.length, 0);
+
+    cls.status = 'active';
+    const restoredRes = await apiRequest('/classes/memberships/me', { user: 'student_1' });
+    assert.equal(restoredRes.status, 200);
+    assert.equal(restoredRes.body.data.length, 1);
+  });
 });

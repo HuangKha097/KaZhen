@@ -8,11 +8,12 @@ import { requestApiData } from "./api-response";
 import type { Entitlement } from "./ui/chat-api";
 
 export type Locale = "vi" | "en";
-type Profile = { clerkUserId: string; displayName: string; role: "student" | "teacher"; locale: Locale; status: "active"; canReviewTeachers?: boolean };
+export type PublicRestriction = { type: string; expiresAt: string | null };
+type Profile = { clerkUserId: string; displayName: string; role: "student" | "teacher"; locale: Locale; status: "active"; canReviewTeachers?: boolean; hasAdminAccess?: boolean };
 type State = "loading" | "ready" | "error";
 const UiContext = createContext<{
   locale: Locale; t: (vi: string, en: string) => string; setLocale: (locale: Locale) => Promise<void>;
-  profile: Profile | null; entitlement: Entitlement | null; state: State; saving: boolean; saveError: boolean; retry: () => void;
+  profile: Profile | null; restrictions: PublicRestriction[]; entitlement: Entitlement | null; state: State; saving: boolean; saveError: boolean; retry: () => void;
 } | null>(null);
 
 function remember(locale: Locale) {
@@ -31,6 +32,7 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
   const { getToken, userId, isLoaded } = useAuth();
   const [locale, updateLocale] = useState(initialLocale);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [restrictions, setRestrictions] = useState<PublicRestriction[]>([]);
   const [membership, setMembership] = useState<{ owner: string; entitlement: Entitlement } | null>(null);
   const [state, setState] = useState<State>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -61,10 +63,11 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
     });
     const body = await response.json();
     const user = body.data?.user as Profile | undefined;
+    const activeRestrictions = Array.isArray(body.data?.restrictions) ? (body.data.restrictions as PublicRestriction[]) : [];
     if (!response.ok || !user || user.clerkUserId !== userId || user.status !== "active" ||
       !["student", "teacher"].includes(user.role) || !["vi", "en"].includes(user.locale) ||
       (nextLocale && user.locale !== nextLocale)) throw new Error("Profile unavailable");
-    return user;
+    return { user, restrictions: activeRestrictions };
   }, [getToken, userId]);
 
   useEffect(() => {
@@ -75,15 +78,15 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
 
   useEffect(() => {
     if (!isLoaded) return;
-    setProfile(null); setSaveError(false);
+    setProfile(null); setRestrictions([]); setSaveError(false);
     if (!userId) { setState("ready"); return; }
     let active = true;
     const controller = new AbortController();
     setState("loading");
     const timeout = setTimeout(() => { controller.abort(); if (active) setState("error"); }, 15000);
-    void request(controller.signal).then(user => {
+    void request(controller.signal).then(({ user, restrictions: nextRestrictions }) => {
       if (active && !controller.signal.aborted) {
-        setProfile(user); updateLocale(user.locale); remember(user.locale); setState("ready");
+        setProfile(user); setRestrictions(nextRestrictions); updateLocale(user.locale); remember(user.locale); setState("ready");
       }
     }).catch(() => { if (active) setState("error"); }).finally(() => clearTimeout(timeout));
     return () => { active = false; controller.abort(); clearTimeout(timeout); };
@@ -97,9 +100,12 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
       const reading = new AbortController();
       controller = reading;
       const signal = AbortSignal.any([reading.signal, AbortSignal.timeout(10_000)]);
-      const roleCheck = refreshRole ? request(signal).then(user => {
-        if (!reading.signal.aborted && identity.current === userId) setProfile(current =>
-          current && (user.role !== current.role || user.canReviewTeachers !== current.canReviewTeachers) ? user : current);
+      const roleCheck = refreshRole ? request(signal).then(({ user, restrictions: nextRestrictions }) => {
+        if (!reading.signal.aborted && identity.current === userId) {
+          setRestrictions(nextRestrictions);
+          setProfile(current =>
+            current && (user.role !== current.role || user.canReviewTeachers !== current.canReviewTeachers || user.hasAdminAccess !== current.hasAdminAccess) ? user : current);
+        }
       }) : undefined;
       const planCheck = requestApiData<Entitlement>(getToken, "/chat/entitlement", { signal }).then(entitlement => {
         if (!signal.aborted && identity.current === userId) setMembership({ owner: userId, entitlement });
@@ -122,9 +128,9 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const user = await request(controller.signal, next);
+      const { user, restrictions: nextRestrictions } = await request(controller.signal, next);
       if (identity.current === owner && !controller.signal.aborted) {
-        setProfile(user); updateLocale(user.locale); remember(user.locale);
+        setProfile(user); setRestrictions(nextRestrictions); updateLocale(user.locale); remember(user.locale);
       }
     } catch { if (identity.current === owner) setSaveError(true); }
     finally { clearTimeout(timeout); saveLock.current = false; setSaving(false); }
@@ -132,6 +138,7 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
 
   return <UiContext.Provider value={{ locale, t, setLocale,
     profile: profile?.clerkUserId === userId ? profile : null,
+    restrictions: profile?.clerkUserId === userId ? restrictions : [],
     entitlement: membership && membership.owner === userId ? membership.entitlement : null,
     state: !isLoaded ? (authTimedOut ? "error" : "loading") : (userId && profile?.clerkUserId !== userId && state === "ready") ? "loading" : state,
     saving, saveError, retry: () => { if (!isLoaded) location.reload(); else setAttempt(value => value + 1); } }}>{children}</UiContext.Provider>;

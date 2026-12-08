@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { SignOutButton, useUser } from "@clerk/nextjs";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { SignOutButton, useAuth, useReverification, useUser } from "@clerk/nextjs";
+import { isReverificationCancelledError } from "@clerk/nextjs/errors";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { markAdminEntryVerified, toClerkReverificationHint } from "../admin/admin-metrics";
 import { useUi } from "../ui-provider";
 import { AppIcon } from "./app-icon";
 import { NavigationIcon } from "./navigation-icon";
@@ -17,16 +19,50 @@ const languages = [
 
 export function AccountMenu() {
   const { profile, entitlement, state, t, locale, setLocale, saving, saveError } = useUi();
+  const { getToken } = useAuth();
   const { user } = useUser();
+  const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const [open, setOpen] = useState(false);
+  const [verifyingAdmin, setVerifyingAdmin] = useState(false);
+  const adminChallengeIssued = useRef(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const focusLast = useRef(false);
   const menuId = useId();
   const reduced = useReducedMotion();
+
+  // Require a fresh Clerk second-factor authentication code before opening /admin.
+  const verifyAdminEntry = useReverification(
+    useCallback(async () => {
+      if (!adminChallengeIssued.current) {
+        adminChallengeIssued.current = true;
+        return toClerkReverificationHint({ level: "second_factor", afterMinutes: 1 });
+      }
+      await getToken({ skipCache: true });
+      return { ok: true as const };
+    }, [getToken]),
+  );
+
+  const openAdminConsole = async () => {
+    if (verifyingAdmin) return;
+    setOpen(false);
+    setVerifyingAdmin(true);
+    adminChallengeIssued.current = false;
+    try {
+      await verifyAdminEntry();
+      markAdminEntryVerified();
+      router.push("/admin");
+    } catch (err) {
+      if (!isReverificationCancelledError(err)) {
+        // Stay on current page if reverification fails or 2FA is not configured.
+      }
+    } finally {
+      setVerifyingAdmin(false);
+    }
+  };
 
   function getItems() {
     return Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? []);
@@ -107,7 +143,19 @@ export function AccountMenu() {
         animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: reduced ? 0 : 0.16, ease: "easeOut" }}>
         {profile && <>
           <Link href="/profile" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="profile" /><span>{t("Trang cá nhân", "Profile")}</span></Link>
-          {profile.canReviewTeachers && <Link href="/admin/teacher-applications" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="profile" /><span>{t("Xét duyệt giảng viên", "Teacher applications")}</span></Link>}
+          {(profile.hasAdminAccess || profile.canReviewTeachers) && (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              disabled={verifyingAdmin}
+              className="account-dropdown-item"
+              onClick={() => void openAdminConsole()}
+            >
+              <NavigationIcon name="shield" />
+              <span>{t("Quản trị hệ thống", "Admin Console")}</span>
+            </button>
+          )}
           <Link href="/about" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="info" /><span>{t("Về KaZhen", "About")}</span></Link>
           <Link href="/upgrade-plans" role="menuitem" tabIndex={-1} className="account-dropdown-item account-dropdown-upgrade" onClick={() => setOpen(false)}><NavigationIcon name="sparkles" /><span>{t("Gói nâng cấp", "Upgrade plans")}</span></Link>
           <div className="account-dropdown-divider" role="separator" />
