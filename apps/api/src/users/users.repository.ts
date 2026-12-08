@@ -226,4 +226,14 @@ export class UsersRepository {
     }
     return query.exec();
   }
+
+  lockForClassCreation(clerkUserId: string, session?: ClientSession) {
+    return this.userModel
+      .findOneAndUpdate(
+        { clerkUserId, status: "active" },
+        { $inc: { classQuotaFence: 1 } },
+        { returnDocument: "after", session: session ?? null }
+      )
+      .exec();
+  }
 }

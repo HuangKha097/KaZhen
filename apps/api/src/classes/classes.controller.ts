@@ -69,6 +69,16 @@ export class ClassesController {
     return this.classesService.getUserMemberships(req.user!.clerkUserId);
   }
 
+  @Get("quota")
+  @UseGuards(RolesGuard)
+  @Roles("teacher")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Hạn mức tạo lớp và sức chứa học viên theo gói hiện tại của giáo viên" })
+  @ApiData()
+  async getTeacherQuota(@Req() req: HttpRequest) {
+    return this.classesService.getTeacherQuota(req.user!.clerkUserId);
+  }
+
   @Get(":classId")
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Chi tiết lớp học và trạng thái thành viên của người dùng" })

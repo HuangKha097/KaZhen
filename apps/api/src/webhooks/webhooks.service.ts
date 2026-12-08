@@ -1,8 +1,9 @@
-import { Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
+import { Injectable, Logger, Optional, ServiceUnavailableException } from "@nestjs/common";
 import { TransactionService } from "../database/transaction.service.js";
 import { WebhookReceiptsRepository } from "./webhook-receipts.repository.js";
 import { createHash } from "node:crypto";
 import { UsersService } from "../users/users.service.js";
+import { BillingService } from "../billing/billing.service.js";
 
 export interface ProcessWebhookResult {
   received: boolean;
@@ -19,7 +20,8 @@ export class WebhooksService {
   constructor(
     private readonly transactions: TransactionService,
     private readonly receipts: WebhookReceiptsRepository,
-    private readonly usersService: UsersService
+    private readonly usersService: UsersService,
+    @Optional() private readonly billingService?: BillingService,
   ) {}
 
   async processClerkWebhook(
@@ -80,6 +82,10 @@ export class WebhooksService {
               session,
               eventTimestamp
             );
+            // Release active phone binding on account deletion while keeping promotion_redemptions intact.
+            if (this.billingService) {
+              await this.billingService.releasePhoneBindingOnAccountDeletion(clerkUserId, session);
+            }
           }
         }
 

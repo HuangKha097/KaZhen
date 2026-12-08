@@ -117,6 +117,10 @@ Hệ thống sử dụng **MongoDB Atlas Replica Set** thông qua Mongoose 9.10.
 | | `security_counters` | Unique `(key, bucket)`, index `(userId, bucket)`, `(metric, bucket)`, **TTL index `expiresAt` (2 ngày)**; bộ đếm hành vi theo phút UTC được gom trong RAM và flush mỗi `30 giây` bằng `$inc` (chấp nhận mất tối đa một cửa sổ 30s trong RAM khi tiến trình restart). |
 | | `abuse_cases` | Index `(status, severity, updatedAt)`, `(userId, status)`; gộp cảnh báo đang mở theo từng người dùng kèm `riskScore` suy giảm theo chu kỳ nửa đời 24 giờ và lịch sử xử lý (`open` → `acknowledged` → `resolved` \| `false_positive`). |
 | | `user_restrictions` | Index `(userId, type)`, **TTL index `expiresAt`** (bắt buộc có `expiresAt` với `source: "system"`); lưu hạn chế tạm thời đảo ngược được (`chat_cooldown`, `chat_reduced_quota`, `chat_disabled`, `join_blocked`, `upload_blocked`, `request_slowdown`). |
+| **Billing, Xác minh & Chống lạm dụng ưu đãi (4)** | `subscriptions` | Unique `activationKey`, partial unique `userId` (`status: "active"`), index `(userId, expiresAt: -1)`; lưu chu kỳ `MONTHLY`/`YEARLY`, giá VNĐ nguyên, cờ `welcomeOfferApplied` và đồng bộ `ai_chat_accounts` trong transaction. |
+| | `user_phone_bindings` | Partial unique `userId` (`status: "active"`), partial unique `phoneHash` (`status: "active"`), index `(phoneHash, status)`; lưu HMAC-SHA256 `phoneHash` (`PHONE_HASH_SECRET`) và số che bớt, khóa thay đổi sau xác minh OTP. |
+| | `promotion_redemptions` | Unique `(promotionId, userId)`, unique `(promotionId, phoneHash)`, unique `activationKey`, **TTL index `retentionUntil`** (mặc định 365 ngày); tồn tại độc lập với vòng đời `users` (không cascade delete khi xóa tài khoản). |
+| | `phone_verification_limits` | Unique `key`, **TTL index `expiresAt`**; chống spam OTP (cooldown 60s, tối đa 5 lần/24h theo user/phone, khóa tạm 30 phút sau 5 lần nhập sai). |
 
 ---
 

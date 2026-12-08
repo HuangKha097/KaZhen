@@ -178,8 +178,23 @@ export class AdjustAiEntitlementDto extends AdminMutationDto {
   @IsOptional() @IsIn(["free", "student_plus", "teacher_pro"])
   plan?: "free" | "student_plus" | "teacher_pro";
 
+  @IsOptional() @IsIn(["MONTHLY", "YEARLY"])
+  billingInterval?: "MONTHLY" | "YEARLY";
+
   @IsOptional() @IsInt() @Min(1) @Max(366)
   planDays?: number;
+}
+
+export class ManageUserPhoneDto extends AdminMutationDto {
+  @IsIn(["release", "rebind"])
+  action!: "release" | "rebind";
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @IsString()
+  @MinLength(8)
+  @MaxLength(32)
+  newPhoneNumber?: string;
 }
 
 export class AdminAiFeedbackQueryDto extends PaginationDto {

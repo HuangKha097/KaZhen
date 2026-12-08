@@ -3,6 +3,7 @@ import { Injectable, OnModuleInit } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/mongoose";
 import type { ClientSession, Connection } from "mongoose";
 import { TransactionService } from "../database/transaction.service.js";
+import { PLAN_CATALOG } from "../billing/plan-catalog.js";
 import type { HelpTopic, PlanTier } from "./chat-help.js";
 import { chatError, leaseMs, maxHistory, numberSetting, retentionDays, type ChatInput, type ChatRole, type FeedbackReason, type Reference } from "./chat-policy.js";
 
@@ -35,8 +36,8 @@ function legacyPaidPlan() {
 export function chatPlanCatalog() {
   return {
     trial: numberSetting("AI_FREE_TRIAL_CREDITS", 5, 100),
-    student_plus: { id: "student_plus", name: "Student Plus", limit: numberSetting("CHAT_STUDENT_PLUS_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: 49_000 },
-    teacher_pro: { id: "teacher_pro", name: "Teacher Pro", limit: numberSetting("CHAT_TEACHER_PRO_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: 159_000 },
+    student_plus: { id: "student_plus", name: PLAN_CATALOG.student_plus.name, limit: numberSetting("CHAT_STUDENT_PLUS_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: PLAN_CATALOG.student_plus.monthlyPriceVnd },
+    teacher_pro: { id: "teacher_pro", name: PLAN_CATALOG.teacher_pro.name, limit: numberSetting("CHAT_TEACHER_PRO_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: PLAN_CATALOG.teacher_pro.monthlyPriceVnd },
   } as const;
 }
 

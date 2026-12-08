@@ -42,4 +42,20 @@ export class ClassesRepository {
       .findOneAndUpdate(query, { $set: { status } }, { returnDocument: 'after', session: session ?? null })
       .exec();
   }
+
+  /** Counts all non-deleted classes (including archived) so archiving cannot bypass Teacher Free limits. */
+  countByTeacher(teacherId: string, session?: ClientSession) {
+    return this.model
+      .countDocuments({ teacherId, status: { $ne: "deleted" } })
+      .session(session ?? null)
+      .exec();
+  }
+
+  lockForMembershipChange(id: string, teacherId?: string, session?: ClientSession) {
+    const query: Record<string, unknown> = { _id: id };
+    if (teacherId) query.teacherId = teacherId;
+    return this.model
+      .findOneAndUpdate(query, { $inc: { memberFence: 1 } }, { returnDocument: "after", session: session ?? null })
+      .exec();
+  }
 }

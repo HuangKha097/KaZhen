@@ -26,8 +26,19 @@ export interface TeacherClass {
   status: "active" | "archived";
   approvedCount: number;
   pendingCount: number;
+  maxStudents?: number | null;
+  isFull?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TeacherClassQuota {
+  planId: string;
+  paid: boolean;
+  usedClasses: number;
+  maxClasses: number | null;
+  canCreateClass: boolean;
+  maxStudentsPerClass: number | null;
 }
 
 export interface ClassMember {
@@ -82,6 +93,14 @@ export function formatClassError(code: string, message: string, locale: "vi" | "
       return locale === "vi"
         ? "Mã lớp này đã tồn tại trên hệ thống. Vui lòng chọn mã khác."
         : "This class code already exists. Please choose a different code.";
+    case "CLASS_LIMIT_REACHED":
+      return locale === "vi"
+        ? "Bạn đã đạt giới hạn số lớp học của gói Free."
+        : "You have reached the Free plan class limit.";
+    case "CLASS_CAPACITY_REACHED":
+      return locale === "vi"
+        ? "Lớp học đã đạt số lượng học viên tối đa."
+        : "This class has reached the maximum number of students.";
     case "CANNOT_LEAVE":
       return locale === "vi"
         ? "Không thể rời lớp ở trạng thái hiện tại."
@@ -178,6 +197,10 @@ export async function leaveClass(token: string, classId: string): Promise<any> {
 
 export async function fetchTeacherClasses(token: string): Promise<TeacherClass[]> {
   return apiRequest<TeacherClass[]>("/classes", token);
+}
+
+export async function fetchTeacherQuota(token: string): Promise<TeacherClassQuota> {
+  return apiRequest<TeacherClassQuota>("/classes/quota", token);
 }
 
 export async function createClass(

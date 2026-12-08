@@ -11,6 +11,8 @@ import {
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Types, type ClientSession, type Connection, type Model } from "mongoose";
 import { clerkAccount } from "../auth/clerk-account.js";
+import { BillingService } from "../billing/billing.service.js";
+import { calculateSubscriptionWindow } from "../billing/plan-catalog.js";
 import { chatEntitlement } from "../chat/chat-store.js";
 import { pageResult, paginationWindow } from "../contract/pagination.js";
 import { OpenWorkReconciliationService } from "../open-work/reconciliation.service.js";
@@ -32,6 +34,7 @@ import type {
   AdminSessionsQueryDto,
   AdminUsersQueryDto,
   ChangeUserRoleDto,
+  ManageUserPhoneDto,
 } from "./admin.dto.js";
 import { AdminIntentsService } from "./admin-intents.service.js";
 import { AdminOutboxService } from "./admin-outbox.service.js";
@@ -58,6 +61,7 @@ export class AdminOpsService implements OnModuleInit {
     private readonly teacherApps: TeacherApplications,
     private readonly xpEvents: XpEventsRepository,
     @Optional() private readonly openWorkReconciliation?: OpenWorkReconciliationService,
+    @Optional() private readonly billingService?: BillingService,
   ) {
     this.db = connection.getClient().db(connection.name);
   }
@@ -238,6 +242,45 @@ export class AdminOpsService implements OnModuleInit {
       emailVerified: pii.emailVerified,
       fullName: pii.fullName,
     };
+  }
+
+  async getUserBilling(userId: string) {
+    if (!this.billingService) {
+      throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
+    }
+    return this.billingService.adminGetUserBilling(userId);
+  }
+
+  async manageUserPhone(
+    userId: string,
+    ctx: AdminRequestContext,
+    actorPerms: Set<Permission>,
+    dto: ManageUserPhoneDto,
+  ) {
+    if (!this.billingService) {
+      throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
+    }
+    const billing = this.billingService;
+    return this.auditService.mutate({
+      ctx,
+      operation: "admin.users.phone.manage",
+      resourceId: userId,
+      targetType: "user_phone_binding",
+      operationKey: dto.operationKey,
+      reason: dto.reason,
+      fingerprintPayload: { userId, action: dto.action, reason: dto.reason },
+      work: async session => {
+        await this.assertCanMutateTargetUser(ctx.actorId, actorPerms, userId, session);
+        return billing.adminManageUserPhoneInSession({
+          userId,
+          actorId: ctx.actorId,
+          action: dto.action,
+          newPhoneNumber: dto.newPhoneNumber,
+          reason: dto.reason,
+          session,
+        });
+      },
+    });
   }
 
   async setUserSuspension(
@@ -868,9 +911,12 @@ export class AdminOpsService implements OnModuleInit {
         const col = this.db.collection<any>("ai_chat_accounts");
         const existing = await col.findOne({ _id: userId }, { session });
         const now = new Date();
+        const billingInterval = dto.billingInterval ?? "MONTHLY";
         const planUntil =
           dto.plan && dto.plan !== "free"
-            ? new Date(now.getTime() + (dto.planDays ?? 30) * 86_400_000)
+            ? dto.planDays !== undefined
+              ? new Date(now.getTime() + dto.planDays * 86_400_000)
+              : calculateSubscriptionWindow(now, billingInterval, now).expiresAt
             : null;
 
         const ledgerEntry = {
@@ -893,9 +939,14 @@ export class AdminOpsService implements OnModuleInit {
         }
         if (dto.plan !== undefined) {
           if (dto.plan === "free") {
-            updateDoc.$unset = { plan: "", planUntil: "" };
+            updateDoc.$unset = { plan: "", planUntil: "", billingInterval: "", planStartedAt: "" };
           } else {
-            updateDoc.$set = { plan: dto.plan, planUntil };
+            updateDoc.$set = {
+              plan: dto.plan,
+              planUntil,
+              billingInterval,
+              planStartedAt: now,
+            };
           }
         }
 

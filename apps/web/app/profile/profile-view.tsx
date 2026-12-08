@@ -13,6 +13,7 @@ import { StudentOpenHistory } from "../student-open-history";
 import { fetchStudentProgress, type StudentProgress } from "../practice-api";
 import { fetchStudentMemberships, type StudentMembership } from "../classes-api";
 import { classroomHref } from "../classroom-navigation";
+import { AccountVerificationCard } from "./account-verification-card";
 import { TeacherApplication } from "./teacher-application";
 import "./profile.css";
 
@@ -128,7 +129,9 @@ export function ProfileView() {
       </nav>
 
       {activeTab === "overview" && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <AccountVerificationCard />
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <section className="surface space-y-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xl font-black">{t("Lớp học của bạn", "Your classes")}</h2>
@@ -169,6 +172,7 @@ export function ProfileView() {
               <h2 className="flex items-center gap-2 text-base font-black"><AppIcon name="calendar" size={18} /> {t("Thử thách tuần", "Weekly challenge")}</h2>
               <p className="text-sm text-ink-muted">{t("Xem thử thách đang có và thời hạn nộp trong mục Lớp học.", "See available challenges and their deadlines in Classes.")}</p>
             </section>
+          </div>
           </div>
         </div>
       )}

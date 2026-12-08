@@ -18,6 +18,7 @@ import { ChallengesModule } from "./challenges/challenges.module.js";
 import { OpenWorkModule } from "./open-work/open-work.module.js";
 import { ChatModule } from "./chat/chat.module.js";
 import { AdminModule } from "./admin/admin.module.js";
+import { BillingModule } from "./billing/billing.module.js";
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AdminModule } from "./admin/admin.module.js";
     FoundationsModule,
     AuthModule,
     UsersModule,
+    BillingModule,
     WebhooksModule,
     ClassesModule,
     LessonsModule,

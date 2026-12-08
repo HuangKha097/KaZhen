@@ -41,6 +41,7 @@ import {
   CreateUserRestrictionDto,
   ExportAuditExcelDto,
   IntentExecutionDto,
+  ManageUserPhoneDto,
 } from "./admin.dto.js";
 import {
   ADMIN_CONTROLLER_GUARDS,
@@ -241,6 +242,29 @@ export class AdminController {
   @RequirePermission(Permission.USERS_READ)
   getUser(@Param("userId") userId: string) {
     return this.opsService.getUserDetail(userId);
+  }
+
+  @Get("users/:userId/billing")
+  @RequirePermission(Permission.USERS_READ)
+  getUserBilling(@Param("userId") userId: string) {
+    return this.opsService.getUserBilling(userId);
+  }
+
+  @Post("users/:userId/phone")
+  @RequirePermission(Permission.SECURITY_MANAGE)
+  @RequireStepUp("L2")
+  @AdminAudit("admin.users.phone.manage")
+  manageUserPhone(
+    @Req() req: AdminHttpRequest,
+    @Param("userId") userId: string,
+    @Body() dto: ManageUserPhoneDto,
+  ) {
+    return this.opsService.manageUserPhone(
+      userId,
+      extractAdminRequestContext(req, "L2"),
+      req.adminPermissions ?? new Set(),
+      dto,
+    );
   }
 
   @Post("users/:userId/pii/reveal")

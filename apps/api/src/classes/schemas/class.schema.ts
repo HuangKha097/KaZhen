@@ -17,6 +17,10 @@ export class LearningClass {
   // Lifecycle enum/default belongs to P2-01, not a new product rule in P1-02.
   @Prop({ required: true })
   status!: string;
+
+  // Serializes concurrent membership capacity checks inside transactions.
+  @Prop({ type: Number, default: 0 })
+  memberFence?: number;
 }
 
 export const LearningClassSchema = SchemaFactory.createForClass(LearningClass);

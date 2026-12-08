@@ -4,6 +4,7 @@ import { classFormSchema } from "./form-validation";
 import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { LoadingState } from "./ui/loading-state";
 import { Modal } from "./ui/modal";
@@ -13,10 +14,12 @@ import {
   decideMembership,
   fetchClassMembers,
   fetchTeacherClasses,
+  fetchTeacherQuota,
   formatClassError,
   type ClassMember,
   type MembershipStatus,
   type TeacherClass,
+  type TeacherClassQuota,
 } from "./classes-api";
 
 function MemberStatusBadge({ status }: { status: MembershipStatus }) {
@@ -65,6 +68,7 @@ export function TeacherClassesSection() {
   const { t, locale } = useUi();
 
   const [classes, setClasses] = useState<TeacherClass[]>([]);
+  const [quota, setQuota] = useState<TeacherClassQuota | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -93,8 +97,12 @@ export function TeacherClassesSection() {
     try {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
-      const list = await fetchTeacherClasses(token);
+      const [list, nextQuota] = await Promise.all([
+        fetchTeacherClasses(token),
+        fetchTeacherQuota(token).catch(() => null),
+      ]);
       setClasses(list);
+      if (nextQuota) setQuota(nextQuota);
     } catch (err: any) {
       setLoadError(
         formatClassError(err?.code || "ERROR", err?.message || "", locale)
@@ -213,6 +221,8 @@ export function TeacherClassesSection() {
 
   const selectedClass = classes.find((c) => c.id === selectedClassId);
   const totalPendingAcrossClasses = classes.reduce((sum, c) => sum + (c.pendingCount || 0), 0);
+  const classLimitReached = Boolean(quota && quota.maxClasses !== null && !quota.canCreateClass);
+  const selectedClassFull = Boolean(selectedClass?.isFull);
 
   const filteredMembers = members.filter((m) => {
     if (memberFilter === "pending") return m.status === "pending";
@@ -253,7 +263,9 @@ export function TeacherClassesSection() {
                 {t("Quản lý lớp học", "Class Management")}
               </span>
               <span className="badge bg-lavender font-semibold text-forest">
-                {classes.length} {t("lớp học", "classes")}
+                {quota && quota.maxClasses !== null
+                  ? t(`${quota.usedClasses}/${quota.maxClasses} lớp học`, `${quota.usedClasses}/${quota.maxClasses} classes`)
+                  : `${classes.length} ${t("lớp học", "classes")}`}
               </span>
               {totalPendingAcrossClasses > 0 && (
                 <span className="badge bg-amber-100 text-amber-900 font-bold">
@@ -274,16 +286,52 @@ export function TeacherClassesSection() {
 
           <button
             type="button"
+            disabled={classLimitReached}
             onClick={() => {
               setCreateError("");
               setShowCreateModal(true);
             }}
-            className="primary min-h-11"
+            className="primary min-h-11 disabled:opacity-60"
           >
             <span aria-hidden="true" className="text-base font-bold"><AppIcon name="plus" size={16} /></span>
             {t("Tạo lớp học mới", "Create New Class")}
           </button>
         </div>
+
+        {quota && quota.maxClasses !== null && (
+          <div
+            role="status"
+            className={
+              "flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-xs " +
+              (classLimitReached
+                ? "border-amber-300 bg-amber-50 text-amber-950"
+                : "border-line bg-canvas text-ink-muted")
+            }
+          >
+            <div className="space-y-0.5">
+              <p className="font-bold text-ink">
+                {t(
+                  `Bạn đã sử dụng ${quota.usedClasses}/${quota.maxClasses} lớp học.`,
+                  `You have used ${quota.usedClasses}/${quota.maxClasses} classes.`,
+                )}
+              </p>
+              <p>
+                {classLimitReached
+                  ? t(
+                      "Bạn đã đạt giới hạn số lớp học của gói Free. Nâng cấp Teacher Pro để mở rộng quy mô giảng dạy.",
+                      "You have reached the Free plan class limit. Upgrade to Teacher Pro to expand your teaching scale.",
+                    )
+                  : t(
+                      `Gói Free hỗ trợ tối đa ${quota.maxClasses} lớp học và ${quota.maxStudentsPerClass ?? 10} học viên/lớp.`,
+                      `Free plan supports up to ${quota.maxClasses} classes and ${quota.maxStudentsPerClass ?? 10} students per class.`,
+                    )}
+              </p>
+            </div>
+            <Link href="/upgrade-plans" className="secondary min-h-9 px-3 text-xs font-bold shrink-0">
+              {t("Nâng cấp Teacher Pro", "Upgrade to Teacher Pro")}
+            </Link>
+          </div>
+        )}
 
         {loading ? (
           <LoadingState label={t("Đang tải lớp học…", "Loading classes…")} />
@@ -353,8 +401,15 @@ export function TeacherClassesSection() {
                       <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
                         <span className="inline-flex items-center gap-1 font-semibold text-forest">
                           <span className="size-2 rounded-full bg-forest" />
-                          {cls.approvedCount} {t("học sinh đã duyệt", "approved students")}
+                          {cls.maxStudents !== null && cls.maxStudents !== undefined
+                            ? `${cls.approvedCount}/${cls.maxStudents} ${t("học viên", "students")}`
+                            : `${cls.approvedCount} ${t("học sinh đã duyệt", "approved students")}`}
                         </span>
+                        {cls.isFull && (
+                          <span className="badge bg-rose-100 text-rose-800 font-bold">
+                            {t("Lớp đã đầy", "Class full")}
+                          </span>
+                        )}
                         {cls.pendingCount > 0 ? (
                           <span className="inline-flex items-center gap-1 font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
                             <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
@@ -529,6 +584,28 @@ export function TeacherClassesSection() {
               </div>
             </div>
 
+            {selectedClassFull && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+                <div>
+                  <p className="font-bold">
+                    {t(
+                      `Lớp học đã đủ ${selectedClass.approvedCount}/${selectedClass.maxStudents ?? 10} học viên.`,
+                      `This class is full (${selectedClass.approvedCount}/${selectedClass.maxStudents ?? 10} students).`,
+                    )}
+                  </p>
+                  <p className="mt-0.5">
+                    {t(
+                      "Nâng cấp Teacher Pro để mở rộng quy mô giảng dạy.",
+                      "Upgrade to Teacher Pro to expand your class capacity.",
+                    )}
+                  </p>
+                </div>
+                <Link href="/upgrade-plans" className="secondary min-h-8 px-3 text-xs font-bold shrink-0">
+                  {t("Xem gói Teacher Pro", "View Teacher Pro")}
+                </Link>
+              </div>
+            )}
+
             {actionError && (
               <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
                 <p className="font-semibold">{t("Thao tác thất bại", "Action failed")}</p>
@@ -594,9 +671,9 @@ export function TeacherClassesSection() {
                         <>
                           <button
                             type="button"
-                            disabled={updatingMemberId === member.id}
+                            disabled={updatingMemberId === member.id || selectedClassFull}
                             onClick={() => void handleDecide(member.id, "approved")}
-                            className="primary min-h-9 text-xs px-3"
+                            className="primary min-h-9 text-xs px-3 disabled:opacity-50"
                           >
                             {updatingMemberId !== member.id && <AppIcon name="check" size={18} />}
                             {updatingMemberId === member.id
@@ -633,9 +710,9 @@ export function TeacherClassesSection() {
                       {(member.status === "rejected" || member.status === "revoked") && (
                         <button
                           type="button"
-                          disabled={updatingMemberId === member.id}
+                          disabled={updatingMemberId === member.id || selectedClassFull}
                           onClick={() => void handleDecide(member.id, "approved")}
-                          className="primary min-h-9 text-xs px-3"
+                          className="primary min-h-9 text-xs px-3 disabled:opacity-50"
                         >
                           {updatingMemberId === member.id
                             ? t("Đang xử lý…", "Processing…")

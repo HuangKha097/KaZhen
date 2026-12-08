@@ -48,6 +48,13 @@ export class MembershipsRepository {
       .exec();
   }
 
+  countApprovedStudents(classId: string, teacherId: string, session?: ClientSession) {
+    return this.model
+      .countDocuments({ classId, status: "approved", userId: { $ne: teacherId } })
+      .session(session ?? null)
+      .exec();
+  }
+
   findByUserId(userId: string, session?: ClientSession) {
     return this.model
       .find({ userId })

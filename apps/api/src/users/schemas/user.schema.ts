@@ -25,6 +25,10 @@ export class User {
 
   @Prop({ default: 0 })
   lastEventTimestamp!: number;
+
+  // Serializes concurrent class creation transactions for Teacher Free quota enforcement.
+  @Prop({ type: Number, default: 0 })
+  classQuotaFence?: number;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

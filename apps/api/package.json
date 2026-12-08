@@ -37,6 +37,8 @@
     "test:class-permissions": "node --test test/v2-p2-04-class-permissions-flow.test.mjs",
     "test:admin": "node --test test/admin-console.test.mjs",
     "test:admin-db": "node --test test/admin-db.test.mjs",
+    "test:billing": "node --test test/billing-contract.test.mjs",
+    "test:billing-db": "node --test test/billing-db.test.mjs",
     "assign-role": "node scripts/assign-role.mjs",
     "admin:bootstrap": "node scripts/admin-bootstrap.mjs",
     "openapi:generate": "node test/generate-openapi.mjs"
