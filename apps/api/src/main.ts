@@ -77,6 +77,8 @@ async function bootstrap() {
       "webhook-id",
       "webhook-timestamp",
       "webhook-signature",
+      "x-sepay-signature",
+      "x-sepay-timestamp",
     ],
     credentials: true,
     exposedHeaders: ["X-Request-Id", "Retry-After"],

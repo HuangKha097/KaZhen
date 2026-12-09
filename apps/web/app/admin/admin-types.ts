@@ -40,6 +40,7 @@ export type AdminSectionId =
   | "lessons"
   | "media"
   | "ai"
+  | "payments"
   | "ops"
   | "security"
   | "audit"
@@ -430,4 +431,68 @@ export interface AdminTeacherAppDetail {
   proofs: { id: string; name: string; mime: string; size?: number }[];
   history: { actor: string; at: string; status: string; note?: string; revision: number }[];
   mail: { status: "queued" | "sent" | "failed"; attempts: number } | null;
+}
+
+export interface AdminPaymentsOverview {
+  gatewayReady: boolean;
+  activeEnvironment: "sandbox" | "live";
+  currency: "VND";
+  confirmedPaymentsCount: number;
+  confirmedRevenueVnd: number;
+  totalIncomingBankAmountVnd: number;
+  activePaidSubscriptions: number;
+  trialSubscriptions: number;
+  pendingOrders: number;
+  needsReviewOrders: number;
+  unmatchedTransactions: number;
+  reconciliationRequiredCount: number;
+}
+
+export interface AdminPaymentOrderRow {
+  id: string;
+  paymentCode: string;
+  userId: string;
+  userDisplayName: string;
+  userRole: string;
+  planId: string;
+  planName: string;
+  billingInterval: string;
+  originalAmountVnd: number;
+  discountAmountVnd: number;
+  finalAmountVnd: number;
+  welcomeOfferApplied: boolean;
+  currency: "VND";
+  provider: string;
+  environment: string;
+  status: "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW";
+  reviewReason: string | null;
+  providerTransactionId: string | null;
+  subscriptionId: string | null;
+  expiresAt: string | null;
+  paidAt: string | null;
+  createdAt: string | null;
+}
+
+export interface AdminPaymentTransactionRow {
+  id: string;
+  provider: string;
+  environment: string;
+  providerTransactionId: string;
+  referenceCode: string | null;
+  gateway: string;
+  accountNumberMasked: string;
+  transferType: string;
+  amountVnd: number;
+  currency: "VND";
+  extractedPaymentCode: string | null;
+  contentSnippet: string;
+  transactionTimestamp: string | null;
+  paymentOrderId: string | null;
+  userId: string | null;
+  processingStatus: "RECEIVED" | "PROCESSED" | "NEEDS_REVIEW" | "UNMATCHED" | "IGNORED" | "RECONCILED";
+  reconciliationReason: string | null;
+  reconciledBy: string | null;
+  reconciledAt: string | null;
+  reconcileNote: string | null;
+  createdAt: string | null;
 }

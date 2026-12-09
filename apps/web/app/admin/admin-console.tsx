@@ -14,6 +14,7 @@ import {
   Activity,
   BookOpen,
   Cpu,
+  CreditCard,
   FileCheck2,
   GraduationCap,
   HardDrive,
@@ -66,6 +67,7 @@ import {
   AuditSection,
   MediaSection,
   OpsSection,
+  PaymentsSection,
   SecuritySection,
   SettingsSection,
 } from "./components/sections-ops";
@@ -120,6 +122,7 @@ const NAV_GROUPS: NavGroupDef[] = [
     labelVi: "Vận hành & an toàn",
     labelEn: "Operations & safety",
     items: [
+      { id: "payments", vi: "Thanh toán", en: "Payments", perm: "admin.ops.read", icon: <CreditCard size={16} strokeWidth={1.4} /> },
       { id: "ops", vi: "Vận hành", en: "Operations", perm: "admin.ops.read", icon: <Activity size={16} strokeWidth={1.4} /> },
       { id: "security", vi: "An ninh", en: "Security", perm: "admin.security.read", icon: <Shield size={16} strokeWidth={1.4} /> },
       { id: "audit", vi: "Kiểm toán", en: "Audit log", perm: "admin.audit.read", icon: <ScrollText size={16} strokeWidth={1.4} /> },
@@ -887,6 +890,7 @@ export function AdminConsole() {
           {activeSection === "lessons" && <LessonsSection {...sharedProps} />}
           {activeSection === "media" && <MediaSection {...sharedProps} />}
           {activeSection === "ai" && <AiSection {...sharedProps} />}
+          {activeSection === "payments" && <PaymentsSection {...sharedProps} />}
           {activeSection === "ops" && <OpsSection {...sharedProps} />}
           {activeSection === "security" && <SecuritySection {...sharedProps} />}
           {activeSection === "audit" && <AuditSection {...sharedProps} />}

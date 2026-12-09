@@ -2,12 +2,20 @@
   "name": "kazhen",
   "private": true,
   "packageManager": "pnpm@12.6.0",
-  "engines": { "node": ">=24.0.0", "pnpm": "12.6.0" },
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": "12.6.0"
+  },
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "start": "pnpm -r --parallel start",
     "assign-role": "pnpm --filter @kazhen/api assign-role",
-    "preview:probe": "node .tools/preview-probe.mjs"
+    "preview:probe": "node .tools/preview-probe.mjs",
+    "arch:generate": "node .tools/architecture.mjs generate",
+    "arch:check": "node .tools/architecture.mjs check",
+    "arch:render": "node .tools/architecture.mjs render",
+    "arch:query": "node .tools/architecture.mjs query",
+    "arch:benchmark": "node .tools/architecture.mjs benchmark"
   }
 }

@@ -92,3 +92,5 @@ desktop.ini
 
 # Local AI agent skills
 .agents/skills/
+# Archify local HTML, receipts and browser evidence
+.archify/

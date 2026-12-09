@@ -28,9 +28,29 @@ export const SubscriptionSchema = strictSchema("subscriptions", {
   welcomeOfferApplied: { type: Boolean, required: true, default: false },
   source: { type: String, required: true, enum: ["admin_grant", "payment", "migration", "test"] },
   activationKey: { type: String, required: true },
+  paymentOrderId: { type: String, default: null },
+  renewalHistory: {
+    type: [
+      new Schema(
+        {
+          activationKey: { type: String, required: true },
+          paymentOrderId: { type: String, default: null },
+          billingInterval: { type: String, required: true, enum: ["MONTHLY", "YEARLY"] },
+          addedMonths: { type: Number, required: true, min: 1 },
+          previousExpiresAt: { type: Date, required: true },
+          newExpiresAt: { type: Date, required: true },
+          finalPriceVnd: { type: Number, required: true, min: 0 },
+          renewedAt: { type: Date, required: true },
+        },
+        { _id: false, strict: "throw" },
+      ),
+    ],
+    default: [],
+  },
   revision: { type: Number, required: true, default: 1, min: 1 },
 });
 SubscriptionSchema.index({ activationKey: 1 }, { unique: true });
+SubscriptionSchema.index({ "renewalHistory.activationKey": 1 }, { unique: true, sparse: true });
 SubscriptionSchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { status: "active" } });
 SubscriptionSchema.index({ userId: 1, expiresAt: -1 });
 
@@ -92,11 +112,101 @@ export const PhoneRateLimitSchema = strictSchema(
 PhoneRateLimitSchema.index({ key: 1 }, { unique: true });
 PhoneRateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
+export const PAYMENT_ORDER_STATUSES = [
+  "PENDING",
+  "PAID",
+  "EXPIRED",
+  "CANCELLED",
+  "NEEDS_REVIEW",
+] as const;
+export type PaymentOrderStatus = typeof PAYMENT_ORDER_STATUSES[number];
+
+export const PAYMENT_TX_STATUSES = [
+  "RECEIVED",
+  "PROCESSED",
+  "NEEDS_REVIEW",
+  "UNMATCHED",
+  "IGNORED",
+  "RECONCILED",
+] as const;
+export type PaymentTransactionStatus = typeof PAYMENT_TX_STATUSES[number];
+
+export const PaymentOrderSchema = strictSchema("payment_orders", {
+  userId: { type: String, required: true },
+  userRole: { type: String, required: true, enum: ["student", "teacher"] },
+  paymentCode: { type: String, required: true },
+  idempotencyKey: { type: String, required: true },
+  planId: { type: String, required: true, enum: ["student_plus", "teacher_pro"] },
+  planName: { type: String, required: true },
+  billingInterval: { type: String, required: true, enum: ["MONTHLY", "YEARLY"] },
+  durationMonths: { type: Number, required: true, enum: [1, 12] },
+  currency: { type: String, required: true, enum: ["VND"], default: "VND" },
+  referencePriceVnd: { type: Number, required: true, min: 0 },
+  standardPriceVnd: { type: Number, required: true, min: 0 },
+  originalAmountVnd: { type: Number, required: true, min: 0 },
+  discountAmountVnd: { type: Number, required: true, min: 0 },
+  finalAmountVnd: { type: Number, required: true, min: 0 },
+  welcomeOfferApplied: { type: Boolean, required: true, default: false },
+  promotionId: { type: String, default: null },
+  provider: { type: String, required: true, enum: ["sepay", "internal_trial"], default: "sepay" },
+  environment: { type: String, required: true, enum: ["sandbox", "live"] },
+  receivingBankName: { type: String, required: true },
+  receivingAccountNumber: { type: String, required: true },
+  receivingAccountName: { type: String, required: true },
+  status: { type: String, required: true, enum: [...PAYMENT_ORDER_STATUSES], default: "PENDING" },
+  reviewReason: { type: String, default: null },
+  expiresAt: { type: Date, required: true },
+  paidAt: { type: Date, default: null },
+  cancelledAt: { type: Date, default: null },
+  providerTransactionId: { type: String, default: null },
+  subscriptionId: { type: String, default: null },
+  revision: { type: Number, required: true, default: 1, min: 1 },
+});
+// NO TTL index on payment_orders — financial order history is never auto-deleted!
+PaymentOrderSchema.index({ paymentCode: 1 }, { unique: true });
+PaymentOrderSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true });
+PaymentOrderSchema.index({ userId: 1, createdAt: -1, _id: -1 });
+PaymentOrderSchema.index({ userId: 1, status: 1, expiresAt: -1 });
+PaymentOrderSchema.index({ status: 1, createdAt: -1, _id: -1 });
+
+export const PaymentTransactionSchema = strictSchema("payment_transactions", {
+  provider: { type: String, required: true, enum: ["sepay"], default: "sepay" },
+  environment: { type: String, required: true, enum: ["sandbox", "live"] },
+  providerTransactionId: { type: String, required: true },
+  referenceCode: { type: String, default: null },
+  gateway: { type: String, required: true },
+  accountNumberMasked: { type: String, required: true },
+  subAccountMasked: { type: String, default: null },
+  transferType: { type: String, required: true, enum: ["in", "out"] },
+  amountVnd: { type: Number, required: true, min: 1 },
+  currency: { type: String, required: true, enum: ["VND"], default: "VND" },
+  extractedPaymentCode: { type: String, default: null },
+  contentSnippet: { type: String, default: "" },
+  transactionTimestamp: { type: Date, required: true },
+  paymentOrderId: { type: String, default: null },
+  userId: { type: String, default: null },
+  processingStatus: { type: String, required: true, enum: [...PAYMENT_TX_STATUSES] },
+  reconciliationReason: { type: String, default: null },
+  reconciledBy: { type: String, default: null },
+  reconciledAt: { type: Date, default: null },
+  reconcileNote: { type: String, default: null },
+  payloadHash: { type: String, required: true },
+  processedAt: { type: Date, required: true },
+  revision: { type: Number, required: true, default: 1, min: 1 },
+});
+// NO TTL index on payment_transactions — bank audit & reconciliation records are permanent!
+PaymentTransactionSchema.index({ provider: 1, environment: 1, providerTransactionId: 1 }, { unique: true });
+PaymentTransactionSchema.index({ paymentOrderId: 1, createdAt: -1 });
+PaymentTransactionSchema.index({ processingStatus: 1, createdAt: -1, _id: -1 });
+PaymentTransactionSchema.index({ extractedPaymentCode: 1, createdAt: -1 });
+
 export const BILLING_MODELS = [
   { name: "Subscription", schema: SubscriptionSchema },
   { name: "UserPhoneBinding", schema: UserPhoneBindingSchema },
   { name: "PromotionRedemption", schema: PromotionRedemptionSchema },
   { name: "PhoneRateLimit", schema: PhoneRateLimitSchema },
+  { name: "PaymentOrder", schema: PaymentOrderSchema },
+  { name: "PaymentTransaction", schema: PaymentTransactionSchema },
 ] as const;
 
 @Injectable()

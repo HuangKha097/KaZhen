@@ -39,6 +39,8 @@
     "test:admin-db": "node --test test/admin-db.test.mjs",
     "test:billing": "node --test test/billing-contract.test.mjs",
     "test:billing-db": "node --test test/billing-db.test.mjs",
+    "test:sepay": "node --test test/sepay-payment.test.mjs",
+    "test:sepay-db": "node --test test/sepay-db.test.mjs",
     "assign-role": "node scripts/assign-role.mjs",
     "admin:bootstrap": "node scripts/admin-bootstrap.mjs",
     "openapi:generate": "node test/generate-openapi.mjs"

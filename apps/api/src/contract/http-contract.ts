@@ -127,7 +127,13 @@ export class ContractExceptionFilter implements ExceptionFilter {
       structured.code.startsWith("OPEN_") || structured.code.startsWith("PDF_REVIEW_") ||
       structured.code.startsWith("LESSON_REVIEW_") || structured.code.startsWith("ACTIVITY_") ||
       structured.code.startsWith("CHAT_") || structured.code.startsWith("TEACHER_APPLICATION_") ||
-      structured.code.startsWith("ADMIN_") || CUSTOM_CODES.has(structured.code)
+      structured.code.startsWith("ADMIN_") || structured.code.startsWith("BILLING_") ||
+      structured.code.startsWith("PAYMENT_") || structured.code.startsWith("SEPAY_") ||
+      structured.code.startsWith("ROLE_PLAN_") || structured.code.startsWith("WELCOME_OFFER_") ||
+      structured.code.startsWith("PHONE_") || structured.code.startsWith("OTP_") ||
+      structured.code.startsWith("ACTIVE_SUBSCRIPTION_") || structured.code.startsWith("SUBSCRIPTION_") ||
+      structured.code === "INVALID_FULL_NAME" || structured.code === "INVALID_PHONE_NUMBER" ||
+      structured.code === "ACCOUNT_INACTIVE" || CUSTOM_CODES.has(structured.code)
     )) {
       code = structured.code;
       if (typeof structured.message === "string") message = structured.message;
@@ -186,7 +192,12 @@ export class ContractResponseInterceptor implements NestInterceptor {
 /** Register before body parsers so malformed JSON also gets a requestId. */
 export function configureHttpContract(app: NestExpressApplication) {
   configureTrustProxy(app);
-  app.use((req: { requestId?: string; originalUrl?: string; url?: string }, res: { setHeader(name: string, value: string): void }, next: () => void) => {
+  app.use((req: { method?: string; requestId?: string; originalUrl?: string; url?: string }, res: { setHeader(name: string, value: string): void }, next: () => void) => {
+    // Transparent internal route alias so SePay webhooks configured as POST /api/webhooks/sepay
+    // resolve directly to the NestJS /api/v1/webhooks/sepay controller while preserving rawBody bytes.
+    if (req.method === "POST" && typeof req.url === "string" && /^\/api\/webhooks\/sepay(?:\?|$)/.test(req.url)) {
+      req.url = req.url.replace(/^\/api\/webhooks\/sepay/, "/api/v1/webhooks/sepay");
+    }
     req.requestId = randomUUID();
     res.setHeader("X-Request-Id", req.requestId);
     const url = String(req.originalUrl ?? req.url ?? "");

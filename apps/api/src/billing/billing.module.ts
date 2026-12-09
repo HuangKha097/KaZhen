@@ -5,6 +5,7 @@ import { FoundationsModule } from "../database/foundations.module.js";
 import { BillingController } from "./billing.controller.js";
 import { BILLING_MODELS, BillingIndexesService } from "./billing.schemas.js";
 import { BillingService } from "./billing.service.js";
+import { SepayWebhookController } from "./sepay-webhook.controller.js";
 
 @Global()
 @Module({
@@ -13,7 +14,7 @@ import { BillingService } from "./billing.service.js";
     FoundationsModule,
     AuthModule,
   ],
-  controllers: [BillingController],
+  controllers: [BillingController, SepayWebhookController],
   providers: [BillingIndexesService, BillingService],
   exports: [MongooseModule, BillingIndexesService, BillingService],
 })

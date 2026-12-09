@@ -27,6 +27,9 @@ import {
   AdminMutationDto,
   AdminOccMutationDto,
   AdminOpsStatusQueryDto,
+  AdminPaymentOrdersQueryDto,
+  AdminPaymentsOverviewQueryDto,
+  AdminPaymentTransactionsQueryDto,
   AdminPrincipalsQueryDto,
   AdminReviewTeacherAppDto,
   AdminSecurityCasesQueryDto,
@@ -42,6 +45,7 @@ import {
   ExportAuditExcelDto,
   IntentExecutionDto,
   ManageUserPhoneDto,
+  ReconcilePaymentTransactionDto,
 } from "./admin.dto.js";
 import {
   ADMIN_CONTROLLER_GUARDS,
@@ -504,6 +508,36 @@ export class AdminController {
   @RequirePermission(Permission.OPS_READ)
   listWebhookReceipts(@Query() query: AdminOpsStatusQueryDto) {
     return this.opsService.listWebhookReceipts(query);
+  }
+
+  @Get("payments/overview")
+  @RequirePermission(Permission.OPS_READ)
+  getPaymentsOverview(@Query() query: AdminPaymentsOverviewQueryDto) {
+    return this.opsService.getPaymentsOverview(query);
+  }
+
+  @Get("payments/orders")
+  @RequirePermission(Permission.OPS_READ)
+  listPaymentOrders(@Query() query: AdminPaymentOrdersQueryDto) {
+    return this.opsService.listPaymentOrders(query);
+  }
+
+  @Get("payments/transactions")
+  @RequirePermission(Permission.OPS_READ)
+  listPaymentTransactions(@Query() query: AdminPaymentTransactionsQueryDto) {
+    return this.opsService.listPaymentTransactions(query);
+  }
+
+  @Post("payments/transactions/:id/reconcile")
+  @RequirePermission(Permission.OPS_MANAGE)
+  @RequireStepUp("L2")
+  @AdminAudit("admin.payments.reconcile")
+  reconcilePaymentTransaction(
+    @Req() req: AdminHttpRequest,
+    @Param("id") id: string,
+    @Body() dto: ReconcilePaymentTransactionDto,
+  ) {
+    return this.opsService.reconcilePaymentTransaction(id, extractAdminRequestContext(req, "L2"), dto);
   }
 
   // ────────────────────────── PHASE 4: Admins, Sessions, System Config ──────────────────────────

@@ -1,18 +1,37 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { BookOpen, Check, Crown, GraduationCap, RotateCw, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Clock,
+  Crown,
+  ExternalLink,
+  GraduationCap,
+  HelpCircle,
+  ReceiptText,
+  RotateCw,
+  ShieldCheck,
+  Sparkles,
+  XCircle,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  createBillingOrder,
+  fetchBillingOrders,
   fetchBillingPlans,
   fetchBillingSummary,
+  type BillingApiError,
   type BillingInterval,
   type BillingPlanCatalog,
   type BillingSummary,
   type PaidPlanId,
+  type PaymentOrder,
 } from "../billing-api";
 import { useUi } from "../ui-provider";
 import banner from "./banner.webp";
@@ -24,9 +43,12 @@ export default function UpgradePlansPage() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [catalog, setCatalog] = useState<BillingPlanCatalog | null>(null);
   const [summary, setSummary] = useState<BillingSummary | null>(null);
+  const [orders, setOrders] = useState<PaymentOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
   const [interval, setInterval] = useState<BillingInterval>("MONTHLY");
   const [userPickedInterval, setUserPickedInterval] = useState(false);
   const [checkingPlanId, setCheckingPlanId] = useState<PaidPlanId | null>(null);
+  const [actionError, setActionError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const monthlyTabRef = useRef<HTMLButtonElement>(null);
@@ -35,6 +57,11 @@ export default function UpgradePlansPage() {
   const format = new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US");
   const dateFormat = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
     dateStyle: "medium",
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+  const dateTimeFormat = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    dateStyle: "short",
+    timeStyle: "short",
     timeZone: "Asia/Ho_Chi_Minh",
   });
   const currentPlan = entitlement?.plan;
@@ -54,33 +81,49 @@ export default function UpgradePlansPage() {
     return () => controller.abort();
   }, [attempt]);
 
-  useEffect(() => {
-    if (!isLoaded || !isSignedIn) {
-      setSummary(null);
-      return;
-    }
-    const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
-    void (async () => {
+  const loadAuthenticatedBilling = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!isLoaded || !isSignedIn) {
+        setSummary(null);
+        setOrders([]);
+        return;
+      }
+      setOrdersLoading(true);
       try {
         const token = await getToken();
-        if (!token || controller.signal.aborted) return;
-        const data = await fetchBillingSummary(token, signal);
-        if (controller.signal.aborted) return;
-        setSummary(data);
-        if (!userPickedInterval && data.subscription.paid && data.subscription.billingInterval) {
-          setInterval(data.subscription.billingInterval);
+        if (!token || signal?.aborted) return;
+        const [sumRes, ordersRes] = await Promise.allSettled([
+          fetchBillingSummary(token, signal),
+          fetchBillingOrders(token, { page: 1, limit: 10 }, signal),
+        ]);
+        if (signal?.aborted) return;
+        if (sumRes.status === "fulfilled") {
+          setSummary(sumRes.value);
+          if (!userPickedInterval && sumRes.value.subscription.paid && sumRes.value.subscription.billingInterval) {
+            setInterval(sumRes.value.subscription.billingInterval);
+          }
         }
-      } catch {
-        // Public catalog remains visible even if personalized summary fails.
+        if (ordersRes.status === "fulfilled") {
+          setOrders(ordersRes.value.data);
+        }
+      } finally {
+        if (!signal?.aborted) setOrdersLoading(false);
       }
-    })();
+    },
+    [getToken, isLoaded, isSignedIn, userPickedInterval],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+    void loadAuthenticatedBilling(signal);
     return () => controller.abort();
-  }, [isLoaded, isSignedIn, getToken, attempt, userPickedInterval]);
+  }, [loadAuthenticatedBilling, attempt]);
 
   const selectInterval = (next: BillingInterval) => {
     setUserPickedInterval(true);
     setInterval(next);
+    setActionError("");
   };
 
   const onToggleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: BillingInterval) => {
@@ -135,7 +178,6 @@ export default function UpgradePlansPage() {
       };
     }
 
-    // MONTHLY
     const standardMonthly = serverQuote?.standardPriceVnd ?? planDef?.monthlyPriceVnd ?? (id === "student_plus" ? 89_000 : 199_000);
     const discountPct = planDef?.monthlyDiscountPercentage ?? (id === "student_plus" ? 85 : 35);
     const welcomeMonthly = planDef?.monthlyWelcomePriceVnd ?? (id === "student_plus" ? 13_350 : 129_350);
@@ -155,6 +197,8 @@ export default function UpgradePlansPage() {
 
   async function handlePlanAction(id: PaidPlanId) {
     if (checkingPlanId) return;
+    setActionError("");
+
     if (!isSignedIn) {
       router.push("/sign-in?redirect_url=%2Fupgrade-plans");
       return;
@@ -169,6 +213,23 @@ export default function UpgradePlansPage() {
       }
       const latest = await fetchBillingSummary(token);
       setSummary(latest);
+
+      // Role guard on UI before creating order (Backend strictly re-verifies!)
+      if (latest.eligiblePlanId !== id) {
+        setActionError(
+          id === "teacher_pro"
+            ? t(
+                "Gói Teacher Pro chỉ dành cho tài khoản Giảng viên đã được xét duyệt hồ sơ.",
+                "Teacher Pro is only available to approved Teacher accounts.",
+              )
+            : t(
+                "Tài khoản Giảng viên vui lòng chọn gói Teacher Pro phù hợp với vai trò.",
+                "Teacher accounts should select the Teacher Pro plan.",
+              ),
+        );
+        return;
+      }
+
       const needsVerify =
         !latest.welcomeOffer.alreadyUsed &&
         !latest.welcomeOffer.eligible &&
@@ -179,15 +240,34 @@ export default function UpgradePlansPage() {
         router.push("/profile?tab=overview#account-verification");
         return;
       }
-    } catch {
-      // Fallback to activation info section if check fails transiently.
+
+      if (!latest.paymentGatewayReady) {
+        const activationEl = document.getElementById("payment-support");
+        activationEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+        activationEl?.focus();
+        setActionError(
+          t(
+            "Dịch vụ thanh toán trực tuyến hiện chưa được bật trên môi trường này. Vui lòng xem hướng dẫn hỗ trợ bên dưới.",
+            "Online payment checkout is currently unavailable in this environment. Please see support instructions below.",
+          ),
+        );
+        return;
+      }
+
+      const created = await createBillingOrder(token, {
+        planId: id,
+        billingInterval: interval,
+      });
+      router.push(`/upgrade-plans/checkout/${encodeURIComponent(created.order.id)}`);
+    } catch (err) {
+      const apiErr = err as BillingApiError;
+      setActionError(
+        apiErr?.message ||
+          t("Không thể khởi tạo đơn thanh toán lúc này. Vui lòng thử lại.", "Could not create payment order right now."),
+      );
     } finally {
       setCheckingPlanId(null);
     }
-
-    const activationEl = document.getElementById("plan-activation");
-    activationEl?.scrollIntoView({ behavior: "smooth", block: "center" });
-    activationEl?.focus();
   }
 
   const plans = [
@@ -229,180 +309,420 @@ export default function UpgradePlansPage() {
     },
   ] as const;
 
-  const activeExpiryLabel = (activeSub?.expiresAt || currentPlan?.expiresAt)
-    ? dateFormat.format(new Date((activeSub?.expiresAt || currentPlan?.expiresAt)!))
+  const expiryIso = activeSub?.expiresAt || currentPlan?.expiresAt || null;
+  const activeExpiryLabel = expiryIso ? dateFormat.format(new Date(expiryIso)) : null;
+  const remainingDays = expiryIso
+    ? Math.max(0, Math.ceil((new Date(expiryIso).getTime() - Date.now()) / 86_400_000))
     : null;
-  const activeIntervalLabel = activeSub?.billingInterval === "YEARLY"
-    ? t("Theo năm", "Yearly")
-    : activeSub?.billingInterval === "MONTHLY"
-      ? t("Theo tháng", "Monthly")
-      : null;
+  const activeIntervalLabel =
+    activeSub?.billingInterval === "YEARLY"
+      ? t("Theo năm", "Yearly")
+      : activeSub?.billingInterval === "MONTHLY"
+        ? t("Theo tháng", "Monthly")
+        : null;
+  const gatewayReady = summary?.paymentGatewayReady ?? catalog?.paymentGatewayReady ?? false;
+  const latestOrderCode = orders[0]?.paymentCode ?? null;
 
-  return <div className="plans-page">
-    <header className="plans-hero" data-locale={locale}>
-      <div className="plans-hero-copy">
-        <h1><Crown aria-hidden="true" />{t("Chọn gói phù hợp", "Choose a plan")}</h1>
-        <p>{t("Mở khóa toàn bộ sức mạnh của KaZhen AI để học tập và giảng dạy hiệu quả hơn.", "Unlock the full power of KaZhen AI to learn and teach more effectively.")}</p>
-      </div>
-      <div className="plans-hero-visual">
-        <Image src={banner} alt="" unoptimized preload />
-      </div>
-    </header>
+  const renderOrderStatusBadge = (status: PaymentOrder["status"]) => {
+    switch (status) {
+      case "PAID":
+        return (
+          <span className="billing-status-chip" data-tone="ok">
+            <CheckCircle2 size={13} aria-hidden="true" />
+            <span>{t("Đã thanh toán", "Paid")}</span>
+          </span>
+        );
+      case "PENDING":
+        return (
+          <span className="billing-status-chip" data-tone="pending">
+            <Clock size={13} aria-hidden="true" />
+            <span>{t("Chờ chuyển khoản", "Pending")}</span>
+          </span>
+        );
+      case "NEEDS_REVIEW":
+        return (
+          <span className="billing-status-chip" data-tone="warn">
+            <AlertTriangle size={13} aria-hidden="true" />
+            <span>{t("Chờ đối soát", "Needs review")}</span>
+          </span>
+        );
+      case "CANCELLED":
+        return (
+          <span className="billing-status-chip" data-tone="muted">
+            <XCircle size={13} aria-hidden="true" />
+            <span>{t("Đã hủy", "Cancelled")}</span>
+          </span>
+        );
+      case "EXPIRED":
+      default:
+        return (
+          <span className="billing-status-chip" data-tone="muted">
+            <Clock size={13} aria-hidden="true" />
+            <span>{t("Hết hạn", "Expired")}</span>
+          </span>
+        );
+    }
+  };
 
-    <div className="plans-toolbar">
-      <div className="plans-toolbar-status">
-        {loadFailed && <p className="plans-notice" role="status">
-          {t("Chưa tải được hạn mức gói.", "Plan allowances could not be loaded.")}{" "}
-          <button className="underline" type="button" onClick={() => setAttempt(value => value + 1)}>{t("Thử lại", "Retry")}</button>
-        </p>}
-        {activeSub?.paid && <p className="plans-notice">
-          {t("Gói hiện tại:", "Current plan:")} <strong>{activeSub.planName}</strong>
-          {activeIntervalLabel ? ` · ${activeIntervalLabel}` : ""}
-          {activeExpiryLabel ? ` · ${t("Hiệu lực đến", "Valid until")} ${activeExpiryLabel}` : ""}
-        </p>}
-        {!activeSub?.paid && currentPlan?.id === "paid" && <p className="plans-notice">
-          {t("Gói hiện tại", "Current plan")} · <strong>{currentPlan.name}</strong>
-        </p>}
-        {summary && !summary.subscription.paid && summary.welcomeOffer.alreadyUsed && (
-          <p className="plans-notice">
-            {t("Bạn đã sử dụng ưu đãi chào mừng trước đó. Giá gói năm vẫn tiết kiệm 16,67%.", "You have already used the Welcome Offer. Annual plans still save 16.67%.")}
-          </p>
-        )}
-      </div>
+  return (
+    <div className="plans-page">
+      <header className="plans-hero" data-locale={locale}>
+        <div className="plans-hero-copy">
+          <h1><Crown aria-hidden="true" />{t("Chọn gói phù hợp", "Choose a plan")}</h1>
+          <p>{t("Mở khóa toàn bộ sức mạnh của KaZhen AI để học tập và giảng dạy hiệu quả hơn.", "Unlock the full power of KaZhen AI to learn and teach more effectively.")}</p>
+        </div>
+        <div className="plans-hero-visual">
+          <Image src={banner} alt="" unoptimized preload />
+        </div>
+      </header>
 
-      <div
-        className="plans-interval-toggle"
-        role="tablist"
-        aria-label={t("Chọn chu kỳ thanh toán", "Choose billing interval")}
-      >
-        <button
-          ref={monthlyTabRef}
-          type="button"
-          role="tab"
-          aria-selected={interval === "MONTHLY"}
-          tabIndex={interval === "MONTHLY" ? 0 : -1}
-          className="plans-interval-option"
-          onClick={() => selectInterval("MONTHLY")}
-          onKeyDown={e => onToggleKeyDown(e, "MONTHLY")}
-        >
-          {t("Theo tháng", "Monthly")}
-        </button>
-        <button
-          ref={yearlyTabRef}
-          type="button"
-          role="tab"
-          aria-selected={interval === "YEARLY"}
-          tabIndex={interval === "YEARLY" ? 0 : -1}
-          className="plans-interval-option"
-          onClick={() => selectInterval("YEARLY")}
-          onKeyDown={e => onToggleKeyDown(e, "YEARLY")}
-        >
-          <span>{t("Theo năm", "Yearly")}</span>
-          <span className="plans-interval-save">{t("Tiết kiệm 16,67%", "Save 16.67%")}</span>
-        </button>
-      </div>
-    </div>
-
-    <div className="plans-grid">
-      {plans.map(({ id, name, Icon, features }) => {
-        const active = (activeSub?.paid && activeSub.planId === id) || currentPlan?.id === id;
-        const featured = id === "student_plus";
-        const paidDisplay = id === "free" ? null : resolvePaidDisplay(id);
-        const badge = active
-          ? t("Gói hiện tại", "Current plan")
-          : featured
-            ? t("Dành cho học viên", "For learners")
-            : null;
-
-        return <article key={id} className="plans-card" data-tier={id} aria-labelledby={`plan-${id}`}>
-          <div className="plans-card-top">
-            <Icon size={32} aria-hidden="true" />
-            {badge && <span className="plans-badge">{badge}</span>}
-          </div>
-          <h2 id={`plan-${id}`}>{name}</h2>
-
-          {id === "free" ? (
-            <>
-              <p className="plans-price">{money(0)}</p>
-              <p className="plans-period">{t("Miễn phí", "Free")}</p>
-            </>
-          ) : paidDisplay ? (
-            <>
-              <div className="plans-price-row">
-                <p className="plans-price">
-                  {money(paidDisplay.displayPrice)}
-                  <span className="plans-price-unit">{paidDisplay.unit}</span>
-                </p>
-                {paidDisplay.strikePrice && paidDisplay.strikePrice > paidDisplay.displayPrice && (
-                  <span className="plans-price-strike">{money(paidDisplay.strikePrice)}</span>
-                )}
-              </div>
-              {paidDisplay.savingsBadge && (
-                <p className="plans-savings-pill">{paidDisplay.savingsBadge}</p>
-              )}
-              <p className="plans-period">{paidDisplay.periodLine}</p>
-            </>
-          ) : null}
-
-          <ul>{features.filter(Boolean).map(feature => <li key={String(feature)}><Check size={18} aria-hidden="true" /><span>{feature}</span></li>)}</ul>
-
-          {id === "free" ? (
-            <Link href="/" className="plans-action">{t("Vào bài học", "Browse lessons")}</Link>
-          ) : active && entitlement ? (
-            <div className="plans-action plans-balance">
-              <span>{t(`Còn ${format.format(entitlement.remaining)} lượt AI Tutor`, `${format.format(entitlement.remaining)} AI Tutor turns left`)}</span>
-              {activeIntervalLabel && activeExpiryLabel && (
-                <span className="plans-balance-meta">{activeIntervalLabel} · {t("đến", "until")} {activeExpiryLabel}</span>
-              )}
+      {/* Section 1 — Current Membership Card (for authenticated users) */}
+      {isSignedIn && summary && (
+        <section className="billing-membership-card" aria-labelledby="current-membership-heading">
+          <div className="billing-membership-info">
+            <div className="billing-membership-top">
+              <h2 id="current-membership-heading">{t("Gói thành viên hiện tại", "Current Membership")}</h2>
+              <span
+                className="billing-status-chip"
+                data-tone={summary.subscription.paid ? "ok" : summary.subscription.status === "expired" ? "warn" : "muted"}
+              >
+                {summary.subscription.paid
+                  ? t("Đang hoạt động", "Active")
+                  : summary.subscription.status === "expired"
+                    ? t("Đã hết hạn · Đang dùng Free", "Expired · Free tier")
+                    : t("Gói miễn phí", "Free tier")}
+              </span>
             </div>
-          ) : (
+
+            <p className="billing-membership-plan">
+              <strong>{summary.subscription.planName}</strong>
+              {activeIntervalLabel ? ` · ${activeIntervalLabel}` : ""}
+              {entitlement ? ` · ${t(`Còn ${format.format(entitlement.remaining)} lượt AI Tutor`, `${format.format(entitlement.remaining)} AI Tutor turns left`)}` : ""}
+            </p>
+
+            {summary.subscription.paid && activeExpiryLabel && (
+              <p className="billing-membership-meta">
+                {t("Hiệu lực đến:", "Valid until:")} <strong>{activeExpiryLabel}</strong>
+                {remainingDays !== null && (
+                  <span>
+                    {" "}
+                    ({t(`còn ${remainingDays} ngày`, `${remainingDays} days remaining`)})
+                  </span>
+                )}
+                {remainingDays !== null && remainingDays <= 7 && (
+                  <span className="billing-expiry-reminder">
+                    {" · "}
+                    {t(
+                      "Gói sắp hết hạn — không tự động trừ tiền, bạn có thể gia hạn thủ công để cộng nối tiếp thời hạn.",
+                      "Expiring soon — no auto-debit; renew manually anytime to extend your expiry date.",
+                    )}
+                  </span>
+                )}
+              </p>
+            )}
+
+            {!summary.subscription.paid && summary.subscription.status === "expired" && (
+              <p className="billing-membership-meta">
+                {t(
+                  "Gói trả phí trước đây đã hết hạn. Toàn bộ dữ liệu lớp học, bài tập và điểm số vẫn được giữ nguyên; bạn có thể gia hạn bất cứ lúc nào.",
+                  "Your previous paid subscription expired. All classes, lessons, and scores remain intact; renew anytime.",
+                )}
+              </p>
+            )}
+          </div>
+
+          <div className="billing-membership-cta">
+            {summary.subscription.paid && summary.subscription.planId !== "free" && summary.subscription.planId !== "paid" ? (
+              <button
+                type="button"
+                disabled={Boolean(checkingPlanId)}
+                onClick={() => void handlePlanAction(summary.subscription.planId as PaidPlanId)}
+                className="plans-action checkout-btn-secondary"
+              >
+                {checkingPlanId === summary.subscription.planId
+                  ? t("Đang tạo đơn…", "Creating order…")
+                  : t("Gia hạn thêm kỳ mới", "Renew subscription")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={Boolean(checkingPlanId)}
+                onClick={() => void handlePlanAction(summary.eligiblePlanId)}
+                className="plans-action checkout-btn-primary"
+              >
+                {checkingPlanId === summary.eligiblePlanId
+                  ? t("Đang kiểm tra…", "Checking…")
+                  : summary.welcomeOffer.eligible
+                    ? t("Nâng cấp với ưu đãi kỳ đầu", "Upgrade with Welcome Offer")
+                    : t("Nâng cấp ngay", "Upgrade now")}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {actionError && (
+        <div role="alert" className="billing-alert-banner">
+          <AlertTriangle size={18} aria-hidden="true" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {/* Section 2 — Pricing Toolbar & Plans */}
+      <div className="plans-toolbar">
+        <div className="plans-toolbar-status">
+          {loadFailed && <p className="plans-notice" role="status">
+            {t("Chưa tải được hạn mức gói.", "Plan allowances could not be loaded.")}{" "}
+            <button className="underline" type="button" onClick={() => setAttempt(value => value + 1)}>{t("Thử lại", "Retry")}</button>
+          </p>}
+          {summary && !summary.subscription.paid && summary.welcomeOffer.alreadyUsed && (
+            <p className="plans-notice">
+              {t("Bạn đã sử dụng ưu đãi chào mừng trước đó. Giá gói năm vẫn tiết kiệm 16,67%.", "You have already used the Welcome Offer. Annual plans still save 16.67%.")}
+            </p>
+          )}
+        </div>
+
+        <div
+          className="plans-interval-toggle"
+          role="tablist"
+          aria-label={t("Chọn chu kỳ thanh toán", "Choose billing interval")}
+        >
+          <button
+            ref={monthlyTabRef}
+            type="button"
+            role="tab"
+            aria-selected={interval === "MONTHLY"}
+            tabIndex={interval === "MONTHLY" ? 0 : -1}
+            className="plans-interval-option"
+            onClick={() => selectInterval("MONTHLY")}
+            onKeyDown={e => onToggleKeyDown(e, "MONTHLY")}
+          >
+            {t("Theo tháng", "Monthly")}
+          </button>
+          <button
+            ref={yearlyTabRef}
+            type="button"
+            role="tab"
+            aria-selected={interval === "YEARLY"}
+            tabIndex={interval === "YEARLY" ? 0 : -1}
+            className="plans-interval-option"
+            onClick={() => selectInterval("YEARLY")}
+            onKeyDown={e => onToggleKeyDown(e, "YEARLY")}
+          >
+            <span>{t("Theo năm", "Yearly")}</span>
+            <span className="plans-interval-save">{t("Tiết kiệm 16,67%", "Save 16.67%")}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="plans-grid">
+        {plans.map(({ id, name, Icon, features }) => {
+          const active = (activeSub?.paid && activeSub.planId === id) || currentPlan?.id === id;
+          const featured = id === "student_plus";
+          const paidDisplay = id === "free" ? null : resolvePaidDisplay(id);
+          const roleBlocked = Boolean(summary && id !== "free" && summary.eligiblePlanId !== id);
+          const badge = active
+            ? t("Gói hiện tại", "Current plan")
+            : featured
+              ? t("Dành cho học viên", "For learners")
+              : id === "teacher_pro"
+                ? t("Dành cho giảng viên", "For teachers")
+                : null;
+
+          return (
+            <article key={id} className="plans-card" data-tier={id} aria-labelledby={`plan-${id}`}>
+              <div className="plans-card-top">
+                <Icon size={32} aria-hidden="true" />
+                {badge && <span className="plans-badge">{badge}</span>}
+              </div>
+              <h2 id={`plan-${id}`}>{name}</h2>
+
+              {id === "free" ? (
+                <>
+                  <p className="plans-price">{money(0)}</p>
+                  <p className="plans-period">{t("Miễn phí", "Free")}</p>
+                </>
+              ) : paidDisplay ? (
+                <>
+                  <div className="plans-price-row">
+                    <p className="plans-price">
+                      {money(paidDisplay.displayPrice)}
+                      <span className="plans-price-unit">{paidDisplay.unit}</span>
+                    </p>
+                    {paidDisplay.strikePrice && paidDisplay.strikePrice > paidDisplay.displayPrice && (
+                      <span className="plans-price-strike">{money(paidDisplay.strikePrice)}</span>
+                    )}
+                  </div>
+                  {paidDisplay.savingsBadge && (
+                    <p className="plans-savings-pill">{paidDisplay.savingsBadge}</p>
+                  )}
+                  <p className="plans-period">{paidDisplay.periodLine}</p>
+                </>
+              ) : null}
+
+              <ul>{features.filter(Boolean).map(feature => <li key={String(feature)}><Check size={18} aria-hidden="true" /><span>{feature}</span></li>)}</ul>
+
+              {id === "free" ? (
+                <Link href="/" className="plans-action">{t("Vào bài học", "Browse lessons")}</Link>
+              ) : roleBlocked ? (
+                id === "teacher_pro" ? (
+                  <Link href="/profile?tab=teacher-application" className="plans-action plans-action--muted">
+                    {t("Cần xét duyệt Giảng viên", "Requires Teacher approval")}
+                  </Link>
+                ) : (
+                  <button type="button" disabled className="plans-action plans-action--disabled">
+                    {t("Chỉ dành cho Học viên", "Students only")}
+                  </button>
+                )
+              ) : active ? (
+                <button
+                  type="button"
+                  disabled={checkingPlanId === id}
+                  onClick={() => void handlePlanAction(id)}
+                  className="plans-action"
+                >
+                  {checkingPlanId === id
+                    ? t("Đang tạo đơn…", "Creating order…")
+                    : t(`Gia hạn ${interval === "YEARLY" ? "12 tháng" : "1 tháng"}`, `Renew (${interval === "YEARLY" ? "12 months" : "1 month"})`)}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={checkingPlanId === id}
+                  onClick={() => void handlePlanAction(id)}
+                  className="plans-action"
+                >
+                  {checkingPlanId === id
+                    ? t("Đang kiểm tra…", "Checking…")
+                    : paidDisplay?.showWelcomePrice
+                      ? t("Nhận ưu đãi & Thanh toán", "Claim offer & Checkout")
+                      : featured
+                        ? t("Nâng cấp Student Plus", "Upgrade to Student Plus")
+                        : t("Đăng ký Teacher Pro", "Subscribe to Teacher Pro")}
+                </button>
+              )}
+            </article>
+          );
+        })}
+      </div>
+
+      {/* Section 3 — Payment History (Authenticated users) */}
+      {isSignedIn && (
+        <section id="payment-history" className="billing-section-card" aria-labelledby="payment-history-heading">
+          <div className="billing-section-head">
+            <div>
+              <h2 id="payment-history-heading">
+                <ReceiptText size={20} aria-hidden="true" />
+                <span>{t("Lịch sử đơn hàng & Thanh toán", "Payment History")}</span>
+              </h2>
+              <p className="billing-section-sub">
+                {t("Theo dõi trạng thái đơn VietQR và mở lại đơn đang chờ chuyển khoản.", "Track your VietQR orders or resume any pending payment.")}
+              </p>
+            </div>
             <button
               type="button"
-              disabled={checkingPlanId === id}
-              onClick={() => void handlePlanAction(id)}
-              className="plans-action"
+              className="checkout-copy-btn"
+              disabled={ordersLoading}
+              onClick={() => void loadAuthenticatedBilling()}
             >
-              {checkingPlanId === id
-                ? t("Đang kiểm tra…", "Checking…")
-                : paidDisplay?.showWelcomePrice
-                  ? t("Nhận ưu đãi", "Claim offer")
-                  : featured
-                    ? t("Nâng cấp Plus", "Upgrade to Plus")
-                    : t("Chọn Teacher Pro", "Choose Teacher Pro")}
+              <RotateCw size={13} className={ordersLoading ? "animate-spin" : ""} aria-hidden="true" />
+              <span>{t("Làm mới", "Refresh")}</span>
             </button>
-          )}
-        </article>;
-      })}
-    </div>
+          </div>
 
-    <aside className="plans-notes" aria-label={t("Thông tin về gói", "Plan information")}>
-      <div className="plans-note" id="plan-activation" tabIndex={-1}>
-        <Crown size={24} aria-hidden="true" />
-        <div>
-          <h2>{t("Kích hoạt gói trả phí", "Activate a paid plan")}</h2>
-          <p>
-            {t(
-              "Cổng thanh toán trực tuyến hiện chưa mở. Vui lòng hoàn tất xác minh hồ sơ trước hoặc liên hệ đội ngũ KaZhen để được hỗ trợ kích hoạt.",
-              "Online payment checkout is not yet available. Complete your profile verification or contact the KaZhen team for activation assistance.",
-            )}{" "}
-            {isLoaded && !isSignedIn
-              ? <Link href="/sign-in?redirect_url=%2Fupgrade-plans">{t("Đăng nhập", "Sign in")}</Link>
-              : <Link href="/about#faq-heading">{t("Thông tin liên hệ", "Contact information")}</Link>}
-          </p>
+          {ordersLoading && orders.length === 0 ? (
+            <div className="billing-history-empty">{t("Đang tải lịch sử đơn hàng…", "Loading payment history…")}</div>
+          ) : orders.length === 0 ? (
+            <div className="billing-history-empty">
+              {t("Chưa có giao dịch thanh toán nào trên tài khoản của bạn.", "No payment orders recorded on your account yet.")}
+            </div>
+          ) : (
+            <div className="billing-table-wrap">
+              <table className="billing-history-table">
+                <thead>
+                  <tr>
+                    <th>{t("Mã thanh toán", "Payment code")}</th>
+                    <th>{t("Gói & Chu kỳ", "Plan & Cycle")}</th>
+                    <th className="text-right">{t("Số tiền", "Amount")}</th>
+                    <th>{t("Ngày tạo", "Created")}</th>
+                    <th>{t("Trạng thái", "Status")}</th>
+                    <th className="text-right">{t("Chi tiết", "Details")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map(ord => (
+                    <tr key={ord.id}>
+                      <td className="font-mono font-bold">{ord.paymentCode}</td>
+                      <td>
+                        <strong>{ord.planName}</strong>
+                        <span className="billing-cycle-sub">
+                          {" · "}
+                          {ord.billingInterval === "YEARLY" ? t("Theo năm", "Yearly") : t("Theo tháng", "Monthly")}
+                        </span>
+                      </td>
+                      <td className="text-right tabular-nums font-bold">{money(ord.finalAmountVnd)}</td>
+                      <td className="tabular-nums text-ink-muted">{dateTimeFormat.format(new Date(ord.createdAt))}</td>
+                      <td>{renderOrderStatusBadge(ord.status)}</td>
+                      <td className="text-right">
+                        <Link
+                          href={`/upgrade-plans/checkout/${encodeURIComponent(ord.id)}`}
+                          className="billing-view-link"
+                        >
+                          <span>{ord.status === "PENDING" ? t("Tiếp tục", "Continue") : t("Xem đơn", "View")}</span>
+                          <ExternalLink size={13} aria-hidden="true" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Section 4 — Payment Support & Manual Renewal Info */}
+      <aside id="payment-support" tabIndex={-1} className="plans-notes" aria-label={t("Hỗ trợ thanh toán", "Payment support")}>
+        <div className="plans-note">
+          <ShieldCheck size={24} aria-hidden="true" />
+          <div>
+            <h2>{t("Hướng dẫn thanh toán & Đối soát VietQR", "VietQR Payment & Reconciliation Support")}</h2>
+            <p>
+              {gatewayReady
+                ? t(
+                    "Quét mã VietQR trên trang thanh toán để ứng dụng ngân hàng tự điền đúng số tiền và mã nội dung (VD: KZ...). Nếu đã chuyển khoản nhưng sau vài phút chưa tự kích hoạt, hãy gửi mã đơn hàng tới email hỗ trợ.",
+                    "Scan the VietQR on checkout so your banking app pre-fills the exact amount and payment code. If a transfer isn't confirmed within a few minutes, send your payment code to support.",
+                  )
+                : t(
+                    "Cổng thanh toán trực tuyến đang tạm đóng để bảo trì cấu hình. Vui lòng hoàn tất xác minh hồ sơ hoặc liên hệ đội ngũ hỗ trợ KaZhen.",
+                    "Online checkout is temporarily offline for configuration. Complete profile verification or contact KaZhen support.",
+                  )}
+              {latestOrderCode && (
+                <>
+                  {" "}
+                  {t("Mã đơn gần nhất của bạn:", "Your latest order code:")}{" "}
+                  <strong className="font-mono">{latestOrderCode}</strong>.
+                </>
+              )}{" "}
+              {catalog?.supportContactEmail && (
+                <a href={`mailto:${catalog.supportContactEmail}`}>{catalog.supportContactEmail}</a>
+              )}
+            </p>
+          </div>
         </div>
-      </div>
-      <div className="plans-note">
-        <RotateCw size={24} aria-hidden="true" />
-        <div>
-          <h2>{t("Hạn mức AI Tutor làm mới mỗi tháng", "AI Tutor allowances reset monthly")}</h2>
-          <p>
-            {t(
-              "Gói năm có hiệu lực trọn 12 tháng, lượt AI Tutor được cấp đều đặn theo từng chu kỳ tháng. Lượt dùng thử Free được cấp một lần.",
-              "Annual plans run for a full 12 months with AI Tutor allowances granted each monthly cycle. Free trial turns are granted once.",
-            )}
-          </p>
+        <div className="plans-note">
+          <HelpCircle size={24} aria-hidden="true" />
+          <div>
+            <h2>{t("Gia hạn chủ động & Hạn mức AI Tutor", "Manual Renewal & Monthly AI Quota")}</h2>
+            <p>
+              {t(
+                "Chuyển khoản VietQR không tự động trừ tiền định kỳ. Khi gia hạn trước ngày hết hạn, thời gian mới được cộng nối tiếp trọn vẹn. Gói năm hiệu lực 12 tháng, lượt AI Tutor làm mới đều đặn mỗi tháng.",
+                "VietQR transfers never auto-debit your bank account. Renewing while active extends your current expiration date without losing days. Annual plans grant AI Tutor quota monthly over 12 months.",
+              )}
+            </p>
+          </div>
         </div>
-      </div>
-    </aside>
-  </div>;
+      </aside>
+    </div>
+  );
 }

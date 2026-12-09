@@ -207,6 +207,63 @@ export class AdminOpsStatusQueryDto extends PaginationDto {
   status?: string;
 }
 
+export class AdminPaymentOrdersQueryDto extends PaginationDto {
+  @IsOptional() @IsString() @MaxLength(120)
+  query?: string;
+
+  @IsOptional() @IsIn(["PENDING", "PAID", "EXPIRED", "CANCELLED", "NEEDS_REVIEW"])
+  status?: string;
+
+  @IsOptional() @IsIn(["student_plus", "teacher_pro"])
+  planId?: string;
+
+  @IsOptional() @IsIn(["MONTHLY", "YEARLY"])
+  billingInterval?: string;
+
+  @IsOptional() @IsIn(["sandbox", "live"])
+  environment?: "sandbox" | "live";
+
+  @IsOptional() @IsISO8601({ strict: true })
+  from?: string;
+
+  @IsOptional() @IsISO8601({ strict: true })
+  to?: string;
+}
+
+export class AdminPaymentTransactionsQueryDto extends PaginationDto {
+  @IsOptional() @IsString() @MaxLength(120)
+  query?: string;
+
+  @IsOptional()
+  @IsIn(["REQUIRES_ACTION", "UNMATCHED", "NEEDS_REVIEW", "PROCESSED", "RECONCILED", "IGNORED", "RECEIVED"])
+  processingStatus?: string;
+
+  @IsOptional() @IsIn(["sandbox", "live"])
+  environment?: "sandbox" | "live";
+
+  @IsOptional() @IsISO8601({ strict: true })
+  from?: string;
+
+  @IsOptional() @IsISO8601({ strict: true })
+  to?: string;
+}
+
+export class AdminPaymentsOverviewQueryDto {
+  @IsOptional() @IsIn(["sandbox", "live"])
+  environment?: "sandbox" | "live";
+}
+
+export class ReconcilePaymentTransactionDto extends AdminMutationDto {
+  @IsIn(["approve_and_activate", "mark_resolved"])
+  action!: "approve_and_activate" | "mark_resolved";
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @IsString()
+  @Matches(/^[a-fA-F0-9]{24}$/)
+  paymentOrderId?: string;
+}
+
 export class AdminPrincipalsQueryDto extends PaginationDto {
   @IsOptional() @IsIn(["active", "revoked"])
   status?: "active" | "revoked";

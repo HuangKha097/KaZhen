@@ -29,12 +29,16 @@ import type {
   AdminMediaOrphansQueryDto,
   AdminMutationDto,
   AdminOpsStatusQueryDto,
+  AdminPaymentOrdersQueryDto,
+  AdminPaymentsOverviewQueryDto,
+  AdminPaymentTransactionsQueryDto,
   AdminPrincipalsQueryDto,
   AdminReviewTeacherAppDto,
   AdminSessionsQueryDto,
   AdminUsersQueryDto,
   ChangeUserRoleDto,
   ManageUserPhoneDto,
+  ReconcilePaymentTransactionDto,
 } from "./admin.dto.js";
 import { AdminIntentsService } from "./admin-intents.service.js";
 import { AdminOutboxService } from "./admin-outbox.service.js";
@@ -1065,6 +1069,66 @@ export class AdminOpsService implements OnModuleInit {
       updatedAt: r.updatedAt ?? null,
     }));
     return pageResult(items, total, query);
+  }
+
+  // ────────────────────────── PAYMENTS & RECONCILIATION ──────────────────────────
+
+  async getPaymentsOverview(query: AdminPaymentsOverviewQueryDto) {
+    if (!this.billingService) {
+      throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
+    }
+    return this.billingService.adminGetPaymentsOverview(query.environment);
+  }
+
+  async listPaymentOrders(query: AdminPaymentOrdersQueryDto) {
+    if (!this.billingService) {
+      throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
+    }
+    return this.billingService.adminListPaymentOrders(query);
+  }
+
+  async listPaymentTransactions(query: AdminPaymentTransactionsQueryDto) {
+    if (!this.billingService) {
+      throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
+    }
+    return this.billingService.adminListPaymentTransactions(query);
+  }
+
+  async reconcilePaymentTransaction(
+    transactionId: string,
+    ctx: AdminRequestContext,
+    dto: ReconcilePaymentTransactionDto,
+  ) {
+    if (!this.billingService) {
+      throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
+    }
+    const billing = this.billingService;
+    return this.auditService.mutate({
+      ctx,
+      operation: "admin.payments.reconcile",
+      resourceId: transactionId,
+      targetType: "payment_transaction",
+      operationKey: dto.operationKey,
+      reason: dto.reason,
+      fingerprintPayload: {
+        transactionId,
+        action: dto.action,
+        paymentOrderId: dto.paymentOrderId ?? null,
+        reason: dto.reason,
+      },
+      work: async session => {
+        const res = await billing.adminReconcileTransactionInSession({
+          transactionId,
+          paymentOrderId: dto.paymentOrderId,
+          action: dto.action,
+          actorId: ctx.actorId,
+          reason: dto.reason,
+          session,
+        });
+        this.invalidateOverviewCache();
+        return res;
+      },
+    });
   }
 
   async getOverview() {

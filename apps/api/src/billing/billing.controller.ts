@@ -1,8 +1,15 @@
-import { Body, Controller, Get, Header, Patch, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Header, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
+import { EmptyDto } from "../contract/dto.js";
 import { ApiData } from "../contract/openapi.js";
-import { BillingQuoteDto, PhoneNumberInputDto, UpdateFullNameDto } from "./billing.dto.js";
+import {
+  BillingOrdersQueryDto,
+  BillingQuoteDto,
+  CreatePaymentOrderDto,
+  PhoneNumberInputDto,
+  UpdateFullNameDto,
+} from "./billing.dto.js";
 import { BillingService } from "./billing.service.js";
 
 function extractClientIp(req: HttpRequest): string {
@@ -89,5 +96,52 @@ export class BillingController {
       dto.phoneNumber,
       extractClientIp(req),
     );
+  }
+
+  @Post("orders")
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
+  @Header("Cache-Control", "no-store")
+  @ApiData(201)
+  createOrder(@Req() req: HttpRequest, @Body() dto: CreatePaymentOrderDto) {
+    const billingInterval = dto.billingInterval ?? dto.billingCycle;
+    if (!billingInterval || (dto.billingInterval && dto.billingCycle && dto.billingInterval !== dto.billingCycle)) {
+      throw new BadRequestException({
+        code: "VALIDATION_ERROR",
+        fields: { billingInterval: ["billingIntervalRequired"] },
+      });
+    }
+    return this.billing.createPaymentOrder(req.user!.clerkUserId, {
+      planId: dto.planId,
+      billingInterval,
+      idempotencyKey: dto.idempotencyKey,
+    });
+  }
+
+  @Get("orders")
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  listOrders(@Req() req: HttpRequest, @Query() query: BillingOrdersQueryDto) {
+    return this.billing.listUserPaymentOrders(req.user!.clerkUserId, query);
+  }
+
+  @Get("orders/:orderId")
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  getOrder(@Req() req: HttpRequest, @Param("orderId") orderId: string) {
+    return this.billing.getUserPaymentOrder(req.user!.clerkUserId, orderId);
+  }
+
+  @Post("orders/:orderId/cancel")
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  cancelOrder(@Req() req: HttpRequest, @Param("orderId") orderId: string, @Body() _body: EmptyDto) {
+    return this.billing.cancelUserPaymentOrder(req.user!.clerkUserId, orderId);
   }
 }

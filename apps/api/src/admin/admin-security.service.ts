@@ -54,6 +54,12 @@ const FORBIDDEN_INPUT_FIELDS = new Set([
   "isadmin",
   "permissions",
   "roles",
+  "amount",
+  "finalpricevnd",
+  "finalamountvnd",
+  "discount",
+  "discountamountvnd",
+  "paymentstatus",
 ]);
 
 export function toRouteTemplate(rawUrl: string | undefined): string {

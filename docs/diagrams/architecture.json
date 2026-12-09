@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "KaZhen — Ứng dụng và ranh giới",
+    "locale": "vi",
+    "output": ".archify/kazhen.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/HuangKha097/KaZhen.git",
+      "revision": "06fbed34d66960dfe0eaa916e8960e4662fa90ce",
+      "link_mode": "local-only"
+    }
+  },
+  "components": [
+    { "id": "web", "type": "frontend", "label": "Web học tập", "sublabel": "Next.js · Clerk session", "pos": [40, 200], "size": [180, 70], "sources": [{"path":"apps/web/app/classes-api.ts","line":145,"end_line":168}] },
+    { "id": "api", "type": "backend", "label": "API nghiệp vụ", "sublabel": "NestJS · RBAC · giao dịch", "pos": [420, 200], "size": [180, 70], "sources": [{"path":"apps/api/src/app.module.ts","line":22,"end_line":45},{"path":"apps/api/src/pdf-review/ai-service-client.ts","line":10,"end_line":18},{"path":"apps/api/src/auth/auth.guard.ts","line":30,"end_line":56}] },
+    { "id": "ai", "type": "backend", "label": "AI Gateway", "sublabel": "HTTP · hàng đợi suy luận", "pos": [800, 200], "size": [180, 70], "sources": [{"path":"apps/ai-service/server.mjs","line":17,"end_line":39}] },
+    { "id": "models", "type": "backend", "label": "Model cấu hình", "sublabel": "Qwen / OCR · HTTP", "pos": [800, 410], "size": [180, 70], "sources": [{"path":"apps/ai-service/server.mjs","line":4,"end_line":5},{"path":"apps/ai-service/server.mjs","line":17,"end_line":39}] },
+    { "id": "db", "type": "database", "label": "MongoDB", "sublabel": "Models · repositories", "pos": [420, 410], "size": [180, 70], "sources": [{"path":"apps/api/src/app.module.ts","line":23,"end_line":26},{"path":"apps/api/src/database/foundations.module.ts","line":20,"end_line":26}] },
+    { "id": "clerk", "type": "security", "label": "Clerk", "sublabel": "Xác minh JWT", "pos": [420, 20], "size": [180, 70], "sources": [{"path":"apps/api/src/auth/auth.guard.ts","line":30,"end_line":56}] },
+    { "id": "media", "type": "cloud", "label": "Cloudinary", "sublabel": "Media riêng tư", "pos": [40, 410], "size": [180, 70], "sources": [{"path":"apps/api/src/media/media.service.ts","line":451,"end_line":478}] },
+    { "id": "mail", "type": "external", "label": "Resend", "sublabel": "Email outbox", "pos": [40, 20], "size": [180, 70], "sources": [{"path":"apps/api/src/mail/mail.service.ts","line":85,"end_line":102}] }
+  ],
+  "connections": [
+    {"from":"web","to":"api","label":"HTTP + Bearer","variant":"security"},
+    {"from":"api","to":"ai","label":"HTTP / NDJSON"},
+    {"from":"ai","to":"models","label":"Suy luận HTTP"},
+    {"from":"api","to":"db","label":"Mongoose"},
+    {"from":"api","to":"clerk","label":"verifyToken","variant":"security"},
+    {"from":"api","to":"media","label":"Stream ký số"},
+    {"from":"api","to":"mail","label":"Gửi email"}
+  ],
+  "cards": [
+    {"dot":"cyan","title":"C1 / C2 — ranh giới","items":["Người học, giáo viên và admin dùng Web; quyền truy cập do API quyết định.","Ba ứng dụng giao tiếp qua HTTP; import mã nguồn không vượt ranh giới ứng dụng."]},
+    {"dot":"violet","title":"C3 / C4 — tra cứu theo nhu cầu","items":["pnpm arch:query liệt kê module; pnpm arch:query api:chat trả ownership, dependency và test.","Tra cứu đường dẫn file để xem import trực tiếp và dependents. dependency-map.json phản ánh working tree, gồm thay đổi chưa commit."]},
+    {"dot":"amber","title":"Phạm vi bằng chứng","items":["Sơ đồ dẫn nguồn commit đã ghim; không chứng minh môi trường production đang hoạt động.","Module graph là static imports; HTTP, DI và quan hệ ID Mongo cần xác minh ở source.","Billing/SePay trong working tree đang thay đổi; không coi là đã phát hành."]}
+  ]
+}

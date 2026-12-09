@@ -1,14 +1,18 @@
 "use client";
 
 import {
+  AlertTriangle,
   CheckCircle2,
+  Clock,
   Cpu,
+  CreditCard,
   Download,
   FileSpreadsheet,
   HardDrive,
   KeyRound,
   Mail,
   Plus,
+  ReceiptText,
   RefreshCw,
   Search,
   Settings,
@@ -47,6 +51,9 @@ import type {
   AdminMailOutboxRow,
   AdminMediaOrphanRow,
   AdminMediaStats,
+  AdminPaymentOrderRow,
+  AdminPaymentsOverview,
+  AdminPaymentTransactionRow,
   AdminPrincipalRow,
   AdminRole,
   AdminSecurityOverview,
@@ -2177,6 +2184,602 @@ export function SettingsSection({
           </button>
         </div>
       </section>
+    </div>
+  );
+}
+
+// ────────────────────────── 12. PAYMENTS & SEPAY RECONCILIATION ──────────────────────────
+
+export function PaymentsSection({
+  locale,
+  getToken,
+  mutate,
+  openMutation,
+  onError,
+  onToast,
+  hasPerm,
+}: OpsSectionProps) {
+  const [tab, setTab] = useState<"orders" | "reconciliation">("orders");
+  const [overview, setOverview] = useState<AdminPaymentsOverview | null>(null);
+  const [orders, setOrders] = useState<PagedResponse<AdminPaymentOrderRow> | null>(null);
+  const [txList, setTxList] = useState<PagedResponse<AdminPaymentTransactionRow> | null>(null);
+  const [query, setQuery] = useState("");
+  const [orderStatus, setOrderStatus] = useState("");
+  const [planFilter, setPlanFilter] = useState("");
+  const [txStatus, setTxStatus] = useState("REQUIRES_ACTION");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  const [selectedOrder, setSelectedOrder] = useState<AdminPaymentOrderRow | null>(null);
+  const [selectedTx, setSelectedTx] = useState<AdminPaymentTransactionRow | null>(null);
+  const [targetOrderIdInput, setTargetOrderIdInput] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const fromIso = fromDate ? `${fromDate}T00:00:00.000Z` : undefined;
+      const toIso = toDate ? `${toDate}T23:59:59.999Z` : undefined;
+      const [ov, listRes] = await Promise.all([
+        adminReads.paymentsOverview(getToken),
+        tab === "orders"
+          ? adminReads.paymentOrders(getToken, {
+              query: query.trim() || undefined,
+              status: orderStatus || undefined,
+              planId: planFilter || undefined,
+              from: fromIso,
+              to: toIso,
+              page,
+              limit: 20,
+            })
+          : adminReads.paymentTransactions(getToken, {
+              query: query.trim() || undefined,
+              processingStatus: txStatus || undefined,
+              from: fromIso,
+              to: toIso,
+              page,
+              limit: 20,
+            }),
+      ]);
+      setOverview(ov);
+      if (tab === "orders") setOrders(listRes as PagedResponse<AdminPaymentOrderRow>);
+      else setTxList(listRes as PagedResponse<AdminPaymentTransactionRow>);
+      onError("");
+    } catch (cause) {
+      onError((cause as AdminApiError)?.message || "Could not load payment records.");
+    } finally {
+      setLoading(false);
+    }
+  }, [fromDate, getToken, onError, orderStatus, page, planFilter, query, tab, toDate, txStatus]);
+
+  useEffect(() => {
+    const t = setTimeout(() => void load(), 150);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const vnd = (val: number) => `${intFmt(val)} ₫`;
+
+  const orderTone = (st: string) =>
+    st === "PAID" ? ("ok" as const) : st === "PENDING" ? ("accent" as const) : st === "NEEDS_REVIEW" ? ("warn" as const) : ("muted" as const);
+
+  const txTone = (st: string) =>
+    st === "PROCESSED" || st === "RECONCILED"
+      ? ("ok" as const)
+      : st === "NEEDS_REVIEW" || st === "UNMATCHED"
+        ? ("warn" as const)
+        : ("muted" as const);
+
+  return (
+    <div className="space-y-4">
+      <KpiStrip
+        loading={loading && !overview}
+        items={[
+          {
+            id: "revenue",
+            label: locale === "vi" ? "Doanh thu đã xác nhận" : "Confirmed revenue",
+            value: overview ? vnd(overview.confirmedRevenueVnd) : null,
+            exactTip: overview
+              ? `Confirmed orders: ${intFmt(overview.confirmedPaymentsCount)} · Incoming bank total: ${vnd(overview.totalIncomingBankAmountVnd)}`
+              : "—",
+            baseline: overview ? `${intFmt(overview.confirmedPaymentsCount)} orders` : undefined,
+            tone: "ok",
+            icon: <CreditCard size={15} strokeWidth={1.5} />,
+          },
+          {
+            id: "bankIn",
+            label: locale === "vi" ? "Tổng tiền ngân hàng nhận" : "Bank incoming total",
+            value: overview ? vnd(overview.totalIncomingBankAmountVnd) : null,
+            exactTip: overview
+              ? `All incoming bank webhooks (${overview.activeEnvironment}) · Excludes free trials & pending orders`
+              : "—",
+            baseline: overview ? `Env: ${overview.activeEnvironment}` : undefined,
+            icon: <ReceiptText size={15} strokeWidth={1.5} />,
+          },
+          {
+            id: "activeSubs",
+            label: locale === "vi" ? "Gói trả phí hoạt động" : "Active paid plans",
+            value: overview?.activePaidSubscriptions ?? null,
+            exactTip: overview
+              ? `${intFmt(overview.activePaidSubscriptions)} paid · ${intFmt(overview.trialSubscriptions)} trial accounts (0 ₫ revenue)`
+              : "—",
+            baseline: overview ? `${intFmt(overview.trialSubscriptions)} trial` : undefined,
+            icon: <CheckCircle2 size={15} strokeWidth={1.5} />,
+          },
+          {
+            id: "pending",
+            label: locale === "vi" ? "Đơn đang chờ" : "Pending orders",
+            value: overview?.pendingOrders ?? null,
+            exactTip: overview ? `${intFmt(overview.pendingOrders)} active VietQR checkouts` : "—",
+            baseline: overview?.gatewayReady ? "SePay Ready" : "SePay Disabled",
+            baselineDot: overview?.gatewayReady ? "ok" : "warn",
+            icon: <Clock size={15} strokeWidth={1.5} />,
+          },
+          {
+            id: "reconcile",
+            label: locale === "vi" ? "Cần đối soát" : "Needs reconciliation",
+            value: overview?.reconciliationRequiredCount ?? null,
+            exactTip: overview
+              ? `${intFmt(overview.unmatchedTransactions)} unmatched · ${intFmt(overview.needsReviewOrders)} review orders`
+              : "—",
+            baseline: overview ? `${intFmt(overview.unmatchedTransactions)} unmatched` : undefined,
+            tone: overview && overview.reconciliationRequiredCount > 0 ? "warn" : "default",
+            icon: <AlertTriangle size={15} strokeWidth={1.5} />,
+          },
+        ]}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="adm-segmented">
+          <button
+            type="button"
+            className="adm-segmented-item"
+            aria-pressed={tab === "orders"}
+            onClick={() => {
+              setPage(1);
+              setTab("orders");
+            }}
+          >
+            {locale === "vi" ? "Đơn hàng (Orders)" : "Payment Orders"}
+          </button>
+          <button
+            type="button"
+            className="adm-segmented-item"
+            aria-pressed={tab === "reconciliation"}
+            onClick={() => {
+              setPage(1);
+              setTab("reconciliation");
+            }}
+          >
+            {locale === "vi" ? "Giao dịch & Đối soát" : "Bank Tx & Reconciliation"}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <RangeCalendarPopover
+            from={fromDate}
+            to={toDate}
+            locale={locale}
+            onApply={(f, t) => {
+              setPage(1);
+              setFromDate(f);
+              setToDate(t);
+            }}
+          />
+          <button type="button" className="adm-pill" onClick={() => void load()}>
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>{locale === "vi" ? "Làm mới" : "Refresh"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filters Row */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--adm-muted)" }} />
+          <input
+            type="search"
+            className="adm-input"
+            style={{ paddingLeft: 32 }}
+            value={query}
+            onChange={e => {
+              setPage(1);
+              setQuery(e.target.value);
+            }}
+            placeholder={
+              tab === "orders"
+                ? locale === "vi"
+                  ? "Mã KZ..., Order ID, Clerk ID…"
+                  : "Payment code, Order ID, User ID…"
+                : locale === "vi"
+                  ? "SePay Tx ID, mã tham chiếu, mã KZ…"
+                  : "Provider Tx ID, ref code, KZ code…"
+            }
+          />
+        </div>
+
+        {tab === "orders" ? (
+          <>
+            <div className="adm-segmented">
+              {[
+                { v: "", l: locale === "vi" ? "Mọi TT" : "All" },
+                { v: "PAID", l: "PAID" },
+                { v: "PENDING", l: "PENDING" },
+                { v: "NEEDS_REVIEW", l: "REVIEW" },
+                { v: "EXPIRED", l: "EXPIRED" },
+              ].map(opt => (
+                <button
+                  key={opt.v || "all"}
+                  type="button"
+                  className="adm-segmented-item"
+                  aria-pressed={orderStatus === opt.v}
+                  onClick={() => {
+                    setPage(1);
+                    setOrderStatus(opt.v);
+                  }}
+                >
+                  {opt.l}
+                </button>
+              ))}
+            </div>
+            <div className="adm-segmented">
+              {[
+                { v: "", l: locale === "vi" ? "Mọi gói" : "All plans" },
+                { v: "student_plus", l: "Student Plus" },
+                { v: "teacher_pro", l: "Teacher Pro" },
+              ].map(opt => (
+                <button
+                  key={opt.v || "all"}
+                  type="button"
+                  className="adm-segmented-item"
+                  aria-pressed={planFilter === opt.v}
+                  onClick={() => {
+                    setPage(1);
+                    setPlanFilter(opt.v);
+                  }}
+                >
+                  {opt.l}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="adm-segmented">
+            {[
+              { v: "REQUIRES_ACTION", l: locale === "vi" ? "Cần đối soát" : "Needs action" },
+              { v: "", l: locale === "vi" ? "Tất cả" : "All" },
+              { v: "UNMATCHED", l: "UNMATCHED" },
+              { v: "NEEDS_REVIEW", l: "NEEDS_REVIEW" },
+              { v: "PROCESSED", l: "PROCESSED" },
+              { v: "RECONCILED", l: "RECONCILED" },
+            ].map(opt => (
+              <button
+                key={opt.v || "all"}
+                type="button"
+                className="adm-segmented-item"
+                aria-pressed={txStatus === opt.v}
+                onClick={() => {
+                  setPage(1);
+                  setTxStatus(opt.v);
+                }}
+              >
+                {opt.l}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Data Table */}
+      <div className="adm-card overflow-hidden">
+        {loading ? (
+          <SkeletonRows rows={6} cols={6} />
+        ) : tab === "orders" ? (
+          !orders || orders.data.length === 0 ? (
+            <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
+              {locale === "vi" ? "Không có đơn thanh toán phù hợp." : "No payment orders match the filter."}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="adm-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>User</th>
+                    <th>Plan</th>
+                    <th className="text-right">Expected</th>
+                    <th>Status</th>
+                    <th className="hidden md:table-cell text-right">Created</th>
+                    <th className="hidden lg:table-cell text-right">Paid</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.data.map(row => (
+                    <tr
+                      key={row.id}
+                      data-selected={selectedOrder?.id === row.id}
+                      className="cursor-pointer"
+                      onClick={() => setSelectedOrder(row)}
+                    >
+                      <td className="adm-tnum font-mono font-semibold text-[12px]">{row.paymentCode}</td>
+                      <td>
+                        <div className="truncate max-w-[160px] font-medium">{row.userDisplayName || row.userId}</div>
+                        <div className="adm-tnum truncate max-w-[160px] font-mono text-[11px]" style={{ color: "var(--adm-muted)" }}>
+                          {row.userId}
+                        </div>
+                      </td>
+                      <td>
+                        <div>{row.planName}</div>
+                        <div className="text-[11px]" style={{ color: "var(--adm-muted)" }}>
+                          {row.billingInterval} {row.welcomeOfferApplied ? "· Welcome" : ""}
+                        </div>
+                      </td>
+                      <td className="adm-tnum text-right font-semibold">{vnd(row.finalAmountVnd)}</td>
+                      <td>
+                        <StatusChip tone={orderTone(row.status)} label={row.status} tip={row.reviewReason || undefined} />
+                      </td>
+                      <td className="hidden md:table-cell adm-tnum text-right text-[12px]" style={{ color: "var(--adm-muted)" }}>
+                        {formatShortDateTime(row.createdAt, locale)}
+                      </td>
+                      <td className="hidden lg:table-cell adm-tnum text-right text-[12px]" style={{ color: "var(--adm-muted)" }}>
+                        {row.paidAt ? formatShortDateTime(row.paidAt, locale) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : !txList || txList.data.length === 0 ? (
+          <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
+            {locale === "vi" ? "Không có giao dịch ngân hàng cần xử lý." : "No bank transactions found."}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>SePay Tx</th>
+                  <th>Gateway</th>
+                  <th>Code</th>
+                  <th className="text-right">Amount</th>
+                  <th>Status</th>
+                  <th>Reason</th>
+                  <th className="hidden md:table-cell text-right">Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {txList.data.map(tx => (
+                  <tr
+                    key={tx.id}
+                    data-selected={selectedTx?.id === tx.id}
+                    className="cursor-pointer"
+                    onClick={() => {
+                      setSelectedTx(tx);
+                      setTargetOrderIdInput(tx.paymentOrderId ?? "");
+                    }}
+                  >
+                    <td className="adm-tnum font-mono text-[12px]">#{tx.providerTransactionId}</td>
+                    <td>
+                      <div>{tx.gateway}</div>
+                      <div className="adm-tnum font-mono text-[11px]" style={{ color: "var(--adm-muted)" }}>
+                        {tx.accountNumberMasked}
+                      </div>
+                    </td>
+                    <td className="adm-tnum font-mono text-[12px]">{tx.extractedPaymentCode ?? "—"}</td>
+                    <td className="adm-tnum text-right font-semibold">{vnd(tx.amountVnd)}</td>
+                    <td>
+                      <StatusChip tone={txTone(tx.processingStatus)} label={tx.processingStatus} />
+                    </td>
+                    <td className="max-w-[180px] truncate text-[12px]" style={{ color: "var(--adm-ink-2)" }}>
+                      {tx.reconciliationReason ?? "—"}
+                    </td>
+                    <td className="hidden md:table-cell adm-tnum text-right text-[12px]" style={{ color: "var(--adm-muted)" }}>
+                      {formatShortDateTime(tx.transactionTimestamp, locale)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === "orders" && orders && (
+          <PaginationBar page={orders.meta.page} totalPages={orders.meta.totalPages} total={orders.meta.total} onPage={setPage} locale={locale} />
+        )}
+        {tab === "reconciliation" && txList && (
+          <PaginationBar page={txList.meta.page} totalPages={txList.meta.totalPages} total={txList.meta.total} onPage={setPage} locale={locale} />
+        )}
+      </div>
+
+      {/* Order Detail Drawer */}
+      <SlideOverDrawer
+        open={Boolean(selectedOrder)}
+        title={selectedOrder ? `${selectedOrder.paymentCode}` : ""}
+        subtitle={selectedOrder ? `Order ${selectedOrder.id}` : undefined}
+        onClose={() => setSelectedOrder(null)}
+      >
+        {selectedOrder && (
+          <div className="space-y-4 text-[13px]">
+            <dl className="grid grid-cols-2 gap-2.5 rounded-xl border p-3.5" style={{ borderColor: "var(--adm-line)", background: "var(--adm-soft)" }}>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Status</dt>
+                <dd className="mt-0.5"><StatusChip tone={orderTone(selectedOrder.status)} label={selectedOrder.status} /></dd>
+              </div>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Final Amount</dt>
+                <dd className="adm-tnum mt-0.5 font-semibold">{vnd(selectedOrder.finalAmountVnd)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Plan &amp; Cycle</dt>
+                <dd className="mt-0.5 font-medium">{selectedOrder.planName} · {selectedOrder.billingInterval}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Environment</dt>
+                <dd className="mt-0.5 font-mono text-[12px]">{selectedOrder.provider} ({selectedOrder.environment})</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Order ID (for reconciliation)</dt>
+                <dd className="adm-tnum mt-0.5 font-mono text-[12px] break-all">{selectedOrder.id}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>User</dt>
+                <dd className="adm-tnum mt-0.5 font-mono text-[12px]">{selectedOrder.userId} ({selectedOrder.userRole})</dd>
+              </div>
+              {selectedOrder.providerTransactionId && (
+                <div className="col-span-2">
+                  <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>SePay Transaction ID</dt>
+                  <dd className="adm-tnum mt-0.5 font-mono text-[12px]">#{selectedOrder.providerTransactionId}</dd>
+                </div>
+              )}
+              {selectedOrder.reviewReason && (
+                <div className="col-span-2">
+                  <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Review Note</dt>
+                  <dd className="mt-0.5 text-[12px]" style={{ color: "var(--adm-warn)" }}>{selectedOrder.reviewReason}</dd>
+                </div>
+              )}
+            </dl>
+            <p className="text-[12px]" style={{ color: "var(--adm-muted)" }}>
+              {locale === "vi"
+                ? "Lưu ý: Không hỗ trợ đánh dấu Đã thanh toán thủ công khi không có giao dịch ngân hàng thực. Để cấp quyền miễn phí không tính doanh thu, hãy dùng mục AI Tutor → Điều chỉnh sổ cái hạn mức."
+                : "Note: Arbitrary Mark-as-Paid without a real bank transaction is disabled. For non-revenue complimentary grants, use AI Tutor → Entitlement ledger adjustment."}
+            </p>
+          </div>
+        )}
+      </SlideOverDrawer>
+
+      {/* Bank Transaction & Manual Reconciliation Drawer */}
+      <SlideOverDrawer
+        open={Boolean(selectedTx)}
+        title={selectedTx ? `SePay #${selectedTx.providerTransactionId}` : ""}
+        subtitle={selectedTx ? `${selectedTx.gateway} · ${vnd(selectedTx.amountVnd)}` : undefined}
+        onClose={() => setSelectedTx(null)}
+      >
+        {selectedTx && (
+          <div className="space-y-4 text-[13px]">
+            <dl className="grid grid-cols-2 gap-2.5 rounded-xl border p-3.5" style={{ borderColor: "var(--adm-line)", background: "var(--adm-soft)" }}>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Status</dt>
+                <dd className="mt-0.5"><StatusChip tone={txTone(selectedTx.processingStatus)} label={selectedTx.processingStatus} /></dd>
+              </div>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Amount</dt>
+                <dd className="adm-tnum mt-0.5 font-semibold">{vnd(selectedTx.amountVnd)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Reference Code</dt>
+                <dd className="adm-tnum mt-0.5 font-mono text-[12px]">{selectedTx.referenceCode ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Extracted Code</dt>
+                <dd className="adm-tnum mt-0.5 font-mono text-[12px]">{selectedTx.extractedPaymentCode ?? "—"}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Content Snippet</dt>
+                <dd className="mt-0.5 font-mono text-[12px] break-words">{selectedTx.contentSnippet || "—"}</dd>
+              </div>
+              {selectedTx.reconciliationReason && (
+                <div className="col-span-2">
+                  <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Reconciliation Reason</dt>
+                  <dd className="mt-0.5 font-medium" style={{ color: "var(--adm-warn)" }}>{selectedTx.reconciliationReason}</dd>
+                </div>
+              )}
+              {selectedTx.reconciledBy && (
+                <div className="col-span-2">
+                  <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Reconciled By</dt>
+                  <dd className="mt-0.5 text-[12px]">
+                    {selectedTx.reconciledBy} · {formatShortDateTime(selectedTx.reconciledAt, locale)}
+                    {selectedTx.reconcileNote ? ` — "${selectedTx.reconcileNote}"` : ""}
+                  </dd>
+                </div>
+              )}
+            </dl>
+
+            {hasPerm("admin.ops.manage") && ["UNMATCHED", "NEEDS_REVIEW"].includes(selectedTx.processingStatus) && (
+              <div className="space-y-3 rounded-xl border p-4" style={{ borderColor: "var(--adm-line)" }}>
+                <div className="font-medium">
+                  {locale === "vi" ? "Đối soát giao dịch thực (L2 Audit)" : "Reconcile real bank transaction (L2 Audit)"}
+                </div>
+                <label className="block space-y-1">
+                  <span className="text-[12px]" style={{ color: "var(--adm-muted)" }}>
+                    {locale === "vi" ? "Order ID đối chiếu (24 ký tự hex)" : "Target Order ID (24-char hex)"}
+                  </span>
+                  <input
+                    type="text"
+                    className="adm-input font-mono text-[12px]"
+                    value={targetOrderIdInput}
+                    onChange={e => setTargetOrderIdInput(e.target.value)}
+                    placeholder="676..."
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    className="adm-btn-primary"
+                    disabled={!/^[a-fA-F0-9]{24}$/.test(targetOrderIdInput.trim())}
+                    onClick={() => {
+                      const oid = targetOrderIdInput.trim();
+                      openMutation({
+                        title: locale === "vi" ? "Đối chiếu & Kích hoạt gói (L2)" : "Match order & Activate plan (L2)",
+                        actionLabel: locale === "vi" ? "Đối chiếu & Kích hoạt" : "Approve & Activate",
+                        stepUpLabel: "L2",
+                        summaryPairs: [
+                          { label: "SePay Tx", value: `#${selectedTx.providerTransactionId}` },
+                          { label: "Bank Amount", value: vnd(selectedTx.amountVnd) },
+                          { label: "Order ID", value: oid },
+                        ],
+                        onSubmit: async (reason, operationKey) => {
+                          await mutate(`/admin/payments/transactions/${encodeURIComponent(selectedTx.id)}/reconcile`, "POST", {
+                            action: "approve_and_activate",
+                            paymentOrderId: oid,
+                            reason,
+                            operationKey,
+                          });
+                          onToast(locale === "vi" ? "Đã đối soát giao dịch và kích hoạt gói." : "Transaction reconciled and plan activated.");
+                          setSelectedTx(null);
+                          await load();
+                        },
+                      });
+                    }}
+                  >
+                    {locale === "vi" ? "Khớp đơn & Kích hoạt" : "Match & Activate"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="adm-btn-ghost"
+                    onClick={() => {
+                      openMutation({
+                        title: locale === "vi" ? "Đóng đối soát (Không cấp gói · L2)" : "Mark resolved without activation (L2)",
+                        actionLabel: locale === "vi" ? "Đánh dấu đã xử lý" : "Mark resolved",
+                        stepUpLabel: "L2",
+                        summaryPairs: [
+                          { label: "SePay Tx", value: `#${selectedTx.providerTransactionId}` },
+                          { label: "Amount", value: vnd(selectedTx.amountVnd) },
+                          { label: "Outcome", value: "No activation" },
+                        ],
+                        onSubmit: async (reason, operationKey) => {
+                          await mutate(`/admin/payments/transactions/${encodeURIComponent(selectedTx.id)}/reconcile`, "POST", {
+                            action: "mark_resolved",
+                            reason,
+                            operationKey,
+                          });
+                          onToast(locale === "vi" ? "Đã đóng bản ghi đối soát." : "Marked transaction resolved.");
+                          setSelectedTx(null);
+                          await load();
+                        },
+                      });
+                    }}
+                  >
+                    {locale === "vi" ? "Đóng (Không kích hoạt)" : "Resolve (No plan)"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </SlideOverDrawer>
     </div>
   );
 }

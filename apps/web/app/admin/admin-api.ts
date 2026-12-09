@@ -20,6 +20,9 @@ import type {
   AdminMediaOrphanRow,
   AdminMediaStats,
   AdminOverview,
+  AdminPaymentOrderRow,
+  AdminPaymentsOverview,
+  AdminPaymentTransactionRow,
   AdminPrincipalRow,
   AdminSecurityOverview,
   AdminSystemSettings,
@@ -261,6 +264,36 @@ export const adminReads = {
     adminGetPaged<AdminMailOutboxRow>(getToken, `/admin/ops/mail-outbox${qs(params)}`, signal),
   webhookReceipts: (getToken: TokenGetter, params: { status?: string; page?: number; limit?: number }, signal?: AbortSignal) =>
     adminGetPaged<AdminWebhookReceiptRow>(getToken, `/admin/ops/webhook-receipts${qs(params)}`, signal),
+  paymentsOverview: (getToken: TokenGetter, params: { environment?: string } = {}, signal?: AbortSignal) =>
+    adminGetData<AdminPaymentsOverview>(getToken, `/admin/payments/overview${qs(params)}`, signal),
+  paymentOrders: (
+    getToken: TokenGetter,
+    params: {
+      query?: string;
+      status?: string;
+      planId?: string;
+      billingInterval?: string;
+      environment?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      limit?: number;
+    },
+    signal?: AbortSignal,
+  ) => adminGetPaged<AdminPaymentOrderRow>(getToken, `/admin/payments/orders${qs(params)}`, signal),
+  paymentTransactions: (
+    getToken: TokenGetter,
+    params: {
+      query?: string;
+      processingStatus?: string;
+      environment?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      limit?: number;
+    },
+    signal?: AbortSignal,
+  ) => adminGetPaged<AdminPaymentTransactionRow>(getToken, `/admin/payments/transactions${qs(params)}`, signal),
   securityOverview: (getToken: TokenGetter, signal?: AbortSignal) =>
     adminGetData<AdminSecurityOverview>(getToken, "/admin/security/overview", signal),
   securityCases: (getToken: TokenGetter, params: { status?: string; severity?: string; userId?: string; page?: number; limit?: number }, signal?: AbortSignal) =>

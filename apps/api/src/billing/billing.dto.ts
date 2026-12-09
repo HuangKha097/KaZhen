@@ -1,5 +1,6 @@
 import { Transform } from "class-transformer";
-import { IsIn, IsString, MaxLength, MinLength } from "class-validator";
+import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
+import { PaginationDto } from "../contract/dto.js";
 import type { BillingInterval, PaidPlanId } from "./plan-catalog.js";
 
 export class BillingQuoteDto {
@@ -10,6 +11,35 @@ export class BillingQuoteDto {
   @IsString()
   @IsIn(["MONTHLY", "YEARLY"])
   billingInterval!: BillingInterval;
+}
+
+export class CreatePaymentOrderDto {
+  @IsString()
+  @IsIn(["student_plus", "teacher_pro"])
+  planId!: PaidPlanId;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(["MONTHLY", "YEARLY"])
+  billingInterval?: BillingInterval;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(["MONTHLY", "YEARLY"])
+  billingCycle?: BillingInterval;
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{8,128}$/)
+  idempotencyKey?: string;
+}
+
+export class BillingOrdersQueryDto extends PaginationDto {
+  @IsOptional()
+  @IsString()
+  @IsIn(["PENDING", "PAID", "EXPIRED", "CANCELLED", "NEEDS_REVIEW"])
+  status?: "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW";
 }
 
 export class PhoneNumberInputDto {

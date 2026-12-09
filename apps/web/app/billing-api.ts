@@ -28,6 +28,7 @@ export interface BillingPlanCatalog {
   currency: "VND";
   promotionId: string;
   paymentGatewayReady: boolean;
+  paymentEnvironment?: "sandbox" | "live";
   supportContactEmail: string;
   trial: number;
   plans: {
@@ -99,11 +100,59 @@ export interface BillingSummary {
   role: "student" | "teacher";
   eligiblePlanId: PaidPlanId;
   paymentGatewayReady: boolean;
+  paymentEnvironment?: "sandbox" | "live";
   subscription: EffectiveSubscriptionSummary;
   verification: AccountVerificationSummary;
   welcomeOffer: WelcomeOfferSummary;
   quotes: Record<PaidPlanId, Record<BillingInterval, PlanQuote>>;
   classroomEntitlement: ClassroomEntitlementLimits;
+}
+
+export type PaymentOrderStatus = "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW";
+
+export interface PaymentOrderBankTransfer {
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  paymentContent: string;
+  amountVnd: number;
+  qrImageUrl: string | null;
+}
+
+export interface PaymentOrder {
+  id: string;
+  paymentCode: string;
+  planId: PaidPlanId;
+  planName: string;
+  billingInterval: BillingInterval;
+  durationMonths: number;
+  currency: "VND";
+  referencePriceVnd: number;
+  standardPriceVnd: number;
+  originalAmountVnd: number;
+  discountAmountVnd: number;
+  finalAmountVnd: number;
+  welcomeOfferApplied: boolean;
+  provider: string;
+  environment: string;
+  status: PaymentOrderStatus;
+  reviewReason: string | null;
+  expiresAt: string;
+  paidAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  subscriptionId: string | null;
+  bankTransfer: PaymentOrderBankTransfer | null;
+}
+
+export interface PaymentOrdersPage {
+  data: PaymentOrder[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export interface BillingApiError {
@@ -178,5 +227,57 @@ export function bindVerifiedPhone(
   return billingRequest("/billing/phone/bind", token, {
     method: "POST",
     body: JSON.stringify({ phoneNumber }),
+  });
+}
+
+export function createBillingOrder(
+  token: string,
+  input: { planId: PaidPlanId; billingInterval: BillingInterval; idempotencyKey?: string },
+): Promise<{ order: PaymentOrder; reused: boolean }> {
+  return billingRequest("/billing/orders", token, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchBillingOrder(
+  token: string,
+  orderId: string,
+  signal?: AbortSignal,
+): Promise<{ order: PaymentOrder }> {
+  return billingRequest(`/billing/orders/${encodeURIComponent(orderId)}`, token, { signal });
+}
+
+export async function fetchBillingOrders(
+  token: string,
+  params: { page?: number; limit?: number; status?: PaymentOrderStatus } = {},
+  signal?: AbortSignal,
+): Promise<PaymentOrdersPage> {
+  const sp = new URLSearchParams();
+  if (params.page) sp.set("page", String(params.page));
+  if (params.limit) sp.set("limit", String(params.limit));
+  if (params.status) sp.set("status", params.status);
+  const query = sp.toString() ? `?${sp.toString()}` : "";
+  const response = await requestApiResponse(`/billing/orders${query}`, token, { signal });
+  const json = await response.json();
+  if (!response.ok) {
+    const errObj = json?.error ?? json ?? {};
+    throw {
+      statusCode: response.status,
+      code: errObj.code || "UNKNOWN_ERROR",
+      message: errObj.message || "Có lỗi xảy ra. Vui lòng thử lại.",
+      retryAfterSeconds: errObj.retryAfterSeconds,
+    } as BillingApiError;
+  }
+  return { data: json.data ?? [], meta: json.meta ?? { page: 1, limit: 20, total: 0, totalPages: 0 } };
+}
+
+export function cancelBillingOrder(
+  token: string,
+  orderId: string,
+): Promise<{ order: PaymentOrder }> {
+  return billingRequest(`/billing/orders/${encodeURIComponent(orderId)}/cancel`, token, {
+    method: "POST",
+    body: "{}",
   });
 }

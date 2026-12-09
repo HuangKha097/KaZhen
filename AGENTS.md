@@ -92,3 +92,19 @@ Một nhiệm vụ chỉ được xem là hoàn tất khi thỏa mãn toàn bộ
 - [ ] Không phát sinh bất kỳ file báo cáo, kế hoạch hay nhật ký Markdown dư thừa nào.
 - [ ] Không có liên kết nội bộ bị hỏng giữa các tài liệu Markdown và sơ đồ `docs/diagrams/`.
 - [ ] Đã rà soát `git status` và `git diff` sạch sẽ trước khi bàn giao kết quả trong chat.
+
+---
+
+## 7. Architecture-First Workflow
+
+1. Đọc `AGENTS.md`, xác định module liên quan; dùng `pnpm arch:query` để xem ID.
+2. Đọc đúng phần trong `docs/ARCHITECTURE.md`, tra `pnpm arch:query <module-id>` để lấy ownership, entry points, dependencies, dependents, contracts và test gợi ý.
+3. Xác định phạm vi tác động; khi cần Level 4, dùng `pnpm arch:query <đường-dẫn-file>` để xem imports và các file phụ thuộc trực tiếp.
+4. Chỉ đọc source cần để xác minh và triển khai. Source thực tế là nguồn xác minh cuối cùng; import tĩnh, test gợi ý hoặc sơ đồ không chứng minh hành vi runtime.
+5. Mở rộng việc đọc khi có dependency chưa rõ, tham chiếu unresolved, thay đổi chưa có trong map hoặc mâu thuẫn tài liệu. Không suy đoán từ map.
+6. Triển khai và chạy typecheck, build, test liên quan theo §4.
+7. Nếu thay đổi module, imports/exports, contracts, schema, integrations hoặc dependency, cập nhật source/tài liệu chuẩn và chạy `pnpm arch:generate`, rồi `pnpm arch:check`. Fingerprint bao gồm nội dung working tree chưa commit và file source mới/xóa.
+8. Khi cần sơ đồ tương tác, chạy `pnpm arch:render`; HTML, receipts và browser evidence chỉ ở `.archify/` (gitignored). JSON IR tổng quan được duy trì trực tiếp tại `docs/diagrams/architecture.json`; generator không tự suy diễn nội dung sơ đồ từ imports.
+9. Không phân tích toàn repository tự động lúc bắt đầu phiên hoặc khởi động ứng dụng. Không đọc toàn bộ JSON index, HTML, SVG hay raw analysis làm context mặc định. Tra từng module/file trước.
+
+`docs/diagrams/dependency-map.json` là index bổ sung vì Archify IR không có ownership, test mapping và fingerprint. Xem giới hạn và đồng bộ tại [ARCHITECTURE.md §7](docs/ARCHITECTURE.md#7-architecture-first-index-và-đồng-bộ). Giữ nguyên các file `apps/web/AGENTS.md` và `apps/web/CLAUDE.md` do Next.js quản lý.

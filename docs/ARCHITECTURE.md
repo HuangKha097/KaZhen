@@ -1,5 +1,7 @@
 # System Architecture (ARCHITECTURE) — KaZhen
 
+<!-- Agent lookup: see §7 for the working-tree index and targeted queries. -->
+
 > **Trạng thái nguồn chuẩn:** Tài liệu này mô tả kiến trúc thực tế đang vận hành trong mã nguồn theo mô hình C4 (Level 1, Level 2, Level 3), ranh giới module, quy tắc phụ thuộc, hạ tầng triển khai, quy trình khôi phục thảm họa và sự phân biệt giữa kiến trúc hiện tại với các chốt mở rộng đề xuất.
 > **Tham chiếu liên quan:** Yêu cầu sản phẩm tại [PRD.md](./PRD.md) · Hợp đồng API & Schema chi tiết tại [DESIGN.md](./DESIGN.md) · Lịch sử quyết định tại [ADR.md](./ADR.md).
 
@@ -100,3 +102,30 @@ Các module được đăng ký tại `apps/api/src/app.module.ts` tuân thủ *
 - **Giới hạn an toàn khi Khôi phục & Rollback:**
   - Công cụ `.tools/restore.mjs` từ chối ghi đè trực tiếp vào `kazhen_prod` hoặc bất kỳ database nào đang có dữ liệu; chỉ cho phép khôi phục vào namespace đích rỗng `kazhen_test_*` trước khi người vận hành thẩm định.
   - Rollback mã nguồn ứng dụng (qua Instant Rollback trên Vercel hoặc deploy tag cũ trên Render) là thao tác độc lập với dữ liệu: schema bổ sung (additive) đảm bảo bản build cũ không tự xóa collections hay file media của phiên bản mới hơn.
+
+
+## 7. Architecture-First index và đồng bộ
+
+Index [dependency-map.json](./diagrams/dependency-map.json) được trích bằng TypeScript Compiler API đã có trong workspace. [architecture.json](./diagrams/architecture.json) là Archify Architecture IR v1, được duy trì trực tiếp và kiểm định bởi CLI Archify đã cài. CLI skill 3.2 chưa có Code Analysis/Drift; không gọi command giả hoặc tự cài runtime dependency. Đặt ARCHIFY_CLI tới bin/archify.mjs nếu skill nằm ngoài vị trí mặc định ~/.agents/skills/archify.
+
+| Lệnh | Mục đích |
+| --- | --- |
+| pnpm arch:query | Danh sách module ID, không phân tích lại source |
+| pnpm arch:query api:chat | Ownership, entry points, dependencies/dependents, tests, contracts, security |
+| pnpm arch:query apps/api/src/chat/chat.service.ts | File imports và reverse impact trực tiếp |
+| pnpm arch:generate | Tái tạo index từ working tree và validate IR tổng quan |
+| pnpm arch:check | So sánh index đầy đủ, fingerprint và validate IR |
+| pnpm arch:render | Archify finalize: validate, deliver, check và browser-check; HTML tại .archify/kazhen.html |
+| pnpm arch:benchmark | Đo retrieval cùng target auth, billing, chat, classes |
+
+C1/C2 nằm trong IR tổng quan; arch:render tạo thêm .archify/modules.html để mở rộng application → module → file theo snapshot index. Cạnh cây biểu diễn ownership, không phải lời gọi runtime. C3 dependency tra theo module ID và các sơ đồ C4 hiện có; C4 chỉ tra từng file khi cần. Module ownership được phân vùng theo thư mục API, route/UI slice Web và AI gateway; đây là ranh giới tra cứu, không đồng nghĩa mọi thư mục là Nest Module. Metadata đăng ký Nest, controllers/services/repositories, decorators route/guard, collection/ref khai báo và call site HTTP nằm ở record file. Global prefix, controller scope, DI thực tế, quan hệ ID thủ công và URL tính động vẫn phải đọc source. Các dependency là static imports/exports, có cả type imports; nhóm liên thông mạnh không chứng minh runtime circular DI.
+
+Fingerprint SHA-256 dùng nội dung source/config/test và tài liệu liên quan, chuẩn hóa CRLF; nhận biết thay đổi chưa commit, file mới và file xóa, không phụ thuộc git HEAD. Không đọc .env, không lấy giá trị cấu hình runtime. Query không tự scan; hãy chạy check khi nghi ngờ dữ liệu cũ. Nếu check báo stale, review diff, cập nhật IR khi cần rồi generate/check; không coi việc generate tự động xác nhận sơ đồ đúng về ngữ nghĩa. Index lưu path và metadata AST, không lưu toàn bộ source. Assets được kiểm tra đường dẫn nhưng không được coi là module code.
+
+Bằng chứng IR ghim commit, còn index mô tả working tree. Thay đổi billing/SePay đang dở chỉ được index để tìm code, không khẳng định đã phát hành. Tài liệu §4 nói không có vòng phụ thuộc; phân tích static phát hiện các nhóm coupling qua imports (kể cả type), nên cần truy vết loại edge trước khi kết luận vi phạm runtime. Không sửa business logic trong quá trình lập bản đồ. Các số collection trong tài liệu hiện có chưa được dùng làm số đo runtime của index.
+
+Mâu thuẫn đã xác minh với quy tắc nền tảng một chiều ở §4: [foundations.module.ts](../apps/api/src/database/foundations.module.ts) import repository của classes, lessons, users và webhooks; [foundation-models.ts](../apps/api/src/database/foundation-models.ts) import schema của các miền này. Index giữ các cạnh thực tế đó, không loại bỏ để sơ đồ khớp quy tắc mong muốn. Chưa kiểm chứng vòng DI runtime hoặc đánh giá toàn bộ coupling về mặt thiết kế.
+
+Benchmark là phép đo retrieval có kiểm soát: baseline đọc toàn bộ runtime source API; Architecture-First đọc source của module đích và imports trực tiếp, cộng metadata module. Báo số file/byte thực đọc; không quy đổi byte thành token. Chưa kiểm chứng input token thực tế, độ chính xác triển khai hoặc thời gian hoàn thành bốn bản sửa lỗi độc lập. Test liên quan là gợi ý từ tên/import, cần bổ sung theo tác động và quy tắc AGENTS.md.
+
+HTML và evidence nằm trong .archify/ được gitignore. Các sơ đồ SVG C4 và OpenAPI hiện hữu giữ đường dẫn ổn định. Viewer của bản Archify này dùng UI tiếng Anh khi locale vi chưa có catalog; nội dung sơ đồ là tiếng Việt.
