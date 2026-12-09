@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="data-model-erd-root" viewBox="0 0 1080 830" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-model-erd-title data-model-erd-desc">
-  <title id="data-model-erd-title">KaZhen Domain Aggregates &amp; 42-Collection Data Model</title>
-  <desc id="data-model-erd-desc">Entity-relationship diagram grouping KaZhen's 42 MongoDB collections into ten domain aggregates across V1 learning, V2 weekly challenges, V3 open work, AI Tutor, Admin Console audit hash-chain, and behavioral abuse defense.</desc>
+<svg id="data-model-erd-root" viewBox="0 0 1080 960" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="data-model-erd-title data-model-erd-desc">
+  <title id="data-model-erd-title">KaZhen Domain Aggregates &amp; Notification Center</title>
+  <desc id="data-model-erd-desc">Entity-relationship diagram showing the 42 foundation collections and the two Notification Center collections. Each recipient receipt references the notification and the user's MongoDB ObjectId.</desc>
   <defs>
     <marker id="data-model-erd-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#5C5149"/>
@@ -14,8 +14,8 @@
     </marker>
   </defs>
   <rect width="100%" height="100%" fill="#FFF8F2"/>
-  <text x="32" y="28" fill="#B75022" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" letter-spacing="0.16em">ER / LOGICAL DATA MODEL · MONGODB ATLAS (42 COLLECTIONS)</text>
-  <text x="32" y="52" fill="#332D29" font-size="20" font-weight="400" font-family="'Instrument Serif', Georgia, serif">KaZhen Domain Aggregates &amp; 42-Collection Data Model</text>
+  <text x="32" y="28" fill="#B75022" font-size="8.5" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" letter-spacing="0.16em">ER / LOGICAL DATA MODEL · MONGODB ATLAS</text>
+  <text x="32" y="52" fill="#332D29" font-size="20" font-weight="400" font-family="'Instrument Serif', Georgia, serif">KaZhen Domain Aggregates &amp; Notification Center</text>
 
   <!-- Relationship connectors (drawn behind entity boxes) -->
   <line x1="260" y1="184" x2="300" y2="184" stroke="#5C5149" stroke-width="1.1"/>
@@ -181,6 +181,7 @@
   <text x="588" y="690" fill="#1E5C7A" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace">-&gt; userId (users.clerkUserId) · caseId (abuse_cases._id)</text>
   <text x="588" y="706" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace">  (reversible auto-limits only; account suspend requires human L2)</text>
 
+  <g transform="translate(0 124)">
   <!-- Legend -->
   <line x1="32" y1="782" x2="1048" y2="782" stroke="#E3D7CC" stroke-width="1"/>
   <text x="32" y="802" fill="#5C5149" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
@@ -192,4 +193,18 @@
   <text x="612" y="802" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif"># PK / Unique · -&gt; Foreign Ref</text>
   <line x1="792" y1="798" x2="814" y2="798" stroke="#B75022" stroke-width="1.4" marker-end="url(#data-model-erd-arrow-accent)"/>
   <text x="820" y="802" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">Snapshot / Audit Link</text>
+  </g>
+  <g>
+    <rect x="32" y="778" width="1016" height="106" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
+    <rect x="33" y="779" width="1014" height="28" rx="5" fill="#F5ECE4"/>
+    <text x="44" y="797" fill="#332D29" font-size="11.5" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, sans-serif">Notification Center · 2 collections</text>
+    <g fill="#332D29" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace">
+      <text x="44" y="829"># notifications (_id, status, source, eventKey UQ)</text>
+      <text x="44" y="850">  publishedAt · expiresAt · nextAttemptAt</text>
+      <text x="560" y="829"># notification_recipients ((notificationId, userId) UQ)</text>
+      <text x="560" y="850">  readAt · deliveredAt · expiresAt</text>
+      <text x="560" y="870" fill="#1E5C7A">-&gt; notifications._id · users._id (ObjectId)</text>
+    </g>
+    <line x1="546" y1="827" x2="433" y2="827" stroke="#1E5C7A" stroke-width="1" marker-end="url(#data-model-erd-arrow-link)"/>
+  </g>
 </svg>

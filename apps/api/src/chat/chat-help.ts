@@ -16,7 +16,7 @@ export const helpArticles = {
     text: "Khi còn đăng nhập, mở Hồ sơ → Bảo mật rồi tìm mục Mật khẩu trong phần Bảo mật của tài khoản. Khi quên mật khẩu, dùng Quên mật khẩu ở màn đăng nhập và làm theo bước xác minh. Nếu tài khoản dùng Google, đăng nhập bằng đúng Google đã liên kết." },
   resetPassword: { title: "Khôi phục mật khẩu đăng nhập", href: "/sign-in", terms: ["quen mat khau", "forgot my password", "reset my password"],
     text: "Mở trang Đăng nhập, nhập email hoặc tên đăng nhập rồi chọn Quên mật khẩu nếu tài khoản dùng mật khẩu. Làm theo bước xác minh do Clerk hiển thị. Nếu đăng nhập bằng Google, dùng đúng tài khoản Google đã liên kết." },
-  payment: { title: "Hỗ trợ giao dịch nâng cấp", href: "/upgrade-plans#payment-history", terms: ["chuyen khoan", "da tra tien", "payment status"],
+  payment: { title: "Hỗ trợ giao dịch nâng cấp", href: "/profile?tab=payments", terms: ["chuyen khoan", "da tra tien", "payment status"],
     text: "Bạn có thể kiểm tra trạng thái đơn hàng và lịch sử thanh toán tại trang Nâng cấp gói. Mình chưa thể tra hoặc xác nhận giao dịch trực tiếp trong chat. Nếu đã chuyển khoản nhưng cần đối soát, hãy giữ mã đơn hàng để liên hệ kênh hỗ trợ chính thức." },
   session: { title: "Đăng nhập và phiên tài khoản", href: "/sign-in", terms: ["het phien", "phien het han", "dang xuat", "dang nhap", "sign in", "sign out", "session expired", "log in", "log out"],
     text: "Nếu phiên hết hạn, mở trang đăng nhập và dùng phương thức đã liên kết với tài khoản. Để đăng xuất, mở menu ảnh đại diện rồi chọn Đăng xuất." },

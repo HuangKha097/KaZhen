@@ -59,6 +59,7 @@ import type {
   PagedResponse,
 } from "../admin-types";
 import type { MutationDialogRequest } from "./admin-modals";
+import { UserPromotions } from "./user-promotions";
 import {
   DonutBreakdown,
   KpiStrip,
@@ -694,7 +695,7 @@ export function UsersSection({
               setPage(1);
               setQuery(e.target.value);
             }}
-            placeholder={locale === "vi" ? "Tìm theo tên hoặc Clerk ID…" : "Search name or Clerk ID…"}
+            placeholder={locale === "vi" ? "Tìm theo tên, email hoặc Clerk ID…" : "Search name, email or Clerk ID…"}
           />
         </div>
         <div className="adm-segmented" role="group" aria-label="Role filter">
@@ -843,6 +844,9 @@ export function UsersSection({
               <StatusChip tone={detail.role === "teacher" ? "accent" : "muted"} label={detail.role} />
               {detail.isAdminPrincipal && <StatusChip tone="warn" label="Admin Principal" />}
             </div>
+
+            <UserPromotions key={detail.clerkUserId} user={detail} locale={locale} getToken={getToken} mutate={mutate}
+              openMutation={openMutation} canManage={!isSelf && !protectedAdmin && hasPerm("admin.ops.manage")} onSuccess={message => onToast(message)} />
 
             <dl
               className="grid grid-cols-2 gap-3 rounded-xl border p-3.5 text-[13px]"

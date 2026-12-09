@@ -69,10 +69,11 @@ export class UsersRepository {
     }
   }
 
-  async updateProfile(clerkUserId: string, data: { displayName?: string; locale?: string }) {
-    const update: Record<string, string> = {};
+  async updateProfile(clerkUserId: string, data: { displayName?: string; locale?: string; phoneNumber?: string | null }) {
+    const update: Record<string, string | null> = {};
     if (data.displayName !== undefined) update.displayName = data.displayName;
     if (data.locale !== undefined) update.locale = data.locale;
+    if (data.phoneNumber !== undefined) update.phoneNumber = data.phoneNumber;
     return this.userModel.findOneAndUpdate(
       { clerkUserId, status: "active" }, { $set: update },
       { returnDocument: "after", runValidators: true }
@@ -156,7 +157,7 @@ export class UsersRepository {
       const newTimestamp = Math.max(existing.lastEventTimestamp || 0, eventTimestamp || 0);
       const query = this.userModel.findOneAndUpdate(
         { clerkUserId },
-        { $set: { status: "deleted", lastEventTimestamp: newTimestamp } },
+        { $set: { status: "deleted", lastEventTimestamp: newTimestamp }, $unset: { phoneNumber: "" } },
         { returnDocument: "after", runValidators: true }
       );
       if (session) {
@@ -186,7 +187,7 @@ export class UsersRepository {
       if (err.code === 11000) {
         const query = this.userModel.findOneAndUpdate(
           { clerkUserId },
-          { $set: { status: "deleted", lastEventTimestamp: eventTimestamp || 0 } },
+          { $set: { status: "deleted", lastEventTimestamp: eventTimestamp || 0 }, $unset: { phoneNumber: "" } },
           { returnDocument: "after", runValidators: true }
         );
         if (session) {

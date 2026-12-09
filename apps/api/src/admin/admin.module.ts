@@ -11,6 +11,7 @@ import { ADMIN_ACCESS_READER, USER_RESTRICTIONS_READER } from "../users/users.co
 import { UsersModule } from "../users/users.module.js";
 import { AdminAuditRepository, AdminAuditService } from "./admin-audit.service.js";
 import { AdminController } from "./admin.controller.js";
+import { AdminNotificationsController } from "./admin-notifications.controller.js";
 import {
   AdminConsoleSessionGuard,
   AdminIpAllowlistGuard,
@@ -42,7 +43,7 @@ import {
     TeacherApplicationsModule,
     OpenWorkModule,
   ],
-  controllers: [AdminController],
+  controllers: [AdminController, AdminNotificationsController],
   providers: [
     AdminIndexesService,
     AdminAuditRepository,

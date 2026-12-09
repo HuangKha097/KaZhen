@@ -61,6 +61,7 @@ export interface EffectiveSubscriptionSummary {
   planId: "free" | PaidPlanId | "paid";
   planName: string;
   paid: boolean;
+  adminPromotion?: true;
   billingInterval: BillingInterval | null;
   status: "active" | "expired" | "free";
   startedAt: string | null;
@@ -71,39 +72,12 @@ export interface EffectiveSubscriptionSummary {
   classroomLimits: ClassroomEntitlementLimits;
 }
 
-export interface AccountVerificationSummary {
-  fullName: string;
-  fullNameValid: boolean;
-  emailMasked: string | null;
-  emailVerified: boolean;
-  phoneBound: boolean;
-  phoneMasked: string | null;
-  phoneVerifiedAt: string | null;
-  phoneLocked: boolean;
-  phoneMismatch: boolean;
-  clerkVerifiedPhoneCount: number;
-  activeAccount: boolean;
-  supportContactEmail: string;
-}
-
-export interface WelcomeOfferSummary {
-  eligible: boolean;
-  alreadyUsed: boolean;
-  usedByAccount: boolean;
-  usedByPhone: boolean;
-  eligiblePlanId: PaidPlanId | null;
-  reasons: string[];
-  message: string;
-}
-
 export interface BillingSummary {
   role: "student" | "teacher";
   eligiblePlanId: PaidPlanId;
   paymentGatewayReady: boolean;
   paymentEnvironment?: "sandbox" | "live";
   subscription: EffectiveSubscriptionSummary;
-  verification: AccountVerificationSummary;
-  welcomeOffer: WelcomeOfferSummary;
   quotes: Record<PaidPlanId, Record<BillingInterval, PlanQuote>>;
   classroomEntitlement: ClassroomEntitlementLimits;
 }
@@ -136,6 +110,7 @@ export interface PaymentOrder {
   provider: string;
   environment: string;
   status: PaymentOrderStatus;
+  serverNow?: string;
   reviewReason: string | null;
   expiresAt: string;
   paidAt: string | null;
@@ -188,46 +163,6 @@ export function fetchBillingPlans(signal?: AbortSignal): Promise<BillingPlanCata
 
 export function fetchBillingSummary(token: string, signal?: AbortSignal): Promise<BillingSummary> {
   return billingRequest<BillingSummary>("/billing/summary", token, { signal });
-}
-
-export function updateValidatedFullName(
-  token: string,
-  fullName: string,
-): Promise<{ fullName: string; fullNameValid: boolean }> {
-  return billingRequest("/billing/profile/name", token, {
-    method: "PATCH",
-    body: JSON.stringify({ fullName }),
-  });
-}
-
-export function checkPhoneOtpRateLimit(
-  token: string,
-  phoneNumber: string,
-): Promise<{ allowed: true; normalizedPhoneE164: string; cooldownSeconds: number }> {
-  return billingRequest("/billing/phone/otp-check", token, {
-    method: "POST",
-    body: JSON.stringify({ phoneNumber }),
-  });
-}
-
-export function reportPhoneOtpFailure(
-  token: string,
-  phoneNumber: string,
-): Promise<{ locked: boolean; attemptsRemaining: number; message: string }> {
-  return billingRequest("/billing/phone/otp-failure", token, {
-    method: "POST",
-    body: JSON.stringify({ phoneNumber }),
-  });
-}
-
-export function bindVerifiedPhone(
-  token: string,
-  phoneNumber: string,
-): Promise<{ bound: boolean; alreadyBound?: boolean; phoneMasked: string; phoneVerifiedAt: string; message: string }> {
-  return billingRequest("/billing/phone/bind", token, {
-    method: "POST",
-    body: JSON.stringify({ phoneNumber }),
-  });
 }
 
 export function createBillingOrder(

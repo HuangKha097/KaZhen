@@ -23,6 +23,7 @@ import {
 } from "../progress/vietnam-time.js";
 import { UsersRepository } from "../users/users.repository.js";
 import { MediaService } from "../media/media.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import type {
   ChallengeQuestionDto,
   CreateChallengeDto,
@@ -59,7 +60,8 @@ export class ChallengesService {
     private readonly streakService: StreakService,
     @InjectConnection() private readonly connection: Connection,
     @Optional() private readonly usersRepository?: UsersRepository,
-    @Optional() private readonly mediaService?: MediaService
+    @Optional() private readonly mediaService?: MediaService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {}
 
   private async isCurrentTeacher(userId: string, teacherId: string): Promise<boolean> {
@@ -468,6 +470,9 @@ export class ChallengesService {
       challenge.version
     );
     if (!updated) await this.throwMutationConflict(challengeId);
+    if (updated?.status === "published" && (dto.startAt !== undefined || dto.deadline !== undefined)) {
+      await this.notifications?.advanceQueued([`learning.challenge:${challengeId}`, `learning.challenge.result:${challengeId}`]);
+    }
     return this.formatTeacherChallenge(updated!);
   }
 
@@ -588,6 +593,19 @@ export class ChallengesService {
     }, challenge.version);
     if (!updated) await this.throwMutationConflict(challengeId);
 
+    const actionUrl = `/classes?classId=${classId}&tab=challenge`;
+    await this.notifications?.emit({
+      eventKey: `learning.challenge:${challengeId}`, type: "LEARNING", classId, actionUrl,
+      title: "Bài thi mới trong lớp", message: "Một bài thi đã mở. Vào lớp để xem thời hạn và làm bài.",
+      titleEn: "New class exam", messageEn: "An exam is open. Visit your class to see the deadline and take it.",
+      eventRef: { kind: "CHALLENGE", id: challengeId }, nextAttemptAt: updated!.startAt,
+    });
+    await this.notifications?.emit({
+      eventKey: `learning.challenge.result:${challengeId}`, type: "LEARNING", classId, actionUrl,
+      title: "Đã có kết quả bài thi", message: "Vào lớp để xem kết quả của bạn.",
+      titleEn: "Exam results are available", messageEn: "Visit your class to view your result.",
+      eventRef: { kind: "CHALLENGE_RESULT", id: challengeId }, nextAttemptAt: updated!.deadline,
+    });
     return this.formatTeacherChallenge(updated!);
   }
 

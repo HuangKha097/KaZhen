@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { LessonsRepository } from "./lessons.repository.js";
 import { LessonVersionsRepository } from "./lesson-versions.repository.js";
@@ -10,6 +11,7 @@ import { ActivitiesRepository } from "./activities.repository.js";
 import { ClassesRepository } from "../classes/classes.repository.js";
 import { ClassesService } from "../classes/classes.service.js";
 import { MediaService } from "../media/media.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import type {
   ActivityUnitDto,
   CreateActivityDto,
@@ -60,6 +62,7 @@ export class LessonsService {
     private readonly classesRepository: ClassesRepository,
     private readonly classesService: ClassesService,
     private readonly mediaService: MediaService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {}
 
   private reviewSettings(dto: Pick<UpdateLessonDto, "opensAt" | "closesAt" | "passScore">,
@@ -659,6 +662,15 @@ export class LessonsService {
       status: "published",
       publishedVersion: draftVersion.version,
     });
+    if (updatedLesson?.scope === "class" && updatedLesson.classId && !lesson.publishedVersion) {
+      const classId = String(updatedLesson.classId);
+      await this.notifications?.emit({
+        eventKey: `learning.lesson:${lessonId}`, type: "LEARNING", classId, actionUrl: `/classes?classId=${classId}`,
+        eventRef: { kind: "LESSON", id: lessonId },
+        title: "Bài học mới trong lớp", message: "Giáo viên vừa xuất bản một bài học. Vào lớp để xem bài.",
+        titleEn: "New class lesson", messageEn: "Your teacher published a lesson. Visit your class to view it.",
+      });
+    }
 
     return {
       id: updatedLesson!._id.toString(),

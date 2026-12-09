@@ -1,0 +1,12 @@
+{
+  "id": 0,
+  "gateway": "SePay",
+  "accountNumber": "0000000000",
+  "subAccount": null,
+  "transferType": "in",
+  "transferAmount": 10000,
+  "accumulated": 10000,
+  "code": "SEPAYTEST",
+  "content": "SEPAY TEST WEBHOOK",
+  "description": "SePay test webhook delivery"
+}

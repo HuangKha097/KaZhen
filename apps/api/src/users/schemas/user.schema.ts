@@ -17,6 +17,9 @@ export class User {
   @Prop({ default: "" })
   displayName!: string;
 
+  @Prop({ type: String, default: null })
+  phoneNumber?: string | null;
+
   @Prop({ default: "active", enum: ["active", "suspended", "deleted"] })
   status!: string;
 

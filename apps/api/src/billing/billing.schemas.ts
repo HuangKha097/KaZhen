@@ -27,6 +27,12 @@ export const SubscriptionSchema = strictSchema("subscriptions", {
   finalPriceVnd: { type: Number, required: true, min: 0 },
   welcomeOfferApplied: { type: Boolean, required: true, default: false },
   source: { type: String, required: true, enum: ["admin_grant", "payment", "migration", "test"] },
+  adminGrantedBy: { type: String },
+  grantReason: { type: String },
+  revokedBy: { type: String },
+  revokedAt: { type: Date },
+  revokeReason: { type: String },
+  supersededAt: { type: Date },
   activationKey: { type: String, required: true },
   paymentOrderId: { type: String, default: null },
   renewalHistory: {
@@ -53,6 +59,7 @@ SubscriptionSchema.index({ activationKey: 1 }, { unique: true });
 SubscriptionSchema.index({ "renewalHistory.activationKey": 1 }, { unique: true, sparse: true });
 SubscriptionSchema.index({ userId: 1 }, { unique: true, partialFilterExpression: { status: "active" } });
 SubscriptionSchema.index({ userId: 1, expiresAt: -1 });
+SubscriptionSchema.index({ status: 1, expiresAt: 1 });
 
 export const UserPhoneBindingSchema = strictSchema("user_phone_bindings", {
   userId: { type: String, required: true },
@@ -176,6 +183,7 @@ export const PaymentTransactionSchema = strictSchema("payment_transactions", {
   referenceCode: { type: String, default: null },
   gateway: { type: String, required: true },
   accountNumberMasked: { type: String, required: true },
+  receivingAccountHash: { type: String, default: null, match: /^[a-f0-9]{64}$/ },
   subAccountMasked: { type: String, default: null },
   transferType: { type: String, required: true, enum: ["in", "out"] },
   amountVnd: { type: Number, required: true, min: 1 },

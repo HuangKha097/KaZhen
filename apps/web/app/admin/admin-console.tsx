@@ -52,6 +52,8 @@ import {
   toClerkReverificationHint,
 } from "./admin-metrics";
 import type { AdminMe, AdminPermission, AdminSectionId } from "./admin-types";
+import { NotificationsSection } from "./components/notifications-section";
+import { Bell } from "lucide-react";
 import { ActionIntentDialog, MutationDialog, type MutationDialogRequest } from "./components/admin-modals";
 import { AdminTooltipHost, StatusChip } from "./components/admin-primitives";
 import {
@@ -123,6 +125,7 @@ const NAV_GROUPS: NavGroupDef[] = [
     labelEn: "Operations & safety",
     items: [
       { id: "payments", vi: "Thanh toán", en: "Payments", perm: "admin.ops.read", icon: <CreditCard size={16} strokeWidth={1.4} /> },
+      { id: "notifications", vi: "Thông báo", en: "Notifications", perm: "admin.ops.read", icon: <Bell size={16} strokeWidth={1.4} /> },
       { id: "ops", vi: "Vận hành", en: "Operations", perm: "admin.ops.read", icon: <Activity size={16} strokeWidth={1.4} /> },
       { id: "security", vi: "An ninh", en: "Security", perm: "admin.security.read", icon: <Shield size={16} strokeWidth={1.4} /> },
       { id: "audit", vi: "Kiểm toán", en: "Audit log", perm: "admin.audit.read", icon: <ScrollText size={16} strokeWidth={1.4} /> },
@@ -891,6 +894,7 @@ export function AdminConsole() {
           {activeSection === "media" && <MediaSection {...sharedProps} />}
           {activeSection === "ai" && <AiSection {...sharedProps} />}
           {activeSection === "payments" && <PaymentsSection {...sharedProps} />}
+          {activeSection === "notifications" && <NotificationsSection {...sharedProps} />}
           {activeSection === "ops" && <OpsSection {...sharedProps} />}
           {activeSection === "security" && <SecuritySection {...sharedProps} />}
           {activeSection === "audit" && <AuditSection {...sharedProps} />}

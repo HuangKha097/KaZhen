@@ -1,4 +1,5 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { normalizePhoneToE164 } from "../billing/verification.utils.js";
 import type { UpdateProfileDto } from "./profile.dto.js";
 import type { ClientSession } from "mongoose";
 import { UsersRepository } from "./users.repository.js";
@@ -9,6 +10,11 @@ export class UsersService {
   findByClerkId(id: string, session?: ClientSession) { return this.users.findByClerkId(id, session); }
   findOrCreateFromClerk(id: string, session?: ClientSession) { return this.users.findOrCreateFromClerk(id, session); }
   async updateProfile(id: string, data: UpdateProfileDto) {
+    if (data.phoneNumber != null) {
+      const phoneNumber = normalizePhoneToE164(data.phoneNumber);
+      if (!phoneNumber) throw new BadRequestException({ code: "INVALID_PHONE_NUMBER" });
+      data = { ...data, phoneNumber };
+    }
     await this.users.findOrCreateFromClerk(id);
     const profile = await this.users.updateProfile(id, data);
     if (!profile) throw new ForbiddenException();

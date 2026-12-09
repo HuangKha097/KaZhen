@@ -45,7 +45,7 @@ Toàn bộ API của `apps/api` đặt dưới prefix `/api/v1` (cấu hình t�
 | Nhóm nghiệp vụ | Phương thức & Đường dẫn dưới `/api/v1` | Xác thực / Quyền & Hành vi chính |
 | --- | --- | --- |
 | **Health & Webhooks** | `GET /health`<br>`POST /webhooks/clerk`<br>`POST /webhooks/clerk-email` | Công khai cho health probe; Webhooks xác minh chữ ký HMAC Svix trên **raw body** (`CLERK_WEBHOOK_SIGNING_SECRET`) cho đồng bộ danh tính và hàng đợi gửi email qua Resend. |
-| **Hồ sơ & Tiến độ** | `GET /me`, `GET /users/me`, `PATCH /me`<br>`GET /me/progress`, `GET /progress/*` | Clerk Bearer JWT. `PATCH /me` chỉ nhận `displayName` và `locale` (`vi`\|`en`); `GET /me` đính kèm `canReviewTeachers` và mảng `restrictions: [{ type, expiresAt }]` (chỉ hạn chế đang hiệu lực, không lộ tên luật/điểm rủi ro); trả `Cache-Control: no-store`. |
+| **Hồ sơ & Tiến độ** | `GET /me`, `GET /users/me`, `PATCH /me`<br>`GET /me/progress`, `GET /progress/*` | Clerk Bearer JWT. `PATCH /me` nhận `displayName`, `locale` (`vi`\|`en`) và `phoneNumber` tùy chọn (`string` chuẩn hóa E.164 hoặc `null` để xóa); `GET /me` đính kèm `canReviewTeachers` và mảng `restrictions: [{ type, expiresAt }]` (chỉ hạn chế đang hiệu lực, không lộ tên luật/điểm rủi ro); trả `Cache-Control: no-store`. |
 | **Lớp học** | `POST /classes`, `GET /classes`, `POST /classes/join`<br>`PATCH /classes/:classId/members/:memberId` | Giáo viên tạo lớp (sinh mã 6 ký tự) và duyệt/từ chối/thu hồi thành viên; học sinh gửi mã tham gia hoặc rời lớp. |
 | **Bài học & Media học liệu** | `GET /lessons`, `POST /lessons`, `GET /lessons/:id`, `PATCH /lessons/:id`, `POST /lessons/:id/publish`<br>`POST /media/upload`, `POST /media/:assetId/grant`, `POST /media/:assetId/renew`, `GET /media/:assetId/stream` | Khách xem bài `public` đã xuất bản; thành viên `approved` xem bài `class`. Audio học liệu phát qua Backend Streaming Proxy hỗ trợ `Range` (`206 Partial Content`), kiểm tra lại membership trên mỗi request. |
 | **Tạo bài từ PDF & Luyện tập** | `POST /lessons/:lessonId/pdf-review` (và `/stream` NDJSON)<br>`POST /lessons/:lessonId/pdf-review/pages/:page`<br>`POST /lessons/:lessonId/pdf-review/activity`<br>`POST /classes/:classId/challenges/pdf-review/stream`<br>`POST /practice-attempts`, `GET /practice-attempts/:attemptId`<br>`POST /practice-attempts/:attemptId/answers`, `POST /practice-attempts/:attemptId/complete`<br>`GET /practice-attempts/:attemptId/review-sources/:index`<br>`GET /practice-attempts/:attemptId/units/:unitId/image`<br>`GET /practice-attempts/class-lesson/:id/results`<br>`GET /me/practice-attempts` | Giáo viên tạo nháp câu hỏi từ 1–3 PDF, render trang JPEG để cắt ảnh câu hỏi, lưu hoạt động kèm PDF gốc trên Cloudinary `authenticated`. Học sinh làm bài, chấm câu trả lời đầu tiên, đọc PDF nguồn/ảnh cắt khi còn quyền lớp và cộng +10 XP nguyên tử khi hoàn thành. |
@@ -57,9 +57,16 @@ Toàn bộ API của `apps/api` đặt dưới prefix `/api/v1` (cấu hình t�
 
 *(Lưu ý: `SpikeController` dưới `/spike/*` chỉ phục vụ các phép kiểm hạ tầng có rào chắn `ENABLE_DB_FIXTURES=true` trên database `kazhen_test_*`, bị vô hiệu hóa hoàn toàn trên môi trường vận hành).*
 
+| Hộp thư | Endpoint dưới `/api/v1` | Quyền |
+| --- | --- | --- |
+| Người dùng | `GET /notifications?filter=all\|unread&page&limit`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all` | Phiên Clerk và hồ sơ KaZhen; truy vấn theo `users._id` từ guard. |
+| Admin đọc | `GET /admin/notifications`, `GET /admin/notifications/stats`, `GET /admin/notifications/:id` | `admin.ops.read`; danh sách phân trang và lọc tiêu đề, trạng thái, loại, nguồn. |
+| Admin soạn | `POST /admin/notifications`, `PATCH /admin/notifications/:id`, `POST /admin/notifications/preview-recipients` | `admin.ops.manage`; chỉnh bản nháp theo revision. |
+| Admin phát hành | `POST /admin/notifications/:id/publish`, `POST /admin/notifications/:id/revoke`, `DELETE /admin/notifications/:id` | `admin.ops.manage`, Clerk step-up L2 và audit theo operation key. |
+
 ---
 
-## 3. Thiết kế Cơ sở dữ liệu (MongoDB Atlas — 42 Collections)
+## 3. Thiết kế Cơ sở dữ liệu (MongoDB Atlas)
 
 ![Mô hình dữ liệu và 42 Collections của KaZhen](./diagrams/data-model-erd.svg)
 
@@ -69,7 +76,7 @@ Hệ thống sử dụng **MongoDB Atlas Replica Set** thông qua Mongoose 9.10.
 - **Bootstrap Gate:** `FoundationIndexesService.onApplicationBootstrap` tạo và đối chiếu `listIndexes()` cho các foundation models trước khi mở cổng nhận traffic; nếu thiếu/sai cấu hình chỉ mục hoặc xuất hiện TTL trái phép thì ứng dụng dừng khởi động thay vì tự xóa dữ liệu. Các collection V3 dùng công cụ migration bổ sung (`apps/api/scripts/v3-p1-01-migrate.mjs`) có chế độ dry-run và JSON Schema validator mức `strict` trên server MongoDB.
 - **Giao dịch đa tài liệu:** `TransactionService.run(callback)` mở phiên giao dịch replica set (`readConcern: "snapshot"`, `writeConcern: "majority"`, `readPreference: "primary"`). Mọi lệnh truy vấn trong callback truyền `session` và `await` tuần tự; tuyệt đối không gọi HTTP/Cloudinary/Resend bên trong callback vì driver có thể retry toàn bộ hàm khi gặp xung đột tạm thời.
 
-### 3.2. Danh mục đầy đủ 42 Physical Collections trong Source Code
+### 3.2. Danh mục 42 collections nền (Billing và auth mở rộng bên dưới)
 
 | Nhóm | Tên Collection vật lý | Ràng buộc / Chỉ mục chính & Vai trò |
 | --- | --- | --- |
@@ -117,18 +124,55 @@ Hệ thống sử dụng **MongoDB Atlas Replica Set** thông qua Mongoose 9.10.
 | | `security_counters` | Unique `(key, bucket)`, index `(userId, bucket)`, `(metric, bucket)`, **TTL index `expiresAt` (2 ngày)**; bộ đếm hành vi theo phút UTC được gom trong RAM và flush mỗi `30 giây` bằng `$inc` (chấp nhận mất tối đa một cửa sổ 30s trong RAM khi tiến trình restart). |
 | | `abuse_cases` | Index `(status, severity, updatedAt)`, `(userId, status)`; gộp cảnh báo đang mở theo từng người dùng kèm `riskScore` suy giảm theo chu kỳ nửa đời 24 giờ và lịch sử xử lý (`open` → `acknowledged` → `resolved` \| `false_positive`). |
 | | `user_restrictions` | Index `(userId, type)`, **TTL index `expiresAt`** (bắt buộc có `expiresAt` với `source: "system"`); lưu hạn chế tạm thời đảo ngược được (`chat_cooldown`, `chat_reduced_quota`, `chat_disabled`, `join_blocked`, `upload_blocked`, `request_slowdown`). |
-| **Billing, Xác minh & Chống lạm dụng ưu đãi (4)** | `subscriptions` | Unique `activationKey`, partial unique `userId` (`status: "active"`), index `(userId, expiresAt: -1)`; lưu chu kỳ `MONTHLY`/`YEARLY`, giá VNĐ nguyên, cờ `welcomeOfferApplied` và đồng bộ `ai_chat_accounts` trong transaction. |
-| | `user_phone_bindings` | Partial unique `userId` (`status: "active"`), partial unique `phoneHash` (`status: "active"`), index `(phoneHash, status)`; lưu HMAC-SHA256 `phoneHash` (`PHONE_HASH_SECRET`) và số che bớt, khóa thay đổi sau xác minh OTP. |
+| **Billing, ưu đãi và dữ liệu lịch sử (6)** | `subscriptions` | Unique `activationKey`, unique sparse `renewalHistory.activationKey`, partial unique `userId` (`status: "active"`), index `(userId, expiresAt: -1)`; lưu chu kỳ `MONTHLY`/`YEARLY`, giá VNĐ nguyên, cờ `welcomeOfferApplied` và đồng bộ `ai_chat_accounts` trong transaction. Gia hạn cùng gói cộng từ ngày hết hạn, không reset credit đã dùng. Ưu đãi Admin dùng `source: admin_grant`, `adminGrantedBy`, `grantReason`, các trường thu hồi và `supersededAt` khi mua gói. |
+| | `user_phone_bindings` | Partial unique `userId` (`status: "active"`), partial unique `phoneHash` (`status: "active"`), index `(phoneHash, status)`; dữ liệu liên kết cũ lưu hash và số che bớt, được giải phóng khi tài khoản bị xóa. Hồ sơ tùy chọn dùng `users.phoneNumber`. |
 | | `promotion_redemptions` | Unique `(promotionId, userId)`, unique `(promotionId, phoneHash)`, unique `activationKey`, **TTL index `retentionUntil`** (mặc định 365 ngày); tồn tại độc lập với vòng đời `users` (không cascade delete khi xóa tài khoản). |
-| | `phone_verification_limits` | Unique `key`, **TTL index `expiresAt`**; chống spam OTP (cooldown 60s, tối đa 5 lần/24h theo user/phone, khóa tạm 30 phút sau 5 lần nhập sai). |
+| | `phone_verification_limits` | Unique `key`, **TTL index `expiresAt`**; dữ liệu giới hạn OTP cũ tự hết hạn. Các route OTP Billing đã gỡ. |
+| | `payment_orders` | Unique `paymentCode`, unique `(userId, idempotencyKey)`, phân trang `(userId, createdAt, _id)` và `(status, createdAt, _id)`; snapshot giá/gói/tài khoản nhận, `environment`, OCC `revision`; **không TTL**. Trạng thái `PENDING`, `PAID`, `EXPIRED`, `CANCELLED`, `NEEDS_REVIEW`. |
+| | `payment_transactions` | Unique `(provider, environment, providerTransactionId)`; index theo đơn, mã thanh toán và trạng thái; **không TTL**. Lưu hash payload, tài khoản che bớt và `receivingAccountHash` SHA-256 của tài khoản nhận đã xác minh; không lưu narrative ngân hàng mới vì có thể chứa PII người gửi. Bản ghi cũ thiếu hash không được đối soát cấp quyền, cần xác minh/vận hành riêng. |
+
+### 3.1. SePay Payment & Billing
+
+- Backend định giá theo `billing/plan-catalog.ts`, giữ Student Plus `89.000đ/tháng`, Teacher Pro `199.000đ/tháng` cùng ưu đãi tháng/năm trong [PRD](./PRD.md). Không nhận giá, role hay ngày hết hạn từ client. Kích hoạt dùng giá snapshot của đơn, kể cả khi bảng giá thay đổi.
+- API có xác thực: `POST/GET /api/v1/billing/orders`, `GET /api/v1/billing/orders/:orderId`, `POST /api/v1/billing/orders/:orderId/cancel`; chỉ chủ sở hữu trong môi trường cấu hình được đọc/hủy đơn. Response đơn có `serverNow` để Checkout tính countdown; server quyết định thời hạn.
+- Webhook: `POST /api/v1/webhooks/sepay`, hỗ trợ alias `POST /api/webhooks/sepay` cho cấu hình Ngrok hiện có. Chỉ nhận JSON, xác thực `X-SePay-Signature: sha256=<hex>` trên `<X-SePay-Timestamp>.<raw bytes>`, so sánh constant-time và cửa sổ mặc định ±300 giây. Giới hạn kiểm chứng payload 64 KiB. Contract theo [SePay HMAC](https://developer.sepay.vn/vi/sepay-webhooks/xac-thuc).
+- Sau xác thực HMAC, nhánh `CONNECTIVITY_TEST` chỉ nhận profile Gửi thử đã quan sát: `id: 0`, gateway `SePay`, tài khoản placeholder toàn số 0, các dấu hiệu test đồng nhất trong code/content/description, tiền VNĐ nguyên hợp lệ; ngày/reference nếu có phải hợp lệ. Không cố định số tiền mẫu. Profile chưa nhận diện đi qua validator giao dịch thật (`id > 0`, bắt buộc ngày giao dịch), không tự trả thành công. Probe trả `201 {success:true}` và không truy cập persistence tài chính, subscription hoặc credit. Nguồn: [SePay Gửi thử](https://developer.sepay.vn/vi/sepay-webhooks/tao-webhook); sample test không chứng minh thanh toán thật.
+- Chỉ tự kích hoạt với tiền vào, đúng tài khoản nhận snapshot, đúng mã và đúng số tiền; thời điểm chuyển tiền phải trong cửa sổ của đơn. Webhook đến trễ vẫn được xử lý nếu chuyển khoản đúng hạn. Sai lệch, thanh toán sau hủy hoặc ngoài hạn chuyển sang đối soát; giao dịch thiếu mã không tự cấp quyền.
+- Order, transaction, subscription và entitlement được ghi tuần tự trong `TransactionService.run` (`snapshot`/`majority`). Giao dịch khớp đơn dùng giá snapshot và kiểm tra tài khoản, vai trò hiện tại trong DB. Unique transaction ID và activation key ngăn webhook retry cấp quyền/gia hạn trùng. Lỗi DB rollback để có thể gửi lại; HTTP `201` và `{success:true}` chỉ trả sau commit.
+- Admin dùng `/api/v1/admin/payments/{overview,orders,transactions}` và `POST /api/v1/admin/payments/transactions/:id/reconcile`. Quyền `admin.ops.read`/`admin.ops.manage`, thao tác đối soát yêu cầu MFA mức L2, operation key và audit cùng transaction. Không cho giao dịch sai tài khoản hoặc khác môi trường kích hoạt subscription. Overview/danh sách mặc định lọc môi trường đang cấu hình; chọn môi trường khác chỉ ở API quản trị đọc.
+- `SEPAY_ENABLED`, `SEPAY_ENVIRONMENT`, `SEPAY_BANK_NAME`, `SEPAY_ACCOUNT_NUMBER`, `SEPAY_ACCOUNT_NAME`, `SEPAY_PAYMENT_PREFIX`, `SEPAY_WEBHOOK_SECRET`, `SEPAY_ORDER_EXPIRY_MINUTES`, `SEPAY_WEBHOOK_TOLERANCE_SECONDS` cấu hình phía server. Production phải bật rõ ràng và đặt `live`/`production`; thiếu/sai môi trường hoặc cấu hình sandbox thì fail closed. Dùng DB, secret và tài khoản sandbox riêng, không tái sử dụng cho production.
+- SePay retry tối đa 7 lần, khoảng cách 1/1/2/3/5/8/13 phút, khi mất kết nối/timeout hoặc bật retry khi HTTP ngoài 2xx; quá cửa sổ dùng nhật ký gửi lại thủ công và đối soát Admin. Chưa có worker Transaction API vì không yêu cầu API credential. Nguồn: [SePay webhook/retry](https://docs.sepay.vn/tich-hop-webhooks.html).
+- Kiểm chứng ngày 09/12/2026: HTTP/unit và MongoDB replica-set fixture `kazhen_test_*` đã chạy, bao gồm probe không ghi dữ liệu và thanh toán sandbox mô phỏng. Request Gửi thử từ SePay qua Ngrok trước sửa đã được đối chiếu: HMAC hợp lệ, response `400 VALIDATION_ERROR` tại `id: 0`; đây là khác biệt profile kiểm tra kết nối, không phải lỗi raw body. Sau cập nhật API/Web local, probe ký HMAC gửi qua HTTPS Ngrok trả `201 CONNECTIVITY_TEST`, chữ ký giả/timestamp cũ trả `401`, payload chưa nhận diện trả `400`. **Chưa kiểm chứng** lần Gửi thử mới từ Dashboard sau sửa, chuyển tiền thật hoặc production. Test DB yêu cầu `ENABLE_DB_FIXTURES=true`, non-production và tự xóa DB tạm.
+- Security gate chưa đạt production: `pnpm audit --prod` ngày 09/12/2026 báo 3 Critical, 11 High, 17 Moderate, 1 Low trong dependency hiện tại (không thêm dependency ở đợt SePay này). Bao gồm [Next.js Image Optimization RCE](https://github.com/advisories/GHSA-2464-fhr4-w9xw), [Next.js cache RCE](https://github.com/advisories/GHSA-673q-mjm6-r5xr), [MongoDB driver SRV validation](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c) và các advisory Mongoose/body-parser. Đây là kết quả audit phiên bản, chưa chứng minh khả năng khai thác trong cấu hình triển khai; cần xử lý dependency và regression trước production. MCP Safe scan source Billing/Admin Ops không báo finding; scan tĩnh không thay thế dependency audit hoặc kiểm thử SePay thực.
+
+### 3.2. Ưu đãi do Admin cấp
+
+- **Admin → Người dùng → Gói dịch vụ và ưu đãi.** Tìm theo tên, email đầy đủ hoặc ID. Chọn tài khoản, thời hạn và xem ngày dự kiến. Xác nhận với lý do 10–500 ký tự. Cấp lại phải tích xác nhận. Thu hồi từ dòng ưu đãi còn hiệu lực.
+- `GET /api/v1/admin/users/:userId/billing` trả gói hiện tại và lịch sử ưu đãi. `POST /api/v1/admin/users/:userId/promotions` nhận `planId`, `durationDays` (1–365, mặc định 30), `confirmRepeat`, `reason`, `operationKey`. `POST /api/v1/admin/users/:userId/promotions/:promotionId/revoke` nhận `reason` và `operationKey`. Hai thao tác ghi yêu cầu `admin.ops.manage` và MFA L2, dùng audit receipt cùng transaction. Lịch sử đọc tối đa 50 lần cấp gần nhất và giữ các redemption cũ theo TTL hiện có.
+- Tái sử dụng partial unique index của subscription active theo user và operation receipt. Grant và thu hồi cập nhật AI entitlement trong cùng transaction, giữ bộ đếm đã dùng. Gói trả phí chặn cấp chồng. Khi mua cùng gói còn ưu đãi, đóng ưu đãi và cộng kỳ đã mua từ mốc hết hạn của ưu đãi. Hết hạn được tính lúc đọc bằng giờ server. Grant không tạo dòng thanh toán.
+- Schema thêm các field tùy chọn vào `subscriptions` và `users.phoneNumber`. Không cần backfill hoặc đổi index. Giữ các subscription, đơn, giao dịch và redemption lịch sử. Đơn giảm giá cũ dùng giá snapshot và kiểm tra lịch sử đã dùng theo tài khoản.
+- Mục AI Tutor chỉ điều chỉnh credit. Mọi thao tác cấp gói mới dùng mục Người dùng để kiểm tra vai trò và bảo toàn gói đang hoạt động.
 
 ---
+
+### 3.3. Notification Center
+
+`notifications` lưu nội dung văn bản, loại, mức ưu tiên, nguồn và vòng đời. `notification_recipients` lưu mỗi lần phân phối theo khóa duy nhất `(notificationId, userId)`; `userId` tham chiếu ObjectId của `users`. Chỉ thông báo đã phát hành, còn hạn 7 ngày và có biên nhận của chính người dùng mới xuất hiện trong hộp thư và số chưa đọc. Thu hồi ẩn ngay ở lần tải tiếp theo. Admin giữ lịch sử phân phối và tổng hợp số gửi/nhận/đọc trong 90 ngày; hai collection chưa có TTL xóa dữ liệu.
+
+Admin xem trước số lượng theo role, entitlement thực tế hoặc danh sách tài khoản. Backend tính lại tập người nhận lúc gửi, dùng transaction ghi biên nhận theo lô 200 và chuyển trạng thái sau khi ghi thành công. Đích điều hướng là các tuyến nội bộ cho phép và tiếp tục qua kiểm tra quyền của trang đích. Nội dung được hiển thị dưới dạng văn bản.
+
+Trong Admin Console, mở **Vận hành → Thông báo → Tạo thông báo**. Chọn nhóm nhận, kiểm tra bản xem trước và số người, rồi lưu bản nháp. Mở **Chi tiết → Gửi** để xác nhận với MFA. Mục **Đã gửi** hiển thị số người nhận và lượt đọc; muốn rút lại thông báo, dùng **Chi tiết → Thu hồi** và ghi lý do.
+
+Thông báo hệ thống được đưa vào hàng đợi MongoDB sau khi nghiệp vụ chính thành công. Cùng một đơn thanh toán đã kích hoạt dùng chung khóa sự kiện giữa webhook SePay và đối soát thủ công. Gửi thử kết nối và giao dịch chờ xử lý không tạo thông báo. Các producer còn lại gồm cấp/thu hồi ưu đãi, xét duyệt giảng viên, tạm khóa/khôi phục tài khoản, duyệt vào lớp, xuất bản bài học/bài tập và bài thi. Kết quả thử thách tuần chỉ được gửi sau hạn cho học sinh đã nộp và vẫn thuộc lớp. Kết quả rubric chỉ gửi cho chủ bài nộp đủ quyền và không chứa điểm hay phản hồi. Khi lớp hoặc lịch thay đổi trước lúc phân phối, bộ xử lý kiểm tra lại trạng thái nguồn.
+
+`AdminOutboxService` dùng nhịp 30 giây hiện có để xử lý thông báo đến hạn và phát hiện gói/ưu đãi hết hạn trong 7 ngày gần đây. Trường hợp còn gói thay thế hợp lệ, đã thu hồi hoặc cùng gói đã gia hạn được loại khỏi phân phối. Đợt phân phối lỗi được thử lại có backoff. Nếu chưa ghi được sự kiện vào MongoDB, mỗi tiến trình thử lại tối đa 100 sự kiện đang chờ trong bộ nhớ và ghi mã lỗi; tiến trình dừng trước khi ghi bền vững có thể làm mất sự kiện chưa lưu. Các ngả gọi lại nghiệp vụ có khóa ổn định nên có thể ghi lại cùng sự kiện an toàn.
 
 ## 4. Xác thực, Phân quyền, Media riêng tư & Caching
 
 ![Chuỗi tương tác Upload Media riêng tư, Nộp bài nguyên tử và Chấm Rubric V3](./diagrams/seq-open-work-lifecycle.svg)
 
 ### 4.1. Xác thực & Đồng bộ danh tính (Clerk)
+- Trong Clerk Dashboard → User & authentication → Phone, bỏ yêu cầu số điện thoại khi đăng ký. Email/Google và MFA cho Admin tiếp tục dùng cấu hình Clerk. Số tùy chọn của KaZhen lưu riêng trong `users.phoneNumber`, chỉ trả cho chủ hồ sơ qua `/me`, xóa khi chủ tài khoản xóa hồ sơ.
 - Trình duyệt lấy session JWT qua Clerk SDK và gọi API bằng header `Authorization: Bearer <token>` (không phụ thuộc cookie chéo domain giữa Vercel và Render).
 - `AuthGuard` tại NestJS xác minh chữ ký JWT, hạn dùng và nguồn phát hành qua `@clerk/backend`. Ở request đầu tiên sau khi đăng ký (khi webhook có thể đến trễ), `UsersService.findOrCreateFromClerk` khởi tạo hồ sơ `student` an toàn mà không ghi đè `role` nội bộ đã cấp.
 - Webhook `/api/v1/webhooks/clerk` xử lý `user.created`, `user.updated`, `user.deleted` idempotent trong cùng transaction với `webhookreceipts`, dùng `lastEventTimestamp` chặn sự kiện đến muộn (out-of-order) và vô hiệu hóa tài khoản đã xóa (`status: "deleted"`).

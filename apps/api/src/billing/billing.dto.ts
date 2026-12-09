@@ -42,14 +42,6 @@ export class BillingOrdersQueryDto extends PaginationDto {
   status?: "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "NEEDS_REVIEW";
 }
 
-export class PhoneNumberInputDto {
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
-  @IsString()
-  @MinLength(8)
-  @MaxLength(32)
-  phoneNumber!: string;
-}
-
 export class UpdateFullNameDto {
   @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()

@@ -19,6 +19,7 @@ import { operationFingerprint } from "../contract/operations.js";
 import { toVietnamLocalDate } from "../progress/vietnam-time.js";
 import { StreakService } from "../progress/streak.service.js";
 import { DailyActivitiesRepository } from "../progress/daily-activities.repository.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import { OpenWorkAuthService } from "./auth.service.js";
 import { OpenWorkMediaGatewayService } from "./media-gateway.service.js";
 import { OpenWorkReconciliationService } from "./reconciliation.service.js";
@@ -139,6 +140,7 @@ export class OpenWorkService {
     @Optional() @InjectConnection() private readonly connection?: Connection,
     @Optional() private readonly streakService?: StreakService,
     @Optional() private readonly dailyActivitiesRepo?: DailyActivitiesRepository,
+    @Optional() private readonly notifications?: NotificationService,
   ) {
     this.gateway = mediaGateway || new OpenWorkMediaGatewayService();
     this.reconciliation =
@@ -307,13 +309,15 @@ export class OpenWorkService {
 
   async publishActivity(actorId: string, activityId: string, dto: PublishOpenActivityDto) {
     this.authService.preventImpersonation(actorId, dto as any);
-    return this.operationTransaction(async session => {
+    let classId: string | undefined;
+    const published = await this.operationTransaction(async session => {
       const fingerprint = operationFingerprint(actorId, "publish_activity", activityId, JSON.parse(JSON.stringify(dto)));
       const activity = await this.sessionRead(this.activityModel.findById(activityId), session);
       if (!activity) {
         throw new NotFoundException({ code: "OPEN_RESOURCE_NOT_FOUND", message: "Activity not found." });
       }
       await this.authService.verifyTeacherOfClass(actorId, activity.classId.toString());
+      classId = String(activity.classId);
 
       if (dto.operationKey && this.receiptModel) {
         const existingReceipt = await this.sessionRead(this.receiptModel.findOne({
@@ -405,6 +409,14 @@ export class OpenWorkService {
 
       return result;
     });
+    if (published.version === 1 && classId) await this.notifications?.emit({
+      eventKey: `learning.activity:${activityId}`, type: "LEARNING", classId, actionUrl: `/classes?classId=${classId}`,
+      title: "Bài tập mới trong lớp", message: "Vào lớp để xem yêu cầu và thời hạn nộp bài.",
+      titleEn: "New class assignment", messageEn: "Visit your class to see the instructions and deadline.",
+      eventRef: { kind: "ACTIVITY", id: activityId },
+    });
+    else if (published.version > 1) await this.notifications?.advanceQueued([`learning.activity:${activityId}`]);
+    return published;
   }
 
   async archiveActivity(actorId: string, activityId: string, dto: ArchiveOpenActivityDto) {
@@ -1723,12 +1735,14 @@ export class OpenWorkService {
 
   async publishAssessment(actorId: string, assessmentId: string, dto: PublishOpenAssessmentDto) {
     this.authService.preventImpersonation(actorId, dto as any);
-    return this.assessmentTransaction(async session => {
+    let target: { classId: string; targetUserKey: string } | undefined;
+    const published = await this.assessmentTransaction(async session => {
       const assessment = await this.sessionRead(this.assessmentModel.findById(assessmentId), session);
       if (!assessment) throw new NotFoundException({ code: "OPEN_RESOURCE_NOT_FOUND", message: "Assessment not found." });
       const submission = await this.sessionRead(this.submissionModel.findById(assessment.submissionId), session);
       if (!submission) throw new NotFoundException({ code: "OPEN_RESOURCE_NOT_FOUND", message: "Submission not found." });
       await this.authService.verifyTeacherOfClass(actorId, submission.classId.toString());
+      target = { classId: String(submission.classId), targetUserKey: submission.userId };
       const receiptFilter = { actor: actorId, operation: "publish_assessment", resource: assessment._id, key: dto.operationKey };
       const fingerprint = operationFingerprint(actorId, "publish_assessment", assessmentId, JSON.parse(JSON.stringify(dto)));
       const prior = await this.sessionRead(this.receiptModel.findOne(receiptFilter), session);
@@ -1752,6 +1766,12 @@ export class OpenWorkService {
       if (session) await this.receiptModel.create([receipt], { session }); else await this.receiptModel.create(receipt);
       return this.assessmentResponse(assessment);
     });
+    if (target) await this.notifications?.emit({
+      ...target, eventKey: `learning.assessment:${assessmentId}`, type: "LEARNING", actionUrl: "/classes?tab=history",
+      title: "Đã có kết quả bài nộp", message: "Mở mục Bài đã nộp để xem kết quả và phản hồi của giáo viên.",
+      titleEn: "Submission feedback is available", messageEn: "Open your submissions to review the result and feedback.",
+    });
+    return published;
   }
 
   // -------------------------------------------------------------------------

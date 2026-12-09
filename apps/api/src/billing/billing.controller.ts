@@ -7,18 +7,9 @@ import {
   BillingOrdersQueryDto,
   BillingQuoteDto,
   CreatePaymentOrderDto,
-  PhoneNumberInputDto,
   UpdateFullNameDto,
 } from "./billing.dto.js";
 import { BillingService } from "./billing.service.js";
-
-function extractClientIp(req: HttpRequest): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    return forwarded.split(",")[0].trim();
-  }
-  return req.ip || (req as unknown as { socket?: { remoteAddress?: string } }).socket?.remoteAddress || "";
-}
 
 @ApiTags("Billing")
 @Controller("billing")
@@ -57,45 +48,6 @@ export class BillingController {
   @ApiData()
   updateFullName(@Req() req: HttpRequest, @Body() dto: UpdateFullNameDto) {
     return this.billing.updateValidatedFullName(req.user!.clerkUserId, dto.fullName);
-  }
-
-  @Post("phone/otp-check")
-  @ApiBearerAuth()
-  @UseGuards(AuthGuard)
-  @Header("Cache-Control", "no-store")
-  @ApiData()
-  otpCheck(@Req() req: HttpRequest, @Body() dto: PhoneNumberInputDto) {
-    return this.billing.requestPhoneOtpCheck(
-      req.user!.clerkUserId,
-      dto.phoneNumber,
-      extractClientIp(req),
-    );
-  }
-
-  @Post("phone/otp-failure")
-  @ApiBearerAuth()
-  @UseGuards(AuthGuard)
-  @Header("Cache-Control", "no-store")
-  @ApiData()
-  otpFailure(@Req() req: HttpRequest, @Body() dto: PhoneNumberInputDto) {
-    return this.billing.recordPhoneOtpFailure(
-      req.user!.clerkUserId,
-      dto.phoneNumber,
-      extractClientIp(req),
-    );
-  }
-
-  @Post("phone/bind")
-  @ApiBearerAuth()
-  @UseGuards(AuthGuard)
-  @Header("Cache-Control", "no-store")
-  @ApiData()
-  bindPhone(@Req() req: HttpRequest, @Body() dto: PhoneNumberInputDto) {
-    return this.billing.bindVerifiedPhone(
-      req.user!.clerkUserId,
-      dto.phoneNumber,
-      extractClientIp(req),
-    );
   }
 
   @Post("orders")

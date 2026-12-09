@@ -1,15 +1,18 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import mongoose from "mongoose";
 import { BILLING_MODELS, BillingIndexesService } from "../dist/billing/billing.schemas.js";
+import { AdminOpsService } from "../dist/admin/admin-ops.service.js";
 import { BillingService } from "../dist/billing/billing.service.js";
 import { computeSepaySignature, resolveSepayConfig } from "../dist/billing/sepay.utils.js";
 import { chatEntitlement } from "../dist/chat/chat-store.js";
 import { assertFixtureDatabase } from "../dist/database/database-config.js";
 import { TransactionService } from "../dist/database/transaction.service.js";
+import { NotificationSchema, NotificationRecipientSchema } from "../dist/notifications/notification.schemas.js";
+import { NotificationService } from "../dist/notifications/notification.service.js";
 import { UserSchema } from "../dist/users/schemas/user.schema.js";
 import { UsersRepository } from "../dist/users/users.repository.js";
 
@@ -26,7 +29,7 @@ test(
     const dbName = `kazhen_test_spay_${Date.now().toString(36)}_${randomBytes(3).toString("hex")}`;
     assert.ok(dbName.length <= 38, `DB name too long: ${dbName}`);
     assert.notEqual(dbName, process.env.MONGODB_DB_NAME);
-    assertFixtureDatabase(dbName, { NODE_ENV: "test", ENABLE_DB_FIXTURES: "true" });
+    assertFixtureDatabase(dbName);
 
     const connection = await mongoose
       .createConnection(process.env.MONGODB_URI, {
@@ -61,17 +64,20 @@ test(
       assert.equal(txIdxs.some(idx => idx.expireAfterSeconds !== undefined), false);
 
       const transactions = new TransactionService(connection);
+      const notificationModel = connection.model("Notification", NotificationSchema);
+      const notifications = new NotificationService(connection, notificationModel, connection.model("NotificationRecipient", NotificationRecipientSchema), transactions);
+      await notifications.onApplicationBootstrap();
       const usersRepo = new UsersRepository(UserModel);
       const billingService = new BillingService(
         connection,
         connection.model("Subscription"),
         connection.model("UserPhoneBinding"),
         connection.model("PromotionRedemption"),
-        connection.model("PhoneRateLimit"),
         usersRepo,
         transactions,
         connection.model("PaymentOrder"),
         connection.model("PaymentTransaction"),
+        notifications,
       );
 
       const TEST_WEBHOOK_SECRET = "sepay_isolated_fixture_hmac_secret_32b!";
@@ -91,32 +97,7 @@ test(
         }),
       );
 
-      const clerkDirectory = new Map();
-      billingService.setAccountLookupForTesting(async userId => {
-        const entry = clerkDirectory.get(userId);
-        if (!entry) throw new Error(`Missing Clerk mock for ${userId}`);
-        return entry;
-      });
-
-      const seedUser = async (id, role, displayName, clerk = {}) => {
-        await UserModel.create({
-          clerkUserId: id,
-          role,
-          displayName,
-          locale: "vi",
-          status: "active",
-        });
-        clerkDirectory.set(id, {
-          fullName: displayName,
-          email: `${id}@example.test`,
-          emailVerified: true,
-          phone: "",
-          phoneVerified: false,
-          verifiedPhones: [],
-          active: true,
-          ...clerk,
-        });
-      };
+      const seedUser = async (id, role, displayName) => UserModel.create({ clerkUserId: id, role, displayName });
 
       const sendSignedWebhook = async (payloadObj, now = new Date()) => {
         const rawStr = JSON.stringify(payloadObj);
@@ -132,14 +113,18 @@ test(
         });
       };
 
-      // 1. Order Creation Deduplication, Role Protection, Welcome Offer Payment & Concurrent Identical Webhooks
-      await t.test("Student Plus Welcome Offer order, deduplication, concurrent identical webhooks & renewal", async () => {
-        await seedUser("stu_pay_1", "student", "Nguyễn Hoàng Minh", {
-          phone: "+84911222333",
-          phoneVerified: true,
-          verifiedPhones: [{ id: "idn_s1", phoneNumber: "+84911222333" }],
-        });
-        await billingService.bindVerifiedPhone("stu_pay_1", "0911222333");
+      await t.test("Authenticated SePay connectivity probe creates no financial, subscription, or credit records", async () => {
+        const collections = ["payment_orders","payment_transactions","subscriptions","promotion_redemptions","ai_chat_accounts","notifications","notification_recipients"];
+        const before = await Promise.all(collections.map(name=>connection.db.collection(name).countDocuments()));
+        const probe = JSON.parse(readFileSync(new URL("./fixtures/sepay-connection-test.json",import.meta.url),"utf8"));
+        assert.equal((await sendSignedWebhook(probe)).status,"CONNECTIVITY_TEST");
+        assert.equal((await sendSignedWebhook({...probe,transactionDate:"2026-12-09 11:39:43",referenceCode:"TEST1796791183"})).status,"CONNECTIVITY_TEST");
+        assert.deepEqual(await Promise.all(collections.map(name=>connection.db.collection(name).countDocuments())),before);
+      });
+
+      // 1. Order Creation Deduplication, Role Protection, Phone-free Payment & Concurrent Identical Webhooks
+      await t.test("Student Plus order without a phone, deduplication, concurrent identical webhooks & renewal", async () => {
+        await seedUser("stu_pay_1", "student", "Nguyễn Hoàng Minh");
 
         // Student CANNOT buy Teacher Pro (403 ROLE_PLAN_MISMATCH)
         await assert.rejects(
@@ -163,9 +148,9 @@ test(
           ),
         ]);
         assert.equal(o1.order.id, o2.order.id);
-        assert.equal(o1.order.finalAmountVnd, 13_350, "Welcome Offer -85% applied server-side");
-        assert.equal(o1.order.welcomeOfferApplied, true);
-        assert.ok(o1.order.bankTransfer.qrImageUrl.includes("amount=13350"));
+        assert.equal(o1.order.finalAmountVnd, 89_000, "Standard price without a phone");
+        assert.equal(o1.order.welcomeOfferApplied, false);
+        assert.ok(o1.order.bankTransfer.qrImageUrl.includes("amount=89000"));
         assert.ok(o1.order.bankTransfer.qrImageUrl.includes(`des=${o1.order.paymentCode}`));
 
         // Second call WITHOUT idempotencyKey while order is active also reuses existing equivalent PENDING order
@@ -187,7 +172,7 @@ test(
           code: o1.order.paymentCode,
           content: `${o1.order.paymentCode} thanh toan`,
           transferType: "in",
-          transferAmount: 13_350,
+          transferAmount: 89_000,
           referenceCode: "FT100001",
         };
         const [w1, w2, w3] = await Promise.all([
@@ -202,8 +187,13 @@ test(
         const orderAfter = await billingService.getUserPaymentOrder("stu_pay_1", o1.order.id, new Date("2026-07-02T04:05:05.000Z"));
         assert.equal(orderAfter.order.status, "PAID");
         assert.equal(await connection.model("Subscription").countDocuments({ userId: "stu_pay_1" }), 1);
-        assert.equal(await connection.model("PromotionRedemption").countDocuments({ userId: "stu_pay_1" }), 1);
+        assert.equal(await connection.model("PromotionRedemption").countDocuments({ userId: "stu_pay_1" }), 0);
         assert.equal(await connection.model("PaymentTransaction").countDocuments({ providerTransactionId: "100001" }), 1);
+        const billingEvent = { eventKey: `billing.payment:${o1.order.id}` };
+        assert.equal(await notificationModel.countDocuments(billingEvent), 1);
+        await notifications.maintain();
+        const delivered = await notifications.inbox((await usersRepo.findByClerkId("stu_pay_1"))._id, { page: 1, limit: 10 });
+        assert.equal(delivered.data.filter(note => note.type === "BILLING").length, 1);
 
         // AI Tutor entitlement is immediately active without resetting or multiplying credits
         const aiDoc = await connection.db.collection("ai_chat_accounts").findOne({ _id: "stu_pay_1" });
@@ -222,6 +212,7 @@ test(
           new Date("2026-07-02T04:06:00.000Z"),
         );
         assert.equal(dupOrderTx.status, "NEEDS_REVIEW");
+        assert.equal(await notificationModel.countDocuments({ type: "BILLING" }), 1);
         const subBeforeRenewal = await connection.model("Subscription").findOne({ userId: "stu_pay_1" }).lean();
         assert.equal(subBeforeRenewal.expiresAt.toISOString(), "2026-08-02T04:05:02.000Z");
 
@@ -386,6 +377,11 @@ test(
           new Date("2026-08-01T04:06:05.000Z"),
         );
         assert.equal(wrongAccRes.status, "NEEDS_REVIEW");
+        const wrongAccountTx = await connection.model("PaymentTransaction").findOne({ providerTransactionId: "200005" }).lean();
+        await assert.rejects(() => transactions.run(session => billingService.adminReconcileTransactionInSession({
+          transactionId: String(wrongAccountTx._id), paymentOrderId: overOrd.order.id,
+          action: "approve_and_activate", actorId: "admin_ops_1", reason: "Wrong receiver must never grant a subscription", session,
+        })), err => err.getResponse().code === "PAYMENT_RECEIVING_ACCOUNT_MISMATCH");
 
         // Missing payment code (user forgot transfer content) -> UNMATCHED, then Admin manually reconciles against real order!
         const manualOrd = await billingService.createPaymentOrder(
@@ -442,24 +438,126 @@ test(
         assert.equal(resolvedNoPlan.result.activated, false);
 
         // Admin reconciles the 89,000 VND UNMATCHED transaction with manualOrd -> activates Student Plus atomically!
-        const reconciledOk = await transactions.run(session =>
-          billingService.adminReconcileTransactionInSession({
-            transactionId: String(unmatchedTxDoc._id),
-            paymentOrderId: manualOrd.order.id,
-            action: "approve_and_activate",
-            actorId: "admin_ops_1",
-            reason: "Verified bank FT200006 receipt from student support email",
-            session,
-          }),
-        );
-        assert.equal(reconciledOk.result.activated, true);
+        const audit = { mutate: async ({ work }) => (await transactions.run(work)).result };
+        const admin = new AdminOpsService(connection, undefined, undefined, undefined, audit, undefined, undefined, undefined, undefined, undefined, billingService);
+        const reconciledOk = await admin.reconcilePaymentTransaction(String(unmatchedTxDoc._id), { actorId: "admin_ops_1" }, {
+          paymentOrderId: manualOrd.order.id,
+          action: "approve_and_activate",
+          reason: "Verified bank FT200006 receipt from student support email",
+          operationKey: "fixture-reconciliation",
+        });
+        assert.equal(reconciledOk.activated, true);
         assert.equal((await billingService.getEffectiveSubscription("stu_edge")).paid, true);
+        const notice = { eventKey: `billing.payment:${manualOrd.order.id}`, targetUserKey: "stu_edge" };
+        assert.equal(await notificationModel.countDocuments(notice), 1);
+        assert.equal((await sendSignedWebhook({
+          id: 200006, gateway: "MBBank", transactionDate: "2026-08-01 11:07:00", accountNumber: TEST_BANK_ACC,
+          code: null, content: "Le Van Binh chuyen khoan quen ghi ma", transferType: "in", transferAmount: 89_000, referenceCode: "FT200006",
+        }, new Date("2026-08-01T04:07:05.000Z"))).duplicate, true);
+        assert.equal(await notificationModel.countDocuments(notice), 1);
 
         // Admin payments overview reports accurate revenue (excluding pending, unmatched, and resolved-without-activation!)
         const adminOverview = await billingService.adminGetPaymentsOverview("sandbox");
-        // Confirmed paid orders: stu_pay_1 (13,350 + 89,000) + tea_pay_1 (1,990,000) + stu_edge (89,000) = 2,181,350 VND
+        // Three 89,000 VND payments and one annual Teacher Pro payment.
         assert.equal(adminOverview.confirmedPaymentsCount, 4);
-        assert.equal(adminOverview.confirmedRevenueVnd, 2_181_350);
+        assert.equal(adminOverview.confirmedRevenueVnd, 3 * 89_000 + 1_990_000);
+      });
+      await t.test("Rollback after subscription write, retry, immutable order price, BOLA, and no credit reset", async () => {
+        await seedUser("stu_atomic", "student", "Nguyễn Văn An");
+        const now = new Date();
+        const created = await billingService.createPaymentOrder("stu_atomic", {planId:"student_plus", billingInterval:"MONTHLY", idempotencyKey:"atomic_order_key"}, now);
+        await assert.rejects(() => billingService.getUserPaymentOrder("other_user", created.order.id), err => err.getStatus() === 404);
+        await assert.rejects(() => billingService.cancelUserPaymentOrder("other_user", created.order.id), err => err.getStatus() === 404);
+        // Emulate a previously issued price snapshot; never accept an amount from the client.
+        await connection.model("PaymentOrder").updateOne({_id:created.order.id}, {$set:{originalAmountVnd:88_000,finalAmountVnd:88_000}});
+        await connection.db.collection("ai_chat_accounts").insertOne({_id:"stu_atomic", paidUsed:37, trial:4});
+        const payload = {id:300001,gateway:"MBBank",transactionDate:now.toISOString(),accountNumber:TEST_BANK_ACC,code:created.order.paymentCode,content:"fixture narrative",transferType:"in",transferAmount:88_000};
+        const model = connection.model("Subscription");
+        const originalCreate = model.create;
+        model.create = async function (...args) { await originalCreate.apply(this,args); throw new Error("Injected database write failure"); };
+        try {
+          await assert.rejects(() => sendSignedWebhook(payload,now), /Injected database write failure/);
+        } finally { model.create = originalCreate; }
+        assert.equal(await model.countDocuments({userId:"stu_atomic"}),0);
+        assert.equal(await connection.model("PaymentTransaction").countDocuments({providerTransactionId:"300001"}),0);
+        assert.equal((await billingService.getUserPaymentOrder("stu_atomic",created.order.id,now)).order.status,"PENDING");
+        assert.equal((await sendSignedWebhook(payload,now)).status,"PROCESSED");
+        const subscription = await model.findOne({userId:"stu_atomic"}).lean();
+        assert.equal(subscription.finalPriceVnd,88_000);
+        const credits = await connection.db.collection("ai_chat_accounts").findOne({_id:"stu_atomic"});
+        assert.equal(credits.paidUsed,37);
+        assert.equal(credits.trial,4);
+        const tx = await connection.model("PaymentTransaction").findOne({providerTransactionId:"300001"}).lean();
+        assert.equal(tx.contentSnippet, "");
+      });
+
+      await t.test("Cancelled/expired/before-creation/future transfers never auto-activate; delayed in-window transfers already covered", async () => {
+        await seedUser("stu_windows", "student", "Nguyễn Văn Bình");
+        const now = new Date();
+        for (const [i,kind] of ["cancelled","expired","before","future","unknown"].entries()) {
+          const created = await billingService.createPaymentOrder("stu_windows",{planId:"student_plus",billingInterval:"MONTHLY",idempotencyKey:`window_case_${kind}`},now);
+          if (kind === "cancelled") await billingService.cancelUserPaymentOrder("stu_windows",created.order.id,now);
+          const transferAt = kind === "expired" ? new Date(created.order.expiresAt) : new Date(now.getTime() + (kind === "before" ? -60_000 : kind === "future" ? 600_000 : 0));
+          const res = await sendSignedWebhook({id:310000+i,gateway:"MBBank",transactionDate:transferAt.toISOString(),accountNumber:TEST_BANK_ACC,code:kind === "unknown" ? "KZUNKNOWN8" : created.order.paymentCode,transferType:"in",transferAmount:89_000}, kind === "expired" ? transferAt : now);
+          assert.equal(res.status,kind === "unknown" ? "UNMATCHED" : "NEEDS_REVIEW",kind);
+        }
+        assert.equal(await connection.model("Subscription").countDocuments({userId:"stu_windows"}),0);
+      });
+
+      await t.test("SePay purchase during a grant preserves remaining days and cannot be revoked as a promotion", async () => {
+        const userId = "stu_offer";
+        await seedUser(userId, "student", "Nguyễn Văn Cường");
+        const { result: grant } = await transactions.run(session => billingService.grantPromotionInSession({
+          userId, planId: "student_plus", durationDays: 7, actorId: "admin_fixture", reason: "Promotion fixture", activationKey: "offer_then_paid",
+        }, session));
+        assert.equal(await connection.model("PaymentOrder").countDocuments({ userId }), 0);
+        const now = new Date();
+        const { order } = await billingService.createPaymentOrder(userId, { planId: "student_plus", billingInterval: "MONTHLY" }, now);
+        const paid = await sendSignedWebhook({ id: 315001, gateway: "MBBank", transactionDate: now.toISOString(), accountNumber: TEST_BANK_ACC, code: order.paymentCode, transferType: "in", transferAmount: 89000 }, now);
+        assert.equal(paid.status, "PROCESSED");
+        const effective = await billingService.getEffectiveSubscription(userId);
+        assert.equal(effective.paid, true);
+        assert.ok(effective.expiresAt > grant.expiresAt);
+        await assert.rejects(() => transactions.run(session => billingService.revokePromotionInSession(userId, grant.id, "admin_fixture", "Cannot revoke paid plan", session)), e => e.getStatus() === 404);
+        await assert.rejects(() => transactions.run(session => billingService.grantPromotionInSession({
+          userId, planId: "student_plus", durationDays: 7, actorId: "admin_fixture", reason: "Paid users are protected", activationKey: "paid_cannot_receive_grant",
+        }, session)), e => e.getResponse().code === "ACTIVE_SUBSCRIPTION_EXISTS");
+        assert.equal((await billingService.getEffectiveSubscription(userId)).expiresAt.getTime(), effective.expiresAt.getTime());
+      });
+
+      await t.test("Sandbox/live isolation for ownership, webhook matching, admin reconciliation and default revenue", async () => {
+        await seedUser("stu_isolation", "student", "Nguyễn Văn Dũng");
+        const now = new Date();
+        const order = await billingService.createPaymentOrder("stu_isolation",{planId:"student_plus",billingInterval:"MONTHLY",idempotencyKey:"isolated_sandbox_key"},now);
+        const sandboxConfig = billingService.getSepayConfig();
+        billingService.setSepayConfigForTesting(() => ({...sandboxConfig,environment:"live"}));
+        try {
+          await assert.rejects(() => billingService.getUserPaymentOrder("stu_isolation",order.order.id,now),err=>err.getStatus() === 404);
+          await assert.rejects(() => billingService.createPaymentOrder("stu_isolation",{planId:"student_plus",billingInterval:"MONTHLY",idempotencyKey:"isolated_sandbox_key"},now),err=>err.getResponse().code === "OPERATION_KEY_CONFLICT");
+          assert.equal((await billingService.listUserPaymentOrders("stu_isolation",{})).data.length,0);
+          assert.equal((await sendSignedWebhook({id:320001,gateway:"MBBank",transactionDate:now.toISOString(),accountNumber:TEST_BANK_ACC,code:order.order.paymentCode,transferType:"in",transferAmount:89_000},now)).status,"UNMATCHED");
+          const tx = await connection.model("PaymentTransaction").findOne({providerTransactionId:"320001",environment:"live"}).lean();
+          await assert.rejects(() => transactions.run(session=>billingService.adminReconcileTransactionInSession({transactionId:String(tx._id),paymentOrderId:order.order.id,action:"approve_and_activate",actorId:"admin_ops_1",reason:"Must not cross environments",session})),err=>err.getResponse().code === "PAYMENT_ENVIRONMENT_MISMATCH");
+          assert.equal((await billingService.adminGetPaymentsOverview()).confirmedRevenueVnd,0);
+        } finally { billingService.setSepayConfigForTesting(() => sandboxConfig); }
+      });
+
+      await t.test("Two historical discounted orders honor snapshot pricing without redeeming twice", async () => {
+        await seedUser("stu_offer_paid", "student", "Nguyễn Văn Hùng", {phone:"+84911222555",phoneVerified:true,verifiedPhones:[{id:"phone_paid_offer",phoneNumber:"+84911222555"}]});
+        const now = new Date();
+        const first = await billingService.createPaymentOrder("stu_offer_paid",{planId:"student_plus",billingInterval:"MONTHLY",idempotencyKey:"offer_payment_first"},now);
+        await connection.model("PaymentOrder").updateOne({_id:first.order.id},{$set:{expiresAt:new Date(now.getTime()+90_000)}});
+        const second = await billingService.createPaymentOrder("stu_offer_paid",{planId:"student_plus",billingInterval:"MONTHLY",idempotencyKey:"offer_payment_second"},now);
+        assert.notEqual(first.order.id,second.order.id);
+        await connection.model("PaymentOrder").updateMany({ _id: { $in: [first.order.id, second.order.id] } }, { $set: { finalAmountVnd: 13_350, discountAmountVnd: 75_650, welcomeOfferApplied: true, promotionId: "welcome_offer_v1" } });
+        const results = await Promise.all([first,second].map((created,i)=>sendSignedWebhook({id:330001+i,gateway:"MBBank",transactionDate:now.toISOString(),accountNumber:TEST_BANK_ACC,code:created.order.paymentCode,transferType:"in",transferAmount:13_350},now)));
+        assert.deepEqual(results.map(r=>r.status).sort(),["NEEDS_REVIEW","PROCESSED"]);
+        assert.equal(await connection.model("PromotionRedemption").countDocuments({userId:"stu_offer_paid"}),0);
+        const sub = await connection.model("Subscription").findOne({userId:"stu_offer_paid"}).lean();
+        assert.equal(sub.renewalHistory.length,0);
+        assert.equal(sub.finalPriceVnd, 13_350);
+        assert.equal(sub.welcomeOfferApplied, true);
+        assert.equal(await connection.model("PaymentTransaction").countDocuments({providerTransactionId:{$in:["330001","330002"]}}),2);
       });
     } finally {
       if (owned && connection.name === dbName && /^kazhen_test_spay_[a-z0-9]+_[a-f0-9]{6}$/.test(dbName)) {

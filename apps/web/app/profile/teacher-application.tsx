@@ -9,7 +9,6 @@ import { useUi } from "../ui-provider";
 
 const missingLabels = {
   fullName: ["Họ và tên", "Full name"], verifiedEmail: ["Email chính đã xác minh", "Verified primary email"],
-  phone: ["Số điện thoại chính", "Primary phone number"], verifiedPhone: ["Xác minh số điện thoại", "Phone verification"],
   activeAccount: ["Tài khoản đang hoạt động", "Active account"],
 } as const;
 
@@ -93,7 +92,7 @@ export function TeacherApplication() {
         <button type="button" className="secondary ml-2" onClick={() => setReload(value => value + 1)}>{t("Kiểm tra lại", "Check again")}</button>
       </div>}
       {!data.missing.length && <p className="text-sm text-ink-muted">
-        {data.profile.fullName} · {data.profile.email} · {data.profile.phone}
+        {data.profile.fullName} · {data.profile.email}{data.profile.phone && <> · {data.profile.phone}</>}
       </p>}
       <form ref={form} className="space-y-4" onSubmit={event => { event.preventDefault(); void save("submit"); }}>
         <div className="grid gap-4 md:grid-cols-2">

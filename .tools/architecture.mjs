@@ -27,7 +27,8 @@ const descriptions = {
   'open-work': 'Open submissions, rubric and manual grading', chat: 'AI Tutor requests, entitlement and history',
   'pdf-review': 'PDF extraction and quiz generation', mail: 'Transactional email outbox',
   'teacher-applications': 'Teacher application review', admin: 'Administrative capabilities, step-up and audit',
-  billing: 'Plans, payment orders and payment webhooks', spike: 'Development probes',
+  billing: 'Plans, payment orders and payment webhooks', notifications: 'In-app notifications, recipient receipts and event delivery',
+  spike: 'Development probes',
 };
 function owner(p) {
   if (p.startsWith('apps/api/src/')) return `api:${p.slice(13).includes('/') ? p.split('/')[3] : 'bootstrap'}`;

@@ -41,6 +41,7 @@ export type AdminSectionId =
   | "media"
   | "ai"
   | "payments"
+  | "notifications"
   | "ops"
   | "security"
   | "audit"
@@ -116,6 +117,7 @@ export interface AdminAiHealth {
 }
 
 export interface AdminUserRow {
+  id?: string;
   clerkUserId: string;
   displayName: string;
   emailMasked: string | null;

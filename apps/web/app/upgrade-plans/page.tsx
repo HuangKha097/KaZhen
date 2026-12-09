@@ -5,25 +5,18 @@ import {
   AlertTriangle,
   BookOpen,
   Check,
-  CheckCircle2,
-  Clock,
   Crown,
-  ExternalLink,
   GraduationCap,
   HelpCircle,
-  ReceiptText,
-  RotateCw,
   ShieldCheck,
   Sparkles,
-  XCircle,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   createBillingOrder,
-  fetchBillingOrders,
   fetchBillingPlans,
   fetchBillingSummary,
   type BillingApiError,
@@ -31,7 +24,6 @@ import {
   type BillingPlanCatalog,
   type BillingSummary,
   type PaidPlanId,
-  type PaymentOrder,
 } from "../billing-api";
 import { useUi } from "../ui-provider";
 import banner from "./banner.webp";
@@ -43,8 +35,6 @@ export default function UpgradePlansPage() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const [catalog, setCatalog] = useState<BillingPlanCatalog | null>(null);
   const [summary, setSummary] = useState<BillingSummary | null>(null);
-  const [orders, setOrders] = useState<PaymentOrder[]>([]);
-  const [ordersLoading, setOrdersLoading] = useState(false);
   const [interval, setInterval] = useState<BillingInterval>("MONTHLY");
   const [userPickedInterval, setUserPickedInterval] = useState(false);
   const [checkingPlanId, setCheckingPlanId] = useState<PaidPlanId | null>(null);
@@ -57,11 +47,6 @@ export default function UpgradePlansPage() {
   const format = new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US");
   const dateFormat = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
     dateStyle: "medium",
-    timeZone: "Asia/Ho_Chi_Minh",
-  });
-  const dateTimeFormat = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
-    dateStyle: "short",
-    timeStyle: "short",
     timeZone: "Asia/Ho_Chi_Minh",
   });
   const currentPlan = entitlement?.plan;
@@ -81,44 +66,24 @@ export default function UpgradePlansPage() {
     return () => controller.abort();
   }, [attempt]);
 
-  const loadAuthenticatedBilling = useCallback(
-    async (signal?: AbortSignal) => {
-      if (!isLoaded || !isSignedIn) {
-        setSummary(null);
-        setOrders([]);
-        return;
-      }
-      setOrdersLoading(true);
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) { setSummary(null); return; }
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
+    void (async () => {
       try {
         const token = await getToken();
-        if (!token || signal?.aborted) return;
-        const [sumRes, ordersRes] = await Promise.allSettled([
-          fetchBillingSummary(token, signal),
-          fetchBillingOrders(token, { page: 1, limit: 10 }, signal),
-        ]);
-        if (signal?.aborted) return;
-        if (sumRes.status === "fulfilled") {
-          setSummary(sumRes.value);
-          if (!userPickedInterval && sumRes.value.subscription.paid && sumRes.value.subscription.billingInterval) {
-            setInterval(sumRes.value.subscription.billingInterval);
-          }
-        }
-        if (ordersRes.status === "fulfilled") {
-          setOrders(ordersRes.value.data);
-        }
-      } finally {
-        if (!signal?.aborted) setOrdersLoading(false);
+        if (!token) return;
+        const result = await fetchBillingSummary(token, signal);
+        if (controller.signal.aborted) return;
+        setSummary(result);
+        if (!userPickedInterval && result.subscription.billingInterval) setInterval(result.subscription.billingInterval);
+      } catch {
+        if (!controller.signal.aborted) setSummary(null);
       }
-    },
-    [getToken, isLoaded, isSignedIn, userPickedInterval],
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
-    void loadAuthenticatedBilling(signal);
+    })();
     return () => controller.abort();
-  }, [loadAuthenticatedBilling, attempt]);
+  }, [getToken, isLoaded, isSignedIn, userPickedInterval, attempt]);
 
   const selectInterval = (next: BillingInterval) => {
     setUserPickedInterval(true);
@@ -151,47 +116,18 @@ export default function UpgradePlansPage() {
   };
 
   const resolvePaidDisplay = (id: PaidPlanId) => {
-    const planDef = catalog?.plans[id];
-    const serverQuote = summary?.quotes?.[id]?.[interval];
-    const isRoleMatch = !summary || summary.eligiblePlanId === id;
-    const alreadyUsedWelcome = Boolean(summary && isRoleMatch && summary.welcomeOffer.alreadyUsed);
-    const showWelcomePrice = !alreadyUsedWelcome;
-
-    if (interval === "YEARLY") {
-      const standardAnnual = serverQuote?.standardPriceVnd ?? planDef?.annualPriceVnd ?? (id === "student_plus" ? 890_000 : 1_990_000);
-      const refAnnual = serverQuote?.referencePriceVnd ?? planDef?.annualReferencePriceVnd ?? (id === "student_plus" ? 1_068_000 : 2_388_000);
-      const welcomeAnnual = planDef?.annualWelcomePriceVnd ?? (id === "student_plus" ? 801_000 : 1_791_000);
-      const displayPrice = showWelcomePrice ? welcomeAnnual : standardAnnual;
-      const monthlyEq = Math.round(displayPrice / 12);
-
-      return {
-        displayPrice,
-        unit: t("/năm", "/year"),
-        strikePrice: refAnnual,
-        savingsBadge: showWelcomePrice
-          ? t("Tiết kiệm 25% · Năm đầu", "Save 25% · First year")
-          : t("Tiết kiệm 16,67%", "Save 16.67%"),
-        periodLine: showWelcomePrice
-          ? t(`~${money(monthlyEq)}/tháng · Năm sau ${money(standardAnnual)}/năm`, `~${money(monthlyEq)}/mo · Then ${money(standardAnnual)}/yr`)
-          : t(`~${money(monthlyEq)}/tháng · Thanh toán theo năm`, `~${money(monthlyEq)}/mo · Billed annually`),
-        showWelcomePrice,
-      };
-    }
-
-    const standardMonthly = serverQuote?.standardPriceVnd ?? planDef?.monthlyPriceVnd ?? (id === "student_plus" ? 89_000 : 199_000);
-    const discountPct = planDef?.monthlyDiscountPercentage ?? (id === "student_plus" ? 85 : 35);
-    const welcomeMonthly = planDef?.monthlyWelcomePriceVnd ?? (id === "student_plus" ? 13_350 : 129_350);
-    const displayPrice = showWelcomePrice ? welcomeMonthly : standardMonthly;
-
+    const definition = catalog?.plans[id];
+    const quote = summary?.quotes[id]?.[interval];
+    const yearly = interval === "YEARLY";
+    const displayPrice = quote?.standardPriceVnd ?? (yearly ? definition?.annualPriceVnd : definition?.monthlyPriceVnd);
     return {
       displayPrice,
-      unit: t("/tháng", "/mo"),
-      strikePrice: showWelcomePrice ? standardMonthly : null,
-      savingsBadge: showWelcomePrice ? t(`Giảm ${discountPct}% · Tháng đầu`, `${discountPct}% off · First month`) : null,
-      periodLine: showWelcomePrice
-        ? t(`Từ tháng 2: ${money(standardMonthly)}/tháng`, `Then ${money(standardMonthly)}/mo`)
+      unit: yearly ? t("/năm", "/year") : t("/tháng", "/mo"),
+      strikePrice: yearly ? quote?.referencePriceVnd ?? definition?.annualReferencePriceVnd : null,
+      savingsBadge: yearly && definition ? t(`Tiết kiệm ${format.format(definition.annualSavingsPercentage)}%`, `Save ${format.format(definition.annualSavingsPercentage)}%`) : null,
+      periodLine: yearly && displayPrice !== undefined
+        ? t(`~${money(Math.round(displayPrice / 12))}/tháng · Thanh toán theo năm`, `~${money(Math.round(displayPrice / 12))}/mo · Billed annually`)
         : t("Thanh toán theo tháng", "Billed monthly"),
-      showWelcomePrice,
     };
   };
 
@@ -227,17 +163,6 @@ export default function UpgradePlansPage() {
                 "Teacher accounts should select the Teacher Pro plan.",
               ),
         );
-        return;
-      }
-
-      const needsVerify =
-        !latest.welcomeOffer.alreadyUsed &&
-        !latest.welcomeOffer.eligible &&
-        latest.welcomeOffer.reasons.some(r =>
-          ["INVALID_FULL_NAME", "EMAIL_NOT_VERIFIED", "PHONE_NOT_VERIFIED", "PHONE_MISMATCH"].includes(r),
-        );
-      if (needsVerify) {
-        router.push("/profile?tab=overview#account-verification");
         return;
       }
 
@@ -321,48 +246,6 @@ export default function UpgradePlansPage() {
         ? t("Theo tháng", "Monthly")
         : null;
   const gatewayReady = summary?.paymentGatewayReady ?? catalog?.paymentGatewayReady ?? false;
-  const latestOrderCode = orders[0]?.paymentCode ?? null;
-
-  const renderOrderStatusBadge = (status: PaymentOrder["status"]) => {
-    switch (status) {
-      case "PAID":
-        return (
-          <span className="billing-status-chip" data-tone="ok">
-            <CheckCircle2 size={13} aria-hidden="true" />
-            <span>{t("Đã thanh toán", "Paid")}</span>
-          </span>
-        );
-      case "PENDING":
-        return (
-          <span className="billing-status-chip" data-tone="pending">
-            <Clock size={13} aria-hidden="true" />
-            <span>{t("Chờ chuyển khoản", "Pending")}</span>
-          </span>
-        );
-      case "NEEDS_REVIEW":
-        return (
-          <span className="billing-status-chip" data-tone="warn">
-            <AlertTriangle size={13} aria-hidden="true" />
-            <span>{t("Chờ đối soát", "Needs review")}</span>
-          </span>
-        );
-      case "CANCELLED":
-        return (
-          <span className="billing-status-chip" data-tone="muted">
-            <XCircle size={13} aria-hidden="true" />
-            <span>{t("Đã hủy", "Cancelled")}</span>
-          </span>
-        );
-      case "EXPIRED":
-      default:
-        return (
-          <span className="billing-status-chip" data-tone="muted">
-            <Clock size={13} aria-hidden="true" />
-            <span>{t("Hết hạn", "Expired")}</span>
-          </span>
-        );
-    }
-  };
 
   return (
     <div className="plans-page">
@@ -386,7 +269,9 @@ export default function UpgradePlansPage() {
                 className="billing-status-chip"
                 data-tone={summary.subscription.paid ? "ok" : summary.subscription.status === "expired" ? "warn" : "muted"}
               >
-                {summary.subscription.paid
+                {summary.subscription.adminPromotion
+                  ? t("Ưu đãi đang hoạt động", "Active promotion")
+                  : summary.subscription.paid
                   ? t("Đang hoạt động", "Active")
                   : summary.subscription.status === "expired"
                     ? t("Đã hết hạn · Đang dùng Free", "Expired · Free tier")
@@ -400,7 +285,7 @@ export default function UpgradePlansPage() {
               {entitlement ? ` · ${t(`Còn ${format.format(entitlement.remaining)} lượt AI Tutor`, `${format.format(entitlement.remaining)} AI Tutor turns left`)}` : ""}
             </p>
 
-            {summary.subscription.paid && activeExpiryLabel && (
+            {(summary.subscription.paid || summary.subscription.adminPromotion) && activeExpiryLabel && (
               <p className="billing-membership-meta">
                 {t("Hiệu lực đến:", "Valid until:")} <strong>{activeExpiryLabel}</strong>
                 {remainingDays !== null && (
@@ -452,9 +337,7 @@ export default function UpgradePlansPage() {
               >
                 {checkingPlanId === summary.eligiblePlanId
                   ? t("Đang kiểm tra…", "Checking…")
-                  : summary.welcomeOffer.eligible
-                    ? t("Nâng cấp với ưu đãi kỳ đầu", "Upgrade with Welcome Offer")
-                    : t("Nâng cấp ngay", "Upgrade now")}
+                  : t("Mua gói", "Buy subscription")}
               </button>
             )}
           </div>
@@ -475,11 +358,6 @@ export default function UpgradePlansPage() {
             {t("Chưa tải được hạn mức gói.", "Plan allowances could not be loaded.")}{" "}
             <button className="underline" type="button" onClick={() => setAttempt(value => value + 1)}>{t("Thử lại", "Retry")}</button>
           </p>}
-          {summary && !summary.subscription.paid && summary.welcomeOffer.alreadyUsed && (
-            <p className="plans-notice">
-              {t("Bạn đã sử dụng ưu đãi chào mừng trước đó. Giá gói năm vẫn tiết kiệm 16,67%.", "You have already used the Welcome Offer. Annual plans still save 16.67%.")}
-            </p>
-          )}
         </div>
 
         <div
@@ -546,10 +424,10 @@ export default function UpgradePlansPage() {
                 <>
                   <div className="plans-price-row">
                     <p className="plans-price">
-                      {money(paidDisplay.displayPrice)}
+                      {paidDisplay.displayPrice === undefined ? "—" : money(paidDisplay.displayPrice)}
                       <span className="plans-price-unit">{paidDisplay.unit}</span>
                     </p>
-                    {paidDisplay.strikePrice && paidDisplay.strikePrice > paidDisplay.displayPrice && (
+                    {paidDisplay.strikePrice && paidDisplay.displayPrice !== undefined && paidDisplay.strikePrice > paidDisplay.displayPrice && (
                       <span className="plans-price-strike">{money(paidDisplay.strikePrice)}</span>
                     )}
                   </div>
@@ -594,8 +472,6 @@ export default function UpgradePlansPage() {
                 >
                   {checkingPlanId === id
                     ? t("Đang kiểm tra…", "Checking…")
-                    : paidDisplay?.showWelcomePrice
-                      ? t("Nhận ưu đãi & Thanh toán", "Claim offer & Checkout")
                       : featured
                         ? t("Nâng cấp Student Plus", "Upgrade to Student Plus")
                         : t("Đăng ký Teacher Pro", "Subscribe to Teacher Pro")}
@@ -606,80 +482,7 @@ export default function UpgradePlansPage() {
         })}
       </div>
 
-      {/* Section 3 — Payment History (Authenticated users) */}
-      {isSignedIn && (
-        <section id="payment-history" className="billing-section-card" aria-labelledby="payment-history-heading">
-          <div className="billing-section-head">
-            <div>
-              <h2 id="payment-history-heading">
-                <ReceiptText size={20} aria-hidden="true" />
-                <span>{t("Lịch sử đơn hàng & Thanh toán", "Payment History")}</span>
-              </h2>
-              <p className="billing-section-sub">
-                {t("Theo dõi trạng thái đơn VietQR và mở lại đơn đang chờ chuyển khoản.", "Track your VietQR orders or resume any pending payment.")}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="checkout-copy-btn"
-              disabled={ordersLoading}
-              onClick={() => void loadAuthenticatedBilling()}
-            >
-              <RotateCw size={13} className={ordersLoading ? "animate-spin" : ""} aria-hidden="true" />
-              <span>{t("Làm mới", "Refresh")}</span>
-            </button>
-          </div>
-
-          {ordersLoading && orders.length === 0 ? (
-            <div className="billing-history-empty">{t("Đang tải lịch sử đơn hàng…", "Loading payment history…")}</div>
-          ) : orders.length === 0 ? (
-            <div className="billing-history-empty">
-              {t("Chưa có giao dịch thanh toán nào trên tài khoản của bạn.", "No payment orders recorded on your account yet.")}
-            </div>
-          ) : (
-            <div className="billing-table-wrap">
-              <table className="billing-history-table">
-                <thead>
-                  <tr>
-                    <th>{t("Mã thanh toán", "Payment code")}</th>
-                    <th>{t("Gói & Chu kỳ", "Plan & Cycle")}</th>
-                    <th className="text-right">{t("Số tiền", "Amount")}</th>
-                    <th>{t("Ngày tạo", "Created")}</th>
-                    <th>{t("Trạng thái", "Status")}</th>
-                    <th className="text-right">{t("Chi tiết", "Details")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map(ord => (
-                    <tr key={ord.id}>
-                      <td className="font-mono font-bold">{ord.paymentCode}</td>
-                      <td>
-                        <strong>{ord.planName}</strong>
-                        <span className="billing-cycle-sub">
-                          {" · "}
-                          {ord.billingInterval === "YEARLY" ? t("Theo năm", "Yearly") : t("Theo tháng", "Monthly")}
-                        </span>
-                      </td>
-                      <td className="text-right tabular-nums font-bold">{money(ord.finalAmountVnd)}</td>
-                      <td className="tabular-nums text-ink-muted">{dateTimeFormat.format(new Date(ord.createdAt))}</td>
-                      <td>{renderOrderStatusBadge(ord.status)}</td>
-                      <td className="text-right">
-                        <Link
-                          href={`/upgrade-plans/checkout/${encodeURIComponent(ord.id)}`}
-                          className="billing-view-link"
-                        >
-                          <span>{ord.status === "PENDING" ? t("Tiếp tục", "Continue") : t("Xem đơn", "View")}</span>
-                          <ExternalLink size={13} aria-hidden="true" />
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
+      {isSignedIn && <Link className="secondary w-fit" href="/profile?tab=payments">{t("Lịch sử thanh toán", "Payment history")}</Link>}
 
       {/* Section 4 — Payment Support & Manual Renewal Info */}
       <aside id="payment-support" tabIndex={-1} className="plans-notes" aria-label={t("Hỗ trợ thanh toán", "Payment support")}>
@@ -687,39 +490,24 @@ export default function UpgradePlansPage() {
           <ShieldCheck size={24} aria-hidden="true" />
           <div>
             <h2>{t("Hướng dẫn thanh toán & Đối soát VietQR", "VietQR Payment & Reconciliation Support")}</h2>
-            <p>
-              {gatewayReady
-                ? t(
-                    "Quét mã VietQR trên trang thanh toán để ứng dụng ngân hàng tự điền đúng số tiền và mã nội dung (VD: KZ...). Nếu đã chuyển khoản nhưng sau vài phút chưa tự kích hoạt, hãy gửi mã đơn hàng tới email hỗ trợ.",
-                    "Scan the VietQR on checkout so your banking app pre-fills the exact amount and payment code. If a transfer isn't confirmed within a few minutes, send your payment code to support.",
-                  )
-                : t(
-                    "Cổng thanh toán trực tuyến đang tạm đóng để bảo trì cấu hình. Vui lòng hoàn tất xác minh hồ sơ hoặc liên hệ đội ngũ hỗ trợ KaZhen.",
-                    "Online checkout is temporarily offline for configuration. Complete profile verification or contact KaZhen support.",
-                  )}
-              {latestOrderCode && (
-                <>
-                  {" "}
-                  {t("Mã đơn gần nhất của bạn:", "Your latest order code:")}{" "}
-                  <strong className="font-mono">{latestOrderCode}</strong>.
-                </>
-              )}{" "}
-              {catalog?.supportContactEmail && (
-                <a href={`mailto:${catalog.supportContactEmail}`}>{catalog.supportContactEmail}</a>
-              )}
-            </p>
+            <ul className="list-disc space-y-1 pl-4 text-sm text-ink-muted">
+              {gatewayReady ? <>
+                <li>{t("Quét VietQR để điền đúng số tiền và mã thanh toán.", "Scan VietQR to fill in the amount and payment code.")}</li>
+                <li>{t("Nếu gói chưa kích hoạt sau vài phút, gửi mã đơn cho bộ phận hỗ trợ.", "If your plan is not activated after a few minutes, send the order code to support.")}</li>
+              </> : <li>{t("Thanh toán trực tuyến đang tạm đóng.", "Online checkout is temporarily unavailable.")}</li>}
+              {catalog?.supportContactEmail && <li><a href={`mailto:${catalog.supportContactEmail}`}>{catalog.supportContactEmail}</a></li>}
+            </ul>
           </div>
         </div>
         <div className="plans-note">
           <HelpCircle size={24} aria-hidden="true" />
           <div>
             <h2>{t("Gia hạn chủ động & Hạn mức AI Tutor", "Manual Renewal & Monthly AI Quota")}</h2>
-            <p>
-              {t(
-                "Chuyển khoản VietQR không tự động trừ tiền định kỳ. Khi gia hạn trước ngày hết hạn, thời gian mới được cộng nối tiếp trọn vẹn. Gói năm hiệu lực 12 tháng, lượt AI Tutor làm mới đều đặn mỗi tháng.",
-                "VietQR transfers never auto-debit your bank account. Renewing while active extends your current expiration date without losing days. Annual plans grant AI Tutor quota monthly over 12 months.",
-              )}
-            </p>
+            <ul className="list-disc space-y-1 pl-4 text-sm text-ink-muted">
+              <li>{t("VietQR không tự động trừ tiền định kỳ.", "VietQR does not charge you automatically.")}</li>
+              <li>{t("Gia hạn trước khi hết hạn sẽ cộng nối thời gian sử dụng.", "Renewing early adds time to your current plan.")}</li>
+              <li>{t("Gói năm dùng trong 12 tháng. Lượt AI Tutor làm mới mỗi tháng.", "Annual plans last 12 months. AI Tutor quota refreshes monthly.")}</li>
+            </ul>
           </div>
         </div>
       </aside>

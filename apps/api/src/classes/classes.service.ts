@@ -12,6 +12,7 @@ import type { ClientSession } from "mongoose";
 import { BillingService } from "../billing/billing.service.js";
 import { TEACHER_FREE_CLASSROOM_LIMITS, type ClassroomEntitlementLimits } from "../billing/plan-catalog.js";
 import { TransactionService } from "../database/transaction.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import { ClassesRepository } from "./classes.repository.js";
 import { MembershipsRepository } from "./memberships.repository.js";
 import { UsersRepository } from "../users/users.repository.js";
@@ -28,6 +29,7 @@ export class ClassesService {
     private readonly usersRepository: UsersRepository,
     @Optional() private readonly transactions?: TransactionService,
     @Optional() private readonly billing?: BillingService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {}
 
   private runTx<T>(work: (session?: ClientSession) => Promise<T>): Promise<T> {
@@ -386,7 +388,7 @@ export class ClassesService {
     memberId: string,
     decisionStatus: "approved" | "rejected" | "revoked"
   ) {
-    return this.runTx(async session => {
+    const result = await this.runTx(async session => {
       const cls = await this.classesRepository.findById(classId, session);
       if (!cls) {
         throw new NotFoundException({
@@ -471,6 +473,14 @@ export class ClassesService {
         updatedAt: (updated as any).updatedAt,
       };
     });
+    const approval = result.statusHistory?.at(-1);
+    if (result.status === "approved" && approval?.changedAt) await this.notifications?.emit({
+      eventKey: `learning.membership:${result.id}:${+new Date(approval.changedAt)}`,
+      type: "LEARNING", targetUserKey: result.userId, classId, actionUrl: `/classes?classId=${classId}`,
+      title: "Đã duyệt vào lớp", message: "Giáo viên đã chấp thuận yêu cầu vào lớp của bạn.",
+      titleEn: "Class membership approved", messageEn: "Your teacher approved your request to join the class.",
+    });
+    return result;
   }
 
   async leaveClass(userId: string, classId: string) {

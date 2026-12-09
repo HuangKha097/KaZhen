@@ -14,6 +14,7 @@ KaZhen là nền tảng học và luyện tập tiếng Trung tích hợp trí t
 - **Quản lý lớp & Thi đua Thử thách tuần (V2):** Gia nhập lớp qua mã 6 ký tự có giáo viên phê duyệt; tổ chức 1 kỳ thi trắc nghiệm tính hạng/lớp/tuần Việt Nam với cơ chế tự động khóa đề khi có người bắt đầu, 1 lượt làm bài duy nhất và bảng xếp hạng đồng hạng `1, 1, 3` công bố sau hạn.
 - **Bài Nói/Viết & Chấm điểm Rubric (V3 — *Đang rà soát*):** Học sinh ghi âm trực tiếp trên trình duyệt hoặc tải file audio, gõ chữ Hán IME hoặc đính kèm ảnh viết tay; giáo viên chấm điểm theo tiêu chí trọng số và công bố phản hồi riêng tư.
 - **Đăng ký & Xét duyệt Giảng viên:** Luồng nộp hồ sơ chuyên môn kèm minh chứng PDF/JPG/PNG và bảng điều khiển xét duyệt nguyên tử với hàng đợi thông báo email.
+- **Billing & SePay:** VietQR theo đơn, webhook HMAC, lịch sử trong Hồ sơ, gia hạn thủ công và đối soát Admin; đã kiểm thử cục bộ và probe ký HMAC qua Ngrok, chưa kiểm chứng thanh toán thật. Xem [cấu hình và giới hạn kiểm chứng](docs/DESIGN.md#31-sepay-payment--billing).
 
 *(Xem bảng trạng thái nghiệm thu chi tiết của từng nhóm tính năng tại [docs/PRD.md](docs/PRD.md#7-trạng-thái-tính-năng-thực-tế-feature-status)).*
 

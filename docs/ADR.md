@@ -203,3 +203,25 @@
   4. **Chống lạm dụng dựa trên hành vi:** Áp dụng `RateLimitGuard` toàn cục kèm thu thập tín hiệu bất thường (`security_signals`, `security_counters`), tính điểm rủi ro có suy giảm theo thời gian để mở `abuse_cases` và chỉ tự động áp dụng hạn chế tạm thời có thời hạn (`user_restrictions`, có thông báo cho người dùng qua `/me` và email gom lô, không lộ luật phát hiện); việc tạm khóa tài khoản (`suspended`) bắt buộc do con người quyết định ở mức `L2`.
 - **Alternatives:** Thêm giá trị `admin` trực tiếp vào `users.role`; tự xây bảng mật khẩu phụ hoặc tự gửi email OTP cho step-up; cho phép break-glass đọc bài nộp/chat khi điều tra; xóa vĩnh viễn không có checkpoint khiến chuỗi băm mất gốc kiểm chứng sau 365 ngày; chặn cứng ngay token thiếu `azp` khi chưa đo tỉ lệ thực tế.
 - **Consequences:** Bảo đảm phân quyền tối thiểu, chống leo thang đặc quyền qua dữ liệu, kiểm chứng được tính toàn vẹn nhật ký kiểm toán và bảo vệ tuyệt đối dữ liệu học tập riêng tư, đổi lại tăng tổng số collection vật lý từ 29 lên 42 và yêu cầu quản trị viên bật MFA trên Clerk cùng cấu hình `ADMIN_IP_ALLOWLIST` khi lên production.
+
+
+---
+
+## ADR-016: Better Auth tự host, cookie cùng origin và ánh xạ ID nghiệp vụ bất biến
+
+- **Status:** Superseded bởi ADR-017. Implementation/rehearsal đã bị hủy trước cutover; nội dung dưới đây giữ làm lịch sử quyết định.
+- **Date:** 2026-12-09
+- **Context:** Clerk development instance chặn SMS Việt Nam; đổi auth không được mất quan hệ lớp, tiến độ, payment, credit, redemption hoặc quyền quản trị đang gắn với ID Clerk.
+- **Decision:** NestJS sở hữu duy nhất Better Auth/Mongo adapter, dùng chung pool Mongoose. Next.js proxy HttpOnly cookie cùng origin; API xác minh session ở server, chọn độc quyền provider bằng cờ. ObjectId auth ánh xạ qua internalUserId do server quản lý sang ID nghiệp vụ cũ; giữ tên trường clerkUserId để bảo toàn dữ liệu. TOTP proof gắn từng phiên, role/admin capability vẫn từ DB nghiệp vụ. Mật khẩu cũ dùng reset, session cũ yêu cầu đăng nhập lại, cấm implicit linking theo email.
+- **Alternatives:** Viết lại toàn bộ foreign key; auth độc lập ở cả Next/Nest; fallback JWT Clerk khi cookie thất bại; tự xác minh phone hoặc nhập mật khẩu mặc định. Các phương án này tăng rủi ro sai danh tính/quyền và thay đổi ngoài phạm vi.
+- **Consequences:** Thêm auth_* collections và lifecycle callback dùng lại MailService/luồng tombstone. SMS thật cần một provider được chọn và gate anti-abuse hiện có; khi chưa cấu hình phải đóng an toàn. Không gỡ Clerk, migration dữ liệu thật hoặc production cutover trước khi có OAuth/email thật, export, đối soát, restore rehearsal và nghiệm thu quyền/Billing. Chi tiết vận hành ở [DESIGN.md §4.1](./DESIGN.md#41-xác-thực--đồng-bộ-danh-tính).
+
+---
+
+## ADR-017: Hủy migration Better Auth, tiếp tục Clerk
+
+- **Status:** Accepted.
+- **Date:** 2026-12-09
+- **Context:** Người dùng yêu cầu gỡ Better Auth và giữ hệ thống Clerk hiện có; chưa thực hiện migration dữ liệu thật hoặc cutover.
+- **Decision:** Khôi phục Clerk SDK, middleware, Bearer JWT, Svix webhooks và giao diện Clerk. Gỡ runtime, proxy, migration scripts, tests và dependency chỉ phục vụ Better Auth. Giữ nguyên dữ liệu và cấu hình Clerk, Business Rules, giá/ưu đãi và các sửa lỗi SePay/Billing trước migration.
+- **Consequences:** ADR-016 bị thay thế; Clerk tiếp tục là provider duy nhất. Giới hạn gửi SMS Việt Nam của instance vẫn cần giải quyết với Clerk; không bỏ xác minh để cấp ưu đãi. Xem [DESIGN.md §4.1](./DESIGN.md#41-xác-thực--đồng-bộ-danh-tính).

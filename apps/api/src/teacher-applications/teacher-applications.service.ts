@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { HttpException, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { HttpException, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/mongoose";
 import { mongo, type ClientSession, type Connection } from "mongoose";
 import { clerkAccount } from "../auth/clerk-account.js";
@@ -8,6 +8,7 @@ import { Permission, permissionsForRoles } from "../admin/admin-permissions.js";
 import { maskEmail } from "../admin/admin-crypto.js";
 import { TransactionService } from "../database/transaction.service.js";
 import { MailService } from "../mail/mail.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import { UsersService } from "../users/users.service.js";
 
 export const proofFileLimit = 2 * 1024 * 1024;
@@ -88,7 +89,8 @@ export class TeacherApplications implements OnModuleInit, OnModuleDestroy {
   private draining = false;
 
   constructor(@InjectConnection() connection: Connection, private readonly users: UsersService,
-    private readonly transactions: TransactionService, private readonly mail: MailService) {
+    private readonly transactions: TransactionService, private readonly mail: MailService,
+    @Optional() private readonly notifications?: NotificationService) {
     const db = connection.getClient().db(connection.name);
     this.applications = db.collection<Application>("teacher_applications");
     this.outbox = db.collection<Notice>("teacher_application_mail");
@@ -113,8 +115,6 @@ export class TeacherApplications implements OnModuleInit, OnModuleDestroy {
     const missing = [
       ...(!profile.fullName ? ["fullName"] : []),
       ...(!profile.email || !profile.emailVerified ? ["verifiedEmail"] : []),
-      ...(!profile.phone ? ["phone"] : []),
-      ...(profile.phone && process.env.TEACHER_REQUIRE_VERIFIED_PHONE === "true" && !profile.phoneVerified ? ["verifiedPhone"] : []),
       ...(!profile.active || user.status !== "active" ? ["activeAccount"] : []),
     ];
     return { profile, missing, role: user.role };
@@ -256,10 +256,26 @@ export class TeacherApplications implements OnModuleInit, OnModuleDestroy {
     this.kickMail();
   }
 
+  async notifyReview(userId: string, revision: number, action: Review["action"]) {
+    const statusEn = { APPROVED: "approved", REJECTED: "declined", NEEDS_REVISION: "marked for revision", SUSPENDED: "suspended" };
+    const approved = action === "APPROVED";
+    await this.notifications?.emit({
+      eventKey: `account.teacher:${userId}:${revision}:${action}`, targetUserKey: userId, type: "ACCOUNT",
+      actionUrl: approved ? "/teacher" : "/profile?tab=teacher-application",
+      title: approved ? "Hồ sơ giảng viên đã được duyệt" : "Cập nhật hồ sơ giảng viên",
+      message: approved ? "Bạn có thể sử dụng các tính năng dành cho giáo viên trên KaZhen." :
+        `Hồ sơ giảng viên của bạn có trạng thái: ${statusLabel[action].toLowerCase()}. Mở hồ sơ để xem chi tiết.`,
+      titleEn: approved ? "Teacher application approved" : "Teacher application update",
+      messageEn: approved ? "You can now use the teacher tools on KaZhen." :
+        `Your teacher application was ${statusEn[action]}. Open your profile for details.`,
+    });
+  }
+
   async review(actor: string, userId: string, revision: number, review: Review) {
     await this.assertReviewer(actor, userId, "decide");
     const result = await this.transactions.run(session => this.reviewInSession(actor, userId, revision, review, session));
     this.kickMail();
+    await this.notifyReview(userId, revision, review.action);
     return result;
   }
 

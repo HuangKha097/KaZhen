@@ -10,9 +10,9 @@
     "Route decorators retain source order; global prefix, controller scope and guards must be verified in source.",
     "Test-only and script imports are excluded from the runtime graph."
   ],
-  "fingerprint": "0a68359a9ff7f52be9525b38eb92629cc17f8f979861eee0882a82f620e42aea",
+  "fingerprint": "ba17ce95840f510b94d4c108172f2c8a872e4e4a13467d278e6b6998b5d15d55",
   "fingerprints": {
-    ".tools/architecture.mjs": "799e46433e036d9050744b9785e8e5e4e04dff8de82a2e74e873fd8ba2f3a2b1",
+    ".tools/architecture.mjs": "4fdea238c6a900da71c3b0436393514c818e0c6ee5aded633c67815d217490de",
     "AGENTS.md": "a994e3de81ac37004b628fa453276e1ac1d31d30c223daed18c84664c444ec8c",
     "apps/ai-service/package.json": "4f7501a31006fa6e0eab044fef988bd767cc146643469ed1f0d29a64617fab08",
     "apps/ai-service/server.mjs": "34d09ac2cde9164f4d4dee70de96e114e0b4e989a41c2d3e90006e966e22f487",
@@ -25,16 +25,17 @@
     "apps/api/src/admin/admin-audit.service.ts": "5038e2dccd475381c8bdbf7d2cb54cdffca188a25745f97d4ea2c41e60af90bf",
     "apps/api/src/admin/admin-crypto.ts": "e28ad188cb92a5a6cb756deca6153aa620d18524d902ff4da7671673ec900271",
     "apps/api/src/admin/admin-intents.service.ts": "e0a721bb639ec3df0e82c3f74b401fd6b00419859b062828da46708eb4f8d8b0",
-    "apps/api/src/admin/admin-ops.service.ts": "76bf7282e5ab7036eec79da178ccfcba902f4252577e1e25d6b37d03ff339f46",
-    "apps/api/src/admin/admin-outbox.service.ts": "8ae9fd2168dbda8693689c4e287ad013fd65008bf756f9d1e0601c0fb16ed3e6",
+    "apps/api/src/admin/admin-notifications.controller.ts": "0f38cf1cd1a453e3be9b1d81a0460c9ae76fab9319999eff0a49a00c38900f10",
+    "apps/api/src/admin/admin-ops.service.ts": "da56b565ab98743f0ce36d5cb93d29e093979201b0cc7a363d2658be798f8d27",
+    "apps/api/src/admin/admin-outbox.service.ts": "c3b22cfa23c8666b0a7d74fe8832fc716876b3df6f7d6021f33cc1c1762282ae",
     "apps/api/src/admin/admin-permissions.ts": "a9536c88f2d284c92a91e0e5a7099c09493e83b99b7fcb018487f75f63912f2c",
     "apps/api/src/admin/admin-security.service.ts": "0a3e1bbd2b8c8d543cd0e1b3a68fc26cdd9b18a13177835415bb6bfb0958e59b",
-    "apps/api/src/admin/admin.controller.ts": "17039eb5c0a536175343ea7198904c598060f5352a3a3a714cd3ce5f75ebffe3",
-    "apps/api/src/admin/admin.dto.ts": "413d2d54965667df5287f06766ced75dd9ce1fd3083ac1f518c2818c531de781",
+    "apps/api/src/admin/admin.controller.ts": "04cd67724436b58f39682e25d1688e6db4c723225851f01eaa082df48ea95e24",
+    "apps/api/src/admin/admin.dto.ts": "4c2160a51711253cd0048ab93e7c9718126c955a97a74c903d866ac3d41224f1",
     "apps/api/src/admin/admin.guards.ts": "12d6e8fab97735af55151f639799cc99eb19ca639f596a56a86b14505ba8cda8",
-    "apps/api/src/admin/admin.module.ts": "faac02a3400a85724c44c2a9512e10679787b8aacf5a85a521d9a4794a849cc3",
+    "apps/api/src/admin/admin.module.ts": "dd1a128c2caca8a998532530e8a12e2b89efd2143a613cd85e7beffa96a86745",
     "apps/api/src/admin/admin.schemas.ts": "6d0a05d90a5753ad3162efd706c1fa607fc2da433369d7381e884f5c5e252499",
-    "apps/api/src/app.module.ts": "86d2c5d9fdf9acb96efac965e63ea75558ea40212501c6a61272c87c4c932420",
+    "apps/api/src/app.module.ts": "23e528865c38d78776cb3ab88b8692f38b647748375acc613fddde5a4f2c2550",
     "apps/api/src/auth/auth.guard.ts": "e9de0b437dd1ee5da4eaadbc7fb622a5f43e837bde052a1ad6bdfd69ca4fd0b8",
     "apps/api/src/auth/auth.module.ts": "15607ea7c948fef07af1ef68c7159bc00f42b1805034a56654f4ce0670b7749c",
     "apps/api/src/auth/clerk-account.ts": "24f700cbf2c311687fab8b52f08a1cc4d81681bb37d4966f9a252f8f1012d3ec",
@@ -45,14 +46,14 @@
     "apps/api/src/auth/roles.guard.ts": "d901ca4be233923184740749c18ab3638f25205e2e77c9ee50a88ec6dedb180b",
     "apps/api/src/auth/teacher-review-permission.ts": "c89b87e99bf2c9cb38d5014b27ccffe5961a3f70ba8a40cc25a9cc5ed1d9e8b1",
     "apps/api/src/auth/user-role.enum.ts": "1663dbc837fa4a836a1161d31140d817f46429ecc6c09224a1645731cc15076c",
-    "apps/api/src/billing/billing.controller.ts": "0287853a1ac812d036493ac5d01acad4160fd413b629afb1d1c1af49441821de",
-    "apps/api/src/billing/billing.dto.ts": "c9f888a8b9be7d03f2e4927fdcf4c3ea00e32636b74eb56c6390130cdec62a09",
+    "apps/api/src/billing/billing.controller.ts": "dc61a43d91153bb7b1585d7a9de449ddfa36c4543cfec47291525a37ec3b02c3",
+    "apps/api/src/billing/billing.dto.ts": "c0b33d16d4c5d12360034fea7b7c4d1aced843f0ac49bcd328ef2b36955b10b0",
     "apps/api/src/billing/billing.module.ts": "625a56cc9226e15eb8330e6ccd6d22412fe8d04f9789f20ae3f63166ec674fb7",
-    "apps/api/src/billing/billing.schemas.ts": "a4bdb644e2fe3652f4e597968953f97b86681ba42f7d8b685d409d23dc1aa97c",
-    "apps/api/src/billing/billing.service.ts": "e8e558f4a55b57ef73bd848a224a2a1344235495c87a947624ad086952be48f1",
+    "apps/api/src/billing/billing.schemas.ts": "6298b9ad13a45e913892cb52386dfaa53bed10439ef1cbe20aa3e3d0d9617b0c",
+    "apps/api/src/billing/billing.service.ts": "20bf96d4165c0c65719a2cdd720d5b3d7de9358fe871b48ab0802257ac97932c",
     "apps/api/src/billing/plan-catalog.ts": "56b31576ec5bf6d563374fc7679cde07782bf38a20697ed851eadc2e3f4f8f84",
     "apps/api/src/billing/sepay-webhook.controller.ts": "f06332f62d93ff0bfb7fce9cc25944fd076ddb9f0a184de47a89e1ba1f95179d",
-    "apps/api/src/billing/sepay.utils.ts": "5b2e57992c640fe3465b5cb65258b78b97eacf5785d4712da9bcec8e6c89de1b",
+    "apps/api/src/billing/sepay.utils.ts": "57409f9c0988186bc16efaee410bf25d54e948ac9ca6200921a929025a2719e3",
     "apps/api/src/billing/verification.utils.ts": "c7999e2291f9893344bf97ebd57495728caa15fbc2465bf7d7c0d061656e4d24",
     "apps/api/src/challenges/challenge-attempts.controller.ts": "657c0988f3d712d92e85f4aa76f74b50142cbf074c4b4829410d44e9965e4e77",
     "apps/api/src/challenges/challenge-attempts.repository.ts": "ad62d4243778050f476ed3ac4239b948dcd5f00c3d18072b82d4abb305bb62d6",
@@ -60,12 +61,12 @@
     "apps/api/src/challenges/challenges.controller.ts": "47c2265f0893f05f763c8ba281274e6e3fada046dbddf48b042ad33d64674d43",
     "apps/api/src/challenges/challenges.dto.ts": "4c904590b0732c730ad624a71a7c03ebc9e188e149c695b055f71dfb0407bbb8",
     "apps/api/src/challenges/challenges.module.ts": "a90973b53c87e8afc0150761723ad09a092c3342f735077b5ab249883d20f761",
-    "apps/api/src/challenges/challenges.service.ts": "87c328592ba9f1b3c98d8c1bbe49961b965ca585aafbddcb466614ea25794a6a",
+    "apps/api/src/challenges/challenges.service.ts": "f5654d1023eabce865737363c20590b5e4a89744a433340cf8d9a830fdc0aa0a",
     "apps/api/src/challenges/schemas/challenge-attempt.schema.ts": "dab354ee64f584987f5f0aa3394e2d3a8e6b390a2fe1e61fcb1cbf6c9ad5572b",
     "apps/api/src/challenges/schemas/weekly-challenge.schema.ts": "5dd84afec28a05e686f807c2d3017b53a6832a2b2cf55b46e8ef1043c4a98686",
     "apps/api/src/challenges/weekly-challenges.repository.ts": "cf3eb2841ad4d6a57b3c302eab3230991adb264a3ee1daa6b51273924b7cc5f0",
     "apps/api/src/chat/chat-dictionary.ts": "1f055bc5d4baf04a061434f5325929e7d7cd1a332a4557b3131b5b9697da6d56",
-    "apps/api/src/chat/chat-help.ts": "030077582c4ff4ce22878197016df8975b19cd2e31726cbc77c3a89abaa88d44",
+    "apps/api/src/chat/chat-help.ts": "42536384a68b22627ad1567bca974551f98b85edc1cec4824537b019731fd4dc",
     "apps/api/src/chat/chat-knowledge.ts": "db78507c1402a7fdeb53eb610932cc4c497fddc40485ff750cf607dc01658cd5",
     "apps/api/src/chat/chat-model.ts": "d8b4f6905b5673e97781700a8f6f448ad90059e15f7f8c6f531882a23528f3bb",
     "apps/api/src/chat/chat-plans.ts": "92a2eb5b5400f19279c2e1a2c0013f0baedd688ad75c93131cb9832e928fde21",
@@ -78,7 +79,7 @@
     "apps/api/src/classes/classes.dto.ts": "9940ce76b18b5e3c22e41ca49058dac8cbd44b6421a5919b2b249fd0b34d491f",
     "apps/api/src/classes/classes.module.ts": "49e98ac4df284f178d22e26f6c22be8ec7fd6a7a4e32c5f68b01f40a8bf60c19",
     "apps/api/src/classes/classes.repository.ts": "c6513c3a284293c71d975624fadf7aad656ac810f73d49796402d1bc531ebc48",
-    "apps/api/src/classes/classes.service.ts": "8e2a26b76ebef56e319903a3e8edfd41b380e6f57578671b407a44daa15c57b4",
+    "apps/api/src/classes/classes.service.ts": "2cb1554be07992d6543a7646b1a19509392989767f3255a3d7875cf104f39274",
     "apps/api/src/classes/memberships.repository.ts": "497c82c8561ca6853c9a95ec12f42d52997225f64673434fde4450d813deb2a3",
     "apps/api/src/classes/schemas/class.schema.ts": "37532273b614842480cd600ed279844f7ed42a2d3512a5f1e9cbd15d76d74728",
     "apps/api/src/classes/schemas/membership.schema.ts": "73ce0e3dc6d91c70a74cdf41196411639c01f15bcd442f59ec73c5d475fb69c6",
@@ -100,7 +101,7 @@
     "apps/api/src/lessons/lessons.dto.ts": "dca8c5d83489b5316a485914ed7585c51c0193874f7397d0ce29f2f405b537b0",
     "apps/api/src/lessons/lessons.module.ts": "6319294e24415a184e7c07b395922f5f1765d1f438d2c13a0bd834ea64b30943",
     "apps/api/src/lessons/lessons.repository.ts": "c0ca15192d20b3c8a152b14722156d8c6201be57191fe2b95d53d6b302798dcd",
-    "apps/api/src/lessons/lessons.service.ts": "0d91f94d0e4a16b01c1a9318676a958069307debab9d0f880531e21cd9684826",
+    "apps/api/src/lessons/lessons.service.ts": "d16331d78bb421183c3a56a3ff9c2a239b257fe72d2f673377e6993731ca8b72",
     "apps/api/src/lessons/pdf-review.controller.ts": "ad115d98e109fdf78d305221b92ce1236ad2d6d4be571c6a26abd98245a323b0",
     "apps/api/src/lessons/schemas/activity.schema.ts": "48019c8280f92dabdfb0e50e6bf74fdaf46b21d6b3fd6acfd547ad917d95a9d3",
     "apps/api/src/lessons/schemas/lesson-version.schema.ts": "1858fbae8eec60199138a56b4830b810543b9fd73bc62a26dbf824a2a59c61c5",
@@ -115,6 +116,11 @@
     "apps/api/src/media/media.service.ts": "634403bf780ccc5f183b507791a6dfb408bec6046b06189d222076f18ff20839",
     "apps/api/src/media/schemas/media-asset.schema.ts": "25ab6e8d62232ec39a5e500db44dc6afca610b5b4b096789d25021329597643e",
     "apps/api/src/media/schemas/media-grant.schema.ts": "30a4a23cfefa2810ec9deb43c8d9aecd6207b783b1ababd3d0e08db923f7d8cb",
+    "apps/api/src/notifications/notification.controller.ts": "ba7b1119e0a211c1544b14acde25e248ab67accb0b2a5778755c602ecb1386f4",
+    "apps/api/src/notifications/notification.dto.ts": "03b2af133da3758f09dae546ab03b4a6416035f962779b52380d8c3ca1e0674b",
+    "apps/api/src/notifications/notification.module.ts": "f7d7768044f027b742c5164bf871f814df066c4a1357b3e4169737e5c9b5add2",
+    "apps/api/src/notifications/notification.schemas.ts": "69bfc62f1ae7e922e55b3273a76bc52542c9e0a0fe319d4f0a89a21de6400111",
+    "apps/api/src/notifications/notification.service.ts": "25a1a3046811699f51b9a3a55a3df0815b59cf4fe46d36ec55c8c18d7637544a",
     "apps/api/src/open-work/audio-metadata.ts": "88bdb3269b240b42490d809211729e99101078f1a0bd1fad8961cc0aafc0a30a",
     "apps/api/src/open-work/auth.service.ts": "549813c134fa63b4f2ed87ccb9ab76e969b0c37db6159313fd788702a245d62e",
     "apps/api/src/open-work/dto.ts": "ec213c04c2c64e2c1edb0d5c3dfd07ef9519860ec91c188ff5d1b1f520947c9a",
@@ -123,7 +129,7 @@
     "apps/api/src/open-work/open-work-auth.guard.ts": "20e3ce0a0227e75781fcf48cde590f450122943ddb497782e2bbdf1966ad24a6",
     "apps/api/src/open-work/open-work.controller.ts": "fe681f88317ad74e1016a6e9cd218e180802143f967a756ad46c947c7d684276",
     "apps/api/src/open-work/open-work.module.ts": "b6328fb013a21b3c1fc1d83d33621c34eb9e8306fa7c1edd2ab82b08b98d076f",
-    "apps/api/src/open-work/open-work.service.ts": "229af063131a26b07812dff1c6f2ebb95c048193e3247284971bc7fc265a62ae",
+    "apps/api/src/open-work/open-work.service.ts": "1baac1dab65985ac0e1c9c9d69c32ef5b637efe0ee4123fd0ad577c22f60db13",
     "apps/api/src/open-work/policy.ts": "c6974bde0a1d10c8df3eb22a68994c83a6f20a544502e1e85bbd8116dddaaacb",
     "apps/api/src/open-work/reconciliation.service.ts": "0340284d1686e0db25e9c4bf30c68299b1351512b8571ecb778075b7de2bf87e",
     "apps/api/src/open-work/schemas.ts": "b0a89f595e15b09ebdeaef2424d21702c981c0c0b79d314bac3be6bd5f3b8b9a",
@@ -166,25 +172,25 @@
     "apps/api/src/spike/spike.module.ts": "6d98a10248c5b23b90d529a5126851bca46ec20b99d225a7016dbf66a6f8a9b0",
     "apps/api/src/spike/spike.service.ts": "96a844f0d0b87f11c8f2a58622a0b21a027b01541e273909eeae2be65f642af2",
     "apps/api/src/teacher-applications/teacher-applications.module.ts": "de14cb7c1dea4118df4a8e0cfe6eae987b6a30fdfe09ce62b0f1e7c03b408c6e",
-    "apps/api/src/teacher-applications/teacher-applications.service.ts": "eb74a5bb0b2c6edc09c37aa600237a8cc59c1cbdeb84a666c8a1797a7c5cc0bb",
+    "apps/api/src/teacher-applications/teacher-applications.service.ts": "5abe5304de7b9679010a9758d82f8df9321c6a64a8e406556bf3f633fef309b2",
     "apps/api/src/users/me.controller.ts": "c6c45b41ebfd73f195f7a126d0fce76b8ef879a3c49eb6565a0adc5b1e4bb1bf",
-    "apps/api/src/users/profile.dto.ts": "295bb0ac4cdece89416ab08448ce94af5f5aacc63cbaaa37c932fc3ff555fca7",
-    "apps/api/src/users/schemas/user.schema.ts": "88cda1712b0040ecbed92ac3de3109719a00cf26b4cfb3aebad5264d5998d331",
-    "apps/api/src/users/users.controller.ts": "ee004bd82bf6798cca66f31bceec286e421dbbf6a0e134cf6e388172585c7187",
+    "apps/api/src/users/profile.dto.ts": "be85bce1bfc529c3978a952940701ed4172e9903592f790b8125a213326ddd6f",
+    "apps/api/src/users/schemas/user.schema.ts": "d17b4fe5a4a0b81cfa5ca8c5a06934a41a67ba593a646de9246b39eff4ff5066",
+    "apps/api/src/users/users.controller.ts": "52c19c879478e76f70e3bf0d7bcce3af0a9e88bb5103234900bb5db5f53a9be1",
     "apps/api/src/users/users.module.ts": "e361e0fbf8eb8f1113bbf2839b27b77ea37d9a5897607545acde2f6e2581ee8f",
-    "apps/api/src/users/users.repository.ts": "af08c69a47003444881fa10ccc1d53c9f9fa9e1b952d75a9244ef81fe1033660",
-    "apps/api/src/users/users.service.ts": "f9d1b07d6d40f25abe12b3b549a2e7338d5c8a8e6f6f91f6092b4fd57999833f",
+    "apps/api/src/users/users.repository.ts": "3f80f4611ea03af7e017ae57d333ce69c168f2236514058e8c6adc4c868eb899",
+    "apps/api/src/users/users.service.ts": "ff4364a32a2ff8ab9ee25b29707614813a350f7b87e3c155c5579be66a0d96d6",
     "apps/api/src/webhooks/schemas/webhook-receipt.schema.ts": "41eb1bac870295df30da7bdaf1b19d0c04586b68951082b7dba8089bcadc5a67",
     "apps/api/src/webhooks/webhook-receipts.repository.ts": "f8d20cf7dd4776440528fec827395a2a7bb2d7e76a0e0edbaf5eaffcdb4e6650",
     "apps/api/src/webhooks/webhooks.controller.ts": "b1fe158d87b71a16475c09088ee22da811db29ad23b907acc3da24cc49ad39e3",
     "apps/api/src/webhooks/webhooks.module.ts": "ba8d6aa2e383e6100e761f454cebdc5e2f6ba8f37394bf9bc210b6183b3a6fea",
     "apps/api/src/webhooks/webhooks.service.ts": "9b83bc8a9771d7b88a9991b98ba2637d4f520ed34376ed56f3fdb8a83130981c",
-    "apps/api/test/admin-console.test.mjs": "64ba2a05105464be97a4b4e4b702b8821eabfb006beeecad3aae428db1ad98dd",
+    "apps/api/test/admin-console.test.mjs": "0bcfb34bb30902fe7775d4338453e3354af694afe5a19193a3eb9718b72ddd7e",
     "apps/api/test/admin-db.test.mjs": "7687dd5cd710459938cde5ff0d371eca1290131ff4d76292b6de4f90117643da",
     "apps/api/test/attempts-contract.test.mjs": "933c72f97b21bb7e4d493b642ff2de718a5dfd197ca0f398d7bf78c60e39f1ef",
     "apps/api/test/attempts-db.test.mjs": "cb5d61b164836179c0b0e792c00e57102b927b7fbb8da21a843d8f0725957c5e",
-    "apps/api/test/billing-contract.test.mjs": "956247996aad96c8a6dd3d6151b58fbdd4ccbc56b983c24610516fd7ada2d1d2",
-    "apps/api/test/billing-db.test.mjs": "773d3245f1a50d8415432bfd7eb8f947ae8711f709c7429a9769ddebe48e0c21",
+    "apps/api/test/billing-contract.test.mjs": "99edbc319abead8d7bcebea57962eba9022aed5ce71208fb3904a80f5aaaa48d",
+    "apps/api/test/billing-db.test.mjs": "a0fe42f93262f280de02aeb6cac16b04b00b0b1162f409fd35b6315df5a153c8",
     "apps/api/test/challenges-contract.test.mjs": "92a63e98de04b81484a611e9722081dcfdfaaeb0e1abe3d33b169bed2cede077",
     "apps/api/test/challenges-db.test.mjs": "c785f1d72593ec57aac5853ea563544ad7586055ee37f06a4ed93ab9286b6cca",
     "apps/api/test/chat-lifecycle.test.mjs": "0045dcc80564380b158d4d659a8bc114824a533ce46a23a0b00e82b287993813",
@@ -196,6 +202,7 @@
     "apps/api/test/completion-db.test.mjs": "a6e07e764dc70348f389744786184d876ab9455b9067721d52eb5de2e98d91d4",
     "apps/api/test/contract.test.mjs": "9a439538b4ba64da86d23fc79360769b30bdf31ba37dbb94636c7ef364a4e6e7",
     "apps/api/test/database.test.mjs": "ca9871a6ad31808be6347ddf30e58f82fb42cc1e25b0333392b7a468e2fbd7f5",
+    "apps/api/test/fixtures/sepay-connection-test.json": "6ef24b1de033fef209c4b67919967edbe714c60972d8f21fca739df01b456819",
     "apps/api/test/generate-openapi.mjs": "3400c0f5f4242e457b71a25fba00de001fbc3b85a85e35b1b5046b3cbd6a05c2",
     "apps/api/test/guards-db.test.mjs": "e83ad6bc090f24fc15ad6335a5669d095988b917d34a26d3114a9d7f1d3a1a1f",
     "apps/api/test/guards.test.mjs": "17718e8a385d2035649522fe068312c1b0f3f2e72f7f0d89bdccba1b693e9ca9",
@@ -207,21 +214,22 @@
     "apps/api/test/matching-practice.test.mjs": "cdb2b66b1c493127cb4c41976f29399a69f33a40f9631496acd03acea902c2c8",
     "apps/api/test/media-contract.test.mjs": "49344e218e02ae3fbf8951bea5bf7eff9fc1d6a85bc5018d107ff3ec09c4fdf5",
     "apps/api/test/media-db.test.mjs": "f0e62276c4f89800dad13f14730fd0a3441c07f0740aea94adaba25b5a5e57a3",
+    "apps/api/test/notifications-db.test.mjs": "6c0bf6b69cb0f45da68467791400e6a1375a19f4068cf7445168b46e723e3f1b",
     "apps/api/test/open-submission-history.test.mjs": "1819ba64dd64c530b135dce39d515576f5aca23d511d9eaeced0ae39ba30bd0d",
     "apps/api/test/p4-04-integration.test.mjs": "cecf039a635f0c6a494f383b64426561d52f903b7b82bcf284fe863197824f7c",
     "apps/api/test/pdf-review.test.mjs": "27d40a9d18ebabce2cb81abde0f886e67f2dc97f3d3340d46f9dbe4e56f05517",
     "apps/api/test/practice-contract.test.mjs": "c62681effc823333a3909ce3e7e1c2fdff4635f9d2d14943e30d34165b510ad4",
     "apps/api/test/practice-db.test.mjs": "18688e6b63554a41bc536e20dc0b2394b7ca98f43f6906c8bfda1a14ebdf2802",
     "apps/api/test/profile-db.test.mjs": "58179c4920225dc81967b6a35d84e162c0decf9c01534c2fffc9fc9f1e3f9e2f",
-    "apps/api/test/profile.test.mjs": "5308020efdc0a15bc2b690710277f12bce41010599fb152342a8e0ab0e28caa7",
+    "apps/api/test/profile.test.mjs": "0cba1103510314e3bac24007405bff4f5a33653352e82778fc45ee36b9650726",
     "apps/api/test/quiz-db.test.mjs": "3460007009830904b53117f5a693e0fa293ce0b01f603e589931f139313c770e",
     "apps/api/test/quiz-practice.test.mjs": "0f7d068377b53b9517facebdcd0f5057f5adfdc998962dd9791ccb985247ef6d",
     "apps/api/test/resume-history-contract.test.mjs": "cd7fc376aacdf8d1413a502013e17057404f6dcc796d9b9c0e361cf5999c144e",
     "apps/api/test/resume-history-db.test.mjs": "5d5ee4bc7031b95f6a8f6cbb9495cd9a72a2d98ddfe01cab8a1a058518375b1d",
     "apps/api/test/scoring-contract.test.mjs": "2360625e4f3f8908a161a3dc77da6b823e1abfb2b7133aef7fa73493fcea51c1",
     "apps/api/test/scoring-db.test.mjs": "7a0a2335e74c2e72b22462c7b9820e56a892068b30a2834ccb77602fac7078f8",
-    "apps/api/test/sepay-db.test.mjs": "073423ec4b8e2ca83512e723087e5a027cacbb2ba8969dc3905a9bc93c14af65",
-    "apps/api/test/sepay-payment.test.mjs": "0587292565b501b919191d340a359e0fdf82f98d3288fc5476f74b75743cc238",
+    "apps/api/test/sepay-db.test.mjs": "493444059ed31f843f817817e17f0afde3388da21829a3355b2ff0b2a0b62dc6",
+    "apps/api/test/sepay-payment.test.mjs": "293a9f3fcb4d5eea4b06d64c8eb11091340e81093615e991ed2e03f800090105",
     "apps/api/test/streak-contract.test.mjs": "202463adefa7bd56a30eb64f5281f71d748a0870aeb3b8b3b63f1bf8706319b7",
     "apps/api/test/streak-db.test.mjs": "3e5bf504e66a546deaee3875a6bb15acf5a9c00a9c900d08fb322b5536164903",
     "apps/api/test/student-lessons.test.mjs": "a57349993f88bb3abdd23b0220fde2921135f766b54e947f7892facf721d653f",
@@ -262,18 +270,20 @@
     "apps/web/app/about/page.tsx": "0df85733dfd2a0cadeab400fc5c7620ba8147c18acbca55eaf69ec01bad61a24",
     "apps/web/app/activity-kinds.ts": "a7632ed5f67f1d6bfe1472383135feb6f56d588527beeec00d033b595845c1b3",
     "apps/web/app/admin/admin-api.ts": "7c841498de1b43301c00e0220d364ee481f41998bb7c0353ff85a28f85537757",
-    "apps/web/app/admin/admin-console.tsx": "f21597a8404938fb70bc969f5bb550333f6dedf7978266e8821901cec757cb37",
+    "apps/web/app/admin/admin-console.tsx": "55f96e34f54aaa648b19d5d6444186ff461c43ccad66bc64e4b9e892ee2801f7",
     "apps/web/app/admin/admin-metrics.ts": "aacde42d7d7140cf1f335522d5eb3ef009bfbefedb296e5a42728f02c46bf52b",
-    "apps/web/app/admin/admin-types.ts": "fb217dabaeb0ded5ffbdd1746e64952d4fde3b8e38b209c0ddf38ab884856753",
+    "apps/web/app/admin/admin-types.ts": "02a56721dc8f2d1c723816357ff3c88a87cff86ae469ee9809dfc794a74a3571",
     "apps/web/app/admin/components/admin-modals.tsx": "4f8e225caae615ddb7cb7e47690e8df37120b6f672859ba96162469a6e0efc5c",
     "apps/web/app/admin/components/admin-primitives.tsx": "b6299f3fddb4b99524658fd0d7f00251661f394af68aa472875939d88b8d097e",
-    "apps/web/app/admin/components/sections-core.tsx": "c82972f2398979b750bf636db4f7a75ec8d910cf403e78050c2f24947f661fd4",
-    "apps/web/app/admin/components/sections-ops.tsx": "fa1347a31f602387c612be62d3d334380f8a31e0485ed8716113d6ec60933094",
+    "apps/web/app/admin/components/notifications-section.tsx": "b8718c532adfff22379711d7881d5a03ea63d6a1b47fca4ffe29e45aab501835",
+    "apps/web/app/admin/components/sections-core.tsx": "7ac34456ff8703e7415a71772f088ab3ab7bbe5453d351e26576879bd98c85b7",
+    "apps/web/app/admin/components/sections-ops.tsx": "8635d4e81fcbccfaa12d830c881e1e06aab7fd55bf80ef582529f02c07a11f9f",
+    "apps/web/app/admin/components/user-promotions.tsx": "937f1a55186d7d86a4903817648acb8d4016fa616494db46b955ce6676afebe8",
     "apps/web/app/admin/page.tsx": "1dbe70736bfc0203b7f8b8698bedd80ad5da7e23bc681dacef316d3090a79755",
     "apps/web/app/api-response.ts": "a725a23c76a8401446cc7f0860dc1d85dcc1191643bbbc9639e67a79fbdf0f00",
     "apps/web/app/app-shell.tsx": "1e7b95e0712a94b76c60e81340240b355355218caf592675cc934da9add69726",
     "apps/web/app/audio-player.tsx": "b44724c2d7058482419294562032570622b7020d0c06bebd014255746b57c200",
-    "apps/web/app/billing-api.ts": "de33969bdd0cc1f3143185ce585dfb093c23c5e3351d79c6ebe43190a0bcc4ca",
+    "apps/web/app/billing-api.ts": "119874281547221ffdc27bbb096ae8f552445554484eb4690b48b24972433d6d",
     "apps/web/app/challenge-autosave.ts": "7806fe9acb89cd8a57f63602ded6ee507d2ba45f6810f9c494c4892c4881d303",
     "apps/web/app/challenge-leaderboard.tsx": "8af5ea8fc1728cbd3ea34f1da257d659c66d791f5b22b0f2c986eb2cd3c28dba",
     "apps/web/app/challenge-submission.ts": "9bafe5e594aa84808814e1c961ea63c14056c8acd99c6a9153c67431907a4874",
@@ -313,10 +323,11 @@
     "apps/web/app/practice/practice-mascot.tsx": "cfd1e62c08670c0585588d20a5461d0b2c959282b1d3922264a0daf64f775ee1",
     "apps/web/app/practice/practice-page-content.tsx": "6e3809ab28b0fbe1e125138b8e58216b86a172bc75d00d85c461666180d78716",
     "apps/web/app/profile/[[...profile]]/page.tsx": "2935cf6f4d27416b63258b74fdefddd211296193ca61a83de356cb8acf7a8063",
-    "apps/web/app/profile/account-verification-card.tsx": "18d321daaf92ffc1fd1690c2e11200ebbf2f763dfb2869a13621739ed793b048",
     "apps/web/app/profile/loading.tsx": "ac46603dd503438d3b39e5753d32dafd8306fc5dbac1a759cdc8294837491beb",
-    "apps/web/app/profile/profile-view.tsx": "c260c813b8b737ceb6a45d7543d4c039cee7a8863b90f16b6a1fa5744dfee68a",
-    "apps/web/app/profile/teacher-application.tsx": "f252686915c32f08b1600f8bd76bd2c6e3593ec494a674c6f6d0232366539cbf",
+    "apps/web/app/profile/payment-history.tsx": "62023a30ffd4e5528bd39884a4bb22194e55bd2f7e24d1bfd1782d997c336db1",
+    "apps/web/app/profile/profile-contact-card.tsx": "712ce65ce14de8fd612e53f20e8b534eb5bef5b33ee6731681ab2867765b984f",
+    "apps/web/app/profile/profile-view.tsx": "417b58997c12a3f18dcea33ee51b08319560e52d5a0f6e61cd8277f8436ca72a",
+    "apps/web/app/profile/teacher-application.tsx": "057bb3bbec7b7707fc219860be6d19225cb9cc2dcfa14664fb3ccff70e2ba848",
     "apps/web/app/quiz-practice.tsx": "d569b07d7ae38bd1947b310041b257e9150a582501af340d4679cb3c5014c28d",
     "apps/web/app/sign-in/[[...sign-in]]/page.tsx": "87fc6ff0f331101d7575a5c4a7a89f157cfe4b3fbdf4a17acf6e3ab82261686b",
     "apps/web/app/sign-up/[[...sign-up]]/page.tsx": "f9c965d28d794e0e0cd38f1722a73c9ca156771ea2a6fdfea9edf61d3e6c8322",
@@ -339,7 +350,7 @@
     "apps/web/app/teacher-open-grading.tsx": "9768ec4d22bd39b4c72efcd3f69f4e6683391a148ab045f5f9550dae54cebcb3",
     "apps/web/app/teacher-review-results.tsx": "7d6d6382176b1388e786fd56f17df5624d427e2e97b238592a947d2ae74aade7",
     "apps/web/app/teacher/page.tsx": "788f2e45a905141442b176f6021c761c172a8fb54b60f06022d7b22bee00088b",
-    "apps/web/app/ui-provider.tsx": "9e2eda88d5abc6e8f02dccf3cbf2e9445f947277df349c57063d613b09020ebd",
+    "apps/web/app/ui-provider.tsx": "4ab521d7b0ef17ed9563dfa89fcf77e675fb9b4cd3a637ed20715eb49105aafe",
     "apps/web/app/ui/account-menu.tsx": "7161de363817e504586e4e57213aeba6c081009462f4a280f4118b97ab04f0a2",
     "apps/web/app/ui/app-icon-assets.ts": "791c699b10ac482a6c0df086246c3944eb6267791c7a1758340cffea4b27ff5d",
     "apps/web/app/ui/app-icon.tsx": "667d07871811854a46ea9710fb6e371c423884406aefad5f9fc1235c76407582",
@@ -349,12 +360,13 @@
     "apps/web/app/ui/authoring-schedule.tsx": "74e670e42e19115b615538a0dea4f8fff8ee98f37ef3c0a2199c81102e0c2bed",
     "apps/web/app/ui/chat-api.ts": "0fb9df0ce49b0457c5543baa6c42f3750e28f7466f91743a3472654ed0a850a4",
     "apps/web/app/ui/count-up.tsx": "eb4d4c364359d69683eefaa77feb61921abd1f787264313bc8e8cea5ef4194ce",
-    "apps/web/app/ui/header-notifications.tsx": "1a7523738b59e6655371cabe7873409143b7b3df0d92347d4cf8208d7d95cd25",
+    "apps/web/app/ui/header-notifications.tsx": "94e13f12f422c134503787d815457946876806ff056098d63b6374b7115712b8",
     "apps/web/app/ui/list-pagination.tsx": "9d328c2143b13fb400c6d20b6f97ef4283491b01f89483e2ae919174bab57589",
     "apps/web/app/ui/loading-state.tsx": "822ed38697583e991f66292803c2d135bb9db7ba992817e14ae2375b3b104b22",
     "apps/web/app/ui/modal.tsx": "77a1ebdb5e41d9cfde4bb6888eb717f0827944f191ed895f1f013d693885b5f3",
     "apps/web/app/ui/navigation-icon.tsx": "fd34f0cfc93e8e9e6351720983f5897b8c1998421c2c4c215381b1ecbcdfecbe",
     "apps/web/app/ui/not-found-view.tsx": "92d74293263f342358329a422ec1937b9a87ce820d5926383d7d6cc8c54a86cb",
+    "apps/web/app/ui/notification-item.tsx": "2716cea4fd51d3b7522d594a6396c50c6cc534100bd76a9ad96f76479af90a90",
     "apps/web/app/ui/react-bits/ShapeGrid.tsx": "e5b425c35afa0981c32358f9020951e3cf80aa9b9fecbbe2abd01cb4e84f4fc4",
     "apps/web/app/ui/react-bits/source-manifest.json": "58d25a552ff8f0169a481ffd9d4994b2cde325bdfa7c0e48e5c88b8576770664",
     "apps/web/app/ui/reward-celebration.tsx": "56dde86aa30ca1be0e8024971cb5093463f0b8623f8e4ff7c4cbd5d16a9eff34",
@@ -362,8 +374,8 @@
     "apps/web/app/ui/section-error-boundary.tsx": "52ff3068f5ddb82161a0c43d0b93958c3d39824d37002ed8defbdbd76193dee5",
     "apps/web/app/ui/workspace-chat.tsx": "1abfecf9d69fce3f26f05b29debc04a083da9fb008289303aa36226024413d07",
     "apps/web/app/ui/workspace-skeletons.tsx": "a85f7f57eac96216c71028446ced6eeba2f0262f6d2af0715a2fa5f59a934d4b",
-    "apps/web/app/upgrade-plans/checkout/[orderId]/page.tsx": "f5b521db1f46daa699c1b2510fc3b4f732d0b4913bc09d61b9e9c60b39a63ddc",
-    "apps/web/app/upgrade-plans/page.tsx": "8a33856d871b2bdeb2bc9959d85661563c6ba057e63f570f8368e738dc61df57",
+    "apps/web/app/upgrade-plans/checkout/[orderId]/page.tsx": "598c47448a7400fe7c764e99d1b3f743093bc4179f1d465adf05c4c17d23a80d",
+    "apps/web/app/upgrade-plans/page.tsx": "b767cd8f16ba22c5f0ccaa256ac30acc97a9fb5ee2f64d1cb6655cca6cbb13f3",
     "apps/web/app/webm-duration.ts": "e4a400e9b406110eaa2fed9fcf468fdf95ba00aaa72a0998c58fa75add95b26a",
     "apps/web/app/workspace-navigation.ts": "4e7dafcbec0154b0d0d03d59401e1b83cc0fc536361230ee6c8d3da2048bb9aa",
     "apps/web/app/writing-format.tsx": "a92e7b97d98ed7992658a7bb2f094be160f98e138c0b593f7b0367224060f87f",
@@ -388,11 +400,11 @@
     "apps/web/vercel.json": "d006abfe5d66efa832cb5d9c493b4edc6b67a7c58f1569bbcadec5b8840fe48f",
     "compose.ai.yaml": "2c4daa731c34a454d62341d312f79fd094932df4982962afb30e79f2a86a9c1a",
     "compose.yaml": "2991e7477ae39643dd40cb989141b49db6e6cda97d7b34da1c26db53b0bbb132",
-    "docs/ADR.md": "894573fc640ee5f38212e30a241a81371dc64d9ab70e7cfd3b0f293cf5a01a4e",
-    "docs/ARCHITECTURE.md": "f26c90c1f83bfb152d6572998d3ac5d64e77ed8b625fd1573b1e691ecc30c28c",
-    "docs/DESIGN.md": "c827419374f2d84a1f183fbbfe5df7e75271ca4a9f8b0afa721a0d96e6a1875e",
-    "docs/PRD.md": "39a5dfc04b5eedc0dbcb24836cfd04181e70cd4fcda459c6088c73d9bc8b12a5",
-    "docs/api/openapi.json": "76e55b34ef60d527c82f60d2d439d17f8b0a4317a8ac06b6aa9d5a9468d5f48d",
+    "docs/ADR.md": "c7095ff9da7aaaec217ac1dabf72f282ad5a71e1c6f416392b3051eabeccde43",
+    "docs/ARCHITECTURE.md": "760b56d886a3901a4f9ea9e8d23a1b951f505ce42bcfd75d720dbb53db8de48c",
+    "docs/DESIGN.md": "9889f07e7787d9275de08f412b1ee9ca7c5f9c454ff48fb885ad323b40623776",
+    "docs/PRD.md": "e32db7cdb2b65f4d46be059c8f564c2ab0b32c56066f3deba7e69de5523048f5",
+    "docs/api/openapi.json": "a9774e68f63aecd3544b1fbf86069be585657339414bc4599e5593ffe24dcb46",
     "package.json": "a736c6a28285658ea40da09069e37875e0b9620a7e5323eacfc5f7da0af2f596",
     "pnpm-lock.yaml": "446a0fb051e4ffb4ca8cc180b280244ab3a2b043a160e1f6402ee75069c71ded",
     "pnpm-workspace.yaml": "063595d5ff52199d4811d941e9268eaeadc877045674341f72b6dd12539b4b4d",
@@ -422,6 +434,7 @@
         "apps/api/src/admin/admin-audit.service.ts",
         "apps/api/src/admin/admin-crypto.ts",
         "apps/api/src/admin/admin-intents.service.ts",
+        "apps/api/src/admin/admin-notifications.controller.ts",
         "apps/api/src/admin/admin-ops.service.ts",
         "apps/api/src/admin/admin-outbox.service.ts",
         "apps/api/src/admin/admin-permissions.ts",
@@ -433,6 +446,7 @@
         "apps/api/src/admin/admin.schemas.ts"
       ],
       "entryPoints": [
+        "apps/api/src/admin/admin-notifications.controller.ts",
         "apps/api/src/admin/admin.controller.ts",
         "apps/api/src/admin/admin.module.ts"
       ],
@@ -443,6 +457,7 @@
         "api:contract",
         "api:database",
         "api:mail",
+        "api:notifications",
         "api:open-work",
         "api:progress",
         "api:teacher-applications",
@@ -455,13 +470,16 @@
       ],
       "tests": [
         "apps/api/test/admin-console.test.mjs",
-        "apps/api/test/admin-db.test.mjs"
+        "apps/api/test/admin-db.test.mjs",
+        "apps/api/test/sepay-db.test.mjs"
       ],
       "contracts": [
+        "apps/api/src/admin/admin-notifications.controller.ts",
         "apps/api/src/admin/admin.controller.ts",
         "docs/api/openapi.json"
       ],
       "security": [
+        "apps/api/src/admin/admin-notifications.controller.ts",
         "apps/api/src/admin/admin-permissions.ts",
         "apps/api/src/admin/admin-security.service.ts",
         "apps/api/src/admin/admin.controller.ts",
@@ -494,6 +512,7 @@
         "api:lessons",
         "api:mail",
         "api:media",
+        "api:notifications",
         "api:open-work",
         "api:practice",
         "api:progress",
@@ -548,6 +567,7 @@
         "api:classes",
         "api:lessons",
         "api:media",
+        "api:notifications",
         "api:open-work",
         "api:practice",
         "api:progress",
@@ -625,6 +645,7 @@
         "api:chat",
         "api:contract",
         "api:database",
+        "api:notifications",
         "api:users"
       ],
       "dependents": [
@@ -632,9 +653,12 @@
         "api:bootstrap",
         "api:chat",
         "api:classes",
+        "api:notifications",
+        "api:users",
         "api:webhooks"
       ],
       "tests": [
+        "apps/api/test/admin-console.test.mjs",
         "apps/api/test/billing-contract.test.mjs",
         "apps/api/test/billing-db.test.mjs",
         "apps/api/test/sepay-db.test.mjs",
@@ -678,6 +702,7 @@
         "api:database",
         "api:lessons",
         "api:media",
+        "api:notifications",
         "api:pdf-review",
         "api:progress",
         "api:users"
@@ -783,6 +808,7 @@
         "api:billing",
         "api:contract",
         "api:database",
+        "api:notifications",
         "api:users"
       ],
       "dependents": [
@@ -867,6 +893,7 @@
         "api:lessons",
         "api:mail",
         "api:media",
+        "api:notifications",
         "api:open-work",
         "api:practice",
         "api:spike",
@@ -945,6 +972,7 @@
         "api:lessons",
         "api:mail",
         "api:media",
+        "api:notifications",
         "api:open-work",
         "api:practice",
         "api:progress",
@@ -967,6 +995,7 @@
         "apps/api/test/lessons-db.test.mjs",
         "apps/api/test/matching-db.test.mjs",
         "apps/api/test/media-db.test.mjs",
+        "apps/api/test/notifications-db.test.mjs",
         "apps/api/test/p4-04-integration.test.mjs",
         "apps/api/test/practice-db.test.mjs",
         "apps/api/test/profile-db.test.mjs",
@@ -1017,6 +1046,7 @@
         "api:contract",
         "api:database",
         "api:media",
+        "api:notifications",
         "api:pdf-review"
       ],
       "dependents": [
@@ -1155,6 +1185,50 @@
         "apps/api/src/media/media.controller.ts"
       ]
     },
+    "api:notifications": {
+      "responsibility": "In-app notifications, recipient receipts and event delivery",
+      "paths": [
+        "apps/api/src/notifications/notification.controller.ts",
+        "apps/api/src/notifications/notification.dto.ts",
+        "apps/api/src/notifications/notification.module.ts",
+        "apps/api/src/notifications/notification.schemas.ts",
+        "apps/api/src/notifications/notification.service.ts"
+      ],
+      "entryPoints": [
+        "apps/api/src/notifications/notification.controller.ts",
+        "apps/api/src/notifications/notification.module.ts"
+      ],
+      "dependencies": [
+        "api:auth",
+        "api:billing",
+        "api:contract",
+        "api:database"
+      ],
+      "dependents": [
+        "api:admin",
+        "api:bootstrap",
+        "api:billing",
+        "api:challenges",
+        "api:classes",
+        "api:lessons",
+        "api:open-work",
+        "api:teacher-applications"
+      ],
+      "tests": [
+        "apps/api/test/admin-console.test.mjs",
+        "apps/api/test/notifications-db.test.mjs",
+        "apps/api/test/sepay-db.test.mjs"
+      ],
+      "contracts": [
+        "apps/api/src/notifications/notification.controller.ts",
+        "docs/api/openapi.json"
+      ],
+      "security": [
+        "apps/api/src/auth/auth.guard.ts",
+        "apps/api/src/contract/http-contract.ts",
+        "apps/api/src/notifications/notification.controller.ts"
+      ]
+    },
     "api:open-work": {
       "responsibility": "Open submissions, rubric and manual grading",
       "paths": [
@@ -1182,6 +1256,7 @@
         "api:classes",
         "api:contract",
         "api:database",
+        "api:notifications",
         "api:progress",
         "api:users"
       ],
@@ -1198,6 +1273,7 @@
         "apps/api/test/fixtures/open-work/one-pixel.jpg",
         "apps/api/test/fixtures/open-work/README.md",
         "apps/api/test/fixtures/open-work/recorded-opus.webm",
+        "apps/api/test/notifications-db.test.mjs",
         "apps/api/test/open-submission-history.test.mjs",
         "apps/api/test/scoring-contract.test.mjs",
         "apps/api/test/sepay-db.test.mjs",
@@ -1433,6 +1509,7 @@
         "api:auth",
         "api:database",
         "api:mail",
+        "api:notifications",
         "api:users"
       ],
       "dependents": [
@@ -1441,7 +1518,8 @@
       ],
       "tests": [
         "apps/api/test/admin-console.test.mjs",
-        "apps/api/test/chat-lifecycle.test.mjs"
+        "apps/api/test/chat-lifecycle.test.mjs",
+        "apps/api/test/notifications-db.test.mjs"
       ],
       "contracts": [
         "apps/api/src/teacher-applications/teacher-applications.module.ts",
@@ -1471,6 +1549,7 @@
       ],
       "dependencies": [
         "api:auth",
+        "api:billing",
         "api:contract",
         "api:database"
       ],
@@ -1514,6 +1593,7 @@
         "apps/api/test/matching-practice.test.mjs",
         "apps/api/test/media-contract.test.mjs",
         "apps/api/test/media-db.test.mjs",
+        "apps/api/test/notifications-db.test.mjs",
         "apps/api/test/p4-04-integration.test.mjs",
         "apps/api/test/pdf-review.test.mjs",
         "apps/api/test/practice-contract.test.mjs",
@@ -1770,8 +1850,10 @@
         "apps/web/app/admin/admin-types.ts",
         "apps/web/app/admin/components/admin-modals.tsx",
         "apps/web/app/admin/components/admin-primitives.tsx",
+        "apps/web/app/admin/components/notifications-section.tsx",
         "apps/web/app/admin/components/sections-core.tsx",
         "apps/web/app/admin/components/sections-ops.tsx",
+        "apps/web/app/admin/components/user-promotions.tsx",
         "apps/web/app/admin/page.tsx"
       ],
       "entryPoints": [
@@ -1874,8 +1956,9 @@
       "responsibility": "Next.js route/UI slice",
       "paths": [
         "apps/web/app/profile/[[...profile]]/page.tsx",
-        "apps/web/app/profile/account-verification-card.tsx",
         "apps/web/app/profile/loading.tsx",
+        "apps/web/app/profile/payment-history.tsx",
+        "apps/web/app/profile/profile-contact-card.tsx",
         "apps/web/app/profile/profile-view.tsx",
         "apps/web/app/profile/teacher-application.tsx"
       ],
@@ -1957,6 +2040,7 @@
         "apps/web/app/ui/modal.tsx",
         "apps/web/app/ui/navigation-icon.tsx",
         "apps/web/app/ui/not-found-view.tsx",
+        "apps/web/app/ui/notification-item.tsx",
         "apps/web/app/ui/react-bits/ShapeGrid.tsx",
         "apps/web/app/ui/reward-celebration.tsx",
         "apps/web/app/ui/search-field.tsx",
@@ -2111,6 +2195,88 @@
         }
       ]
     },
+    "apps/api/src/admin/admin-notifications.controller.ts": {
+      "owner": "api:admin",
+      "imports": [
+        "apps/api/src/admin/admin-audit.service.ts",
+        "apps/api/src/admin/admin-permissions.ts",
+        "apps/api/src/admin/admin.dto.ts",
+        "apps/api/src/admin/admin.guards.ts",
+        "apps/api/src/contract/dto.ts",
+        "apps/api/src/contract/openapi.ts",
+        "apps/api/src/notifications/notification.dto.ts",
+        "apps/api/src/notifications/notification.service.ts"
+      ],
+      "packages": [
+        "@nestjs/common",
+        "@nestjs/swagger"
+      ],
+      "declarations": [
+        {
+          "name": "AdminNotificationsController",
+          "line": 17,
+          "kind": "controller"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "Controller",
+          "path": "admin/notifications",
+          "line": 14
+        },
+        {
+          "kind": "Get",
+          "path": "",
+          "line": 20
+        },
+        {
+          "kind": "Get",
+          "path": "stats",
+          "line": 28
+        },
+        {
+          "kind": "Get",
+          "path": ":id",
+          "line": 36
+        },
+        {
+          "kind": "Post",
+          "path": "preview-recipients",
+          "line": 44
+        },
+        {
+          "kind": "Post",
+          "path": "",
+          "line": 51
+        },
+        {
+          "kind": "Patch",
+          "path": ":id",
+          "line": 66
+        },
+        {
+          "kind": "Delete",
+          "path": ":id",
+          "line": 73
+        },
+        {
+          "kind": "Post",
+          "path": ":id/publish",
+          "line": 82
+        },
+        {
+          "kind": "Post",
+          "path": ":id/revoke",
+          "line": 91
+        }
+      ],
+      "guards": [
+        {
+          "name": "...ADMIN_CONTROLLER_GUARDS",
+          "line": 16
+        }
+      ]
+    },
     "apps/api/src/admin/admin-ops.service.ts": {
       "owner": "api:admin",
       "imports": [
@@ -2125,11 +2291,13 @@
         "apps/api/src/billing/plan-catalog.ts",
         "apps/api/src/chat/chat-store.ts",
         "apps/api/src/contract/pagination.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/open-work/reconciliation.service.ts",
         "apps/api/src/progress/xp-events.repository.ts",
         "apps/api/src/teacher-applications/teacher-applications.service.ts"
       ],
       "packages": [
+        "@clerk/backend",
         "@nestjs/common",
         "@nestjs/mongoose",
         "mongoose",
@@ -2138,14 +2306,14 @@
       "declarations": [
         {
           "name": "AdminOpsService",
-          "line": 52,
+          "line": 55,
           "kind": "service"
         }
       ],
       "http": [
         {
           "call": "fetch",
-          "line": 987
+          "line": 991
         }
       ]
     },
@@ -2159,6 +2327,7 @@
         "apps/api/src/auth/clerk-account.ts",
         "apps/api/src/contract/pagination.ts",
         "apps/api/src/mail/mail.service.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/teacher-applications/teacher-applications.service.ts"
       ],
       "packages": [
@@ -2170,7 +2339,7 @@
       "declarations": [
         {
           "name": "AdminOutboxService",
-          "line": 67,
+          "line": 68,
           "kind": "service"
         }
       ]
@@ -2328,243 +2497,248 @@
         },
         {
           "kind": "Post",
-          "path": "users/:userId/phone",
+          "path": "users/:userId/promotions",
           "line": 257
         },
         {
           "kind": "Post",
+          "path": "users/:userId/promotions/:promotionId/revoke",
+          "line": 265
+        },
+        {
+          "kind": "Post",
           "path": "users/:userId/pii/reveal",
-          "line": 274
+          "line": 273
         },
         {
           "kind": "Post",
           "path": "users/:userId/suspend",
-          "line": 282
+          "line": 281
         },
         {
           "kind": "Post",
           "path": "users/:userId/unsuspend",
-          "line": 296
+          "line": 295
         },
         {
           "kind": "Post",
           "path": "users/:userId/sessions/revoke",
-          "line": 310
+          "line": 309
         },
         {
           "kind": "Patch",
           "path": "users/:userId/role",
-          "line": 323
+          "line": 322
         },
         {
           "kind": "Get",
           "path": "teacher-applications",
-          "line": 336
+          "line": 335
         },
         {
           "kind": "Get",
           "path": "teacher-applications/:userId",
-          "line": 342
+          "line": 341
         },
         {
           "kind": "Get",
           "path": "teacher-applications/:userId/proofs/:id",
-          "line": 348
+          "line": 347
         },
         {
           "kind": "Post",
           "path": "teacher-applications/:userId/review",
-          "line": 367
+          "line": 366
         },
         {
           "kind": "Get",
           "path": "classes",
-          "line": 381
+          "line": 380
         },
         {
           "kind": "Get",
           "path": "classes/:classId",
-          "line": 387
+          "line": 386
         },
         {
           "kind": "Post",
           "path": "classes/:classId/archive",
-          "line": 393
+          "line": 392
         },
         {
           "kind": "Post",
           "path": "classes/:classId/restore",
-          "line": 401
+          "line": 400
         },
         {
           "kind": "Get",
           "path": "lessons",
-          "line": 409
+          "line": 408
         },
         {
           "kind": "Post",
           "path": "lessons/:id/unpublish",
-          "line": 415
+          "line": 414
         },
         {
           "kind": "Get",
           "path": "media/stats",
-          "line": 423
+          "line": 422
         },
         {
           "kind": "Get",
           "path": "media/orphans",
-          "line": 429
+          "line": 428
         },
         {
           "kind": "Post",
           "path": "media/cleanup",
-          "line": 435
+          "line": 434
         },
         {
           "kind": "Get",
           "path": "overview",
-          "line": 451
+          "line": 450
         },
         {
           "kind": "Get",
           "path": "ai/accounts",
-          "line": 457
+          "line": 456
         },
         {
           "kind": "Get",
           "path": "ai/accounts/:userId",
-          "line": 463
+          "line": 462
         },
         {
           "kind": "Post",
           "path": "ai/accounts/:userId/entitlement-adjustments",
-          "line": 469
+          "line": 468
         },
         {
           "kind": "Get",
           "path": "ai/health",
-          "line": 481
+          "line": 480
         },
         {
           "kind": "Get",
           "path": "ai/feedback",
-          "line": 487
+          "line": 486
         },
         {
           "kind": "Get",
           "path": "ops/mail-outbox",
-          "line": 493
+          "line": 492
         },
         {
           "kind": "Post",
           "path": "ops/mail-outbox/:id/retry",
-          "line": 499
+          "line": 498
         },
         {
           "kind": "Get",
           "path": "ops/webhook-receipts",
-          "line": 507
+          "line": 506
         },
         {
           "kind": "Get",
           "path": "payments/overview",
-          "line": 513
+          "line": 512
         },
         {
           "kind": "Get",
           "path": "payments/orders",
-          "line": 519
+          "line": 518
         },
         {
           "kind": "Get",
           "path": "payments/transactions",
-          "line": 525
+          "line": 524
         },
         {
           "kind": "Post",
           "path": "payments/transactions/:id/reconcile",
-          "line": 531
+          "line": 530
         },
         {
           "kind": "Get",
           "path": "admins",
-          "line": 545
+          "line": 544
         },
         {
           "kind": "Get",
           "path": "admins/:id",
-          "line": 551
+          "line": 550
         },
         {
           "kind": "Get",
           "path": "sessions",
-          "line": 557
+          "line": 556
         },
         {
           "kind": "Post",
           "path": "sessions/:sid/revoke",
-          "line": 563
+          "line": 562
         },
         {
           "kind": "Get",
           "path": "system-settings",
-          "line": 571
+          "line": 570
         },
         {
           "kind": "Patch",
           "path": "system-settings",
-          "line": 577
+          "line": 576
         },
         {
           "kind": "Get",
           "path": "security/overview",
-          "line": 593
+          "line": 592
         },
         {
           "kind": "Get",
           "path": "security/cases",
-          "line": 599
+          "line": 598
         },
         {
           "kind": "Get",
           "path": "security/cases/:id",
-          "line": 605
+          "line": 604
         },
         {
           "kind": "Post",
           "path": "security/cases/:id/acknowledge",
-          "line": 611
+          "line": 610
         },
         {
           "kind": "Post",
           "path": "security/cases/:id/resolve",
-          "line": 623
+          "line": 622
         },
         {
           "kind": "Post",
           "path": "security/cases/:id/false-positive",
-          "line": 635
+          "line": 634
         },
         {
           "kind": "Get",
           "path": "users/:userId/risk",
-          "line": 647
+          "line": 646
         },
         {
           "kind": "Post",
           "path": "users/:userId/restrictions",
-          "line": 653
+          "line": 652
         },
         {
           "kind": "Delete",
           "path": "users/:userId/restrictions/:id",
-          "line": 665
+          "line": 664
         },
         {
           "kind": "Patch",
           "path": "security/rules/:ruleId",
-          "line": 678
+          "line": 677
         }
       ],
       "guards": [
@@ -2597,138 +2771,138 @@
           "kind": "class"
         },
         {
-          "name": "CreateActionIntentDto",
+          "name": "GrantPromotionDto",
           "line": 46,
           "kind": "class"
         },
         {
+          "name": "CreateActionIntentDto",
+          "line": 60,
+          "kind": "class"
+        },
+        {
           "name": "ConfirmActionIntentDto",
-          "line": 55,
+          "line": 69,
           "kind": "class"
         },
         {
           "name": "IntentExecutionDto",
-          "line": 61,
+          "line": 75,
           "kind": "class"
         },
         {
           "name": "AuditEventsQueryDto",
-          "line": 67,
+          "line": 81,
           "kind": "class"
         },
         {
           "name": "AuditVerifyQueryDto",
-          "line": 90,
+          "line": 104,
           "kind": "class"
         },
         {
           "name": "AdminUsersQueryDto",
-          "line": 102,
+          "line": 116,
           "kind": "class"
         },
         {
           "name": "ChangeUserRoleDto",
-          "line": 113,
+          "line": 127,
           "kind": "class"
         },
         {
           "name": "AdminTeacherAppsQueryDto",
-          "line": 118,
+          "line": 132,
           "kind": "class"
         },
         {
           "name": "AdminReviewTeacherAppDto",
-          "line": 126,
+          "line": 140,
           "kind": "class"
         },
         {
           "name": "AdminClassesQueryDto",
-          "line": 137,
+          "line": 151,
           "kind": "class"
         },
         {
           "name": "AdminLessonsQueryDto",
-          "line": 148,
+          "line": 162,
           "kind": "class"
         },
         {
           "name": "AdminMediaOrphansQueryDto",
-          "line": 159,
+          "line": 173,
           "kind": "class"
         },
         {
           "name": "AdminAiAccountsQueryDto",
-          "line": 166,
+          "line": 180,
           "kind": "class"
         },
         {
           "name": "AdjustAiEntitlementDto",
-          "line": 174,
-          "kind": "class"
-        },
-        {
-          "name": "ManageUserPhoneDto",
           "line": 188,
           "kind": "class"
         },
         {
           "name": "AdminAiFeedbackQueryDto",
-          "line": 200,
+          "line": 193,
           "kind": "class"
         },
         {
           "name": "AdminOpsStatusQueryDto",
-          "line": 205,
+          "line": 198,
           "kind": "class"
         },
         {
           "name": "AdminPaymentOrdersQueryDto",
-          "line": 210,
+          "line": 203,
           "kind": "class"
         },
         {
           "name": "AdminPaymentTransactionsQueryDto",
-          "line": 233,
+          "line": 226,
           "kind": "class"
         },
         {
           "name": "AdminPaymentsOverviewQueryDto",
-          "line": 251,
+          "line": 244,
           "kind": "class"
         },
         {
           "name": "ReconcilePaymentTransactionDto",
-          "line": 256,
+          "line": 249,
           "kind": "class"
         },
         {
           "name": "AdminPrincipalsQueryDto",
-          "line": 267,
+          "line": 260,
           "kind": "class"
         },
         {
           "name": "AdminSessionsQueryDto",
-          "line": 275,
+          "line": 268,
           "kind": "class"
         },
         {
           "name": "AuditExportFiltersDto",
-          "line": 285,
+          "line": 278,
           "kind": "class"
         },
         {
           "name": "ExportAuditExcelDto",
-          "line": 302,
+          "line": 295,
           "kind": "class"
         },
         {
           "name": "AdminSecurityCasesQueryDto",
-          "line": 315,
+          "line": 308,
           "kind": "class"
         },
         {
           "name": "CreateUserRestrictionDto",
-          "line": 326,
+          "line": 319,
           "kind": "class"
         }
       ]
@@ -2786,6 +2960,7 @@
       "imports": [
         "apps/api/src/admin/admin-audit.service.ts",
         "apps/api/src/admin/admin-intents.service.ts",
+        "apps/api/src/admin/admin-notifications.controller.ts",
         "apps/api/src/admin/admin-ops.service.ts",
         "apps/api/src/admin/admin-outbox.service.ts",
         "apps/api/src/admin/admin-security.service.ts",
@@ -2809,14 +2984,14 @@
       "declarations": [
         {
           "name": "AdminModule",
-          "line": 82,
+          "line": 83,
           "kind": "class"
         }
       ],
       "registrations": [
         {
-          "name": "{\n  imports: [\n    MongooseModule.forFeature([...ADMIN_MODELS]),\n    FoundationsModule,\n    AuthModule,\n    UsersModule,\n    MailModule,\n    ProgressModule,\n    TeacherApplicationsModule,\n    OpenWorkModule,\n  ],\n  controllers: [AdminController],\n  providers: [\n    AdminIndexesService,\n    AdminAuditRepository,\n    AdminAuditService,\n    AdminIntentsService,\n    AdminOutboxService,\n    AdminOpsService,\n    SecuritySignalService,\n    AdminIpAllowlistGuard,\n    AdminPrincipalGuard,\n    AdminConsoleSessionGuard,\n    PermissionGuard,\n    StepUpGuard,\n    AdminRateLimitGuard,\n    RateLimitGuard,\n    SecurityEnforcementInterceptor,\n    { provide: IP_DENIED_SIGNAL_SINK, useExisting: SecuritySignalService },\n    { provide: USER_RESTRICTIONS_READER, useExisting: SecuritySignalService },\n    { provide: ADMIN_ACCESS_READER, useExisting: AdminOpsService },\n    { provide: APP_GUARD, useExisting: RateLimitGuard },\n    { provide: APP_INTERCEPTOR, useExisting: SecurityEnforcementInterceptor },\n  ],\n  exports: [\n    MongooseModule,\n    AdminIndexesService,\n    AdminAuditRepository,\n    AdminAuditService,\n    AdminIntentsService,\n    AdminOutboxService,\n    AdminOpsService,\n    SecuritySignalService,\n    RateLimitGuard,\n    USER_RESTRICTIONS_READER,\n    ADMIN_ACCESS_READER,\n  ],\n}",
-          "line": 34
+          "name": "{\n  imports: [\n    MongooseModule.forFeature([...ADMIN_MODELS]),\n    FoundationsModule,\n    AuthModule,\n    UsersModule,\n    MailModule,\n    ProgressModule,\n    TeacherApplicationsModule,\n    OpenWorkModule,\n  ],\n  controllers: [AdminController, AdminNotificationsController],\n  providers: [\n    AdminIndexesService,\n    AdminAuditRepository,\n    AdminAuditService,\n    AdminIntentsService,\n    AdminOutboxService,\n    AdminOpsService,\n    SecuritySignalService,\n    AdminIpAllowlistGuard,\n    AdminPrincipalGuard,\n    AdminConsoleSessionGuard,\n    PermissionGuard,\n    StepUpGuard,\n    AdminRateLimitGuard,\n    RateLimitGuard,\n    SecurityEnforcementInterceptor,\n    { provide: IP_DENIED_SIGNAL_SINK, useExisting: SecuritySignalService },\n    { provide: USER_RESTRICTIONS_READER, useExisting: SecuritySignalService },\n    { provide: ADMIN_ACCESS_READER, useExisting: AdminOpsService },\n    { provide: APP_GUARD, useExisting: RateLimitGuard },\n    { provide: APP_INTERCEPTOR, useExisting: SecurityEnforcementInterceptor },\n  ],\n  exports: [\n    MongooseModule,\n    AdminIndexesService,\n    AdminAuditRepository,\n    AdminAuditService,\n    AdminIntentsService,\n    AdminOutboxService,\n    AdminOpsService,\n    SecuritySignalService,\n    RateLimitGuard,\n    USER_RESTRICTIONS_READER,\n    ADMIN_ACCESS_READER,\n  ],\n}",
+          "line": 35
         }
       ]
     },
@@ -2863,6 +3038,7 @@
         "apps/api/src/lessons/lessons.module.ts",
         "apps/api/src/mail/mail.module.ts",
         "apps/api/src/media/media.module.ts",
+        "apps/api/src/notifications/notification.module.ts",
         "apps/api/src/open-work/open-work.module.ts",
         "apps/api/src/practice/practice.module.ts",
         "apps/api/src/progress/progress.module.ts",
@@ -2877,14 +3053,14 @@
       "declarations": [
         {
           "name": "AppModule",
-          "line": 45,
+          "line": 47,
           "kind": "class"
         }
       ],
       "registrations": [
         {
-          "name": "{\r\n  imports: [\r\n    MongooseModule.forRootAsync({ useFactory: () => databaseConfig() }),\r\n    FoundationsModule,\r\n    AuthModule,\r\n    UsersModule,\r\n    BillingModule,\r\n    WebhooksModule,\r\n    ClassesModule,\r\n    LessonsModule,\r\n    PracticeModule,\r\n    ProgressModule,\r\n    MediaModule,\r\n    SpikeModule,\r\n    MailModule,\r\n    ChallengesModule,\r\n    OpenWorkModule,\r\n    ChatModule,\r\n    AdminModule,\r\n  ],\r\n  controllers: [HealthController],\r\n}",
-          "line": 23
+          "name": "{\r\n  imports: [\r\n    MongooseModule.forRootAsync({ useFactory: () => databaseConfig() }),\r\n    FoundationsModule,\r\n    AuthModule,\r\n    UsersModule,\r\n    BillingModule,\r\n    NotificationModule,\r\n    WebhooksModule,\r\n    ClassesModule,\r\n    LessonsModule,\r\n    PracticeModule,\r\n    ProgressModule,\r\n    MediaModule,\r\n    SpikeModule,\r\n    MailModule,\r\n    ChallengesModule,\r\n    OpenWorkModule,\r\n    ChatModule,\r\n    AdminModule,\r\n  ],\r\n  controllers: [HealthController],\r\n}",
+          "line": 24
         }
       ]
     },
@@ -3037,7 +3213,7 @@
       "declarations": [
         {
           "name": "BillingController",
-          "line": 25,
+          "line": 16,
           "kind": "controller"
         }
       ],
@@ -3045,65 +3221,54 @@
         {
           "kind": "Controller",
           "path": "billing",
-          "line": 24
+          "line": 15
         },
         {
           "kind": "Get",
           "path": "plans",
-          "line": 28
+          "line": 19
         },
         {
           "kind": "Get",
           "path": "summary",
-          "line": 35
+          "line": 26
         },
         {
           "kind": "Post",
           "path": "quote",
-          "line": 44
+          "line": 35
         },
         {
           "kind": "Patch",
           "path": "profile/name",
-          "line": 53
-        },
-        {
-          "kind": "Post",
-          "path": "phone/otp-check",
-          "line": 62
-        },
-        {
-          "kind": "Post",
-          "path": "phone/otp-failure",
-          "line": 75
-        },
-        {
-          "kind": "Post",
-          "path": "phone/bind",
-          "line": 88
+          "line": 44
         },
         {
           "kind": "Post",
           "path": "orders",
-          "line": 101
+          "line": 53
         },
         {
           "kind": "Get",
           "path": "orders",
-          "line": 121
+          "line": 73
         },
         {
           "kind": "Get",
           "path": "orders/:orderId",
-          "line": 130
+          "line": 82
         },
         {
           "kind": "Post",
           "path": "orders/:orderId/cancel",
-          "line": 139
+          "line": 91
         }
       ],
       "guards": [
+        {
+          "name": "AuthGuard",
+          "line": 28
+        },
         {
           "name": "AuthGuard",
           "line": 37
@@ -3118,31 +3283,15 @@
         },
         {
           "name": "AuthGuard",
-          "line": 64
+          "line": 75
         },
         {
           "name": "AuthGuard",
-          "line": 77
+          "line": 84
         },
         {
           "name": "AuthGuard",
-          "line": 90
-        },
-        {
-          "name": "AuthGuard",
-          "line": 103
-        },
-        {
-          "name": "AuthGuard",
-          "line": 123
-        },
-        {
-          "name": "AuthGuard",
-          "line": 132
-        },
-        {
-          "name": "AuthGuard",
-          "line": 141
+          "line": 93
         }
       ]
     },
@@ -3173,13 +3322,8 @@
           "kind": "class"
         },
         {
-          "name": "PhoneNumberInputDto",
-          "line": 45,
-          "kind": "class"
-        },
-        {
           "name": "UpdateFullNameDto",
-          "line": 53,
+          "line": 45,
           "kind": "class"
         }
       ]
@@ -3223,7 +3367,7 @@
       "declarations": [
         {
           "name": "BillingIndexesService",
-          "line": 213,
+          "line": 221,
           "kind": "service"
         }
       ]
@@ -3231,14 +3375,13 @@
     "apps/api/src/billing/billing.service.ts": {
       "owner": "api:billing",
       "imports": [
-        "apps/api/src/admin/admin-crypto.ts",
-        "apps/api/src/auth/clerk-account.ts",
         "apps/api/src/billing/plan-catalog.ts",
         "apps/api/src/billing/sepay.utils.ts",
         "apps/api/src/billing/verification.utils.ts",
         "apps/api/src/chat/chat-store.ts",
         "apps/api/src/contract/pagination.ts",
         "apps/api/src/database/transaction.service.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/users/users.repository.ts"
       ],
       "packages": [
@@ -3250,7 +3393,7 @@
       "declarations": [
         {
           "name": "BillingService",
-          "line": 153,
+          "line": 80,
           "kind": "service"
         }
       ]
@@ -3688,6 +3831,7 @@
         "apps/api/src/contract/operations.ts",
         "apps/api/src/lessons/activities.repository.ts",
         "apps/api/src/media/media.service.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/progress/streak.service.ts",
         "apps/api/src/progress/vietnam-time.ts",
         "apps/api/src/progress/xp-events.repository.ts",
@@ -3702,7 +3846,7 @@
       "declarations": [
         {
           "name": "ChallengesService",
-          "line": 51,
+          "line": 52,
           "kind": "service"
         }
       ]
@@ -4208,6 +4352,7 @@
         "apps/api/src/classes/classes.repository.ts",
         "apps/api/src/classes/memberships.repository.ts",
         "apps/api/src/database/transaction.service.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/users/users.repository.ts"
       ],
       "packages": [
@@ -4219,7 +4364,7 @@
       "declarations": [
         {
           "name": "ClassesService",
-          "line": 24,
+          "line": 25,
           "kind": "service"
         }
       ]
@@ -4827,6 +4972,7 @@
         "apps/api/src/lessons/lessons.repository.ts",
         "apps/api/src/lessons/schemas/activity.schema.ts",
         "apps/api/src/media/media.service.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts",
         "apps/api/src/pdf-review/pdf-review-images.ts",
         "apps/api/src/pdf-review/pdf-review-sources.ts"
@@ -4837,7 +4983,7 @@
       "declarations": [
         {
           "name": "LessonsService",
-          "line": 55,
+          "line": 57,
           "kind": "service"
         }
       ]
@@ -5315,6 +5461,169 @@
         }
       ]
     },
+    "apps/api/src/notifications/notification.controller.ts": {
+      "owner": "api:notifications",
+      "imports": [
+        "apps/api/src/auth/auth.guard.ts",
+        "apps/api/src/contract/dto.ts",
+        "apps/api/src/contract/openapi.ts",
+        "apps/api/src/notifications/notification.dto.ts",
+        "apps/api/src/notifications/notification.service.ts"
+      ],
+      "packages": [
+        "@nestjs/common",
+        "@nestjs/swagger"
+      ],
+      "declarations": [
+        {
+          "name": "NotificationController",
+          "line": 13,
+          "kind": "controller"
+        }
+      ],
+      "routes": [
+        {
+          "kind": "Controller",
+          "path": "notifications",
+          "line": 12
+        },
+        {
+          "kind": "Get",
+          "path": "",
+          "line": 16
+        },
+        {
+          "kind": "Get",
+          "path": "unread-count",
+          "line": 23
+        },
+        {
+          "kind": "Patch",
+          "path": "read-all",
+          "line": 30
+        },
+        {
+          "kind": "Patch",
+          "path": ":id/read",
+          "line": 36
+        }
+      ],
+      "guards": [
+        {
+          "name": "AuthGuard",
+          "line": 11
+        }
+      ]
+    },
+    "apps/api/src/notifications/notification.dto.ts": {
+      "owner": "api:notifications",
+      "imports": [
+        "apps/api/src/contract/dto.ts",
+        "apps/api/src/notifications/notification.schemas.ts"
+      ],
+      "packages": [
+        "class-transformer",
+        "class-validator"
+      ],
+      "declarations": [
+        {
+          "name": "InboxQueryDto",
+          "line": 7,
+          "kind": "class"
+        },
+        {
+          "name": "NotificationAudienceDto",
+          "line": 12,
+          "kind": "class"
+        },
+        {
+          "name": "NotificationDraftDto",
+          "line": 22,
+          "kind": "class"
+        },
+        {
+          "name": "CreateNotificationDto",
+          "line": 39,
+          "kind": "class"
+        },
+        {
+          "name": "UpdateNotificationDto",
+          "line": 44,
+          "kind": "class"
+        },
+        {
+          "name": "AdminNotificationQueryDto",
+          "line": 49,
+          "kind": "class"
+        }
+      ]
+    },
+    "apps/api/src/notifications/notification.module.ts": {
+      "owner": "api:notifications",
+      "imports": [
+        "apps/api/src/auth/auth.module.ts",
+        "apps/api/src/database/foundations.module.ts",
+        "apps/api/src/notifications/notification.controller.ts",
+        "apps/api/src/notifications/notification.schemas.ts",
+        "apps/api/src/notifications/notification.service.ts"
+      ],
+      "packages": [
+        "@nestjs/common",
+        "@nestjs/mongoose"
+      ],
+      "declarations": [
+        {
+          "name": "NotificationModule",
+          "line": 19,
+          "kind": "class"
+        }
+      ],
+      "registrations": [
+        {
+          "name": "{\n  imports: [AuthModule, FoundationsModule, MongooseModule.forFeature([\n    { name: \"Notification\", schema: NotificationSchema },\n    { name: \"NotificationRecipient\", schema: NotificationRecipientSchema },\n  ])],\n  controllers: [NotificationController],\n  providers: [NotificationService],\n  exports: [NotificationService],\n}",
+          "line": 10
+        }
+      ]
+    },
+    "apps/api/src/notifications/notification.schemas.ts": {
+      "owner": "api:notifications",
+      "imports": [],
+      "packages": [
+        "mongoose"
+      ],
+      "collections": [
+        {
+          "name": "notifications",
+          "line": 84
+        },
+        {
+          "name": "notification_recipients",
+          "line": 96
+        }
+      ]
+    },
+    "apps/api/src/notifications/notification.service.ts": {
+      "owner": "api:notifications",
+      "imports": [
+        "apps/api/src/billing/plan-catalog.ts",
+        "apps/api/src/contract/pagination.ts",
+        "apps/api/src/database/transaction.service.ts",
+        "apps/api/src/notifications/notification.dto.ts",
+        "apps/api/src/notifications/notification.schemas.ts"
+      ],
+      "packages": [
+        "@nestjs/common",
+        "@nestjs/mongoose",
+        "mongoose"
+      ],
+      "declarations": [
+        {
+          "name": "NotificationService",
+          "line": 32,
+          "kind": "service"
+        }
+      ]
+    },
     "apps/api/src/open-work/audio-metadata.ts": {
       "owner": "api:open-work",
       "imports": [],
@@ -5746,6 +6055,7 @@
         "apps/api/src/classes/memberships.repository.ts",
         "apps/api/src/contract/operations.ts",
         "apps/api/src/contract/pagination.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/open-work/auth.service.ts",
         "apps/api/src/open-work/dto.ts",
         "apps/api/src/open-work/media-gateway.service.ts",
@@ -5768,7 +6078,7 @@
       "declarations": [
         {
           "name": "OpenWorkService",
-          "line": 118,
+          "line": 119,
           "kind": "service"
         }
       ]
@@ -6734,6 +7044,7 @@
         "apps/api/src/auth/teacher-review-permission.ts",
         "apps/api/src/database/transaction.service.ts",
         "apps/api/src/mail/mail.service.ts",
+        "apps/api/src/notifications/notification.service.ts",
         "apps/api/src/users/users.service.ts"
       ],
       "packages": [
@@ -6745,7 +7056,7 @@
       "declarations": [
         {
           "name": "TeacherApplications",
-          "line": 82,
+          "line": 83,
           "kind": "class"
         }
       ]
@@ -6916,6 +7227,7 @@
     "apps/api/src/users/users.service.ts": {
       "owner": "api:users",
       "imports": [
+        "apps/api/src/billing/verification.utils.ts",
         "apps/api/src/users/profile.dto.ts",
         "apps/api/src/users/users.repository.ts"
       ],
@@ -6926,7 +7238,7 @@
       "declarations": [
         {
           "name": "UsersService",
-          "line": 7,
+          "line": 8,
           "kind": "service"
         }
       ]
@@ -7213,6 +7525,7 @@
         "apps/web/app/admin/admin-types.ts",
         "apps/web/app/admin/components/admin-modals.tsx",
         "apps/web/app/admin/components/admin-primitives.tsx",
+        "apps/web/app/admin/components/notifications-section.tsx",
         "apps/web/app/admin/components/sections-core.tsx",
         "apps/web/app/admin/components/sections-ops.tsx",
         "apps/web/app/ui-provider.tsx",
@@ -7262,6 +7575,20 @@
         "react"
       ]
     },
+    "apps/web/app/admin/components/notifications-section.tsx": {
+      "owner": "web:admin",
+      "imports": [
+        "apps/web/app/admin/admin-api.ts",
+        "apps/web/app/admin/admin-metrics.ts",
+        "apps/web/app/admin/admin-types.ts",
+        "apps/web/app/admin/components/admin-primitives.tsx",
+        "apps/web/app/admin/components/sections-core.tsx",
+        "apps/web/app/ui/notification-item.tsx"
+      ],
+      "packages": [
+        "react"
+      ]
+    },
     "apps/web/app/admin/components/sections-core.tsx": {
       "owner": "web:admin",
       "imports": [
@@ -7269,7 +7596,8 @@
         "apps/web/app/admin/admin-metrics.ts",
         "apps/web/app/admin/admin-types.ts",
         "apps/web/app/admin/components/admin-modals.tsx",
-        "apps/web/app/admin/components/admin-primitives.tsx"
+        "apps/web/app/admin/components/admin-primitives.tsx",
+        "apps/web/app/admin/components/user-promotions.tsx"
       ],
       "packages": [
         "lucide-react",
@@ -7287,6 +7615,19 @@
       ],
       "packages": [
         "lucide-react",
+        "react"
+      ]
+    },
+    "apps/web/app/admin/components/user-promotions.tsx": {
+      "owner": "web:admin",
+      "imports": [
+        "apps/web/app/admin/admin-api.ts",
+        "apps/web/app/admin/admin-metrics.ts",
+        "apps/web/app/admin/admin-types.ts",
+        "apps/web/app/admin/components/admin-modals.tsx",
+        "apps/web/app/billing-api.ts"
+      ],
+      "packages": [
         "react"
       ]
     },
@@ -7785,24 +8126,38 @@
         "@clerk/nextjs"
       ]
     },
-    "apps/web/app/profile/account-verification-card.tsx": {
-      "owner": "web:profile",
-      "imports": [
-        "apps/web/app/billing-api.ts",
-        "apps/web/app/ui-provider.tsx",
-        "apps/web/app/ui/app-icon.tsx"
-      ],
-      "packages": [
-        "@clerk/nextjs",
-        "next",
-        "react"
-      ]
-    },
     "apps/web/app/profile/loading.tsx": {
       "owner": "web:profile",
       "imports": [
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/workspace-skeletons.tsx"
+      ]
+    },
+    "apps/web/app/profile/payment-history.tsx": {
+      "owner": "web:profile",
+      "imports": [
+        "apps/web/app/billing-api.ts",
+        "apps/web/app/ui-provider.tsx"
+      ],
+      "assets": [
+        "apps/web/app/upgrade-plans/plans.css"
+      ],
+      "packages": [
+        "@clerk/nextjs",
+        "lucide-react",
+        "next",
+        "react"
+      ]
+    },
+    "apps/web/app/profile/profile-contact-card.tsx": {
+      "owner": "web:profile",
+      "imports": [
+        "apps/web/app/api-response.ts",
+        "apps/web/app/ui-provider.tsx"
+      ],
+      "packages": [
+        "@clerk/nextjs",
+        "react"
       ]
     },
     "apps/web/app/profile/profile-view.tsx": {
@@ -7811,7 +8166,8 @@
         "apps/web/app/classes-api.ts",
         "apps/web/app/classroom-navigation.ts",
         "apps/web/app/practice-api.ts",
-        "apps/web/app/profile/account-verification-card.tsx",
+        "apps/web/app/profile/payment-history.tsx",
+        "apps/web/app/profile/profile-contact-card.tsx",
         "apps/web/app/profile/teacher-application.tsx",
         "apps/web/app/student-open-history.tsx",
         "apps/web/app/ui-provider.tsx",
@@ -8305,11 +8661,29 @@
     "apps/web/app/ui/header-notifications.tsx": {
       "owner": "web:ui",
       "imports": [
-        "apps/web/app/ui-provider.tsx"
+        "apps/web/app/api-response.ts",
+        "apps/web/app/ui-provider.tsx",
+        "apps/web/app/ui/notification-item.tsx"
       ],
       "packages": [
+        "@clerk/nextjs",
         "lucide-react",
+        "next",
         "react"
+      ],
+      "http": [
+        {
+          "call": "request",
+          "line": 43
+        },
+        {
+          "call": "request",
+          "line": 56
+        },
+        {
+          "call": "request",
+          "line": 86
+        }
       ]
     },
     "apps/web/app/ui/list-pagination.tsx": {
@@ -8352,6 +8726,13 @@
       ],
       "packages": [
         "next"
+      ]
+    },
+    "apps/web/app/ui/notification-item.tsx": {
+      "owner": "web:ui",
+      "imports": [],
+      "packages": [
+        "lucide-react"
       ]
     },
     "apps/web/app/ui/react-bits/ShapeGrid.tsx": {
@@ -8525,6 +8906,7 @@
       "api:lessons",
       "api:mail",
       "api:media",
+      "api:notifications",
       "api:open-work",
       "api:pdf-review",
       "api:practice",

@@ -13,11 +13,10 @@ import {
 } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Types, type ClientSession, type Connection, type Model } from "mongoose";
-import { clerkAccount, type ClerkVerifiedPhone } from "../auth/clerk-account.js";
-import { hmacAuditValue, maskEmail, normalizeClientIp } from "../admin/admin-crypto.js";
 import { chatPlanCatalog } from "../chat/chat-store.js";
 import { pageResult, paginationWindow } from "../contract/pagination.js";
 import { TransactionService } from "../database/transaction.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import { UsersRepository } from "../users/users.repository.js";
 import {
   BILLING_CURRENCY,
@@ -32,50 +31,29 @@ import {
   type ClassroomEntitlementLimits,
   type PaidPlanId,
   type PlanId,
-  type PlanQuote,
 } from "./plan-catalog.js";
 import {
   buildSepayVietQrUrl,
   extractPaymentCodeFromPayload,
   generatePaymentCode,
+  isSepayConnectionTestPayload,
   maskBankAccount,
   resolveSepayConfig,
   validateSepayWebhookPayload,
   verifySepayWebhookHmac,
   type SepayConfig,
 } from "./sepay.utils.js";
-import {
-  computePhoneHashCandidates,
-  hashPhoneE164,
-  maskPhoneE164,
-  normalizePhoneToE164,
-  validateFullName,
-} from "./verification.utils.js";
+import { validateFullName } from "./verification.utils.js";
 
 export const SUPPORT_CONTACT_EMAIL = "quachhoangkha097@gmail.com";
 
-const OTP_COOLDOWN_SECONDS = 60;
-const OTP_MAX_SENDS_24H = 5;
-const OTP_IP_MAX_SENDS_24H = 25;
-const OTP_MAX_FAILED_ATTEMPTS = 5;
-const OTP_LOCKOUT_MS = 30 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
-
-export interface ClerkAccountSnapshot {
-  fullName: string;
-  email: string;
-  emailVerified: boolean;
-  phone: string;
-  phoneId?: string | null;
-  phoneVerified: boolean;
-  verifiedPhones?: ClerkVerifiedPhone[];
-  active: boolean;
-}
 
 export interface EffectiveSubscriptionState {
   planId: PlanId | "paid";
   planName: string;
   paid: boolean;
+  adminPromotion?: true;
   billingInterval: BillingInterval | null;
   status: "active" | "expired" | "free";
   startedAt: Date | null;
@@ -86,74 +64,22 @@ export interface EffectiveSubscriptionState {
   classroomLimits: ClassroomEntitlementLimits;
 }
 
-export interface AccountVerificationState {
-  fullName: string;
-  fullNameValid: boolean;
-  emailMasked: string | null;
-  emailVerified: boolean;
-  phoneBound: boolean;
-  phoneMasked: string | null;
-  phoneVerifiedAt: Date | null;
-  phoneLocked: boolean;
-  phoneMismatch: boolean;
-  clerkVerifiedPhoneCount: number;
-  activeAccount: boolean;
-  supportContactEmail: string;
-}
-
-export interface WelcomeOfferEligibility {
-  eligible: boolean;
-  alreadyUsed: boolean;
-  usedByAccount: boolean;
-  usedByPhone: boolean;
-  eligiblePlanId: PaidPlanId | null;
-  reasons: string[];
-  message: string;
-}
-
 export interface ActivateSubscriptionInput {
   userId: string;
   planId: PaidPlanId;
   billingInterval: BillingInterval;
   activationKey: string;
   source: "admin_grant" | "payment" | "migration" | "test";
-  applyWelcomeOffer?: boolean;
   allowSamePlanRenewal?: boolean;
   paymentOrderId?: string | null;
   expectedFinalPriceVnd?: number;
   now?: Date;
 }
 
-function resolveRetentionDays(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env.PROMOTION_RETENTION_DAYS?.trim();
-  const parsed = raw ? Number(raw) : 365;
-  return Number.isSafeInteger(parsed) && parsed >= 90 && parsed <= 1825 ? parsed : 365;
-}
-
-function normalizedClerkVerifiedPhones(clerk: ClerkAccountSnapshot): Array<{ id: string | null; e164: string }> {
-  const rawList: Array<{ id: string | null; phoneNumber: string }> =
-    Array.isArray(clerk.verifiedPhones) && clerk.verifiedPhones.length > 0
-      ? clerk.verifiedPhones.map(item => ({ id: item.id, phoneNumber: item.phoneNumber }))
-      : clerk.phoneVerified && clerk.phone
-        ? [{ id: clerk.phoneId ?? null, phoneNumber: clerk.phone }]
-        : [];
-  const seen = new Set<string>();
-  const out: Array<{ id: string | null; e164: string }> = [];
-  for (const item of rawList) {
-    const e164 = normalizePhoneToE164(item.phoneNumber);
-    if (e164 && !seen.has(e164)) {
-      seen.add(e164);
-      out.push({ id: item.id, e164 });
-    }
-  }
-  return out;
-}
-
 @Injectable()
 export class BillingService {
   private readonly logger = new Logger(BillingService.name);
   private readonly db;
-  private customAccountLookup?: (userId: string) => Promise<ClerkAccountSnapshot>;
   private customSepayConfig?: () => SepayConfig;
 
   constructor(
@@ -161,17 +87,13 @@ export class BillingService {
     @InjectModel("Subscription") private readonly subscriptionModel: Model<any>,
     @InjectModel("UserPhoneBinding") private readonly phoneBindingModel: Model<any>,
     @InjectModel("PromotionRedemption") private readonly redemptionModel: Model<any>,
-    @InjectModel("PhoneRateLimit") private readonly rateLimitModel: Model<any>,
     private readonly usersRepository: UsersRepository,
     private readonly transactions: TransactionService,
     @Optional() @InjectModel("PaymentOrder") private readonly orderModel?: Model<any>,
     @Optional() @InjectModel("PaymentTransaction") private readonly txModel?: Model<any>,
+    @Optional() private readonly notifications?: NotificationService,
   ) {
     this.db = connection.getClient().db(connection.name);
-  }
-
-  setAccountLookupForTesting(fn?: (userId: string) => Promise<ClerkAccountSnapshot>) {
-    this.customAccountLookup = fn;
   }
 
   setSepayConfigForTesting(fn?: () => SepayConfig) {
@@ -181,11 +103,6 @@ export class BillingService {
   getSepayConfig(): SepayConfig {
     if (this.customSepayConfig) return this.customSepayConfig();
     return resolveSepayConfig(process.env);
-  }
-
-  private async fetchClerkSnapshot(userId: string): Promise<ClerkAccountSnapshot> {
-    if (this.customAccountLookup) return this.customAccountLookup(userId);
-    return clerkAccount(userId);
   }
 
   // ────────────────────────── PLAN CATALOG & QUOTES ──────────────────────────
@@ -225,17 +142,15 @@ export class BillingService {
     now: Date = new Date(),
     session?: ClientSession,
   ): Promise<EffectiveSubscriptionState> {
-    const [activeSub, anySub, aiAccount] = await Promise.all([
-      this.subscriptionModel
+    const activeSub = await this.subscriptionModel
         .findOne({ userId, status: "active" })
         .sort({ expiresAt: -1 })
         .session(session ?? null)
-        .lean<any>(),
-      this.subscriptionModel
+        .lean<any>();
+    const anySub = await this.subscriptionModel
         .exists({ userId })
-        .session(session ?? null),
-      this.db.collection<any>("ai_chat_accounts").findOne({ _id: userId }, { session }),
-    ]);
+        .session(session ?? null);
+    const aiAccount = await this.db.collection<any>("ai_chat_accounts").findOne({ _id: userId }, { session });
 
     const legacyHasPaidHistory = Boolean(
       aiAccount?.plan ||
@@ -249,16 +164,18 @@ export class BillingService {
       const planId = activeSub.planId as PaidPlanId;
       const billingInterval = activeSub.billingInterval as BillingInterval;
       const window = calculateSubscriptionWindow(new Date(activeSub.startedAt), billingInterval, now);
+      const adminPromotion = Boolean(activeSub.adminGrantedBy);
       return {
         planId,
         planName: PLAN_CATALOG[planId].name,
-        paid: true,
-        billingInterval,
+        paid: !adminPromotion,
+        ...(adminPromotion ? { adminPromotion: true as const } : {}),
+        billingInterval: adminPromotion ? null : billingInterval,
         status: "active",
         startedAt: new Date(activeSub.startedAt),
         expiresAt: new Date(activeSub.expiresAt),
         currentPeriodStart: window.currentPeriodStart,
-        currentPeriodEnd: window.currentPeriodEnd,
+        currentPeriodEnd: adminPromotion ? activeSub.expiresAt : window.currentPeriodEnd,
         hasEverHadPaidPlan: true,
         classroomLimits: classroomLimitsForPlan(planId),
       };
@@ -351,331 +268,6 @@ export class BillingService {
     };
   }
 
-  private async checkAndUpdateRateLimit(
-    scope: "user" | "phone" | "ip",
-    identifier: string,
-    mode: "send" | "fail",
-    now: Date,
-  ): Promise<{ lockedUntil: Date | null; failedAttempts: number }> {
-    const key = `${scope}:${identifier}`;
-    const existing = await this.rateLimitModel.findOne({ key }).lean<any>();
-    const maxSends = scope === "ip" ? OTP_IP_MAX_SENDS_24H : OTP_MAX_SENDS_24H;
-
-    if (existing?.lockedUntil && new Date(existing.lockedUntil) > now) {
-      throw new HttpException(
-        {
-          code: "OTP_RATE_LIMITED",
-          message: "Bạn đã yêu cầu quá nhiều mã xác minh. Vui lòng thử lại sau.",
-          retryAfterSeconds: Math.max(1, Math.ceil((new Date(existing.lockedUntil).getTime() - now.getTime()) / 1000)),
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    const windowExpired = !existing?.windowStartedAt || now.getTime() - new Date(existing.windowStartedAt).getTime() >= DAY_MS;
-    const currentSends = windowExpired ? 0 : Number(existing?.sendCount24h ?? 0);
-    const currentFails = windowExpired ? 0 : Number(existing?.failedAttempts ?? 0);
-
-    if (mode === "send") {
-      if (scope !== "ip" && existing?.lastSentAt) {
-        const elapsedSec = (now.getTime() - new Date(existing.lastSentAt).getTime()) / 1000;
-        if (elapsedSec < OTP_COOLDOWN_SECONDS) {
-          throw new HttpException(
-            {
-              code: "OTP_COOLDOWN",
-              message: "Bạn đã yêu cầu quá nhiều mã xác minh. Vui lòng thử lại sau.",
-              retryAfterSeconds: Math.max(1, Math.ceil(OTP_COOLDOWN_SECONDS - elapsedSec)),
-            },
-            HttpStatus.TOO_MANY_REQUESTS,
-          );
-        }
-      }
-      if (currentSends >= maxSends) {
-        const lockedUntil = new Date(now.getTime() + OTP_LOCKOUT_MS);
-        await this.rateLimitModel.updateOne(
-          { key },
-          {
-            $set: {
-              scope,
-              lockedUntil,
-              expiresAt: new Date(now.getTime() + DAY_MS),
-            },
-          },
-          { upsert: true },
-        );
-        throw new HttpException(
-          {
-            code: "OTP_RATE_LIMITED",
-            message: "Bạn đã yêu cầu quá nhiều mã xác minh. Vui lòng thử lại sau.",
-            retryAfterSeconds: Math.ceil(OTP_LOCKOUT_MS / 1000),
-          },
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      }
-
-      await this.rateLimitModel.updateOne(
-        { key },
-        {
-          $set: {
-            scope,
-            sendCount24h: currentSends + 1,
-            windowStartedAt: windowExpired ? now : new Date(existing.windowStartedAt),
-            lastSentAt: now,
-            failedAttempts: currentFails,
-            lockedUntil: null,
-            expiresAt: new Date(now.getTime() + DAY_MS),
-          },
-        },
-        { upsert: true },
-      );
-      return { lockedUntil: null, failedAttempts: currentFails };
-    }
-
-    // mode === "fail"
-    const nextFails = currentFails + 1;
-    const shouldLock = nextFails >= OTP_MAX_FAILED_ATTEMPTS;
-    const lockedUntil = shouldLock ? new Date(now.getTime() + OTP_LOCKOUT_MS) : null;
-    await this.rateLimitModel.updateOne(
-      { key },
-      {
-        $set: {
-          scope,
-          sendCount24h: currentSends,
-          windowStartedAt: windowExpired ? now : new Date(existing.windowStartedAt),
-          lastSentAt: existing?.lastSentAt ?? null,
-          failedAttempts: nextFails,
-          lockedUntil,
-          expiresAt: new Date(now.getTime() + DAY_MS),
-        },
-      },
-      { upsert: true },
-    );
-    return { lockedUntil, failedAttempts: nextFails };
-  }
-
-  async requestPhoneOtpCheck(userId: string, rawPhone: string, rawClientIp?: string) {
-    const user = await this.usersRepository.findOrCreateFromClerk(userId);
-    if (user.status !== "active") {
-      throw new ForbiddenException({ code: "ACCOUNT_INACTIVE", message: "Tài khoản hiện không hoạt động." });
-    }
-    const existingBinding = await this.phoneBindingModel.findOne({ userId, status: "active" }).lean<any>();
-    if (existingBinding) {
-      throw new ConflictException({
-        code: "PHONE_LOCKED",
-        message: "Để thay đổi số điện thoại đã xác minh, vui lòng liên hệ quản trị viên.",
-      });
-    }
-    const e164 = normalizePhoneToE164(rawPhone);
-    if (!e164) {
-      throw new BadRequestException({
-        code: "INVALID_PHONE_NUMBER",
-        message: "Số điện thoại không hợp lệ. Vui lòng nhập theo định dạng Việt Nam (VD: 0912345678 hoặc +84912345678).",
-      });
-    }
-
-    const now = new Date();
-    const phoneHash = hashPhoneE164(e164);
-    const ip = normalizeClientIp(rawClientIp);
-    const ipHmac = ip ? hmacAuditValue(ip) : null;
-
-    // Enforce backend rate limits without revealing whether the phone is already bound to another account.
-    await this.checkAndUpdateRateLimit("user", userId, "send", now);
-    await this.checkAndUpdateRateLimit("phone", phoneHash, "send", now);
-    if (ipHmac) {
-      await this.checkAndUpdateRateLimit("ip", ipHmac, "send", now);
-    }
-
-    return {
-      allowed: true,
-      normalizedPhoneE164: e164,
-      cooldownSeconds: OTP_COOLDOWN_SECONDS,
-    };
-  }
-
-  async recordPhoneOtpFailure(userId: string, rawPhone: string, rawClientIp?: string) {
-    const now = new Date();
-    const e164 = normalizePhoneToE164(rawPhone);
-    const phoneHash = e164 ? hashPhoneE164(e164) : null;
-    const ip = normalizeClientIp(rawClientIp);
-    const ipHmac = ip ? hmacAuditValue(ip) : null;
-
-    const userState = await this.checkAndUpdateRateLimit("user", userId, "fail", now);
-    if (phoneHash) await this.checkAndUpdateRateLimit("phone", phoneHash, "fail", now);
-    if (ipHmac) await this.checkAndUpdateRateLimit("ip", ipHmac, "fail", now);
-
-    if (userState.lockedUntil) {
-      throw new HttpException(
-        {
-          code: "OTP_RATE_LIMITED",
-          message: "Bạn đã yêu cầu quá nhiều mã xác minh. Vui lòng thử lại sau.",
-          retryAfterSeconds: Math.ceil(OTP_LOCKOUT_MS / 1000),
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    return {
-      locked: false,
-      attemptsRemaining: Math.max(0, OTP_MAX_FAILED_ATTEMPTS - userState.failedAttempts),
-      message: "Mã xác minh không hợp lệ hoặc đã hết hạn.",
-    };
-  }
-
-  /**
-   * Binds an OTP-verified phone number to the user account after server-side Clerk verification.
-   * Never trusts client-provided phoneVerified flags and never marks Welcome Offer as REDEEMED.
-   */
-  async bindVerifiedPhone(userId: string, rawPhone: string, rawClientIp?: string) {
-    const user = await this.usersRepository.findOrCreateFromClerk(userId);
-    if (user.status !== "active") {
-      throw new ForbiddenException({ code: "ACCOUNT_INACTIVE", message: "Tài khoản hiện không hoạt động." });
-    }
-
-    const e164 = normalizePhoneToE164(rawPhone);
-    if (!e164) {
-      throw new BadRequestException({
-        code: "INVALID_PHONE_NUMBER",
-        message: "Số điện thoại không hợp lệ.",
-      });
-    }
-
-    const now = new Date();
-    const phoneHash = hashPhoneE164(e164);
-    const hashCandidates = computePhoneHashCandidates(e164);
-
-    // Reject if user is currently locked out from OTP abuse
-    const userLock = await this.rateLimitModel.findOne({ key: `user:${userId}` }).lean<any>();
-    if (userLock?.lockedUntil && new Date(userLock.lockedUntil) > now) {
-      throw new HttpException(
-        {
-          code: "OTP_RATE_LIMITED",
-          message: "Bạn đã yêu cầu quá nhiều mã xác minh. Vui lòng thử lại sau.",
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    // Enforce phone lock before calling Clerk: once bound, user cannot self-change or add a second number.
-    const preExisting = await this.phoneBindingModel.findOne({ userId, status: "active" }).lean<any>();
-    if (preExisting) {
-      if (hashCandidates.includes(preExisting.phoneHash)) {
-        return {
-          bound: true,
-          alreadyBound: true,
-          phoneMasked: preExisting.phoneMasked,
-          phoneVerifiedAt: preExisting.phoneVerifiedAt,
-          message: "Xác minh số điện thoại thành công!",
-        };
-      }
-      throw new ConflictException({
-        code: "PHONE_LOCKED",
-        message: "Để thay đổi số điện thoại đã xác minh, vui lòng liên hệ quản trị viên.",
-      });
-    }
-
-    // Verify ownership directly against Clerk Backend API (never trust client phoneVerified!)
-    const clerk = await this.fetchClerkSnapshot(userId);
-    if (!clerk.active) {
-      throw new ForbiddenException({ code: "ACCOUNT_INACTIVE", message: "Tài khoản hiện không hoạt động." });
-    }
-    const verifiedClerkPhones = normalizedClerkVerifiedPhones(clerk);
-    const matched = verifiedClerkPhones.find(item => item.e164 === e164);
-    if (!matched) {
-      await this.recordPhoneOtpFailure(userId, e164, rawClientIp);
-      throw new BadRequestException({
-        code: "PHONE_NOT_VERIFIED",
-        message: "Mã xác minh không hợp lệ hoặc đã hết hạn.",
-      });
-    }
-
-    const phoneMasked = maskPhoneE164(e164);
-
-    try {
-      const created = await this.transactions.run(async session => {
-        const currentUserBinding = await this.phoneBindingModel
-          .findOne({ userId, status: "active" })
-          .session(session)
-          .lean<any>();
-        if (currentUserBinding) {
-          if (hashCandidates.includes(currentUserBinding.phoneHash)) {
-            return { doc: currentUserBinding, alreadyBound: true };
-          }
-          throw new ConflictException({
-            code: "PHONE_LOCKED",
-            message: "Để thay đổi số điện thoại đã xác minh, vui lòng liên hệ quản trị viên.",
-          });
-        }
-
-        // Check uniqueness across current + rotated phone hashes
-        const duplicatePhone = await this.phoneBindingModel
-          .findOne({ phoneHash: { $in: hashCandidates }, status: "active" })
-          .session(session)
-          .lean<any>();
-        if (duplicatePhone) {
-          throw new ConflictException({
-            code: "PHONE_CANNOT_LINK",
-            message: "Số điện thoại này không thể liên kết. Vui lòng kiểm tra lại hoặc liên hệ quản trị viên.",
-          });
-        }
-
-        const docs = await this.phoneBindingModel.create(
-          [
-            {
-              userId,
-              phoneHash,
-              phoneMasked,
-              phoneVerifiedAt: now,
-              verificationProvider: "clerk",
-              verificationProviderId: matched.id,
-              status: "active",
-              revision: 1,
-            },
-          ],
-          { session },
-        );
-        return { doc: docs[0], alreadyBound: false };
-      });
-
-      // Clear failed-attempt counter on successful bind
-      await this.rateLimitModel.updateMany(
-        { key: { $in: [`user:${userId}`, `phone:${phoneHash}`] } },
-        { $set: { failedAttempts: 0, lockedUntil: null } },
-      );
-
-      return {
-        bound: true,
-        alreadyBound: created.alreadyBound,
-        phoneMasked: created.doc.phoneMasked,
-        phoneVerifiedAt: created.doc.phoneVerifiedAt,
-        message: "Xác minh số điện thoại thành công!",
-      };
-    } catch (err: any) {
-      if (err?.code === 11000) {
-        const existingUser = await this.phoneBindingModel.findOne({ userId, status: "active" }).lean<any>();
-        if (existingUser) {
-          if (hashCandidates.includes(existingUser.phoneHash)) {
-            return {
-              bound: true,
-              alreadyBound: true,
-              phoneMasked: existingUser.phoneMasked,
-              phoneVerifiedAt: existingUser.phoneVerifiedAt,
-              message: "Xác minh số điện thoại thành công!",
-            };
-          }
-          throw new ConflictException({
-            code: "PHONE_LOCKED",
-            message: "Để thay đổi số điện thoại đã xác minh, vui lòng liên hệ quản trị viên.",
-          });
-        }
-        throw new ConflictException({
-          code: "PHONE_CANNOT_LINK",
-          message: "Số điện thoại này không thể liên kết. Vui lòng kiểm tra lại hoặc liên hệ quản trị viên.",
-        });
-      }
-      throw err;
-    }
-  }
-
   /**
    * Called inside user.deleted webhook transaction: releases active phone binding so the phone is no longer
    * actively attached to a deleted account, while preserving the binding history and NEVER deleting
@@ -698,225 +290,33 @@ export class BillingService {
     );
   }
 
-  // ────────────────────────── VERIFICATION & WELCOME OFFER ELIGIBILITY ──────────────────────────
-
-  private async hasSevereConfirmedAbuse(userId: string, now: Date, session?: ClientSession): Promise<boolean> {
-    const [activeRestriction, severeCase] = await Promise.all([
-      this.db.collection("user_restrictions").findOne(
-        {
-          userId,
-          status: "active",
-          $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
-        },
-        { session },
-      ),
-      this.db.collection("abuse_cases").findOne(
-        {
-          userId,
-          severity: "high",
-          status: { $in: ["open", "acknowledged"] },
-        },
-        { session },
-      ),
-    ]);
-    return Boolean(activeRestriction || severeCase);
-  }
-
-  async evaluateAccountAndEligibility(
-    userId: string,
-    targetPlanId?: PaidPlanId,
-    now: Date = new Date(),
-    session?: ClientSession,
-  ): Promise<{
-    userRole: AccountRole;
-    subscription: EffectiveSubscriptionState;
-    verification: AccountVerificationState;
-    welcomeOffer: WelcomeOfferEligibility;
-    activeBinding: any | null;
-  }> {
-    const user = await this.usersRepository.findOrCreateFromClerk(userId, session);
-    const userRole: AccountRole = user.role === "teacher" ? "teacher" : "student";
-    const [clerk, activeBinding, subscription, accountRedemption, severeAbuse] = await Promise.all([
-      this.fetchClerkSnapshot(userId),
-      this.phoneBindingModel.findOne({ userId, status: "active" }).session(session ?? null).lean<any>(),
-      this.getEffectiveSubscription(userId, now, session),
-      this.redemptionModel
-        .findOne({ promotionId: WELCOME_OFFER_PROMOTION_ID, userId })
-        .session(session ?? null)
-        .lean<any>(),
-      this.hasSevereConfirmedAbuse(userId, now, session),
-    ]);
-
-    const effectiveName = (user.displayName?.trim() || clerk.fullName?.trim() || "").trim();
-    const nameCheck = validateFullName(effectiveName);
-    const verifiedClerkPhones = normalizedClerkVerifiedPhones(clerk);
-
-    let phoneMismatch = false;
-    let matchedPhoneHashes: string[] = [];
-    if (activeBinding) {
-      matchedPhoneHashes = [activeBinding.phoneHash];
-      // Verify Clerk's current verified phone state matches the official KaZhen binding
-      const clerkMatchesOfficial = verifiedClerkPhones.some(item =>
-        computePhoneHashCandidates(item.e164).includes(activeBinding.phoneHash),
-      );
-      if (!clerkMatchesOfficial || verifiedClerkPhones.length > 1) {
-        phoneMismatch = true;
-      }
-      // Include current rotated hashes for any verified phone matching the binding
-      for (const item of verifiedClerkPhones) {
-        const candidates = computePhoneHashCandidates(item.e164);
-        if (candidates.includes(activeBinding.phoneHash)) {
-          matchedPhoneHashes = [...new Set([...matchedPhoneHashes, ...candidates])];
-        }
-      }
-    }
-
-    const phoneRedemption =
-      matchedPhoneHashes.length > 0
-        ? await this.redemptionModel
-            .findOne({
-              promotionId: WELCOME_OFFER_PROMOTION_ID,
-              phoneHash: { $in: matchedPhoneHashes },
-            })
-            .session(session ?? null)
-            .lean<any>()
-        : null;
-
-    const activeAccount = user.status === "active" && clerk.active;
-    const verification: AccountVerificationState = {
-      fullName: nameCheck.normalized || effectiveName,
-      fullNameValid: nameCheck.valid,
-      emailMasked: maskEmail(clerk.email),
-      emailVerified: Boolean(clerk.email && clerk.emailVerified),
-      phoneBound: Boolean(activeBinding),
-      phoneMasked: activeBinding?.phoneMasked ?? null,
-      phoneVerifiedAt: activeBinding?.phoneVerifiedAt ?? null,
-      phoneLocked: Boolean(activeBinding),
-      phoneMismatch,
-      clerkVerifiedPhoneCount: verifiedClerkPhones.length,
-      activeAccount,
-      supportContactEmail: SUPPORT_CONTACT_EMAIL,
-    };
-
-    const rolePlanId: PaidPlanId = userRole === "teacher" ? "teacher_pro" : "student_plus";
-    const checkedPlanId = targetPlanId ?? rolePlanId;
-    const roleMatchesPlan = PLAN_CATALOG[checkedPlanId].allowedRoles.includes(userRole);
-
-    const usedByAccount = Boolean(accountRedemption);
-    const usedByPhone = Boolean(phoneRedemption);
-    const alreadyUsed = usedByAccount || usedByPhone || subscription.hasEverHadPaidPlan;
-
-    const reasons: string[] = [];
-    if (!activeAccount) reasons.push("ACCOUNT_INACTIVE");
-    if (!roleMatchesPlan) reasons.push("ROLE_PLAN_MISMATCH");
-    if (!verification.fullNameValid) reasons.push("INVALID_FULL_NAME");
-    if (!verification.emailVerified) reasons.push("EMAIL_NOT_VERIFIED");
-    if (!verification.phoneBound) reasons.push("PHONE_NOT_VERIFIED");
-    if (verification.phoneMismatch) reasons.push("PHONE_MISMATCH");
-    if (alreadyUsed) reasons.push("WELCOME_OFFER_ALREADY_USED");
-    if (severeAbuse) reasons.push("ABUSE_RESTRICTED");
-
-    const eligible = reasons.length === 0;
-
-    let message = "";
-    if (eligible) {
-      message = "Tài khoản đủ điều kiện nhận ưu đãi chào mừng.";
-    } else if (reasons.includes("WELCOME_OFFER_ALREADY_USED")) {
-      message = "Bạn đã sử dụng ưu đãi chào mừng trước đó.";
-    } else if (reasons.includes("PHONE_MISMATCH")) {
-      message =
-        "Số điện thoại đã được xác minh và liên kết với tài khoản của bạn. Nếu cần thay đổi, vui lòng liên hệ quản trị viên để được hỗ trợ.";
-    } else if (reasons.includes("INVALID_FULL_NAME")) {
-      message = "Vui lòng cập nhật họ và tên hợp lệ trong hồ sơ.";
-    } else if (reasons.includes("PHONE_NOT_VERIFIED")) {
-      message = "Bạn cần xác minh số điện thoại để nhận ưu đãi.";
-    } else if (reasons.includes("EMAIL_NOT_VERIFIED")) {
-      message = "Bạn cần xác minh địa chỉ email để nhận ưu đãi.";
-    } else if (reasons.includes("ROLE_PLAN_MISMATCH")) {
-      message = "Vai trò tài khoản hiện tại không phù hợp với gói đăng ký này.";
-    } else {
-      message = "Tài khoản hiện chưa đủ điều kiện nhận ưu đãi chào mừng.";
-    }
-
-    return {
-      userRole,
-      subscription,
-      verification,
-      welcomeOffer: {
-        eligible,
-        alreadyUsed,
-        usedByAccount,
-        usedByPhone,
-        eligiblePlanId: roleMatchesPlan ? checkedPlanId : rolePlanId,
-        reasons,
-        message,
-      },
-      activeBinding,
-    };
-  }
-
   async getBillingSummary(userId: string) {
-    const evalResult = await this.evaluateAccountAndEligibility(userId);
-    const rolePlanId: PaidPlanId = evalResult.userRole === "teacher" ? "teacher_pro" : "student_plus";
-
-    const buildQuotesForPlan = (planId: PaidPlanId) => {
-      const eligibleForThisPlan =
-        evalResult.welcomeOffer.eligible && PLAN_CATALOG[planId].allowedRoles.includes(evalResult.userRole);
-      return {
-        MONTHLY: calculatePlanQuote({
-          planId,
-          billingInterval: "MONTHLY",
-          welcomeOfferEligible: eligibleForThisPlan,
-        }),
-        YEARLY: calculatePlanQuote({
-          planId,
-          billingInterval: "YEARLY",
-          welcomeOfferEligible: eligibleForThisPlan,
-        }),
-      };
-    };
-
+    const user = await this.usersRepository.findOrCreateFromClerk(userId);
+    const role: AccountRole = user.role === "teacher" ? "teacher" : "student";
+    const subscription = await this.getEffectiveSubscription(userId);
+    const quotesFor = (planId: PaidPlanId) => ({
+      MONTHLY: calculatePlanQuote({ planId, billingInterval: "MONTHLY", welcomeOfferEligible: false }),
+      YEARLY: calculatePlanQuote({ planId, billingInterval: "YEARLY", welcomeOfferEligible: false }),
+    });
     return {
-      role: evalResult.userRole,
-      eligiblePlanId: rolePlanId,
+      role,
+      eligiblePlanId: role === "teacher" ? "teacher_pro" : "student_plus",
       paymentGatewayReady: this.getSepayConfig().ready,
       paymentEnvironment: this.getSepayConfig().environment,
-      subscription: evalResult.subscription,
-      verification: evalResult.verification,
-      welcomeOffer: evalResult.welcomeOffer,
-      quotes: {
-        student_plus: buildQuotesForPlan("student_plus"),
-        teacher_pro: buildQuotesForPlan("teacher_pro"),
-      },
-      classroomEntitlement: evalResult.subscription.classroomLimits,
+      subscription,
+      quotes: { student_plus: quotesFor("student_plus"), teacher_pro: quotesFor("teacher_pro") },
+      classroomEntitlement: subscription.classroomLimits,
     };
   }
 
-  /**
-   * Calculates a server-authoritative price quote for a specific plan and billing interval.
-   * Never marks Welcome Offer as REDEEMED and never activates Premium.
-   */
   async quotePlan(userId: string, planId: PaidPlanId, billingInterval: BillingInterval) {
-    const evalResult = await this.evaluateAccountAndEligibility(userId, planId);
-    if (!PLAN_CATALOG[planId].allowedRoles.includes(evalResult.userRole)) {
-      throw new ForbiddenException({
-        code: "ROLE_PLAN_MISMATCH",
-        message:
-          planId === "teacher_pro"
-            ? "Gói Teacher Pro chỉ áp dụng cho tài khoản Giảng viên."
-            : "Gói Student Plus chỉ áp dụng cho tài khoản Học viên.",
-      });
+    const user = await this.usersRepository.findOrCreateFromClerk(userId);
+    if (!user || user.status !== "active") throw new ForbiddenException({ code: "ACCOUNT_INACTIVE" });
+    if (!PLAN_CATALOG[planId].allowedRoles.includes(user.role as AccountRole)) {
+      throw new ForbiddenException({ code: "ROLE_PLAN_MISMATCH" });
     }
-
-    const quote: PlanQuote = calculatePlanQuote({
-      planId,
-      billingInterval,
-      welcomeOfferEligible: evalResult.welcomeOffer.eligible,
-    });
-
     return {
-      quote,
-      welcomeOffer: evalResult.welcomeOffer,
+      quote: calculatePlanQuote({ planId, billingInterval, welcomeOfferEligible: false }),
       paymentGatewayReady: this.getSepayConfig().ready,
     };
   }
@@ -947,6 +347,17 @@ export class BillingService {
       };
     }
 
+    // Financial orders keep their original price even after catalog changes.
+    const orderSnapshot = input.paymentOrderId
+      ? await this.orderModel!.findOne({ _id: input.paymentOrderId, userId: input.userId, planId: input.planId, billingInterval: input.billingInterval }).session(session).lean<any>()
+      : null;
+    if (input.paymentOrderId && !orderSnapshot) throw new ConflictException({ code: "PAYMENT_ORDER_NOT_FOUND" });
+    const priceSnapshot = orderSnapshot ? {
+      originalPriceVnd: Number(orderSnapshot.originalAmountVnd),
+      discountAmountVnd: Number(orderSnapshot.discountAmountVnd),
+      finalPriceVnd: Number(orderSnapshot.finalAmountVnd),
+    } : undefined;
+
     // 2. Verify user & role match
     const user = await this.usersRepository.findByClerkId(input.userId, session);
     if (!user || user.status !== "active") {
@@ -969,9 +380,17 @@ export class BillingService {
       .session(session)
       .lean<any>();
 
-    if (activeSub) {
+    const convertingPromotion = activeSub?.adminGrantedBy && orderSnapshot && activeSub.expiresAt > now;
+    if (convertingPromotion && activeSub.planId !== input.planId) {
+      throw new ConflictException({ code: "ACTIVE_SUBSCRIPTION_EXISTS" });
+    }
+    const carriedUntil: Date | null = convertingPromotion ? activeSub.expiresAt : null;
+    if (activeSub && !convertingPromotion) {
       const currentExpires = new Date(activeSub.expiresAt);
       if (currentExpires > now) {
+        if (orderSnapshot?.welcomeOfferApplied) {
+          throw new ConflictException({ code: "WELCOME_OFFER_INELIGIBLE", message: "Ưu đãi chào mừng đã được sử dụng." });
+        }
         if (!input.allowSamePlanRenewal || activeSub.planId !== input.planId) {
           throw new ConflictException({
             code: "ACTIVE_SUBSCRIPTION_EXISTS",
@@ -982,7 +401,7 @@ export class BillingService {
         // Manual renewal of same active plan: extend calendar months from currentExpires (never shortens!)
         const addedMonths = input.billingInterval === "YEARLY" ? 12 : 1;
         const newExpiresAt = addMonthsClampedUtc(currentExpires, addedMonths);
-        const quote = calculatePlanQuote({
+        const quote = priceSnapshot ?? calculatePlanQuote({
           planId: input.planId,
           billingInterval: input.billingInterval,
           welcomeOfferEligible: false,
@@ -1079,27 +498,18 @@ export class BillingService {
       });
     }
 
-    // 4. Evaluate Welcome Offer eligibility strictly server-side inside transaction
-    let welcomeOfferApplied = false;
-    let bindingPhoneHash: string | null = null;
-    if (input.applyWelcomeOffer) {
-      const evalResult = await this.evaluateAccountAndEligibility(input.userId, input.planId, now, session);
-      if (!evalResult.welcomeOffer.eligible || !evalResult.activeBinding) {
-        throw new ConflictException({
-          code: "WELCOME_OFFER_INELIGIBLE",
-          message: evalResult.welcomeOffer.message,
-          reasons: evalResult.welcomeOffer.reasons,
-        });
-      }
-      welcomeOfferApplied = true;
-      bindingPhoneHash = evalResult.activeBinding.phoneHash;
+    const welcomeOfferApplied = Boolean(orderSnapshot?.welcomeOfferApplied);
+    if (welcomeOfferApplied) {
+      const previouslyApplied = await this.subscriptionModel.exists({ userId: input.userId, welcomeOfferApplied: true }).session(session);
+      const previouslyRedeemed = await this.redemptionModel.exists({ userId: input.userId, promotionId: WELCOME_OFFER_PROMOTION_ID }).session(session);
+      if (previouslyApplied || previouslyRedeemed) throw new ConflictException({ code: "WELCOME_OFFER_INELIGIBLE" });
     }
 
     // 5. Server-side integer VND pricing
-    const quote = calculatePlanQuote({
+    const quote = priceSnapshot ?? calculatePlanQuote({
       planId: input.planId,
       billingInterval: input.billingInterval,
-      welcomeOfferEligible: welcomeOfferApplied,
+      welcomeOfferEligible: false,
     });
     if (input.expectedFinalPriceVnd !== undefined && quote.finalPriceVnd !== input.expectedFinalPriceVnd) {
       throw new ConflictException({
@@ -1108,35 +518,20 @@ export class BillingService {
       });
     }
 
-    // 6. Persist Welcome Offer redemption BEFORE activating subscription (protected by unique indexes)
-    if (welcomeOfferApplied && bindingPhoneHash) {
-      const retentionUntil = new Date(now.getTime() + resolveRetentionDays() * DAY_MS);
-      await this.redemptionModel.create(
-        [
-          {
-            promotionId: WELCOME_OFFER_PROMOTION_ID,
-            userId: input.userId,
-            phoneHash: bindingPhoneHash,
-            planId: input.planId,
-            billingInterval: input.billingInterval,
-            currency: BILLING_CURRENCY,
-            originalPriceVnd: quote.originalPriceVnd,
-            discountAmountVnd: quote.discountAmountVnd,
-            finalPriceVnd: quote.finalPriceVnd,
-            status: "redeemed",
-            activationKey,
-            redeemedAt: now,
-            retentionUntil,
-          },
-        ],
+    if (convertingPromotion) {
+      const closed = await this.subscriptionModel.updateOne(
+        { _id: activeSub._id, status: "active", revision: activeSub.revision },
+        { $set: { status: "cancelled", supersededAt: now }, $inc: { revision: 1 } },
         { session },
       );
+      if (closed.modifiedCount !== 1) throw new ConflictException({ code: "SUBSCRIPTION_ACTIVATION_CONFLICT" });
     }
 
     // 7. Create Subscription record (if extending a legacy ai_chat_account, anchor expiry from legacyActiveUntil)
     const baseWindow = calculateSubscriptionWindow(now, input.billingInterval, now);
-    const finalExpiresAt = legacyActiveUntil
-      ? addMonthsClampedUtc(legacyActiveUntil, input.billingInterval === "YEARLY" ? 12 : 1)
+    const anchor = carriedUntil ?? legacyActiveUntil;
+    const finalExpiresAt = anchor
+      ? addMonthsClampedUtc(anchor, input.billingInterval === "YEARLY" ? 12 : 1)
       : baseWindow.expiresAt;
 
     const [created] = await this.subscriptionModel.create(
@@ -1221,44 +616,95 @@ export class BillingService {
 
   // ────────────────────────── ADMIN SUPPORT METHODS ──────────────────────────
 
+  async grantPromotionInSession(input: {
+    userId: string; planId: PaidPlanId; durationDays: number; confirmRepeat?: boolean;
+    actorId: string; reason: string; activationKey: string;
+  }, session: ClientSession) {
+    const { userId, planId, durationDays, actorId, reason, activationKey } = input;
+    const user = await this.usersRepository.findByClerkId(userId, session);
+    if (!user || user.status !== "active") throw new ForbiddenException({ code: "ACCOUNT_INACTIVE" });
+    if (!PLAN_CATALOG[planId]?.allowedRoles.includes(user.role as AccountRole)) {
+      throw new ForbiddenException({ code: "ROLE_PLAN_MISMATCH" });
+    }
+    if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) {
+      throw new BadRequestException({ code: "INVALID_PROMOTION_DURATION" });
+    }
+    const now = new Date();
+    const effective = await this.getEffectiveSubscription(userId, now, session);
+    if (effective.status === "active") {
+      throw new ConflictException({
+        code: effective.adminPromotion ? "ACTIVE_PROMOTION_EXISTS" : "ACTIVE_SUBSCRIPTION_EXISTS",
+        message: effective.adminPromotion ? "Tài khoản đang có ưu đãi còn hiệu lực." : "Tài khoản đang có gói trả phí còn hiệu lực.",
+      });
+    }
+    const previousGrant = await this.subscriptionModel.exists({ userId, $or: [{ source: "admin_grant" }, { welcomeOfferApplied: true }] }).session(session);
+    const previousRedemption = await this.redemptionModel.exists({ userId }).session(session);
+    if ((previousGrant || previousRedemption) && !input.confirmRepeat) {
+      throw new ConflictException({ code: "PROMOTION_REPEAT_CONFIRMATION_REQUIRED", message: "Hãy xác nhận cấp lại ưu đãi cho tài khoản này." });
+    }
+    const account = await this.db.collection("users").updateOne(
+      { clerkUserId: userId, status: "active", role: user.role }, { $inc: { revision: 1 } }, { session },
+    );
+    if (account.matchedCount !== 1) throw new ConflictException({ code: "ACCOUNT_CHANGED" });
+    await this.subscriptionModel.updateOne(
+      { userId, status: "active", expiresAt: { $lte: now } },
+      { $set: { status: "expired" }, $inc: { revision: 1 } }, { session },
+    );
+    const expiresAt = new Date(now.getTime() + durationDays * DAY_MS);
+    const originalPriceVnd = PLAN_CATALOG[planId].monthlyPriceVnd;
+    const [grant] = await this.subscriptionModel.create([{
+      userId, planId, source: "admin_grant", adminGrantedBy: actorId, grantReason: reason,
+      billingInterval: "MONTHLY", status: "active", startedAt: now, expiresAt,
+      currentPeriodStart: now, currentPeriodEnd: expiresAt, activationKey,
+      originalPriceVnd, discountAmountVnd: originalPriceVnd, finalPriceVnd: 0,
+    }], { session });
+    await this.db.collection("ai_chat_accounts").updateOne(
+      { _id: userId as any },
+      { $set: { plan: planId, planUntil: expiresAt, planStartedAt: now, billingInterval: "MONTHLY" } },
+      { session, upsert: true },
+    );
+    const result = { id: String(grant._id), planId, startedAt: now, expiresAt };
+    return { result, targetId: result.id, changes: result };
+  }
+
+  async revokePromotionInSession(userId: string, promotionId: string, actorId: string, reason: string, session: ClientSession) {
+    if (!/^[a-f0-9]{24}$/i.test(promotionId)) throw new NotFoundException();
+    const now = new Date();
+    const grant = await this.subscriptionModel.findOneAndUpdate(
+      { _id: promotionId, userId, adminGrantedBy: { $exists: true }, status: "active", expiresAt: { $gt: now } },
+      { $set: { status: "cancelled", revokedAt: now, revokedBy: actorId, revokeReason: reason }, $inc: { revision: 1 } },
+      { session, returnDocument: "before" },
+    ).lean<any>();
+    if (!grant) throw new NotFoundException({ code: "ACTIVE_PROMOTION_NOT_FOUND" });
+    await this.db.collection("ai_chat_accounts").updateOne(
+      { _id: userId as any, plan: grant.planId, planUntil: grant.expiresAt, planStartedAt: grant.startedAt },
+      { $unset: { plan: "", planUntil: "", planStartedAt: "", billingInterval: "" } }, { session },
+    );
+    return { result: { id: promotionId, planId: grant.planId as PaidPlanId, revokedAt: now }, targetId: promotionId, changes: { planId: grant.planId, revokedAt: now } };
+  }
+
   async adminGetUserBilling(userId: string) {
     const user = await this.usersRepository.findByClerkId(userId);
     if (!user) throw new NotFoundException();
 
-    const [bindings, redemptions, subscriptions, effective] = await Promise.all([
-      this.phoneBindingModel.find({ userId }).sort({ createdAt: -1 }).limit(10).lean<any[]>(),
+    const [redemptions, subscriptions, effective, grants] = await Promise.all([
       this.redemptionModel.find({ userId }).sort({ redeemedAt: -1 }).limit(10).lean<any[]>(),
       this.subscriptionModel.find({ userId }).sort({ startedAt: -1 }).limit(10).lean<any[]>(),
       this.getEffectiveSubscription(userId),
+      this.subscriptionModel.find({ userId, adminGrantedBy: { $exists: true } }).sort({ startedAt: -1 }).limit(50).lean<any[]>(),
     ]);
-
-    let clerkMismatch: boolean | null = null;
-    const activeBinding = bindings.find(b => b.status === "active");
-    if (activeBinding) {
-      try {
-        const clerk = await this.fetchClerkSnapshot(userId);
-        const phones = normalizedClerkVerifiedPhones(clerk);
-        clerkMismatch = !phones.some(item => computePhoneHashCandidates(item.e164).includes(activeBinding.phoneHash));
-      } catch {
-        clerkMismatch = null;
-      }
-    }
 
     return {
       userId,
       role: user.role,
       effectiveSubscription: effective,
-      phoneBindings: bindings.map(b => ({
-        id: String(b._id),
-        phoneMasked: b.phoneMasked,
-        phoneHashPrefix: String(b.phoneHash).slice(0, 12),
-        status: b.status,
-        phoneVerifiedAt: b.phoneVerifiedAt,
-        releasedAt: b.releasedAt ?? null,
-        releasedReason: b.releasedReason ?? null,
-        releasedBy: b.releasedBy ?? null,
+      hadPromotion: Boolean(grants.length || redemptions.length || subscriptions.some(s => s.welcomeOfferApplied || s.source === "admin_grant")),
+      promotions: grants.map(grant => ({
+        id: String(grant._id), planId: grant.planId, grantedBy: grant.adminGrantedBy,
+        reason: grant.grantReason, startedAt: grant.startedAt, expiresAt: grant.expiresAt,
+        status: grant.revokedAt ? "revoked" : grant.supersededAt ? "converted" : grant.expiresAt <= new Date() ? "expired" : "active",
+        revokedAt: grant.revokedAt ?? null, revokedBy: grant.revokedBy ?? null, revokeReason: grant.revokeReason ?? null,
       })),
-      clerkPhoneMismatch: clerkMismatch,
       promotionRedemptions: redemptions.map(r => ({
         id: String(r._id),
         promotionId: r.promotionId,
@@ -1284,144 +730,6 @@ export class BillingService {
       })),
     };
   }
-
-  /**
-   * Admin-only phone change support (lost SIM, duplicate phone, or mismatch recovery).
-   * Never resets promotion_redemptions and never logs raw phone numbers or OTP codes.
-   */
-  async adminManageUserPhoneInSession(params: {
-    userId: string;
-    actorId: string;
-    action: "release" | "rebind";
-    newPhoneNumber?: string;
-    reason: string;
-    session: ClientSession;
-  }): Promise<{ result: Record<string, unknown>; changes: Record<string, unknown> }> {
-    const { userId, actorId, action, newPhoneNumber, reason, session } = params;
-    const user = await this.usersRepository.findByClerkId(userId, session);
-    if (!user) throw new NotFoundException();
-    const now = new Date();
-
-    const activeBinding = await this.phoneBindingModel
-      .findOne({ userId, status: "active" })
-      .session(session)
-      .lean<any>();
-
-    if (action === "release") {
-      if (!activeBinding) {
-        return {
-          result: { userId, action: "release", released: false, welcomeOfferHistoryPreserved: true },
-          changes: { action: "release", released: false },
-        };
-      }
-      await this.phoneBindingModel.updateOne(
-        { _id: activeBinding._id, status: "active" },
-        {
-          $set: {
-            status: "released",
-            releasedAt: now,
-            releasedReason: reason.slice(0, 200),
-            releasedBy: actorId,
-          },
-          $inc: { revision: 1 },
-        },
-        { session },
-      );
-      return {
-        result: {
-          userId,
-          action: "release",
-          released: true,
-          previousPhoneMasked: activeBinding.phoneMasked,
-          welcomeOfferHistoryPreserved: true,
-        },
-        changes: {
-          action: "release",
-          released: true,
-          previousPhoneHashPrefix: String(activeBinding.phoneHash).slice(0, 12),
-          welcomeOfferHistoryPreserved: true,
-        },
-      };
-    }
-
-    // action === "rebind": requires the new phone to be OTP-verified in Clerk first!
-    const e164 = normalizePhoneToE164(newPhoneNumber);
-    if (!e164) {
-      throw new BadRequestException({ code: "INVALID_PHONE_NUMBER", message: "Invalid new phone number." });
-    }
-    const clerk = await this.fetchClerkSnapshot(userId);
-    const verifiedClerkPhones = normalizedClerkVerifiedPhones(clerk);
-    const matched = verifiedClerkPhones.find(item => item.e164 === e164);
-    if (!matched) {
-      throw new BadRequestException({
-        code: "PHONE_NOT_VERIFIED",
-        message: "New phone number must be OTP-verified in Clerk before rebinding.",
-      });
-    }
-
-    const newPhoneHash = hashPhoneE164(e164);
-    const newHashCandidates = computePhoneHashCandidates(e164);
-    const conflictingOther = await this.phoneBindingModel
-      .findOne({ phoneHash: { $in: newHashCandidates }, status: "active", userId: { $ne: userId } })
-      .session(session)
-      .lean<any>();
-    if (conflictingOther) {
-      throw new ConflictException({
-        code: "PHONE_ALREADY_BOUND",
-        message: "Target phone number is currently bound to another active account.",
-      });
-    }
-
-    if (activeBinding) {
-      await this.phoneBindingModel.updateOne(
-        { _id: activeBinding._id, status: "active" },
-        {
-          $set: {
-            status: "replaced",
-            releasedAt: now,
-            releasedReason: reason.slice(0, 200),
-            releasedBy: actorId,
-          },
-          $inc: { revision: 1 },
-        },
-        { session },
-      );
-    }
-
-    const phoneMasked = maskPhoneE164(e164);
-    await this.phoneBindingModel.create(
-      [
-        {
-          userId,
-          phoneHash: newPhoneHash,
-          phoneMasked,
-          phoneVerifiedAt: now,
-          verificationProvider: "clerk",
-          verificationProviderId: matched.id,
-          status: "active",
-          revision: 1,
-        },
-      ],
-      { session },
-    );
-
-    return {
-      result: {
-        userId,
-        action: "rebind",
-        phoneMasked,
-        welcomeOfferHistoryPreserved: true,
-      },
-      changes: {
-        action: "rebind",
-        previousPhoneHashPrefix: activeBinding ? String(activeBinding.phoneHash).slice(0, 12) : null,
-        newPhoneHashPrefix: newPhoneHash.slice(0, 12),
-        welcomeOfferHistoryPreserved: true,
-      },
-    };
-  }
-
-  // ────────────────────────── SEPAY PAYMENT ORDERS & VIETQR CHECKOUT ──────────────────────────
 
   private requirePaymentModels() {
     if (!this.orderModel || !this.txModel) {
@@ -1470,6 +778,7 @@ export class BillingService {
       provider: String(doc.provider),
       environment: String(doc.environment),
       status: effectiveStatus,
+      serverNow: now.toISOString(),
       reviewReason: doc.reviewReason ?? null,
       expiresAt: expiresAt.toISOString(),
       paidAt: doc.paidAt ? new Date(doc.paidAt).toISOString() : null,
@@ -1516,7 +825,8 @@ export class BillingService {
       if (existingByKey) {
         if (
           existingByKey.planId !== input.planId ||
-          existingByKey.billingInterval !== input.billingInterval
+          existingByKey.billingInterval !== input.billingInterval ||
+          existingByKey.environment !== sepay.environment
         ) {
           throw new ConflictException({
             code: "OPERATION_KEY_CONFLICT",
@@ -1530,40 +840,20 @@ export class BillingService {
       }
     }
 
-    // 2. Evaluate user account, role, current subscription & server-side pricing
-    const evalResult = await this.evaluateAccountAndEligibility(userId, input.planId, now);
-    if (!evalResult.verification.activeAccount) {
-      throw new ForbiddenException({
-        code: "ACCOUNT_INACTIVE",
-        message: "Tài khoản hiện không hoạt động.",
-      });
+    const user = await this.usersRepository.findOrCreateFromClerk(userId);
+    if (user.status !== "active") {
+      throw new ForbiddenException({ code: "ACCOUNT_INACTIVE", message: "Tài khoản hiện không hoạt động." });
     }
-    if (!PLAN_CATALOG[input.planId].allowedRoles.includes(evalResult.userRole)) {
-      throw new ForbiddenException({
-        code: "ROLE_PLAN_MISMATCH",
-        message:
-          input.planId === "teacher_pro"
-            ? "Gói Teacher Pro chỉ áp dụng cho tài khoản Giảng viên đã được xét duyệt."
-            : "Gói Student Plus chỉ áp dụng cho tài khoản Học viên.",
-      });
+    const userRole = user.role as AccountRole;
+    if (!PLAN_CATALOG[input.planId].allowedRoles.includes(userRole)) {
+      throw new ForbiddenException({ code: "ROLE_PLAN_MISMATCH", message: "Vai trò tài khoản không phù hợp với gói đăng ký." });
     }
-
-    // Prevent switching to a different plan while another paid plan is still active (protect active entitlements!)
-    if (
-      evalResult.subscription.paid &&
-      evalResult.subscription.planId !== input.planId
-    ) {
-      throw new ConflictException({
-        code: "ACTIVE_SUBSCRIPTION_EXISTS",
-        message: "Tài khoản đang có gói Premium khác còn hiệu lực.",
-      });
+    const subscription = await this.getEffectiveSubscription(userId, now);
+    if (subscription.status === "active" && subscription.planId !== input.planId) {
+      throw new ConflictException({ code: "ACTIVE_SUBSCRIPTION_EXISTS", message: "Tài khoản đang có gói Premium khác còn hiệu lực." });
     }
-
-    const quote = calculatePlanQuote({
-      planId: input.planId,
-      billingInterval: input.billingInterval,
-      welcomeOfferEligible: evalResult.welcomeOffer.eligible,
-    });
+    const quote = calculatePlanQuote({ ...input, welcomeOfferEligible: false });
+    if (quote.finalPriceVnd <= 0) throw new ConflictException({ code: "INVALID_PAYMENT_PRICE" });
 
     // 3. Auto-expire stale PENDING orders for this user before checking reusable pending order
     await orderModel.updateMany(
@@ -1610,71 +900,6 @@ export class BillingService {
       );
     }
 
-    // 6. Zero-VND order handling (defensive support per spec §07: no QR, no fake bank tx, atomic activation)
-    if (quote.finalPriceVnd === 0) {
-      const effectiveKey = idempotencyKey || `zero_${randomUUID()}`;
-      const paymentCode = generatePaymentCode(sepay.paymentPrefix);
-      const createdZero = await this.transactions.run(async session => {
-        const [orderDoc] = await orderModel.create(
-          [
-            {
-              userId,
-              userRole: evalResult.userRole,
-              paymentCode,
-              idempotencyKey: effectiveKey,
-              planId: quote.planId,
-              planName: quote.planName,
-              billingInterval: quote.billingInterval,
-              durationMonths: quote.durationMonths,
-              currency: BILLING_CURRENCY,
-              referencePriceVnd: quote.referencePriceVnd,
-              standardPriceVnd: quote.standardPriceVnd,
-              originalAmountVnd: quote.originalPriceVnd,
-              discountAmountVnd: quote.discountAmountVnd,
-              finalAmountVnd: 0,
-              welcomeOfferApplied: quote.welcomeOfferApplied,
-              promotionId: quote.promotionId,
-              provider: "internal_trial",
-              environment: sepay.environment,
-              receivingBankName: "INTERNAL",
-              receivingAccountNumber: "INTERNAL",
-              receivingAccountName: "KaZhen",
-              status: "PAID",
-              expiresAt: now,
-              paidAt: now,
-              revision: 1,
-            },
-          ],
-          { session },
-        );
-        const act = await this.activateSubscriptionInSession(
-          {
-            userId,
-            planId: quote.planId,
-            billingInterval: quote.billingInterval,
-            activationKey: `order:${String(orderDoc._id)}`,
-            source: "payment",
-            applyWelcomeOffer: quote.welcomeOfferApplied,
-            allowSamePlanRenewal: true,
-            paymentOrderId: String(orderDoc._id),
-            expectedFinalPriceVnd: 0,
-            now,
-          },
-          session,
-        );
-        await orderModel.updateOne(
-          { _id: orderDoc._id },
-          { $set: { subscriptionId: String(act.subscription._id) } },
-          { session },
-        );
-        return { ...orderDoc.toObject(), subscriptionId: String(act.subscription._id) };
-      });
-      return {
-        order: this.formatOrderForClient(createdZero, now),
-        reused: false,
-      };
-    }
-
     // 7. Generate collision-safe CSPRNG payment code and persist immutable pricing snapshot
     const expiresAt = new Date(now.getTime() + sepay.orderExpiryMinutes * 60_000);
     const effectiveKey = idempotencyKey || `ord_${randomUUID()}`;
@@ -1684,7 +909,7 @@ export class BillingService {
       try {
         const created = await orderModel.create({
           userId,
-          userRole: evalResult.userRole,
+          userRole,
           paymentCode,
           idempotencyKey: effectiveKey,
           planId: quote.planId,
@@ -1707,6 +932,7 @@ export class BillingService {
           status: "PENDING",
           expiresAt,
           revision: 1,
+          createdAt: now,
         });
         return {
           order: this.formatOrderForClient(created.toObject ? created.toObject() : created, now),
@@ -1718,6 +944,9 @@ export class BillingService {
           if (idempotencyKey) {
             const raceExisting = await orderModel.findOne({ userId, idempotencyKey }).lean<any>();
             if (raceExisting) {
+              if (raceExisting.planId !== input.planId || raceExisting.billingInterval !== input.billingInterval || raceExisting.environment !== sepay.environment) {
+                throw new ConflictException({ code: "OPERATION_KEY_CONFLICT" });
+              }
               return {
                 order: this.formatOrderForClient(raceExisting, now),
                 reused: true,
@@ -1742,7 +971,7 @@ export class BillingService {
     if (!Types.ObjectId.isValid(orderId)) {
       throw new NotFoundException({ code: "PAYMENT_ORDER_NOT_FOUND", message: "Không tìm thấy đơn thanh toán." });
     }
-    const doc = await orderModel.findOne({ _id: new Types.ObjectId(orderId), userId }).lean<any>();
+    let doc = await orderModel.findOne({ _id: new Types.ObjectId(orderId), userId, environment: this.getSepayConfig().environment }).lean<any>();
     // Object-level ownership protection (IDOR/BOLA): non-owners receive identical 404 NOT_FOUND
     if (!doc) {
       throw new NotFoundException({ code: "PAYMENT_ORDER_NOT_FOUND", message: "Không tìm thấy đơn thanh toán." });
@@ -1753,7 +982,7 @@ export class BillingService {
         { _id: doc._id, status: "PENDING", expiresAt: { $lte: now } },
         { $set: { status: "EXPIRED" }, $inc: { revision: 1 } },
       );
-      doc.status = "EXPIRED";
+      doc = await orderModel.findById(doc._id).lean<any>();
     }
 
     return {
@@ -1771,7 +1000,7 @@ export class BillingService {
       { userId, status: "PENDING", expiresAt: { $lte: now } },
       { $set: { status: "EXPIRED" }, $inc: { revision: 1 } },
     );
-    const filter: Record<string, any> = { userId };
+    const filter: Record<string, any> = { userId, environment: this.getSepayConfig().environment, provider: "sepay" };
     if (query.status) filter.status = query.status;
     const pageSpec = { page: query.page ?? 1, limit: query.limit ?? 20 };
     const { skip, limit } = paginationWindow(pageSpec);
@@ -1789,7 +1018,7 @@ export class BillingService {
       throw new NotFoundException({ code: "PAYMENT_ORDER_NOT_FOUND", message: "Không tìm thấy đơn thanh toán." });
     }
     const oid = new Types.ObjectId(orderId);
-    const existing = await orderModel.findOne({ _id: oid, userId }).lean<any>();
+    const existing = await orderModel.findOne({ _id: oid, userId, environment: this.getSepayConfig().environment }).lean<any>();
     if (!existing) {
       throw new NotFoundException({ code: "PAYMENT_ORDER_NOT_FOUND", message: "Không tìm thấy đơn thanh toán." });
     }
@@ -1827,7 +1056,6 @@ export class BillingService {
   }): Promise<{ success: true; duplicate?: boolean; status: string }> {
     const startedMs = Date.now();
     const now = params.now ?? new Date();
-    const { orderModel, txModel } = this.requirePaymentModels();
     const sepay = this.getSepayConfig();
 
     // 1. Fail closed if SePay is disabled or missing configuration
@@ -1840,7 +1068,7 @@ export class BillingService {
 
     // 2. Enforce strict JSON content-type before reading payload
     const ct = (params.contentType ?? "").toLowerCase();
-    if (!ct.includes("application/json")) {
+    if (ct.split(";", 1)[0].trim() !== "application/json") {
       throw new HttpException(
         { code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Type must be application/json." },
         HttpStatus.UNSUPPORTED_MEDIA_TYPE,
@@ -1885,8 +1113,14 @@ export class BillingService {
       throw new BadRequestException({ code: "SEPAY_INVALID_JSON", message: "Malformed JSON body." });
     }
 
+    if (isSepayConnectionTestPayload(parsedJson)) {
+      this.logger.log(JSON.stringify({ event: "sepay_webhook_connectivity_test", requestId: params.requestId ?? null }));
+      return { success: true, status: "CONNECTIVITY_TEST" };
+    }
+
     const validated = validateSepayWebhookPayload(parsedJson);
     if (!validated.ok) {
+      this.logger.warn(JSON.stringify({ event: "sepay_webhook_validation_failed", requestId: params.requestId ?? null, field: validated.field }));
       throw new BadRequestException({
         code: "VALIDATION_ERROR",
         fields: { [validated.field]: ["invalidSepayField"] },
@@ -1894,6 +1128,7 @@ export class BillingService {
     }
 
     const payload = validated.payload;
+    const { orderModel, txModel } = this.requirePaymentModels();
     const providerTxId = String(payload.id);
     const payloadHash = createHash("sha256").update(params.rawBody!).digest("hex");
     const extractedCode = extractPaymentCodeFromPayload(
@@ -1902,11 +1137,32 @@ export class BillingService {
       payload.content,
       payload.description,
     );
-    const contentSnippet = (payload.content || payload.description || "").slice(0, 180);
+    const contentSnippet = ""; // Bank narratives may contain the sender's PII; keep only the extracted payment code.
 
     // 5. Execute atomic idempotent state machine inside MongoDB replica-set transaction
     try {
       const outcome = await this.transactions.run(async session => {
+        const receivingAccountVerified = payload.accountNumber === sepay.accountNumber || payload.subAccount === sepay.accountNumber;
+        const recordTransaction = (fields: {paymentOrderId: string | null; userId: string | null; processingStatus: string; reconciliationReason: string | null}) => txModel.create([{
+          provider: "sepay",
+          environment: sepay.environment,
+          providerTransactionId: providerTxId,
+          referenceCode: payload.referenceCode,
+          gateway: payload.gateway,
+          accountNumberMasked: maskBankAccount(payload.accountNumber),
+          receivingAccountHash: receivingAccountVerified ? createHash("sha256").update(sepay.accountNumber).digest("hex") : null,
+          subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
+          transferType: payload.transferType,
+          amountVnd: payload.transferAmount,
+          currency: BILLING_CURRENCY,
+          extractedPaymentCode: extractedCode,
+          contentSnippet,
+          transactionTimestamp: payload.transactionTimestamp,
+          payloadHash,
+          processedAt: now,
+          revision: 1,
+          ...fields,
+        }], {session});
         const existingTx = await txModel
           .findOne({
             provider: "sepay",
@@ -1932,33 +1188,12 @@ export class BillingService {
 
         // 5a. Ignore outgoing bank transfers ("out") safely without activating anything
         if (payload.transferType !== "in") {
-          await txModel.create(
-            [
-              {
-                provider: "sepay",
-                environment: sepay.environment,
-                providerTransactionId: providerTxId,
-                referenceCode: payload.referenceCode,
-                gateway: payload.gateway,
-                accountNumberMasked: maskBankAccount(payload.accountNumber),
-                subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                transferType: payload.transferType,
-                amountVnd: payload.transferAmount,
-                currency: BILLING_CURRENCY,
-                extractedPaymentCode: extractedCode,
-                contentSnippet,
-                transactionTimestamp: payload.transactionTimestamp,
-                paymentOrderId: null,
-                userId: null,
-                processingStatus: "IGNORED",
-                reconciliationReason: "OUTGOING_TRANSFER",
-                payloadHash,
-                processedAt: now,
-                revision: 1,
-              },
-            ],
-            { session },
-          );
+          await recordTransaction({
+            paymentOrderId: null,
+            userId: null,
+            processingStatus: "IGNORED",
+            reconciliationReason: "OUTGOING_TRANSFER",
+          });
           return { duplicate: false, status: "IGNORED", orderId: null };
         }
 
@@ -1969,65 +1204,23 @@ export class BillingService {
           (payload.subAccount !== null && payload.subAccount === expectedAcc);
 
         if (!accountMatches) {
-          await txModel.create(
-            [
-              {
-                provider: "sepay",
-                environment: sepay.environment,
-                providerTransactionId: providerTxId,
-                referenceCode: payload.referenceCode,
-                gateway: payload.gateway,
-                accountNumberMasked: maskBankAccount(payload.accountNumber),
-                subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                transferType: "in",
-                amountVnd: payload.transferAmount,
-                currency: BILLING_CURRENCY,
-                extractedPaymentCode: extractedCode,
-                contentSnippet,
-                transactionTimestamp: payload.transactionTimestamp,
-                paymentOrderId: null,
-                userId: null,
-                processingStatus: "NEEDS_REVIEW",
-                reconciliationReason: "RECEIVING_ACCOUNT_MISMATCH",
-                payloadHash,
-                processedAt: now,
-                revision: 1,
-              },
-            ],
-            { session },
-          );
+          await recordTransaction({
+            paymentOrderId: null,
+            userId: null,
+            processingStatus: "NEEDS_REVIEW",
+            reconciliationReason: "RECEIVING_ACCOUNT_MISMATCH",
+          });
           return { duplicate: false, status: "NEEDS_REVIEW", orderId: null };
         }
 
         // 5c. Match payment order by extracted payment code & isolated environment
         if (!extractedCode) {
-          await txModel.create(
-            [
-              {
-                provider: "sepay",
-                environment: sepay.environment,
-                providerTransactionId: providerTxId,
-                referenceCode: payload.referenceCode,
-                gateway: payload.gateway,
-                accountNumberMasked: maskBankAccount(payload.accountNumber),
-                subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                transferType: "in",
-                amountVnd: payload.transferAmount,
-                currency: BILLING_CURRENCY,
-                extractedPaymentCode: null,
-                contentSnippet,
-                transactionTimestamp: payload.transactionTimestamp,
-                paymentOrderId: null,
-                userId: null,
-                processingStatus: "UNMATCHED",
-                reconciliationReason: "MISSING_PAYMENT_CODE",
-                payloadHash,
-                processedAt: now,
-                revision: 1,
-              },
-            ],
-            { session },
-          );
+          await recordTransaction({
+            paymentOrderId: null,
+            userId: null,
+            processingStatus: "UNMATCHED",
+            reconciliationReason: "MISSING_PAYMENT_CODE",
+          });
           return { duplicate: false, status: "UNMATCHED", orderId: null };
         }
 
@@ -2037,33 +1230,12 @@ export class BillingService {
           .lean<any>();
 
         if (!order) {
-          await txModel.create(
-            [
-              {
-                provider: "sepay",
-                environment: sepay.environment,
-                providerTransactionId: providerTxId,
-                referenceCode: payload.referenceCode,
-                gateway: payload.gateway,
-                accountNumberMasked: maskBankAccount(payload.accountNumber),
-                subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                transferType: "in",
-                amountVnd: payload.transferAmount,
-                currency: BILLING_CURRENCY,
-                extractedPaymentCode: extractedCode,
-                contentSnippet,
-                transactionTimestamp: payload.transactionTimestamp,
-                paymentOrderId: null,
-                userId: null,
-                processingStatus: "UNMATCHED",
-                reconciliationReason: "UNKNOWN_PAYMENT_ORDER",
-                payloadHash,
-                processedAt: now,
-                revision: 1,
-              },
-            ],
-            { session },
-          );
+          await recordTransaction({
+            paymentOrderId: null,
+            userId: null,
+            processingStatus: "UNMATCHED",
+            reconciliationReason: "UNKNOWN_PAYMENT_ORDER",
+          });
           return { duplicate: false, status: "UNMATCHED", orderId: null };
         }
 
@@ -2071,33 +1243,12 @@ export class BillingService {
 
         // 5d. Order state checks: duplicate payment on already-PAID order, cancelled order, or late transfer
         if (order.status === "PAID") {
-          await txModel.create(
-            [
-              {
-                provider: "sepay",
-                environment: sepay.environment,
-                providerTransactionId: providerTxId,
-                referenceCode: payload.referenceCode,
-                gateway: payload.gateway,
-                accountNumberMasked: maskBankAccount(payload.accountNumber),
-                subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                transferType: "in",
-                amountVnd: payload.transferAmount,
-                currency: BILLING_CURRENCY,
-                extractedPaymentCode: extractedCode,
-                contentSnippet,
-                transactionTimestamp: payload.transactionTimestamp,
-                paymentOrderId: orderId,
-                userId: order.userId,
-                processingStatus: "NEEDS_REVIEW",
-                reconciliationReason: "DUPLICATE_PAYMENT_FOR_PAID_ORDER",
-                payloadHash,
-                processedAt: now,
-                revision: 1,
-              },
-            ],
-            { session },
-          );
+          await recordTransaction({
+            paymentOrderId: orderId,
+            userId: order.userId,
+            processingStatus: "NEEDS_REVIEW",
+            reconciliationReason: "DUPLICATE_PAYMENT_FOR_PAID_ORDER",
+          });
           return { duplicate: false, status: "NEEDS_REVIEW", orderId };
         }
 
@@ -2106,44 +1257,29 @@ export class BillingService {
           reviewReason = "ORDER_CANCELLED_BEFORE_TRANSFER";
         } else if (order.status === "NEEDS_REVIEW") {
           reviewReason = "ORDER_ALREADY_FLAGGED_FOR_REVIEW";
+        } else if (order.receivingAccountNumber !== sepay.accountNumber) {
+          reviewReason = "ORDER_RECEIVING_ACCOUNT_MISMATCH";
+        } else if (payload.transactionTimestamp.getTime() < Math.floor(new Date(order.createdAt).getTime() / 1000) * 1000) {
+          reviewReason = "TRANSFER_BEFORE_ORDER_CREATION";
+        } else if (payload.transactionTimestamp.getTime() > now.getTime() + sepay.webhookToleranceSeconds * 1000) {
+          reviewReason = "TRANSFER_IN_FUTURE";
         } else if (payload.transferAmount < Number(order.finalAmountVnd)) {
           reviewReason = "UNDERPAYMENT";
         } else if (payload.transferAmount > Number(order.finalAmountVnd)) {
           reviewReason = "OVERPAYMENT";
-        } else if (payload.transactionTimestamp.getTime() > new Date(order.expiresAt).getTime()) {
+        } else if (payload.transactionTimestamp.getTime() >= new Date(order.expiresAt).getTime()) {
           // Distinguish actual bank transfer time vs webhook arrival time (spec §16)!
           // Only flag EXPIRED if the bank transfer itself occurred AFTER order.expiresAt.
           reviewReason = "TRANSFER_AFTER_ORDER_EXPIRY";
         }
 
         if (reviewReason) {
-          await txModel.create(
-            [
-              {
-                provider: "sepay",
-                environment: sepay.environment,
-                providerTransactionId: providerTxId,
-                referenceCode: payload.referenceCode,
-                gateway: payload.gateway,
-                accountNumberMasked: maskBankAccount(payload.accountNumber),
-                subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                transferType: "in",
-                amountVnd: payload.transferAmount,
-                currency: BILLING_CURRENCY,
-                extractedPaymentCode: extractedCode,
-                contentSnippet,
-                transactionTimestamp: payload.transactionTimestamp,
-                paymentOrderId: orderId,
-                userId: order.userId,
-                processingStatus: "NEEDS_REVIEW",
-                reconciliationReason: reviewReason,
-                payloadHash,
-                processedAt: now,
-                revision: 1,
-              },
-            ],
-            { session },
-          );
+          await recordTransaction({
+            paymentOrderId: orderId,
+            userId: order.userId,
+            processingStatus: "NEEDS_REVIEW",
+            reconciliationReason: reviewReason,
+          });
           await orderModel.updateOne(
             { _id: order._id, status: { $ne: "PAID" } },
             {
@@ -2169,7 +1305,7 @@ export class BillingService {
               billingInterval: order.billingInterval as BillingInterval,
               activationKey: `sepay:${sepay.environment}:${providerTxId}`,
               source: "payment",
-              applyWelcomeOffer: Boolean(order.welcomeOfferApplied),
+
               allowSamePlanRenewal: true,
               paymentOrderId: orderId,
               expectedFinalPriceVnd: Number(order.finalAmountVnd),
@@ -2179,33 +1315,12 @@ export class BillingService {
           );
 
           const subId = String(activation.subscription._id);
-          await txModel.create(
-            [
-              {
-                provider: "sepay",
-                environment: sepay.environment,
-                providerTransactionId: providerTxId,
-                referenceCode: payload.referenceCode,
-                gateway: payload.gateway,
-                accountNumberMasked: maskBankAccount(payload.accountNumber),
-                subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                transferType: "in",
-                amountVnd: payload.transferAmount,
-                currency: BILLING_CURRENCY,
-                extractedPaymentCode: extractedCode,
-                contentSnippet,
-                transactionTimestamp: payload.transactionTimestamp,
-                paymentOrderId: orderId,
-                userId: order.userId,
-                processingStatus: "PROCESSED",
-                reconciliationReason: null,
-                payloadHash,
-                processedAt: now,
-                revision: 1,
-              },
-            ],
-            { session },
-          );
+          await recordTransaction({
+            paymentOrderId: orderId,
+            userId: order.userId,
+            processingStatus: "PROCESSED",
+            reconciliationReason: null,
+          });
 
           const updatedOrder = await orderModel.updateOne(
             { _id: order._id, status: { $in: ["PENDING", "EXPIRED"] } },
@@ -2261,33 +1376,12 @@ export class BillingService {
             ].includes(actCode)
           ) {
             const reason = `ACTIVATION_BLOCKED:${actCode}`;
-            await txModel.create(
-              [
-                {
-                  provider: "sepay",
-                  environment: sepay.environment,
-                  providerTransactionId: providerTxId,
-                  referenceCode: payload.referenceCode,
-                  gateway: payload.gateway,
-                  accountNumberMasked: maskBankAccount(payload.accountNumber),
-                  subAccountMasked: payload.subAccount ? maskBankAccount(payload.subAccount) : null,
-                  transferType: "in",
-                  amountVnd: payload.transferAmount,
-                  currency: BILLING_CURRENCY,
-                  extractedPaymentCode: extractedCode,
-                  contentSnippet,
-                  transactionTimestamp: payload.transactionTimestamp,
-                  paymentOrderId: orderId,
-                  userId: order.userId,
-                  processingStatus: "NEEDS_REVIEW",
-                  reconciliationReason: reason,
-                  payloadHash,
-                  processedAt: now,
-                  revision: 1,
-                },
-              ],
-              { session },
-            );
+            await recordTransaction({
+            paymentOrderId: orderId,
+            userId: order.userId,
+            processingStatus: "NEEDS_REVIEW",
+            reconciliationReason: reason,
+          });
             await orderModel.updateOne(
               { _id: order._id, status: { $ne: "PAID" } },
               {
@@ -2318,6 +1412,7 @@ export class BillingService {
         }),
       );
 
+      if (outcome.orderId && ["PROCESSED", "RECONCILED"].includes(outcome.status)) await this.notifyPayment(outcome.orderId);
       return {
         success: true,
         ...(outcome.duplicate ? { duplicate: true } : {}),
@@ -2334,6 +1429,9 @@ export class BillingService {
           })
           .lean<any>();
         if (committedTx && committedTx.processingStatus !== "RECEIVED") {
+          if (committedTx.paymentOrderId && ["PROCESSED", "RECONCILED"].includes(committedTx.processingStatus)) {
+            await this.notifyPayment(committedTx.paymentOrderId);
+          }
           return {
             success: true,
             duplicate: true,
@@ -2354,12 +1452,28 @@ export class BillingService {
     }
   }
 
+  async notifyPayment(orderId: string) {
+    if (!this.notifications || !this.orderModel) return;
+    try {
+      const paid = await this.orderModel.findOne({ _id: orderId, provider: "sepay", status: "PAID", subscriptionId: { $type: "string" } })
+        .select({ userId: 1, planName: 1 }).lean<{ userId: string; planName: string }>();
+      if (!paid) return;
+      await this.notifications.emit({
+        eventKey: `billing.payment:${orderId}`, targetUserKey: paid.userId, type: "BILLING", actionUrl: "/profile?tab=payments",
+        title: "Thanh toán thành công", message: `Thanh toán cho gói ${paid.planName} đã được xác nhận. Xem chi tiết trong lịch sử thanh toán.`,
+        titleEn: "Payment confirmed", messageEn: `Your payment for ${paid.planName} was confirmed. View the details in your payment history.`,
+      });
+    } catch {
+      this.logger.warn("PAYMENT_NOTIFICATION_LOOKUP_FAILED");
+    }
+  }
+
   // ────────────────────────── ADMIN PAYMENT MANAGEMENT & RECONCILIATION ──────────────────────────
 
   async adminGetPaymentsOverview(environment?: "sandbox" | "live") {
     const { orderModel, txModel } = this.requirePaymentModels();
     const now = new Date();
-    const envFilter = environment ? { environment } : {};
+    const envFilter = { environment: environment ?? this.getSepayConfig().environment };
 
     // Auto-expire stale pending orders before computing counts
     await orderModel.updateMany(
@@ -2452,7 +1566,7 @@ export class BillingService {
       { $set: { status: "EXPIRED" }, $inc: { revision: 1 } },
     );
 
-    const filter: Record<string, any> = {};
+    const filter: Record<string, any> = { environment: query.environment ?? this.getSepayConfig().environment };
     if (query.status) filter.status = query.status;
     if (query.planId) filter.planId = query.planId;
     if (query.billingInterval) filter.billingInterval = query.billingInterval;
@@ -2528,7 +1642,7 @@ export class BillingService {
     to?: string;
   }) {
     const { txModel } = this.requirePaymentModels();
-    const filter: Record<string, any> = {};
+    const filter: Record<string, any> = { environment: query.environment ?? this.getSepayConfig().environment };
     if (query.processingStatus) {
       if (query.processingStatus === "REQUIRES_ACTION") {
         filter.processingStatus = { $in: ["UNMATCHED", "NEEDS_REVIEW"] };
@@ -2616,6 +1730,9 @@ export class BillingService {
     if (!txDoc) {
       throw new NotFoundException({ code: "PAYMENT_TX_NOT_FOUND", message: "Transaction not found." });
     }
+    if (txDoc.environment !== this.getSepayConfig().environment) {
+      throw new ConflictException({ code: "PAYMENT_ENVIRONMENT_MISMATCH" });
+    }
     if (!["UNMATCHED", "NEEDS_REVIEW"].includes(txDoc.processingStatus)) {
       throw new ConflictException({
         code: "PAYMENT_TX_ALREADY_FINALIZED",
@@ -2696,6 +1813,9 @@ export class BillingService {
         message: "Không thể đối chiếu giao dịch khác môi trường (sandbox/live).",
       });
     }
+    if (!txDoc.receivingAccountHash || txDoc.receivingAccountHash !== createHash("sha256").update(orderDoc.receivingAccountNumber).digest("hex")) {
+      throw new ConflictException({ code: "PAYMENT_RECEIVING_ACCOUNT_MISMATCH", message: "Giao dịch chưa xác minh đúng tài khoản nhận của đơn hàng." });
+    }
     if (orderDoc.status === "PAID") {
       throw new ConflictException({
         code: "PAYMENT_ORDER_ALREADY_PAID",
@@ -2718,7 +1838,7 @@ export class BillingService {
         billingInterval: orderDoc.billingInterval as BillingInterval,
         activationKey: `sepay:${txDoc.environment}:${txDoc.providerTransactionId}`,
         source: "payment",
-        applyWelcomeOffer: Boolean(orderDoc.welcomeOfferApplied),
+
         allowSamePlanRenewal: true,
         paymentOrderId: String(orderDoc._id),
         expectedFinalPriceVnd: Number(orderDoc.finalAmountVnd),

@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { createClerkClient } from "@clerk/backend";
 import {
   BadRequestException,
   ConflictException,
@@ -7,14 +8,16 @@ import {
   NotFoundException,
   OnModuleInit,
   Optional,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Types, type ClientSession, type Connection, type Model } from "mongoose";
 import { clerkAccount } from "../auth/clerk-account.js";
 import { BillingService } from "../billing/billing.service.js";
-import { calculateSubscriptionWindow } from "../billing/plan-catalog.js";
+import { PLAN_CATALOG, type PaidPlanId } from "../billing/plan-catalog.js";
 import { chatEntitlement } from "../chat/chat-store.js";
 import { pageResult, paginationWindow } from "../contract/pagination.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import { OpenWorkReconciliationService } from "../open-work/reconciliation.service.js";
 import { XpEventsRepository } from "../progress/xp-events.repository.js";
 import { TeacherApplications } from "../teacher-applications/teacher-applications.service.js";
@@ -37,7 +40,7 @@ import type {
   AdminSessionsQueryDto,
   AdminUsersQueryDto,
   ChangeUserRoleDto,
-  ManageUserPhoneDto,
+  GrantPromotionDto,
   ReconcilePaymentTransactionDto,
 } from "./admin.dto.js";
 import { AdminIntentsService } from "./admin-intents.service.js";
@@ -66,6 +69,7 @@ export class AdminOpsService implements OnModuleInit {
     private readonly xpEvents: XpEventsRepository,
     @Optional() private readonly openWorkReconciliation?: OpenWorkReconciliationService,
     @Optional() private readonly billingService?: BillingService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {
     this.db = connection.getClient().db(connection.name);
   }
@@ -150,8 +154,17 @@ export class AdminOpsService implements OnModuleInit {
     if (query.role) filter.role = query.role;
     if (query.status) filter.status = query.status;
     if (query.query?.trim()) {
-      const rx = new RegExp(escapeRegex(query.query.trim()), "i");
+      const search = query.query.trim();
+      const rx = new RegExp(escapeRegex(search), "i");
       filter.$or = [{ clerkUserId: rx }, { displayName: rx }];
+      if (/^[a-f0-9]{24}$/i.test(search)) filter.$or.push({ _id: new Types.ObjectId(search) });
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(search) && process.env.CLERK_SECRET_KEY) {
+        const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+        const matches = await clerk.users.getUserList({ emailAddress: [search], limit: 20 }).catch(() => {
+          throw new ServiceUnavailableException({ code: "EMAIL_SEARCH_UNAVAILABLE" });
+        });
+        filter.$or.push({ clerkUserId: { $in: matches.data.map(user => user.id) } });
+      }
     }
     const usersCol = this.db.collection("users");
     const { skip, limit } = paginationWindow(query);
@@ -170,6 +183,7 @@ export class AdminOpsService implements OnModuleInit {
     const knownEmails = new Map<string, string>(appRows.map(a => [String(a._id), String(a.profile?.email ?? "")]));
 
     const items = rows.map(u => ({
+      id: String(u._id),
       clerkUserId: String(u.clerkUserId),
       displayName: String(u.displayName ?? ""),
       emailMasked: maskEmail(knownEmails.get(String(u.clerkUserId)) || (u as any).email || null),
@@ -255,36 +269,44 @@ export class AdminOpsService implements OnModuleInit {
     return this.billingService.adminGetUserBilling(userId);
   }
 
-  async manageUserPhone(
-    userId: string,
-    ctx: AdminRequestContext,
-    actorPerms: Set<Permission>,
-    dto: ManageUserPhoneDto,
-  ) {
-    if (!this.billingService) {
-      throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
-    }
+  async managePromotion(userId: string, ctx: AdminRequestContext, actorPerms: Set<Permission>, dto: AdminMutationDto | GrantPromotionDto, promotionId?: string) {
     const billing = this.billingService;
-    return this.auditService.mutate({
-      ctx,
-      operation: "admin.users.phone.manage",
-      resourceId: userId,
-      targetType: "user_phone_binding",
-      operationKey: dto.operationKey,
-      reason: dto.reason,
-      fingerprintPayload: { userId, action: dto.action, reason: dto.reason },
-      work: async session => {
-        await this.assertCanMutateTargetUser(ctx.actorId, actorPerms, userId, session);
-        return billing.adminManageUserPhoneInSession({
-          userId,
-          actorId: ctx.actorId,
-          action: dto.action,
-          newPhoneNumber: dto.newPhoneNumber,
-          reason: dto.reason,
-          session,
+    if (!billing) throw new NotFoundException({ code: "BILLING_UNAVAILABLE" });
+    const grant = "planId" in dto ? dto : undefined;
+    const operation = promotionId ? "admin.users.promotion.revoke" : "admin.users.promotion.grant";
+    try {
+      const result = await this.auditService.mutate<{ id: string; planId: PaidPlanId; expiresAt?: Date | string; revokedAt?: Date }>({
+        ctx, operation, resourceId: userId, targetType: "subscription",
+        operationKey: dto.operationKey, reason: dto.reason,
+        fingerprintPayload: { userId, promotionId: promotionId ?? null, ...dto },
+        work: async session => {
+          await this.assertCanMutateTargetUser(ctx.actorId, actorPerms, userId, session);
+          if (promotionId) return billing.revokePromotionInSession(userId, promotionId, ctx.actorId, dto.reason, session);
+          if (!grant) throw new BadRequestException();
+          const activationKey = `grant:${createHash("sha256").update(JSON.stringify([ctx.actorId, userId, dto.operationKey])).digest("hex")}`;
+          return billing.grantPromotionInSession({ ...grant, userId, actorId: ctx.actorId, activationKey }, session);
+        },
+      });
+      const plan = PLAN_CATALOG[result.planId]?.name;
+      if (this.notifications && plan) {
+        const expiry = result.expiresAt && new Date(result.expiresAt);
+        const date = expiry && Number.isFinite(+expiry) ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(expiry) : null;
+        await this.notifications.emit({
+          eventKey: `promotion.${promotionId ? "revoke" : "grant"}:${result.id}`, targetUserKey: userId,
+          type: "PROMOTION", actionUrl: "/upgrade-plans",
+          title: promotionId ? "Đã thu hồi ưu đãi" : "Bạn vừa nhận được ưu đãi Premium",
+          message: promotionId ? `Ưu đãi ${plan} đã được thu hồi. Xem gói hiện tại của bạn trên KaZhen.` :
+            `Gói ${plan} đã được kích hoạt${date ? ` đến ngày ${date}` : ""}. Xem quyền lợi của bạn trên KaZhen.`,
+          titleEn: promotionId ? "Offer revoked" : "You received a Premium offer",
+          messageEn: promotionId ? `Your ${plan} offer was revoked. View your current plan on KaZhen.` :
+            `Your ${plan} offer is active${date ? ` until ${date} (Vietnam time)` : ""}. View your plan on KaZhen.`,
         });
-      },
-    });
+      }
+      return result;
+    } catch (error) {
+      if ((error as { code?: unknown })?.code === 11000) throw new ConflictException({ code: "ACTIVE_PROMOTION_EXISTS" });
+      throw error;
+    }
   }
 
   async setUserSuspension(
@@ -339,6 +361,13 @@ export class AdminOpsService implements OnModuleInit {
     });
 
     if (suspend) void this.outboxService.drainIdentityOutbox().catch(() => undefined);
+    await this.notifications?.emit({
+      eventKey: `account.status:${userId}:${result.revision}`, targetUserKey: userId, type: "ACCOUNT", actionUrl: "/profile",
+      title: suspend ? "Tài khoản đã bị tạm khóa" : "Tài khoản đã được khôi phục",
+      message: suspend ? "Quyền truy cập KaZhen của bạn đã bị tạm khóa." : "Bạn có thể tiếp tục sử dụng KaZhen.",
+      titleEn: suspend ? "Account suspended" : "Account restored",
+      messageEn: suspend ? "Access to your KaZhen account was suspended." : "You can use KaZhen again.",
+    });
     return result;
   }
 
@@ -471,6 +500,7 @@ export class AdminOpsService implements OnModuleInit {
       },
     });
     this.teacherApps.kickMailQueue();
+    await this.teacherApps.notifyReview?.(userId, dto.revision, dto.action);
     return result;
   }
 
@@ -890,13 +920,6 @@ export class AdminOpsService implements OnModuleInit {
   }
 
   async adjustAiEntitlement(userId: string, ctx: AdminRequestContext, dto: AdjustAiEntitlementDto) {
-    if (dto.delta === undefined && dto.plan === undefined) {
-      throw new BadRequestException({
-        code: "VALIDATION_ERROR",
-        fields: { delta: ["deltaOrPlanRequired"] },
-      });
-    }
-
     return this.auditService.mutate({
       ctx,
       operation: "admin.ai.entitlement_adjustment",
@@ -907,30 +930,23 @@ export class AdminOpsService implements OnModuleInit {
       fingerprintPayload: {
         userId,
         delta: dto.delta ?? null,
-        plan: dto.plan ?? null,
-        planDays: dto.planDays ?? null,
+        // Keep the existing fingerprint for retries of credit-only adjustments.
+        plan: null,
+        planDays: null,
         reason: dto.reason,
       },
       work: async session => {
         const col = this.db.collection<any>("ai_chat_accounts");
         const existing = await col.findOne({ _id: userId }, { session });
         const now = new Date();
-        const billingInterval = dto.billingInterval ?? "MONTHLY";
-        const planUntil =
-          dto.plan && dto.plan !== "free"
-            ? dto.planDays !== undefined
-              ? new Date(now.getTime() + dto.planDays * 86_400_000)
-              : calculateSubscriptionWindow(now, billingInterval, now).expiresAt
-            : null;
-
         const ledgerEntry = {
           id: randomUUID(),
           at: now,
           actorId: ctx.actorId,
           delta: dto.delta ?? 0,
           previousPlan: existing?.plan ?? "free",
-          plan: dto.plan ?? null,
-          planUntil,
+          plan: null,
+          planUntil: null,
           reason: dto.reason,
           operationKey: dto.operationKey,
         };
@@ -940,18 +956,6 @@ export class AdminOpsService implements OnModuleInit {
         };
         if (dto.delta !== undefined && dto.delta !== 0) {
           updateDoc.$inc = { bonusCredits: dto.delta };
-        }
-        if (dto.plan !== undefined) {
-          if (dto.plan === "free") {
-            updateDoc.$unset = { plan: "", planUntil: "", billingInterval: "", planStartedAt: "" };
-          } else {
-            updateDoc.$set = {
-              plan: dto.plan,
-              planUntil,
-              billingInterval,
-              planStartedAt: now,
-            };
-          }
         }
 
         await col.updateOne({ _id: userId }, updateDoc, { upsert: true, session });
@@ -969,7 +973,7 @@ export class AdminOpsService implements OnModuleInit {
             adjustmentId: ledgerEntry.id,
             delta: dto.delta ?? 0,
             previousPlan: existing?.plan ?? "free",
-            plan: dto.plan ?? null,
+            plan: null,
           },
         };
       },
@@ -1103,7 +1107,7 @@ export class AdminOpsService implements OnModuleInit {
       throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
     }
     const billing = this.billingService;
-    return this.auditService.mutate({
+    const result = await this.auditService.mutate({
       ctx,
       operation: "admin.payments.reconcile",
       resourceId: transactionId,
@@ -1129,6 +1133,8 @@ export class AdminOpsService implements OnModuleInit {
         return res;
       },
     });
+    if (result.activated === true && typeof result.paymentOrderId === "string") await billing.notifyPayment?.(result.paymentOrderId);
+    return result;
   }
 
   async getOverview() {

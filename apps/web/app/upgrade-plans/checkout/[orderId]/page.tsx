@@ -49,6 +49,8 @@ export default function CheckoutOrderPage() {
   }, [getToken]);
 
   const refreshedAccountRef = useRef(false);
+  const latestLoadRef = useRef(0);
+  const clockOffsetRef = useRef(0);
   const consecutiveErrorsRef = useRef(0);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -58,6 +60,7 @@ export default function CheckoutOrderPage() {
   const loadOrder = useCallback(
     async (isBackgroundPoll = false, signal?: AbortSignal) => {
       if (!orderId) return null;
+      const loadId = ++latestLoadRef.current;
       if (!isBackgroundPoll) {
         setLoading(true);
         setLoadError("");
@@ -69,7 +72,11 @@ export default function CheckoutOrderPage() {
           return null;
         }
         const res = await fetchBillingOrder(token, orderId, signal);
-        if (signal?.aborted) return null;
+        if (signal?.aborted || loadId !== latestLoadRef.current) return null;
+        if (res.order.serverNow) {
+          clockOffsetRef.current = new Date(res.order.serverNow).getTime() - Date.now();
+          setNowMs(Date.now() + clockOffsetRef.current);
+        }
         setOrder(res.order);
         setPollingError(false);
         consecutiveErrorsRef.current = 0;
@@ -80,7 +87,7 @@ export default function CheckoutOrderPage() {
         }
         return res.order;
       } catch (err) {
-        if (signal?.aborted) return null;
+        if (signal?.aborted || loadId !== latestLoadRef.current) return null;
         consecutiveErrorsRef.current += 1;
         if (isBackgroundPoll) {
           setPollingError(true);
@@ -94,7 +101,7 @@ export default function CheckoutOrderPage() {
         }
         return null;
       } finally {
-        if (!isBackgroundPoll && !signal?.aborted) setLoading(false);
+        if (!isBackgroundPoll && !signal?.aborted && loadId === latestLoadRef.current) setLoading(false);
       }
     },
     [orderId, refreshAccount, router, t],
@@ -112,10 +119,16 @@ export default function CheckoutOrderPage() {
     return () => ac.abort();
   }, [isLoaded, isSignedIn, loadOrder, orderId, router]);
 
+  useEffect(() => {
+    refreshedAccountRef.current = false;
+    setQrFailed(false);
+    return () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current); };
+  }, [orderId]);
+
   // 1-second countdown clock purely driven by server expiresAt
   useEffect(() => {
     if (!order || order.status !== "PENDING") return;
-    const timer = setInterval(() => setNowMs(Date.now()), 1_000);
+    const timer = setInterval(() => setNowMs(Date.now() + clockOffsetRef.current), 1_000);
     return () => clearInterval(timer);
   }, [order]);
 
@@ -135,9 +148,10 @@ export default function CheckoutOrderPage() {
 
       timer = setTimeout(async () => {
         if (!active) return;
-        currentAbort = new AbortController();
-        const latest = await loadOrder(true, currentAbort.signal);
-        if (!active) return;
+        const request = new AbortController();
+        currentAbort = request;
+        const latest = await loadOrder(true, request.signal);
+        if (!active || request.signal.aborted) return;
         if (!latest || latest.status === "PENDING") {
           scheduleNext();
         }
@@ -148,9 +162,10 @@ export default function CheckoutOrderPage() {
       if (document.visibilityState === "visible" && active) {
         if (timer) clearTimeout(timer);
         currentAbort?.abort();
-        currentAbort = new AbortController();
-        void loadOrder(true, currentAbort.signal).then(latest => {
-          if (active && (!latest || latest.status === "PENDING")) scheduleNext();
+        const request = new AbortController();
+        currentAbort = request;
+        void loadOrder(true, request.signal).then(latest => {
+          if (active && !request.signal.aborted && (!latest || latest.status === "PENDING")) scheduleNext();
         });
       }
     };
@@ -193,6 +208,7 @@ export default function CheckoutOrderPage() {
       const token = await getToken();
       if (!token) return;
       const res = await cancelBillingOrder(token, order.id);
+      latestLoadRef.current++;
       setOrder(res.order);
     } catch {
       // Refresh real state from server if cancel failed due to concurrent payment
@@ -494,7 +510,7 @@ export default function CheckoutOrderPage() {
                 <Link href="/" className="plans-action checkout-btn-primary">
                   {t("Bắt đầu học ngay", "Start learning")}
                 </Link>
-                <Link href="/upgrade-plans#payment-history" className="plans-action checkout-btn-secondary">
+                <Link href="/profile?tab=payments" className="plans-action checkout-btn-secondary">
                   {t("Xem gói & lịch sử thanh toán", "View plan & billing history")}
                 </Link>
               </>

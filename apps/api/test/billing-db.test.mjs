@@ -18,10 +18,9 @@ import {
   BillingIndexesService,
 } from "../dist/billing/billing.schemas.js";
 import { BillingService } from "../dist/billing/billing.service.js";
-import { WELCOME_OFFER_PROMOTION_ID } from "../dist/billing/plan-catalog.js";
-import { hashPhoneE164 } from "../dist/billing/verification.utils.js";
+import { UsersService } from "../dist/users/users.service.js";
 
-test("Billing, Anti-Abuse, Subscription Transactions, and Classroom Limits (Atlas isolated DB)", { timeout: 120_000 }, async t => {
+test("Billing, Optional Profile Phone, Admin Promotions, and Classroom Limits (Atlas isolated DB)", { timeout: 120_000 }, async t => {
   if (process.env.NODE_ENV === "production") throw new Error("Refusing fixture suite in production.");
   const envFile = new URL("../.env", import.meta.url);
   if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -31,7 +30,7 @@ test("Billing, Anti-Abuse, Subscription Transactions, and Classroom Limits (Atla
   const dbName = `kazhen_test_bill_${Date.now().toString(36)}_${randomBytes(3).toString("hex")}`;
   assert.ok(dbName.length <= 38, `DB name too long: ${dbName}`);
   assert.notEqual(dbName, process.env.MONGODB_DB_NAME);
-  assertFixtureDatabase(dbName, { NODE_ENV: "test", ENABLE_DB_FIXTURES: "true" });
+  assertFixtureDatabase(dbName);
 
   const connection = await mongoose
     .createConnection(process.env.MONGODB_URI, {
@@ -75,7 +74,6 @@ test("Billing, Anti-Abuse, Subscription Transactions, and Classroom Limits (Atla
       connection.model("Subscription"),
       connection.model("UserPhoneBinding"),
       connection.model("PromotionRedemption"),
-      connection.model("PhoneRateLimit"),
       usersRepo,
       transactions,
     );
@@ -87,230 +85,57 @@ test("Billing, Anti-Abuse, Subscription Transactions, and Classroom Limits (Atla
       billingService,
     );
 
-    const clerkDirectory = new Map();
-    billingService.setAccountLookupForTesting(async userId => {
-      const entry = clerkDirectory.get(userId);
-      if (!entry) throw new Error(`Missing Clerk mock for ${userId}`);
-      return entry;
+    const users = new UsersService(usersRepo);
+    const seedUser = async (id, role, displayName) => UserModel.create({ clerkUserId: id, role, displayName });
+    const grant = (userId, activationKey, options = {}) => transactions.run(session => billingService.grantPromotionInSession({
+      userId, planId: "student_plus", durationDays: 30, actorId: "admin_fixture", reason: "Fixture promotion reason", activationKey, ...options,
+    }, session));
+
+    await t.test("Optional profile phone is stored as contact only and free accounts get standard prices", async () => {
+      const id = "student_profile";
+      const created = await usersRepo.findOrCreateFromClerk(id);
+      assert.equal(created.phoneNumber, null);
+      assert.equal((await billingService.getEffectiveSubscription(id)).planId, "free");
+      await users.updateProfile(id, { phoneNumber: "0912345678" });
+      assert.equal((await usersRepo.findByClerkId(id)).phoneNumber, "+84912345678");
+      assert.equal((await billingService.quotePlan(id, "student_plus", "MONTHLY")).quote.finalPriceVnd, 89000);
+      await users.updateProfile(id, { phoneNumber: null });
+      assert.equal((await usersRepo.findByClerkId(id)).phoneNumber, null);
+      assert.equal(await connection.model("UserPhoneBinding").countDocuments({ userId: id }), 0);
+      assert.equal(await connection.model("Subscription").countDocuments({ userId: id }), 0);
     });
 
-    const seedUser = async (id, role, displayName, clerk) => {
-      await UserModel.create({
-        clerkUserId: id,
-        role,
-        displayName,
-        locale: "vi",
-        status: "active",
-      });
-      clerkDirectory.set(id, {
-        fullName: displayName,
-        email: `${id}@example.test`,
-        emailVerified: true,
-        phone: "",
-        phoneVerified: false,
-        verifiedPhones: [],
-        active: true,
-        ...clerk,
-      });
-    };
+    await t.test("Admin grants match roles, cannot overlap, preserve history and revoke without resetting usage", async () => {
+      const id = "student_promo";
+      await seedUser(id, "student", "Nguyễn Văn An");
+      await assert.rejects(() => grant(id, "wrong_role", { planId: "teacher_pro" }), e => e.getResponse().code === "ROLE_PLAN_MISMATCH");
+      await connection.db.collection("ai_chat_accounts").insertOne({ _id: id, paidUsed: 8 });
+      const race = await Promise.allSettled([grant(id, "grant_first"), grant(id, "grant_second")]);
+      assert.equal(race.filter(r => r.status === "fulfilled").length, 1);
+      const { result } = race.find(r => r.status === "fulfilled").value;
+      assert.equal(result.expiresAt - result.startedAt, 30 * 86400000);
+      const entitlement = await billingService.getEffectiveSubscription(id);
+      assert.equal(entitlement.adminPromotion, true);
+      assert.equal(entitlement.paid, false);
+      assert.equal(entitlement.planId, "student_plus");
+      assert.equal((await billingService.getEffectiveSubscription(id, result.expiresAt)).planId, "free");
+      assert.equal(await connection.model("PaymentOrder").countDocuments({ userId: id }), 0);
+      assert.equal(await connection.model("PaymentTransaction").countDocuments(), 0);
+      await assert.rejects(() => transactions.run(session => billingService.revokePromotionInSession("another_user", result.id, "admin_fixture", "Fixture revoke reason", session)), e => e.getStatus() === 404);
+      await transactions.run(session => billingService.revokePromotionInSession(id, result.id, "admin_fixture", "Fixture revoke reason", session));
+      assert.equal((await billingService.getEffectiveSubscription(id)).planId, "free");
+      assert.equal((await connection.db.collection("ai_chat_accounts").findOne({ _id: id })).paidUsed, 8);
+      await assert.rejects(() => grant(id, "grant_repeat"), e => e.getResponse().code === "PROMOTION_REPEAT_CONFIRMATION_REQUIRED");
+      await grant(id, "grant_repeat", { confirmRepeat: true, durationDays: 7 });
+      const history = await billingService.adminGetUserBilling(id);
+      assert.deepEqual(history.promotions.map(p => p.status), ["active", "revoked"]);
+      assert.equal(history.promotions[1].revokedBy, "admin_fixture");
 
-    // 1. Verification, Phone Lock, Uniqueness, Concurrent Race, and OTP Anti-Spam
-    await t.test("Phone verification, uniqueness, lock, mismatch, and OTP rate limits", async () => {
-      await seedUser("student_v1", "student", "Nguyễn Minh Khôi", {
-        phone: "+84912345678",
-        phoneVerified: true,
-        verifiedPhones: [{ id: "idn_1", phoneNumber: "+84912345678" }],
-      });
-      await seedUser("student_v2", "student", "Trần Thảo Vy", {
-        phone: "+84912345678",
-        phoneVerified: true,
-        verifiedPhones: [{ id: "idn_2", phoneNumber: "+84912345678" }],
-      });
-      await seedUser("student_unverified", "student", "Lê Hoàng Nam", {
-        phone: "+84988888888",
-        phoneVerified: false,
-        verifiedPhones: [],
-      });
-
-      // Unverified user is NOT eligible for Welcome Offer
-      const unverifiedSummary = await billingService.getBillingSummary("student_unverified");
-      assert.equal(unverifiedSummary.welcomeOffer.eligible, false);
-      assert.ok(unverifiedSummary.welcomeOffer.reasons.includes("PHONE_NOT_VERIFIED"));
-
-      // Unverified Clerk phone cannot bind (cannot bypass via direct API call)
-      await assert.rejects(
-        () => billingService.bindVerifiedPhone("student_unverified", "0988888888"),
-        err => err.getStatus() === 400 && err.getResponse().code === "PHONE_NOT_VERIFIED",
-      );
-
-      // OTP send rate-limit cooldown (60s) & 5-failure 30-min lockout
-      const firstSend = await billingService.requestPhoneOtpCheck("student_unverified", "0988888888", "203.0.113.10");
-      assert.equal(firstSend.normalizedPhoneE164, "+84988888888");
-      await assert.rejects(
-        () => billingService.requestPhoneOtpCheck("student_unverified", "0988888888", "203.0.113.10"),
-        err => err.getStatus() === 429 && err.getResponse().code === "OTP_COOLDOWN",
-      );
-      for (let i = 0; i < 3; i++) {
-        await billingService.recordPhoneOtpFailure("student_unverified", "0988888888", "203.0.113.10");
-      }
-      await assert.rejects(
-        () => billingService.recordPhoneOtpFailure("student_unverified", "0988888888", "203.0.113.10"),
-        err => err.getStatus() === 429 && err.getResponse().code === "OTP_RATE_LIMITED",
-      );
-
-      // Concurrent binding race: student_v1 and student_v2 try to bind same phone in different formats
-      const race = await Promise.allSettled([
-        billingService.bindVerifiedPhone("student_v1", "0912345678"),
-        billingService.bindVerifiedPhone("student_v2", "84912345678"),
-      ]);
-      const fulfilled = race.filter(r => r.status === "fulfilled");
-      const rejected = race.filter(r => r.status === "rejected");
-      assert.equal(fulfilled.length, 1);
-      assert.equal(rejected.length, 1);
-      assert.equal(rejected[0].reason.getStatus(), 409);
-      assert.equal(rejected[0].reason.getResponse().code, "PHONE_CANNOT_LINK");
-
-      const winnerId = race[0].status === "fulfilled" ? "student_v1" : "student_v2";
-      // Winner cannot bind a second phone (Phone Lock)
-      clerkDirectory.set(winnerId, {
-        ...clerkDirectory.get(winnerId),
-        verifiedPhones: [
-          { id: "idn_w1", phoneNumber: "+84912345678" },
-          { id: "idn_w2", phoneNumber: "+84900000001" },
-        ],
-      });
-      await assert.rejects(
-        () => billingService.bindVerifiedPhone(winnerId, "0900000001"),
-        err => err.getStatus() === 409 && err.getResponse().code === "PHONE_LOCKED",
-      );
-
-      // Having an extra phone or swapping phone in Clerk triggers mismatch & denies Welcome Offer
-      const mismatchSummary = await billingService.getBillingSummary(winnerId);
-      assert.equal(mismatchSummary.verification.phoneMismatch, true);
-      assert.equal(mismatchSummary.welcomeOffer.eligible, false);
-      assert.ok(mismatchSummary.welcomeOffer.reasons.includes("PHONE_MISMATCH"));
-
-      // Restore single matching Clerk phone -> eligible, and NO redemption created by quoting/binding!
-      clerkDirectory.set(winnerId, {
-        ...clerkDirectory.get(winnerId),
-        verifiedPhones: [{ id: "idn_w1", phoneNumber: "+84912345678" }],
-      });
-      const cleanQuote = await billingService.quotePlan(winnerId, "student_plus", "MONTHLY");
-      assert.equal(cleanQuote.quote.finalPriceVnd, 13_350);
-      assert.equal(await connection.model("PromotionRedemption").countDocuments({}), 0);
-    });
-
-    // 2. Atomic Subscription Activation, Idempotency, Double Redemption, Account Deletion & Admin Phone Change
-    await t.test("Subscription activation idempotency, account deletion persistence, and admin phone change", async () => {
-      await seedUser("student_promo", "student", "Phạm Gia Huy", {
-        phone: "+84977777777",
-        phoneVerified: true,
-        verifiedPhones: [{ id: "idn_p1", phoneNumber: "+84977777777" }],
-      });
-      await billingService.bindVerifiedPhone("student_promo", "0977777777");
-
-      // Concurrent idempotent activation with same activationKey
-      const now = new Date("2026-04-01T00:00:00.000Z");
-      const [a1, a2] = await Promise.all([
-        billingService.activateSubscriptionInternal({
-          userId: "student_promo",
-          planId: "student_plus",
-          billingInterval: "YEARLY",
-          activationKey: "act_promo_yearly_1",
-          source: "test",
-          applyWelcomeOffer: true,
-          now,
-        }),
-        billingService.activateSubscriptionInternal({
-          userId: "student_promo",
-          planId: "student_plus",
-          billingInterval: "YEARLY",
-          activationKey: "act_promo_yearly_1",
-          source: "test",
-          applyWelcomeOffer: true,
-          now,
-        }),
-      ]);
-      assert.equal(a1.subscription.finalPriceVnd, 801_000);
-      assert.equal(a2.subscription.finalPriceVnd, 801_000);
-      assert.equal(await connection.model("Subscription").countDocuments({ userId: "student_promo" }), 1);
-      assert.equal(await connection.model("PromotionRedemption").countDocuments({ userId: "student_promo" }), 1);
-
-      // Active subscription cannot be shortened/overwritten with a new activationKey
-      await assert.rejects(
-        () =>
-          billingService.activateSubscriptionInternal({
-            userId: "student_promo",
-            planId: "student_plus",
-            billingInterval: "MONTHLY",
-            activationKey: "act_promo_overwrite",
-            source: "test",
-            applyWelcomeOffer: false,
-            now,
-          }),
-        err => err.getStatus() === 409 && err.getResponse().code === "ACTIVE_SUBSCRIPTION_EXISTS",
-      );
-
-      // Admin releases & rebinds a new phone -> Welcome Offer history is NEVER reset!
-      clerkDirectory.set("student_promo", {
-        ...clerkDirectory.get("student_promo"),
-        phone: "+84966666666",
-        phoneVerified: true,
-        verifiedPhones: [{ id: "idn_p2", phoneNumber: "+84966666666" }],
-      });
-      await transactions.run(session =>
-        billingService.adminManageUserPhoneInSession({
-          userId: "student_promo",
-          actorId: "admin_1",
-          action: "rebind",
-          newPhoneNumber: "0966666666",
-          reason: "User lost SIM and verified new phone via support",
-          session,
-        }),
-      );
-      const afterAdminRebind = await billingService.evaluateAccountAndEligibility(
-        "student_promo",
-        "student_plus",
-        new Date("2027-05-01T00:00:00.000Z"),
-      );
-      assert.equal(afterAdminRebind.welcomeOffer.eligible, false);
-      assert.equal(afterAdminRebind.welcomeOffer.alreadyUsed, true);
-
-      // Changing role to teacher does NOT reset Welcome Offer
-      await usersRepo.setRole("student_promo", "teacher");
-      const afterRoleChange = await billingService.evaluateAccountAndEligibility(
-        "student_promo",
-        "teacher_pro",
-        new Date("2027-05-01T00:00:00.000Z"),
-      );
-      assert.equal(afterRoleChange.welcomeOffer.eligible, false);
-      assert.equal(afterRoleChange.welcomeOffer.alreadyUsed, true);
-
-      // User deletes account -> active binding released, promotion_redemptions PRESERVED!
-      await transactions.run(async session => {
-        await usersRepo.deleteFromWebhook("student_promo", session, Date.now());
-        await billingService.releasePhoneBindingOnAccountDeletion("student_promo", session);
-      });
-      assert.equal(
-        await connection.model("PromotionRedemption").countDocuments({
-          promotionId: WELCOME_OFFER_PROMOTION_ID,
-          phoneHash: hashPhoneE164("+84977777777"),
-        }),
-        1,
-      );
-
-      // New account registers using the deleted account's old phone (+84977777777) -> Welcome Offer DENIED!
-      await seedUser("student_reborn", "student", "Phạm Gia Huy", {
-        phone: "+84977777777",
-        phoneVerified: true,
-        verifiedPhones: [{ id: "idn_reborn", phoneNumber: "+84977777777" }],
-      });
-      await billingService.bindVerifiedPhone("student_reborn", "0977777777");
-      const rebornSummary = await billingService.getBillingSummary("student_reborn");
-      assert.equal(rebornSummary.welcomeOffer.eligible, false);
-      assert.equal(rebornSummary.welcomeOffer.usedByPhone, true);
-      assert.equal(rebornSummary.quotes.student_plus.MONTHLY.finalPriceVnd, 89_000);
-      assert.equal(rebornSummary.quotes.student_plus.YEARLY.finalPriceVnd, 890_000);
+      const teacher = "teacher_promo";
+      await seedUser(teacher, "teacher", "Nguyễn Văn Bình");
+      await grant(teacher, "teacher_grant", { planId: "teacher_pro" });
+      assert.equal((await billingService.getClassroomLimitsForTeacher(teacher)).planId, "teacher_pro");
+      assert.equal((await usersRepo.findByClerkId(teacher)).role, "teacher");
     });
 
     // 3. Teacher Free Classroom Limits (5 classes / 10 students), Concurrency, and Expiration Preservation
@@ -411,7 +236,6 @@ test("Billing, Anti-Abuse, Subscription Transactions, and Classroom Limits (Atla
         billingInterval: "MONTHLY",
         activationKey: "act_teacher_pro_1",
         source: "test",
-        applyWelcomeOffer: false,
         now: new Date(),
       });
       let proClass;

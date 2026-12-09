@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg id="c4-l3-api-components-root" viewBox="0 0 1040 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-l3-api-components-title c4-l3-api-components-desc">
   <title id="c4-l3-api-components-title">NestJS Backend API — Internal Domain Modules &amp; Boundaries</title>
-  <desc id="c4-l3-api-components-desc">Component diagram of apps/api/src/app.module.ts showing ingress contract and AdminModule security guards, five domain module groups, and shared persistence, media, and AI adapters.</desc>
+  <desc id="c4-l3-api-components-desc">Component diagram of apps/api/src/app.module.ts showing ingress contract, AdminModule guards, BillingModule SePay HMAC ingress with atomic orders, transactions and subscription activation, learning domains, and shared persistence, media and AI adapters. Admin grants and revokes time-bound promotions in audited subscription transactions. Clerk JWT identifies users, and phone numbers remain optional profile data.</desc>
   <defs>
     <marker id="c4-l3-api-components-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#5C5149"/>
@@ -40,7 +40,7 @@
   <line x1="300" y1="368" x2="300" y2="444" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
   <path d="M 500,368 V 388 Q 500,396 492,396 H 368 Q 360,396 360,404 V 444" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
   <path d="M 700,368 V 400 Q 700,408 692,408 H 420 Q 412,408 412,416 V 444" fill="none" stroke="#5C5149" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow)"/>
-  <path d="M 880,368 V 412 Q 880,420 872,420 H 452 Q 444,420 444,428 V 444" fill="none" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
+  <path d="M 880,368 V 424 Q 880,432 872,432 H 452 Q 444,432 444,440 V 444" fill="none" stroke="#B75022" stroke-width="1.4" marker-end="url(#c4-l3-api-components-arrow-accent)"/>
   <path d="M 368,368 V 376 Q 368,384 376,384 H 632 Q 640,384 640,392 V 444" fill="none" stroke="#1E5C7A" stroke-width="1.1" marker-end="url(#c4-l3-api-components-arrow-link)"/>
   <path d="M 556,368 V 388 Q 556,396 564,396 H 732 Q 740,396 740,404 V 444" fill="none" stroke="#1E5C7A" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#c4-l3-api-components-arrow-link)"/>
 
@@ -62,9 +62,9 @@
   <rect x="696" y="112" width="296" height="68" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
   <rect x="704" y="118" width="52" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="730" y="127" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">WEBHOOKS</text>
-  <text x="844" y="144" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Webhooks &amp; Transactional Outboxes</text>
-  <text x="844" y="158" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">WebhooksModule · MailModule · Outbox</text>
-  <text x="844" y="170" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Svix Sync · Clerk Revoke · Resend Batch</text>
+  <text x="844" y="144" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Billing, Webhooks &amp; Notifications</text>
+  <text x="844" y="158" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Billing · Webhooks · Mail · NotificationModule</text>
+  <text x="844" y="170" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">SePay HMAC · Svix · Hộp thư &amp; Outbox</text>
 
   <!-- Tier 2: Domain Modules -->
   <rect x="52" y="252" width="176" height="116" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>

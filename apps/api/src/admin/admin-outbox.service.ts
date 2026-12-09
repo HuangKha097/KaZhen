@@ -1,10 +1,11 @@
 import { createClerkClient } from "@clerk/backend";
-import { Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Types, type ClientSession, type Connection, type Model } from "mongoose";
 import { clerkAccount } from "../auth/clerk-account.js";
 import { pageResult, paginationWindow } from "../contract/pagination.js";
 import { MailService } from "../mail/mail.service.js";
+import { NotificationService } from "../notifications/notification.service.js";
 import { TeacherApplications } from "../teacher-applications/teacher-applications.service.js";
 import { AdminAuditService, type AdminRequestContext } from "./admin-audit.service.js";
 import { maskEmail } from "./admin-crypto.js";
@@ -81,6 +82,7 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
     private readonly mailService: MailService,
     private readonly teacherApps: TeacherApplications,
     private readonly auditService: AdminAuditService,
+    @Optional() private readonly notifications?: NotificationService,
   ) {
     const db = connection.getClient().db(connection.name);
     this.teacherMailCollection = db.collection<any>("teacher_application_mail");
@@ -90,6 +92,7 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
     this.timer = setInterval(() => {
       void this.drainIdentityOutbox().catch(() => undefined);
       void this.drainMailOutbox().catch(() => undefined);
+      void this.notifications?.maintain();
     }, 30_000);
     this.timer.unref();
   }

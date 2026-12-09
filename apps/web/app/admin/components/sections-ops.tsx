@@ -296,8 +296,6 @@ export function AiSection({
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [detail, setDetail] = useState<AdminAiAccountDetail | null>(null);
   const [deltaInput, setDeltaInput] = useState("10");
-  const [planInput, setPlanInput] = useState<"" | "free" | "student_plus" | "teacher_pro">("");
-  const [planDaysInput, setPlanDaysInput] = useState("30");
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -543,42 +541,25 @@ export function AiSection({
                     <span className="text-[12px]" style={{ color: "var(--adm-muted)" }}>Delta credits</span>
                     <input type="number" className="adm-input adm-tnum" value={deltaInput} onChange={e => setDeltaInput(e.target.value)} />
                   </label>
-                  <label className="space-y-1">
-                    <span className="text-[12px]" style={{ color: "var(--adm-muted)" }}>Plan</span>
-                    <select className="adm-input" value={planInput} onChange={e => setPlanInput(e.target.value as typeof planInput)}>
-                      <option value="">{locale === "vi" ? "Giữ nguyên" : "Keep current"}</option>
-                      <option value="free">Free</option>
-                      <option value="student_plus">Student Plus</option>
-                      <option value="teacher_pro">Teacher Pro</option>
-                    </select>
-                  </label>
                 </div>
-                {planInput && planInput !== "free" && (
-                  <label className="block space-y-1">
-                    <span className="text-[12px]" style={{ color: "var(--adm-muted)" }}>Duration (days)</span>
-                    <input type="number" min={1} max={366} className="adm-input adm-tnum" value={planDaysInput} onChange={e => setPlanDaysInput(e.target.value)} />
-                  </label>
-                )}
+                <p className="text-xs">{locale === "vi" ? "Cấp gói ưu đãi trong mục Người dùng." : "Grant promotions in User Management."}</p>
                 <button
                   type="button"
                   className="adm-btn-primary w-full"
+                  disabled={!deltaInput.trim() || !Number.isInteger(Number(deltaInput)) || Math.abs(Number(deltaInput)) > 100000}
                   onClick={() => {
-                    const delta = deltaInput.trim() !== "" ? Number(deltaInput) : undefined;
-                    const planDays = planInput && planInput !== "free" ? Number(planDaysInput) : undefined;
+                    const delta = Number(deltaInput);
                     openMutation({
                       title: locale === "vi" ? "Ghi sổ cái hạn mức AI Tutor" : "Post AI entitlement adjustment",
                       actionLabel: locale === "vi" ? "Ghi sổ cái" : "Apply adjustment",
                       stepUpLabel: "L2",
                       summaryPairs: [
                         { label: "User", value: detail.userId },
-                        { label: "Delta", value: delta !== undefined ? String(delta) : "0" },
-                        { label: "Plan", value: planInput || "Unchanged" },
+                        { label: "Delta", value: String(delta) },
                       ],
                       onSubmit: async (reason, operationKey) => {
                         await mutate(`/admin/ai/accounts/${encodeURIComponent(detail.userId)}/entitlement-adjustments`, "POST", {
-                          ...(delta !== undefined && Number.isInteger(delta) ? { delta } : {}),
-                          ...(planInput ? { plan: planInput } : {}),
-                          ...(planDays ? { planDays } : {}),
+                          delta,
                           reason,
                           operationKey,
                         });

@@ -4077,6 +4077,11 @@
           "displayName": {
             "type": "string"
           },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 32
+          },
           "locale": {
             "type": "string",
             "enum": [

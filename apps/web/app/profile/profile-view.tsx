@@ -13,7 +13,8 @@ import { StudentOpenHistory } from "../student-open-history";
 import { fetchStudentProgress, type StudentProgress } from "../practice-api";
 import { fetchStudentMemberships, type StudentMembership } from "../classes-api";
 import { classroomHref } from "../classroom-navigation";
-import { AccountVerificationCard } from "./account-verification-card";
+import { ProfileContactCard } from "./profile-contact-card";
+import { PaymentHistory } from "./payment-history";
 import { TeacherApplication } from "./teacher-application";
 import "./profile.css";
 
@@ -25,7 +26,7 @@ export function ProfileView() {
   const tab = useSearchParams().get("tab");
   const clerkSubpage = usePathname().startsWith("/profile/");
   const activeTab = clerkSubpage || tab === "security" ? "security"
-    : tab === "open-history" || tab === "teacher-application" ? tab : "overview";
+    : tab === "open-history" || tab === "teacher-application" || tab === "payments" ? tab : "overview";
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [memberships, setMemberships] = useState<StudentMembership[] | null>(null);
   const [loadingData, setLoadingData] = useState(true);
@@ -65,6 +66,7 @@ export function ProfileView() {
     ["overview", "progress", t("Tổng quan", "Overview")],
     ["open-history", "writing", t("Bài nói & viết", "Speaking & writing")],
     ["teacher-application", "academy", t("Trở thành giảng viên", "Become a teacher")],
+    ["payments", "clipboard", t("Thanh toán", "Payments")],
     ["security", "shield", t("Bảo mật", "Security")],
   ] as const;
   const stats = [
@@ -130,7 +132,7 @@ export function ProfileView() {
 
       {activeTab === "overview" && (
         <div className="space-y-4">
-          <AccountVerificationCard />
+          <ProfileContactCard key={user?.id} />
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <section className="surface space-y-3 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -183,6 +185,7 @@ export function ProfileView() {
 
       {activeTab === "teacher-application" && <TeacherApplication key={user?.id} />}
 
+      {activeTab === "payments" && <PaymentHistory key={user?.id} />}
       {activeTab === "security" && (
         <section className="surface min-w-0 overflow-x-auto p-4 sm:p-6">
           <h2 className="mb-4 text-xl font-black">{t("Cài đặt bảo mật", "Security settings")}</h2>

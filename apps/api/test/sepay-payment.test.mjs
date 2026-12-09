@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Module, UnauthorizedException } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -12,6 +13,7 @@ import {
   computeSepaySignature,
   extractPaymentCodeFromPayload,
   generatePaymentCode,
+  isSepayConnectionTestPayload,
   maskBankAccount,
   parseSepayTransactionDate,
   resolveSepayConfig,
@@ -20,6 +22,55 @@ import {
 } from "../dist/billing/sepay.utils.js";
 import { configureHttpContract } from "../dist/contract/http-contract.js";
 import { UsersRepository } from "../dist/users/users.repository.js";
+
+const deliveryProbe = JSON.parse(readFileSync(new URL("./fixtures/sepay-connection-test.json", import.meta.url), "utf8"));
+
+test("SePay delivery probe recognition is distinct from strict financial transaction validation", () => {
+  assert.equal(isSepayConnectionTestPayload(deliveryProbe), true);
+  assert.equal(isSepayConnectionTestPayload({...deliveryProbe,transactionDate:"2026-12-09 11:39:43",referenceCode:"TEST1796791183"}), true);
+  assert.equal(validateSepayWebhookPayload(deliveryProbe).ok, false);
+  for (const changed of [{id:1},{id:"0"},{gateway:"MBBank"},{accountNumber:"0123456789"},{code:"KZ12345678"},{content:"real payment"},{description:"real payment"},{transferAmount:-1},{accumulated:"10000"},{transactionDate:"bad"},{referenceCode:"FT123"},{transferType:"out"}]) {
+    assert.equal(isSepayConnectionTestPayload({...deliveryProbe,...changed}),false,JSON.stringify(changed));
+  }
+});
+
+test("HTTP SePay delivery probes require valid HMAC/raw body/timestamp and never reach persistence", async t => {
+  const secret = "connection_probe_fixture_secret_32bytes";
+  let dbCalls = 0;
+  const billing = new BillingService({name:"probe_fixture",getClient:()=>({db:()=>({collection:()=>{dbCalls++;throw new Error("Financial DB access from probe");}})})});
+  billing.setSepayConfigForTesting(() => resolveSepayConfig({NODE_ENV:"test",SEPAY_ENABLED:"true",SEPAY_ENVIRONMENT:"sandbox",SEPAY_BANK_NAME:"MB",SEPAY_ACCOUNT_NUMBER:"0123456789",SEPAY_ACCOUNT_NAME:"TEST",SEPAY_WEBHOOK_SECRET:secret}));
+  class DeliveryProbeModule {}
+  Module({controllers:[SepayWebhookController],providers:[{provide:BillingService,useValue:billing}]})(DeliveryProbeModule);
+  const app = await NestFactory.create(DeliveryProbeModule,{logger:false,rawBody:true});
+  configureHttpContract(app);
+  app.useBodyParser("json",{limit:"1mb"});
+  await app.listen(0,"127.0.0.1");
+  t.after(()=>app.close());
+  const base = await app.getUrl();
+  const timestamp = String(Math.floor(Date.now()/1000));
+  const raw = JSON.stringify(deliveryProbe);
+  const signature = computeSepaySignature(secret,timestamp,raw);
+  const post = (path,body=raw,sig=signature,ts=timestamp) => fetch(base+path,{method:"POST",headers:{"content-type":"application/json","x-sepay-signature":sig,"x-sepay-timestamp":ts},body});
+  for (const path of ["/api/webhooks/sepay","/api/v1/webhooks/sepay"]) {
+    const response = await post(path);
+    assert.equal(response.status,201);
+    const json = await response.json();
+    assert.equal(json.success,true);
+    assert.equal(json.data.status,"CONNECTIVITY_TEST");
+    assert.equal((await post(path,raw,"sha256="+"0".repeat(64))).status,401);
+    assert.equal((await post(path,raw+" ")).status,401);
+    assert.equal((await post(path,raw,signature,"")).status,401);
+    const old = String(Number(timestamp)-901);
+    assert.equal((await post(path,raw,computeSepaySignature(secret,old,raw),old)).status,401);
+    for (const changed of [{id:0,code:"SEPAYTEST"},{...deliveryProbe,accountNumber:"0123456789"},{...deliveryProbe,id:1}]) {
+      const body = JSON.stringify(changed);
+      const response = await post(path,body,computeSepaySignature(secret,timestamp,body));
+      assert.equal(response.status,400,"Unknown/financial-like payload must not pass as a connection test");
+      assert.equal((await response.json()).error.code,"VALIDATION_ERROR");
+    }
+  }
+  assert.equal(dbCalls,0);
+});
 
 test("SePay configuration fails closed when disabled, missing keys, or sandbox in production", () => {
   const empty = resolveSepayConfig({ NODE_ENV: "development" });
@@ -78,6 +129,13 @@ test("SePay configuration fails closed when disabled, missing keys, or sandbox i
   });
   assert.equal(prodLive.ready, true);
   assert.equal(prodLive.environment, "live");
+  for (const environment of [undefined, "liv", "sandbox"]) {
+    assert.equal(resolveSepayConfig({
+      NODE_ENV: "production", SEPAY_ENABLED: "true", SEPAY_ENVIRONMENT: environment,
+      SEPAY_BANK_NAME: "MB", SEPAY_ACCOUNT_NUMBER: "0123456789", SEPAY_ACCOUNT_NAME: "TEST",
+      SEPAY_WEBHOOK_SECRET: "configuration_only_fixture_secret",
+    }).ready, false);
+  }
 });
 
 test("CSPRNG payment code generation, extraction, and Dynamic VietQR URL encoding", () => {
@@ -229,6 +287,7 @@ test("SePay transaction date parser & strict payload schema validation", () => {
   assert.ok(dt instanceof Date);
   assert.equal(dt.toISOString(), "2026-07-02T04:08:33.000Z"); // UTC+7 -> UTC
   assert.equal(parseSepayTransactionDate("2026-02-30 10:00:00"), null);
+  assert.equal(parseSepayTransactionDate("2026-07-02 24:00:00"), null);
 
   const valid = validateSepayWebhookPayload({
     id: 92704,

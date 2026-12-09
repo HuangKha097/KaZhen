@@ -1,7 +1,10 @@
 .plans-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(1rem, 3vw, 2rem);
 }
+
+.plans-page > * { min-width: 0; }
 
 .plans-hero {
   display: grid;
@@ -213,6 +216,8 @@ button.plans-action:hover { background: #fbe8d8; }
 }
 @media (max-width: 430px) {
   .plans-hero h1 { gap: .35rem; }
+  .plans-interval-toggle { max-width: 100%; }
+  .plans-interval-option { min-width: 0; flex-wrap: wrap; justify-content: center; padding-inline: .6rem; white-space: normal; }
 }
 
 /* ────────────────────────── BILLING MEMBERSHIP, HISTORY & CHECKOUT ────────────────────────── */

@@ -9,7 +9,7 @@ import type { Entitlement } from "./ui/chat-api";
 
 export type Locale = "vi" | "en";
 export type PublicRestriction = { type: string; expiresAt: string | null };
-type Profile = { clerkUserId: string; displayName: string; role: "student" | "teacher"; locale: Locale; status: "active"; canReviewTeachers?: boolean; hasAdminAccess?: boolean };
+type Profile = { clerkUserId: string; displayName: string; phoneNumber?: string | null; role: "student" | "teacher"; locale: Locale; status: "active"; canReviewTeachers?: boolean; hasAdminAccess?: boolean };
 type State = "loading" | "ready" | "error";
 const UiContext = createContext<{
   locale: Locale; t: (vi: string, en: string) => string; setLocale: (locale: Locale) => Promise<void>;

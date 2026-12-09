@@ -19,6 +19,7 @@ import { OpenWorkModule } from "./open-work/open-work.module.js";
 import { ChatModule } from "./chat/chat.module.js";
 import { AdminModule } from "./admin/admin.module.js";
 import { BillingModule } from "./billing/billing.module.js";
+import { NotificationModule } from "./notifications/notification.module.js";
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { BillingModule } from "./billing/billing.module.js";
     AuthModule,
     UsersModule,
     BillingModule,
+    NotificationModule,
     WebhooksModule,
     ClassesModule,
     LessonsModule,

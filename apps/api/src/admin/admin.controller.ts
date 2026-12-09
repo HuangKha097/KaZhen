@@ -25,6 +25,7 @@ import {
   AdminLessonsQueryDto,
   AdminMediaOrphansQueryDto,
   AdminMutationDto,
+  GrantPromotionDto,
   AdminOccMutationDto,
   AdminOpsStatusQueryDto,
   AdminPaymentOrdersQueryDto,
@@ -44,7 +45,6 @@ import {
   CreateUserRestrictionDto,
   ExportAuditExcelDto,
   IntentExecutionDto,
-  ManageUserPhoneDto,
   ReconcilePaymentTransactionDto,
 } from "./admin.dto.js";
 import {
@@ -254,21 +254,20 @@ export class AdminController {
     return this.opsService.getUserBilling(userId);
   }
 
-  @Post("users/:userId/phone")
-  @RequirePermission(Permission.SECURITY_MANAGE)
+  @Post("users/:userId/promotions")
+  @RequirePermission(Permission.OPS_MANAGE)
   @RequireStepUp("L2")
-  @AdminAudit("admin.users.phone.manage")
-  manageUserPhone(
-    @Req() req: AdminHttpRequest,
-    @Param("userId") userId: string,
-    @Body() dto: ManageUserPhoneDto,
-  ) {
-    return this.opsService.manageUserPhone(
-      userId,
-      extractAdminRequestContext(req, "L2"),
-      req.adminPermissions ?? new Set(),
-      dto,
-    );
+  @AdminAudit("admin.users.promotion.grant")
+  grantPromotion(@Req() req: AdminHttpRequest, @Param("userId") userId: string, @Body() dto: GrantPromotionDto) {
+    return this.opsService.managePromotion(userId, extractAdminRequestContext(req, "L2"), req.adminPermissions ?? new Set(), dto);
+  }
+
+  @Post("users/:userId/promotions/:promotionId/revoke")
+  @RequirePermission(Permission.OPS_MANAGE)
+  @RequireStepUp("L2")
+  @AdminAudit("admin.users.promotion.revoke")
+  revokePromotion(@Req() req: AdminHttpRequest, @Param("userId") userId: string, @Param("promotionId") promotionId: string, @Body() dto: AdminMutationDto) {
+    return this.opsService.managePromotion(userId, extractAdminRequestContext(req, "L2"), req.adminPermissions ?? new Set(), dto, promotionId);
   }
 
   @Post("users/:userId/pii/reveal")

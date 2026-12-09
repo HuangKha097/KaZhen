@@ -71,6 +71,9 @@ export function resolveSepayConfig(env: NodeJS.ProcessEnv = process.env): SepayC
   if (!accountName) missingKeys.push("SEPAY_ACCOUNT_NAME");
   if (!paymentPrefix) missingKeys.push("SEPAY_PAYMENT_PREFIX");
   if (!webhookSecret || webhookSecret.length < 16) missingKeys.push("SEPAY_WEBHOOK_SECRET");
+  if ((rawEnv && !["live", "production", "sandbox", "test"].includes(rawEnv)) || (isProd && !["live", "production"].includes(rawEnv ?? ""))) {
+    missingKeys.push("SEPAY_ENVIRONMENT");
+  }
 
   const configured = missingKeys.length === 0;
   const rawEnabled = env.SEPAY_ENABLED?.trim().toLowerCase();
@@ -258,13 +261,16 @@ export function parseSepayTransactionDate(raw: string): Date | null {
     const [, y, m, d, hh, mm, ss] = vnMatch;
     const iso = `${y}-${m}-${d}T${hh}:${mm}:${ss}+07:00`;
     const dt = new Date(iso);
-    if (!Number.isNaN(dt.getTime()) && dt.getUTCFullYear() === Number(y) || dt.getTime() > 0) {
+    if (!Number.isNaN(dt.getTime())) {
       // Verify calendar validity (e.g. reject 2026-02-30)
       const vnCheck = new Date(dt.getTime() + 7 * 3600_000);
       if (
         vnCheck.getUTCFullYear() === Number(y) &&
         vnCheck.getUTCMonth() + 1 === Number(m) &&
-        vnCheck.getUTCDate() === Number(d)
+        vnCheck.getUTCDate() === Number(d) &&
+        vnCheck.getUTCHours() === Number(hh) &&
+        vnCheck.getUTCMinutes() === Number(mm) &&
+        vnCheck.getUTCSeconds() === Number(ss)
       ) {
         return dt;
       }
@@ -303,6 +309,24 @@ export function extractPaymentCodeFromPayload(
     }
   }
   return null;
+}
+
+/**
+ * Recognizes the Dashboard delivery probe observed in SePay's "Gửi thử" request.
+ * Call only after HMAC verification. Unknown probe shapes fall through to strict transaction validation.
+ */
+export function isSepayConnectionTestPayload(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+  const obj = raw as Record<string, unknown>;
+  return obj.id === 0 && obj.gateway === "SePay" &&
+    typeof obj.accountNumber === "string" && /^0{3,34}$/.test(obj.accountNumber) &&
+    obj.code === "SEPAYTEST" && obj.content === "SEPAY TEST WEBHOOK" &&
+    obj.description === "SePay test webhook delivery" && obj.transferType === "in" &&
+    (obj.subAccount === null || obj.subAccount === undefined || obj.subAccount === "") &&
+    typeof obj.transferAmount === "number" && Number.isSafeInteger(obj.transferAmount) && obj.transferAmount > 0 &&
+    typeof obj.accumulated === "number" && Number.isSafeInteger(obj.accumulated) && obj.accumulated >= 0 &&
+    (obj.transactionDate === undefined || (typeof obj.transactionDate === "string" && parseSepayTransactionDate(obj.transactionDate) !== null)) &&
+    (obj.referenceCode === undefined || obj.referenceCode === null || (typeof obj.referenceCode === "string" && /^TEST[0-9]*$/.test(obj.referenceCode)));
 }
 
 /**

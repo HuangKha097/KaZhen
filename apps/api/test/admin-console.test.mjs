@@ -20,6 +20,8 @@ import {
   computeAuditEventHash,
 } from "../dist/admin/admin-audit.service.js";
 import { AdminController } from "../dist/admin/admin.controller.js";
+import { AdminNotificationsController } from "../dist/admin/admin-notifications.controller.js";
+import { NotificationService } from "../dist/notifications/notification.service.js";
 import {
   escapeSpreadsheetCell,
   evaluateClerkFva,
@@ -37,6 +39,7 @@ import {
 } from "../dist/admin/admin.guards.js";
 import { AdminIntentsService, computeIntentPayloadHash } from "../dist/admin/admin-intents.service.js";
 import { AdminOpsService } from "../dist/admin/admin-ops.service.js";
+import { BillingService } from "../dist/billing/billing.service.js";
 import { AdminOutboxService } from "../dist/admin/admin-outbox.service.js";
 import {
   ADMIN_ROLES,
@@ -555,8 +558,12 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
   t.after(() => { AuthGuard.prototype.canActivate = originalCanActivate; });
 
   class AdminTestModule {}
+  const grantCalls = [];
+  const systemNotifications = new Map();
+  const publishCalls = [];
+  const testPromotionId = "507f1f77bcf86cd799439012";
   Module({
-    controllers: [AdminController, MeController, UsersController, ProbePublicController],
+    controllers: [AdminController, AdminNotificationsController, MeController, UsersController, ProbePublicController],
     providers: [
       { provide: getConnectionToken(), useValue: fakeConnection },
       { provide: getModelToken("AdminPrincipal"), useValue: principalModel },
@@ -573,6 +580,24 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
       { provide: getModelToken("AbuseCase"), useValue: caseModel },
       { provide: getModelToken("UserRestriction"), useValue: restrictionModel },
       { provide: TransactionService, useValue: { run: fn => fn({}) } },
+      { provide: NotificationService, useValue: {
+        async emit(event) { systemNotifications.set(event.eventKey, event); },
+        async maintain() {},
+        async publishDraft(id, revision) { publishCalls.push({ id, revision }); return { id, recipientCount: 2 }; },
+      } },
+      { provide: BillingService, useValue: {
+        async grantPromotionInSession(input, session) {
+          assert.ok(session);
+          grantCalls.push(input);
+          return { result: { id: testPromotionId, planId: input.planId }, targetId: testPromotionId };
+        },
+        async revokePromotionInSession(userId, promotionId, actorId, _reason, session) {
+          assert.ok(session);
+          assert.equal(userId, "user_student");
+          assert.equal(actorId, "admin_super_1");
+          return { result: { id: promotionId, planId: "student_plus", status: "revoked" }, targetId: promotionId };
+        },
+      } },
       {
         provide: UsersRepository,
         useValue: {
@@ -654,6 +679,18 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
     const nonAdmin = await api("/admin/me", { token: "user_student|1|s1" });
     assert.equal(nonAdmin.status, 404);
     assert.equal(nonAdmin.headers.get("cache-control"), "no-store");
+    for (const path of ["/admin/payments/overview", "/admin/payments/orders", "/admin/payments/transactions"]) {
+      assert.equal((await api(path, {token:"user_student|1|s1"})).status,404);
+    }
+    assert.equal((await api("/admin/payments/transactions/507f1f77bcf86cd799439011/reconcile", {
+      token:"user_student|1|s1", method:"POST", body:{action:"mark_resolved",reason:"Unauthorized payment mutation",operationKey:"payment_unauthorized"},
+    })).status,404);
+    for (const token of ["user_student|1|s1", "user_teacher|1|s1"]) {
+      const path = "/admin/users/user_student/promotions";
+      const body = { planId: "student_plus", durationDays: 30, reason: "Unauthorized promotion", operationKey: "promotion_unauthorized" };
+      assert.equal((await api(path, { token, method: "POST", body })).status, 404);
+      assert.equal((await api(`${path}/507f1f77bcf86cd799439011/revoke`, { token, method: "POST", body })).status, 404);
+    }
 
     // Revoked admin -> 404
     assert.equal((await api("/admin/me", { token: "admin_revoked|1|s2" })).status, 404);
@@ -693,6 +730,17 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
     assert.equal(l2.json.error.code, "STEP_UP_REQUIRED");
     assert.equal(l2.json.error.retryable, false);
     assert.deepEqual(l2.json.error.reverification, { level: "second_factor", afterMinutes: 10 });
+    const paymentStepUp = await api("/admin/payments/transactions/507f1f77bcf86cd799439011/reconcile", {
+      token:"admin_super_1|25|s_step", method:"POST", body:{action:"mark_resolved",reason:"Requires recent MFA verification",operationKey:"payment_step_up"},
+    });
+    assert.equal(paymentStepUp.status,403);
+    assert.equal(paymentStepUp.json.error.code,"STEP_UP_REQUIRED");
+    const promotionStepUp = await api("/admin/users/user_student/promotions", {
+      token: "admin_super_1|25|s_step", method: "POST",
+      body: { planId: "student_plus", reason: "Requires recent MFA verification", operationKey: "promotion_step_up" },
+    });
+    assert.equal(promotionStepUp.status, 403);
+    assert.equal(promotionStepUp.json.error.code, "STEP_UP_REQUIRED");
 
     // L3 endpoint with f2Age = 8 min (> 5m)
     const l3 = await api("/admin/action-intents", {
@@ -718,6 +766,53 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
     assert.equal(denied.status, 403);
     assert.equal(denied.json.error.code, "ADMIN_FORBIDDEN");
     assert.equal(auditModel._store.some(e => e.actorId === "admin_support" && e.outcome === "denied"), true);
+  });
+
+  await t.test("Promotion endpoints validate DTOs and audit one mutation on replay", async promotionTest => {
+    promotionTest.after(() => {
+      rateLimitGuard.resetForTesting();
+      adminRateGuard.resetForTesting();
+    });
+    const path = "/admin/users/user_student/promotions";
+    const token = "admin_super_1|2|s_promo";
+    const body = { planId: "student_plus", reason: "Test audited promotion grant", operationKey: "grant_promo_test" };
+    assert.equal((await api(path, { token, method: "POST", body: { ...body, durationDays: 0 } })).status, 400);
+    assert.equal((await api(path, { token, method: "POST", body: { ...body, actorId: "user_student" } })).status, 400);
+    assert.equal(systemNotifications.has(`promotion.grant:${testPromotionId}`), false);
+    assert.equal((await api("/admin/ai/accounts/user_student/entitlement-adjustments", {
+      token, method: "POST", body: { delta: 0, plan: "teacher_pro", reason: body.reason, operationKey: "legacy_plan_grant" },
+    })).status, 400);
+    const grant = await api(path, { token, method: "POST", body });
+    assert.equal(grant.status, 201);
+    assert.equal(systemNotifications.get(`promotion.grant:${testPromotionId}`)?.targetUserKey, "user_student");
+    assert.equal((await api(path, { token, method: "POST", body })).json.data.id, testPromotionId);
+    assert.equal(grantCalls.length, 1);
+    assert.equal(grantCalls[0].durationDays, 30);
+    assert.equal(grantCalls[0].actorId, "admin_super_1");
+    assert.equal((await api(path, { token, method: "POST", body: { ...body, durationDays: 7 } })).status, 409);
+    const revoked = await api(`${path}/${testPromotionId}/revoke`, { token, method: "POST", body: { reason: "Test audited promotion revoke", operationKey: "revoke_promo_test" } });
+    assert.equal(revoked.status, 201);
+    assert.equal(systemNotifications.get(`promotion.revoke:${testPromotionId}`)?.message.includes("Test audited"), false);
+    for (const action of ["admin.users.promotion.grant", "admin.users.promotion.revoke"]) {
+      assert.equal(auditModel._store.filter(event => event.action === action && event.outcome === "success").length, 1);
+    }
+  });
+
+  await t.test("Notification publishing enforces Admin authorization, DTO validation, step-up and operation replay", async () => {
+    const path = `/admin/notifications/${testPromotionId}/publish`;
+    const body = { expectedRevision: 1, reason: "Publish notification fixture", operationKey: "notification_publish_fixture" };
+    const send = (token, payload = body) => api(path, { token, method: "POST", body: payload });
+    assert.equal((await send("user_student|2|s1")).status, 404);
+    assert.equal((await send("user_teacher|2|s1")).status, 404);
+    const stale = await send("admin_super_1|25|s_note");
+    assert.equal(stale.status, 403);
+    assert.equal(stale.json.error.code, "STEP_UP_REQUIRED");
+    assert.equal((await send("admin_super_1|2|s_note", { ...body, recipientCount: 999 })).status, 400);
+    assert.equal(publishCalls.length, 0);
+    assert.equal((await send("admin_super_1|2|s_note")).json.data.recipientCount, 2);
+    assert.equal((await send("admin_super_1|2|s_note")).status, 201);
+    assert.deepEqual(publishCalls, [{ id: testPromotionId, revision: 1 }]);
+    adminRateGuard.resetForTesting();
   });
 
   await t.test("3. Phase 1: PII masked in user list, self-target blocked, OCC 409, suspend blocks /me + revokes Clerk via outbox", async () => {

@@ -72,6 +72,15 @@ test('P1-03 profile HTTP contract', async t => {
     }
     assert.equal(writes, before);
   });
+  await t.test('phone is optional, normalized, private to the owner and removable', async () => {
+    assert.equal((await request()).body.data.user.phoneNumber, null);
+    assert.equal((await request('/me', { body: { phoneNumber: '0912345678' } })).body.data.user.phoneNumber, '+84912345678');
+    assert.equal((await request('/me', { id: 'fixture-b' })).body.data.user.phoneNumber, null);
+    assert.equal((await request('/me', { body: { phoneNumber: 'invalid' } })).status, 400);
+    assert.equal((await request('/me', { body: { phoneVerified: true } })).status, 400);
+    assert.equal((await request('/me', { body: { phoneNumber: null } })).body.data.user.phoneNumber, null);
+    assert.equal((await request()).status, 200);
+  });
   await t.test('partial update preserves omitted values and stable ID', async () => {
     const old = (await request()).body.data.user;
     const current = (await request('/me', { body: {displayName:''} })).body.data.user;

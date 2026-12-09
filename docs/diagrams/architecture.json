@@ -20,7 +20,8 @@
     { "id": "db", "type": "database", "label": "MongoDB", "sublabel": "Models · repositories", "pos": [420, 410], "size": [180, 70], "sources": [{"path":"apps/api/src/app.module.ts","line":23,"end_line":26},{"path":"apps/api/src/database/foundations.module.ts","line":20,"end_line":26}] },
     { "id": "clerk", "type": "security", "label": "Clerk", "sublabel": "Xác minh JWT", "pos": [420, 20], "size": [180, 70], "sources": [{"path":"apps/api/src/auth/auth.guard.ts","line":30,"end_line":56}] },
     { "id": "media", "type": "cloud", "label": "Cloudinary", "sublabel": "Media riêng tư", "pos": [40, 410], "size": [180, 70], "sources": [{"path":"apps/api/src/media/media.service.ts","line":451,"end_line":478}] },
-    { "id": "mail", "type": "external", "label": "Resend", "sublabel": "Email outbox", "pos": [40, 20], "size": [180, 70], "sources": [{"path":"apps/api/src/mail/mail.service.ts","line":85,"end_line":102}] }
+    { "id": "mail", "type": "external", "label": "Resend", "sublabel": "Email outbox", "pos": [40, 20], "size": [180, 70], "sources": [{"path":"apps/api/src/mail/mail.service.ts","line":85,"end_line":102}] },
+    { "id": "sepay", "type": "external", "label": "SePay", "sublabel": "Webhook HMAC · VietQR", "pos": [800, 20], "size": [180, 70] }
   ],
   "connections": [
     {"from":"web","to":"api","label":"HTTP + Bearer","variant":"security"},
@@ -29,11 +30,12 @@
     {"from":"api","to":"db","label":"Mongoose"},
     {"from":"api","to":"clerk","label":"verifyToken","variant":"security"},
     {"from":"api","to":"media","label":"Stream ký số"},
-    {"from":"api","to":"mail","label":"Gửi email"}
+    {"from":"api","to":"mail","label":"Gửi email"},
+    {"from":"sepay","to":"api","label":"Raw JSON + HMAC","variant":"security"}
   ],
   "cards": [
     {"dot":"cyan","title":"C1 / C2 — ranh giới","items":["Người học, giáo viên và admin dùng Web; quyền truy cập do API quyết định.","Ba ứng dụng giao tiếp qua HTTP; import mã nguồn không vượt ranh giới ứng dụng."]},
     {"dot":"violet","title":"C3 / C4 — tra cứu theo nhu cầu","items":["pnpm arch:query liệt kê module; pnpm arch:query api:chat trả ownership, dependency và test.","Tra cứu đường dẫn file để xem import trực tiếp và dependents. dependency-map.json phản ánh working tree, gồm thay đổi chưa commit."]},
-    {"dot":"amber","title":"Phạm vi bằng chứng","items":["Sơ đồ dẫn nguồn commit đã ghim; không chứng minh môi trường production đang hoạt động.","Module graph là static imports; HTTP, DI và quan hệ ID Mongo cần xác minh ở source.","Billing/SePay trong working tree đang thay đổi; không coi là đã phát hành."]}
+    {"dot":"amber","title":"Vận hành và phân phối","items":["Sơ đồ dẫn nguồn commit đã ghim; trạng thái production cần kiểm tra riêng.","Admin gửi thông báo theo quyền vận hành. Billing, tài khoản và lớp đưa sự kiện đã thành công vào hàng đợi nội bộ.","NotificationModule ghi hộp thư theo người nhận. Bộ xử lý tái sử dụng nhịp Admin outbox."]}
   ]
 }

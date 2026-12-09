@@ -183,16 +183,12 @@ test("Billing HTTP contract rejects price/role tampering and exposes no public a
     }),
     getBillingSummary: async () => ({
       paymentGatewayReady: false,
-      welcomeOffer: { eligible: false, alreadyUsed: false, reasons: ["PHONE_NOT_VERIFIED"] },
     }),
-    quotePlan: async (userId, planId, billingInterval) => ({
-      quote: calculatePlanQuote({ planId, billingInterval, welcomeOfferEligible: userId === "verified_student" }),
+    quotePlan: async (_userId, planId, billingInterval) => ({
+      quote: calculatePlanQuote({ planId, billingInterval, welcomeOfferEligible: false }),
       paymentGatewayReady: false,
     }),
     updateValidatedFullName: async (_userId, fullName) => ({ fullName, fullNameValid: true }),
-    requestPhoneOtpCheck: async () => ({ allowed: true, normalizedPhoneE164: "+84912345678", cooldownSeconds: 60 }),
-    recordPhoneOtpFailure: async () => ({ locked: false, attemptsRemaining: 4 }),
-    bindVerifiedPhone: async () => ({ bound: true, phoneMasked: "+84 ••••• 678" }),
   };
 
   class BillingContractTestModule {}
@@ -244,13 +240,9 @@ test("Billing HTTP contract rejects price/role tampering and exposes no public a
     assert.equal(res.json.error.code, "VALIDATION_ERROR");
   }
 
-  // Client cannot send phoneVerified=true to /billing/phone/bind
-  const fakeBind = await call("/billing/phone/bind", {
-    method: "POST",
-    body: { phoneNumber: "0912345678", phoneVerified: true },
-  });
-  assert.equal(fakeBind.status, 400);
-  assert.equal(fakeBind.json.error.code, "VALIDATION_ERROR");
+  for (const operation of ["otp-check", "otp-failure", "bind"]) {
+    assert.equal((await call(`/billing/phone/${operation}`, { method: "POST", body: { phoneNumber: "0912345678" } })).status, 404);
+  }
 
   // Valid quote returns exact server price
   const quoteRes = await call("/billing/quote", {
@@ -258,7 +250,7 @@ test("Billing HTTP contract rejects price/role tampering and exposes no public a
     body: { planId: "student_plus", billingInterval: "YEARLY" },
   });
   assert.equal(quoteRes.status, 201);
-  assert.equal(quoteRes.json.data.quote.finalPriceVnd, 801_000);
+  assert.equal(quoteRes.json.data.quote.finalPriceVnd, 890_000);
   assert.equal(quoteRes.json.data.paymentGatewayReady, false);
 
   // No public endpoint exists for self-activating Premium or simulating payment

@@ -58,6 +58,7 @@ export function profileResponse(
       role: profile.role,
       locale: profile.locale,
       displayName: profile.displayName,
+      phoneNumber: profile.phoneNumber ?? null,
       status: profile.status,
       createdAt: (profile as any).createdAt,
       updatedAt: (profile as any).updatedAt,

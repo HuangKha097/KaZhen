@@ -43,6 +43,20 @@ export class AdminOccMutationDto extends AdminMutationDto {
   expectedRevision!: number;
 }
 
+export class GrantPromotionDto extends AdminMutationDto {
+  @IsIn(["student_plus", "teacher_pro"])
+  planId!: "student_plus" | "teacher_pro";
+
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  durationDays = 30;
+
+  @IsBoolean()
+  @IsOptional()
+  confirmRepeat?: boolean;
+}
+
 export class CreateActionIntentDto extends AdminMutationDto {
   @IsString()
   @IsIn([...ACTION_INTENT_TYPES])
@@ -172,29 +186,8 @@ export class AdminAiAccountsQueryDto extends PaginationDto {
 }
 
 export class AdjustAiEntitlementDto extends AdminMutationDto {
-  @IsOptional() @IsInt() @Min(-100_000) @Max(100_000)
-  delta?: number;
-
-  @IsOptional() @IsIn(["free", "student_plus", "teacher_pro"])
-  plan?: "free" | "student_plus" | "teacher_pro";
-
-  @IsOptional() @IsIn(["MONTHLY", "YEARLY"])
-  billingInterval?: "MONTHLY" | "YEARLY";
-
-  @IsOptional() @IsInt() @Min(1) @Max(366)
-  planDays?: number;
-}
-
-export class ManageUserPhoneDto extends AdminMutationDto {
-  @IsIn(["release", "rebind"])
-  action!: "release" | "rebind";
-
-  @IsOptional()
-  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
-  @IsString()
-  @MinLength(8)
-  @MaxLength(32)
-  newPhoneNumber?: string;
+  @IsInt() @Min(-100_000) @Max(100_000)
+  delta!: number;
 }
 
 export class AdminAiFeedbackQueryDto extends PaginationDto {
