@@ -19,6 +19,7 @@ import { chatEntitlement } from "../chat/chat-store.js";
 import { pageResult, paginationWindow } from "../contract/pagination.js";
 import { NotificationService } from "../notifications/notification.service.js";
 import { OpenWorkReconciliationService } from "../open-work/reconciliation.service.js";
+import { HybridStore } from "../pdf-review/hybrid-store.js";
 import { XpEventsRepository } from "../progress/xp-events.repository.js";
 import { TeacherApplications } from "../teacher-applications/teacher-applications.service.js";
 import { AdminAuditService, type AdminRequestContext } from "./admin-audit.service.js";
@@ -70,6 +71,7 @@ export class AdminOpsService implements OnModuleInit {
     @Optional() private readonly openWorkReconciliation?: OpenWorkReconciliationService,
     @Optional() private readonly billingService?: BillingService,
     @Optional() private readonly notifications?: NotificationService,
+    @Optional() private readonly pdfCredits?: HybridStore,
   ) {
     this.db = connection.getClient().db(connection.name);
   }
@@ -876,10 +878,21 @@ export class AdminOpsService implements OnModuleInit {
       col.countDocuments(filter),
     ]);
 
+    const users = await this.db.collection("users").find({ clerkUserId: { $in: rows.map(row => row._id) } },
+      { projection: { clerkUserId: 1, status: 1, displayName: 1, role: 1 } }).toArray();
+    const profiles = new Map(users.map(user => [user.clerkUserId, user]));
+    const teacherRows = rows.filter(row => profiles.get(row._id)?.role === "teacher");
+    const pdf = teacherRows.length ? await this.pdfCredits?.balances(teacherRows) : undefined;
     const items = rows.map(acc => {
       const entitlement = chatEntitlement(acc);
+      const profile = profiles.get(acc._id);
       return {
         userId: String(acc._id),
+        status: profile?.status ?? null,
+        role: profile?.role ?? null,
+        displayName: profile?.displayName ?? null,
+        credits: entitlement.credits,
+        pdf: pdf?.get(acc._id) ?? null,
         plan: entitlement.plan,
         paid: entitlement.paid,
         remaining: entitlement.remaining,
@@ -896,10 +909,13 @@ export class AdminOpsService implements OnModuleInit {
 
   async getAiAccount(userId: string) {
     const acc = await this.db.collection<any>("ai_chat_accounts").findOne({ _id: userId });
+    const profile = await this.db.collection("users").findOne({ clerkUserId: userId }, { projection: { role: 1, status: 1, displayName: 1 } });
     const entitlement = chatEntitlement(acc);
     return {
       userId,
       exists: Boolean(acc),
+      profile: profile ? { role: profile.role, status: profile.status, displayName: profile.displayName } : null,
+      pdf: profile?.role === "teacher" && this.pdfCredits ? await this.pdfCredits.balance(userId) : null,
       entitlement,
       trial: Number(acc?.trial ?? 0),
       trialUsed: Number(acc?.trialUsed ?? 0),
@@ -915,11 +931,14 @@ export class AdminOpsService implements OnModuleInit {
         plan: entry.plan ?? null,
         planUntil: entry.planUntil ?? null,
         reason: entry.reason,
+        before: entry.before ?? null,
+        after: entry.after ?? null,
       })),
     };
   }
 
   async adjustAiEntitlement(userId: string, ctx: AdminRequestContext, dto: AdjustAiEntitlementDto) {
+    if (!dto.reason.trim() || !dto.delta) throw new BadRequestException({ code: "AI_CREDIT_ADJUSTMENT_INVALID" });
     return this.auditService.mutate({
       ctx,
       operation: "admin.ai.entitlement_adjustment",
@@ -939,6 +958,16 @@ export class AdminOpsService implements OnModuleInit {
         const col = this.db.collection<any>("ai_chat_accounts");
         const existing = await col.findOne({ _id: userId }, { session });
         const now = new Date();
+        const before = Number(existing?.bonusCredits ?? 0);
+        const after = before + dto.delta;
+        if (dto.delta < 0) {
+          // A legacy reservation without a bucket may still settle against bonus.
+          const reserved = existing?.active && await this.db.collection("ai_chat_requests").findOne({
+            _id: existing.active, userId, leaseUntil: { $gt: now }, reservation: { $exists: true },
+            $or: [{ reservationBucket: "bonus" }, { reservationBucket: { $exists: false } }],
+          }, { session, projection: { _id: 1 } });
+          if (after < (reserved ? 1 : 0)) throw new ConflictException({ code: "AI_CREDIT_ADJUSTMENT_INSUFFICIENT" });
+        }
         const ledgerEntry = {
           id: randomUUID(),
           at: now,
@@ -949,6 +978,8 @@ export class AdminOpsService implements OnModuleInit {
           planUntil: null,
           reason: dto.reason,
           operationKey: dto.operationKey,
+          before,
+          after,
         };
 
         const updateDoc: Record<string, any> = {
@@ -972,6 +1003,10 @@ export class AdminOpsService implements OnModuleInit {
           changes: {
             adjustmentId: ledgerEntry.id,
             delta: dto.delta ?? 0,
+            before,
+            after,
+            availableBefore: chatEntitlement(existing, now).credits.available,
+            availableAfter: entitlement.credits.available,
             previousPlan: existing?.plan ?? "free",
             plan: null,
           },

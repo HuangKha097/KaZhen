@@ -2,21 +2,24 @@ import { useId } from "react";
 import { ACTIVITY_KINDS, INTERACTIVE_KINDS, type ActivityKind } from "../activity-kinds";
 import { useUi } from "../ui-provider";
 import { fieldClass, labelClass } from "./review-fields";
-import type { PdfEstimate, PdfReviewSources } from "./pdf-review-api";
+import type { PdfCreditEntitlement, PdfEstimate, PdfReviewSources } from "./pdf-review-api";
 
-export function PdfCreditSummary({ estimate, credits, approved, onApprove }: { estimate?: PdfEstimate; credits?: PdfReviewSources["credits"]; approved: boolean; onApprove: (value: boolean) => void }) {
+export function PdfCreditSummary({ estimate, balance, credits, approved, onApprove }: { estimate?: PdfEstimate; balance: PdfCreditEntitlement | null; credits?: PdfReviewSources["credits"]; approved: boolean; onApprove: (value: boolean) => void }) {
   const { t, locale } = useUi();
-  const amount = (milli: number) => (milli / 1000).toLocaleString(locale);
-  if (credits) return <p role="status" className="text-sm text-ink-muted">{t(`Đã dùng ${amount(credits.committed)} Credits; trả lại ${amount(credits.released)} Credits đã giữ.`, `Used ${amount(credits.committed)} Credits; released ${amount(credits.released)} reserved Credits.`)}</p>;
-  if (!estimate) return null;
-  const balance = estimate.balance;
-  return <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
-    <p role="status">{t(`${estimate.totalPages} trang · ${estimate.reusedDocuments} tài liệu có kiến thức để tái dùng.`, `${estimate.totalPages} pages · ${estimate.reusedDocuments} documents ready for knowledge reuse.`)}</p>
-    {estimate.enabled && <>
-      <p>{t(`AI Credits thử nghiệm: ${amount(balance.available)} khả dụng / ${amount(balance.granted)} tổng; đã dùng ${amount(balance.used)}, đang giữ ${amount(balance.reserved)}. Chu kỳ ${balance.period}.`, `Trial AI Credits: ${amount(balance.available)} available / ${amount(balance.granted)} total; used ${amount(balance.used)}, reserved ${amount(balance.reserved)}. Cycle ${balance.period}.`)}</p>
-      <p>{t(`Ước tính 0–${amount(estimate.estimate.maximum)} Credits.`, `Estimate: 0–${amount(estimate.estimate.maximum)} Credits.`)}</p>
-      <label className="flex items-start gap-2"><input type="checkbox" checked={approved} onChange={event => onApprove(event.target.checked)} />
-        {t(`Cho phép dùng tối đa ${amount(estimate.estimate.maximum)} Credits. Chỉ trừ sau kiểm định; lỗi hệ thống được trả lại toàn bộ.`, `Approve up to ${amount(estimate.estimate.maximum)} Credits. Charged after validation; system failures release the full reservation.`)}</label>
+  const amount = (milli: number) => (milli / 1000).toLocaleString(locale, { maximumFractionDigits: 3 });
+  if (credits) return <p role="status" className="text-sm text-ink-muted">{t(`Đã dùng ${amount(credits.committed)} Credit soạn bài PDF. Đã giải phóng ${amount(credits.released)} Credit tạm giữ.`, `Used ${amount(credits.committed)} PDF generation credits. Released ${amount(credits.released)} reserved credits.`)}</p>;
+  if (!estimate && !balance?.enabled) return null;
+  const canReserve = balance?.configured && !balance.frozen && balance.available >= (estimate?.estimate.maximum ?? 0);
+  return <div className="space-y-2 border-t border-line pt-3 text-sm">
+    {balance?.enabled && <p className="font-semibold">{t(`Credit soạn bài PDF · ${amount(balance.available)} khả dụng`, `PDF generation credits · ${amount(balance.available)} available`)}</p>}
+    {estimate && <p role="status" className="text-ink-muted">{t(`${estimate.totalPages} trang · ${estimate.reusedDocuments} tài liệu có kiến thức để tái dùng.`, `${estimate.totalPages} pages · ${estimate.reusedDocuments} documents ready for knowledge reuse.`)}</p>}
+    {estimate?.enabled && <>
+      <p>{t(`Ước tính ${amount(estimate.estimate.minimum)}–${amount(estimate.estimate.maximum)} Credit.`, `Estimated use is ${amount(estimate.estimate.minimum)}–${amount(estimate.estimate.maximum)} credits.`)}</p>
+      {!canReserve && !approved ? <p role="status" className="text-red-800 dark:text-red-300">{balance?.frozen ? t("Credit trả phí đang được tạm khóa để xét hoàn tiền.", "Paid credits are held during refund review.")
+        : !balance?.configured ? t("Hạn mức thử nghiệm chưa được cấu hình.", "The trial allowance is not configured.")
+          : t("Số dư không đủ cho mức tạm giữ. Hãy giảm số câu hoặc chọn ít tài liệu hơn.", "Available credits do not cover the reservation. Request fewer items or select fewer documents.")}</p>
+        : <label className="flex items-start gap-2"><input type="checkbox" checked={approved} onChange={event => onApprove(event.target.checked)} />
+          {t(`Đồng ý tạm giữ tối đa ${amount(estimate.estimate.maximum)} Credit và trừ theo mức dùng sau kiểm định.`, `Reserve up to ${amount(estimate.estimate.maximum)} credits and charge actual use after validation.`)}</label>}
     </>}
   </div>;
 }

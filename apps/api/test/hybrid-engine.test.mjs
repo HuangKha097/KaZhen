@@ -141,6 +141,44 @@ test('Hybrid replica-set: concurrent credits, reuse, cancellation, cleanup races
     await assert.rejects(store.reserve('concurrent', job.key, 'changed', 1, []));
   });
 
+  await t.test('adjustments preserve an active reservation, old grants and ledger reconciliation', async () => {
+    const owner = 'teacher_adjustment';
+    await connection.db.collection('users').insertOne({ clerkUserId: owner, role: 'teacher', status: 'active' });
+    const transactions = new TransactionService(connection);
+    const job = await store.reserve(owner, randomUUID(), 'adjustment', 600000, []);
+    const adjust = (id, delta) => transactions.run(session => store.adjust(owner, id, 'admin', 'Manual review fixture', delta, session));
+    await assert.rejects(adjust('bad-withdrawal', -400001), error => error.getResponse().code === 'PDF_REVIEW_CREDITS_INSUFFICIENT');
+    assert.deepEqual(await adjust('withdrawal', -400000), { ownerId: owner, plan: 'free', period: job.period, delta: -400000, before: 400000, after: 0 });
+    assert.equal((await store.balance(owner)).available, 0);
+    assert.equal((await adjust('additional-credit', 10000)).after, 10000);
+    await store.settle(job._id, 500, emptyUsage(), emptyUsage(), { done: true });
+    assert.equal((await store.balance(owner)).available, 609500);
+    process.env.PDF_CREDITS_FREE_MILLI = '500000';
+    try { assert.equal((await store.balance(owner)).granted, 1000000); }
+    finally { process.env.PDF_CREDITS_FREE_MILLI = '1000000'; }
+    const ledger = await store.adminLedger(1, 20, { ownerId: owner, kind: 'ADJUST' });
+    assert.equal(ledger.total, 2);
+    assert.ok(ledger.items.every(row => row.ownerId === owner && row.actorId === 'admin'));
+    const publicLedger = await store.creditHistory(owner, 1, 20);
+    assert.ok(publicLedger.items.some(row => row.kind === 'ADJUST'));
+    assert.ok(publicLedger.items.every(row => !('actorId' in row) && !('reason' in row)));
+    assert.equal((await store.creditHistory('other_owner', 1, 20)).total, 0);
+    assert.equal((await store.adminOverview()).reconciliation.mismatches, 0);
+  });
+
+  await t.test('PDF settlement stays with the reserved Pro bucket after membership expires', async () => {
+    const owner = 'teacher_expiring';
+    const chat = connection.db.collection('ai_chat_accounts');
+    await chat.insertOne({ _id: owner, plan: 'teacher_pro', planUntil: new Date(Date.now() + 60000) });
+    const job = await store.reserve(owner, randomUUID(), 'before_expiry', 1000, []);
+    await chat.updateOne({ _id: owner }, { $set: { planUntil: new Date(Date.now() - 1) } });
+    await store.settle(job._id, 500, emptyUsage(), emptyUsage(), { done: true });
+    assert.equal((await store.accounts.findById(job.accountId).lean()).used, 500);
+    assert.equal((await store.balance(owner)).used, 0);
+    assert.equal((await store.balance(owner)).plan, 'free');
+    assert.equal((await store.replay(owner, job.key, job.fingerprint)).committed, 500);
+  });
+
   const engine = new HybridEngine(store); const file = { buffer: pdf() }; const hash = pdfHash(file.buffer);
   process.env.PDF_HYBRID_APPROVED_HASHES = hash;
   await t.test('aggregate page/file limits use backend plan, also on cached documents', async () => {
@@ -168,6 +206,8 @@ test('Hybrid replica-set: concurrent credits, reuse, cancellation, cleanup races
   };
   let result;
   await t.test('source extraction persists once; renamed/retried PDFs reuse owner-scoped knowledge', async () => {
+    const fresh = await engine.estimate([file], options, actor, new AbortController().signal);
+    assert.equal(fresh.estimate.maximum, 20000);
     result = await engine.run([file], options, actor, new AbortController().signal, undefined, generate);
     assert.ok(result.questions[0].knowledgeId); assert.equal(calls, 1);
     assert.equal(result.credits.committed, 25);
@@ -175,6 +215,14 @@ test('Hybrid replica-set: concurrent credits, reuse, cancellation, cleanup races
     assert.deepEqual(replay, result);
     const reused = await engine.run([file], { ...options, operationKey: randomUUID() }, actor, new AbortController().signal, undefined, generate);
     assert.equal(calls, 1); assert.equal(reused.credits.committed, 0);
+    const cached = await engine.estimate([file], options, actor, new AbortController().signal);
+    assert.equal(cached.estimate.maximum, 8000);
+    assert.equal(cached.reusedDocuments, 1);
+    process.env.PDF_HYBRID_ENABLED = '0';
+    try {
+      const recovered = await new PdfReviewService(engine).generate([file], options, new AbortController().signal, undefined, actor);
+      assert.deepEqual(recovered, result);
+    } finally { process.env.PDF_HYBRID_ENABLED = '1'; }
     assert.equal(await store.documents.countDocuments({ ownerId: 'teacher' }), 1);
     const metadata = await store.adminKnowledge(1, 20, 'ready');
     assert.equal(metadata.total, 1); assert.ok(metadata.items[0].bytes > 0);
@@ -191,10 +239,12 @@ test('Hybrid replica-set: concurrent credits, reuse, cancellation, cleanup races
     assert.equal((await store.jobs.findById(`teacher:${cancelledOptions.operationKey}`).lean()).committed, 0);
     const job = await store.reserve('expired', randomUUID(), 'same', 100, []);
     await store.jobs.updateOne({ _id: job._id }, { $set: { leaseUntil: new Date(0) } });
-    await store.cleanup(); assert.equal((await store.balance('expired')).reserved, 0);
+    const recovered = new HybridStore(connection, new TransactionService(connection));
+    await recovered.cleanup(); assert.equal((await recovered.balance('expired')).reserved, 0);
   });
   await t.test('a partial or deleted cache fails closed and is recoverable on the next job', async () => {
     await store.chunks.deleteOne({ _id: result.questions[0].knowledgeId });
+    assert.equal((await engine.estimate([file], options, actor, new AbortController().signal)).reusedDocuments, 0);
     await assert.rejects(engine.run([file], { ...options, operationKey: randomUUID() }, actor, new AbortController().signal, undefined, generate),
       error => error.getResponse().code === 'PDF_REVIEW_KNOWLEDGE_COVERAGE');
     assert.equal((await store.documents.findOne({ ownerId: 'teacher' }).lean()).state, 'error');

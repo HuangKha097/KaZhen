@@ -19,6 +19,7 @@ Mọi thay đổi quan trọng của dự án **KaZhen** được ghi nhận t�
 - **Kiến trúc tài liệu & Sơ đồ hệ thống chuẩn hóa:** Hợp nhất hệ thống tài liệu về 5 tài liệu cốt lõi trong `docs/` (`PRD.md`, `DESIGN.md`, `ADR.md`, `ARCHITECTURE.md`, `VERSIONING.md`) cùng 6 sơ đồ SVG kiến trúc/dữ liệu tại `docs/diagrams/`.
 
 ### Changed
+- **AI Credit & Usage (*In Review*):** đồng bộ hạn mức Tutor/PDF trên giao diện, bảo vệ reservation khi thu hồi Credit hoặc hoàn tiền, thêm ledger/usage và điều chỉnh PDF có audit tại Admin. Xem [DESIGN.md §5.4](docs/DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
 - **Lưu PDF nguồn:** Kết hợp Cloudinary authenticated (≤ 10 MiB) và MongoDB GridFS (> 10 MiB) để giữ tài liệu gốc khi lưu bài; đọc qua backend có kiểm quyền, kiểm hash GridFS và dọn upload khi lưu thất bại. Cache Knowledge Base giữ nguyên. Xem [ADR-019](docs/ADR.md#adr-019-pdf-nguồn-kết-hợp-cloudinary-và-mongodb-gridfs).
 - **Khung luyện tập & Giao diện:** Thống nhất khung `/practice` cho cả 5 dạng bài luyện kèm phản hồi mascot chuyển câu và tính năng mở xem lại PDF nguồn ngay trên màn động viên; cập nhật phân trang, bộ lọc danh sách bài học và trang so sánh gói nâng cấp `/upgrade-plans`.
 

@@ -1,5 +1,5 @@
 import { helpArticle, namedPlanTiers, type PlanTier } from "./chat-help.js";
-import { asksForTopPlan, normalizeChat } from "./chat-policy.js";
+import { asksForTopPlan, asksPersonalCredit, normalizeChat } from "./chat-policy.js";
 import { chatPlanCatalog, type chatEntitlement } from "./chat-store.js";
 import type { ChatDecision } from "./chat-model.js";
 
@@ -40,12 +40,16 @@ export async function planAnswer(message: string, previousTier: PlanTier | undef
   const plural = view ? view === "catalog" : /\b(cac goi|nhung goi|danh muc|bao nhieu goi|all plans)\b/.test(words);
   const personal = view ? view === "personal" :
     /\b(goi (?:dang dung|cua minh|cua toi|cua em)|(?:dang |minh |toi )(?:dung|su dung|o) goi|my (?:plan|subscription|quota)|plan am i on|tai khoan (?:cua )?(?:minh|toi|em)|ngay het han)\b/.test(words) ||
-    (!named.length && /\b(goi hien tai|con (?:duoc )?(?:bao nhieu|may) (?:luot|lan)|luot cua (?:minh|toi|em)|het han (?:khi|luc) nao|(?:turns|credits) (?:do i have|left)|(?:turns|credits) remaining)\b/.test(words));
+    (!named.length && (asksPersonalCredit(words) || /\b(goi hien tai|con (?:duoc )?(?:bao nhieu|may) (?:luot|lan)|luot cua (?:minh|toi|em)|het han (?:khi|luc) nao|(?:turns|credits) (?:do i have|left)|(?:turns|credits) remaining)\b/.test(words)));
   if (personal && !plural && !comparison) {
-    const { plan, remaining, upgrade, paid } = await getEntitlement();
+    const { plan, upgrade, paid, credits, paidCreditFrozen, trialGranted } = await getEntitlement();
     const monthly = paid && upgrade ? ` Hạn mức tài khoản là ${money.format(upgrade.limit)} lượt mỗi tháng.` : "";
     const expiry = plan.expiresAt ? ` Gói có hiệu lực đến ${localDate.format(plan.expiresAt)}.` : "";
-    return { text: `Bạn đang dùng ${plan.name} và còn ${money.format(remaining)} lượt AI Tutor.${monthly}${expiry}`,
+    const reset = credits.resetsAt ? ` Chu kỳ mới bắt đầu ngày ${localDate.format(credits.resetsAt)} lúc 07:00 (giờ Việt Nam).`
+      : !paid && !paidCreditFrozen ? " Lượt trải nghiệm cấp một lần." : "";
+    const state = paidCreditFrozen ? " Lượt trả phí đang tạm khóa để xét hoàn tiền."
+      : !paid && !trialGranted && credits.available === 0 ? " Hãy xác minh email chính để nhận lượt trải nghiệm nếu đủ điều kiện." : "";
+    return { text: `Bạn đang dùng ${plan.name} và còn ${money.format(credits.available)} lượt AI Tutor. Đã dùng ${money.format(credits.used)} lượt ${paid ? "trong chu kỳ" : "trải nghiệm"}.${monthly}${reset}${expiry}${state}`,
       planTier: plan.id === "paid" ? undefined : plan.id };
   }
 

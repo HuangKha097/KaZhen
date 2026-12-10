@@ -201,6 +201,11 @@ export interface AdminMediaOrphanRow {
 
 export interface AdminAiAccountRow {
   userId: string;
+  status: string | null;
+  role: string | null;
+  displayName: string | null;
+  credits: AdminTutorBalance;
+  pdf: AdminPdfBalance | null;
   plan: { id: string; name: string; expiresAt: string | null };
   paid: boolean;
   remaining: number;
@@ -215,11 +220,14 @@ export interface AdminAiAccountRow {
 export interface AdminAiAccountDetail {
   userId: string;
   exists: boolean;
+  profile: { displayName: string; role: string; status: string } | null;
+  pdf: AdminPdfBalance | null;
   entitlement: {
     paid: boolean;
     remaining: number;
     plan: { id: string; name: string; expiresAt: string | null };
     period: string;
+    credits: AdminTutorBalance;
   };
   trial: number;
   trialUsed: number;
@@ -235,7 +243,40 @@ export interface AdminAiAccountDetail {
     plan: string | null;
     planUntil: string | null;
     reason: string;
+    before: number | null;
+    after: number | null;
   }[];
+}
+
+type AdminTutorBalance = import("../ui/chat-api").Entitlement["credits"];
+type AdminPdfBalance = Omit<import("../_pdf-review/pdf-review-api").PdfCreditEntitlement, "enabled">;
+
+export interface AdminCreditOverview {
+  credits: { _id: { period: string; plan: string; status: "available" | "frozen" | "inactive" | "expired" }; granted: number; used: number; reserved: number; balance: number; adjusted: number }[];
+  states: { _id: string; jobs: number; requests: number; inputTokens: number; outputTokens: number; reasoningTokens: number; localTokens: number; released: number;
+    ocrPages: number; internalRequests: number; internalLocalTokens: number }[];
+  quality: { reusedDocuments: number; processedDocuments: number; retries: number }[];
+  tutorUsage: { _id: string; retained: number; charged: number; knownCharges: number; attempts: number; measured: number; inputTokens: number; outputTokens: number; internalAttempts: number }[];
+  tutorCredits: { period: string; plans: { plan: string; accounts: number; granted: number; used: number; reserved: number; available: number; frozen: number; bonus: number }[]; expired: null };
+  reconciliation: { accounts: number; mismatches: number };
+  limits: Record<"free" | "teacher_pro", { maxFiles: number; maxPages: number; monthlyAllowance: number | null }>;
+  tutorPlanCatalog: { trial: number; student_plus: { limit: number }; teacher_pro: { limit: number } };
+  providerCost: number | null;
+}
+
+export type AdminCreditKind = "GRANT" | "RESERVE" | "COMMIT" | "RELEASE" | "ADJUST";
+export interface AdminCreditTransaction {
+  _id: string; ownerId: string; accountId: string; kind: AdminCreditKind; at: string; amount: number; balance: number;
+  jobId?: string; before?: number; actorId?: string; reason?: string;
+}
+export interface AdminPdfUsage {
+  _id: string; ownerId: string; state: string; period: string; createdAt: string; finishedAt?: string; committed: number; released: number;
+  failureCode?: string; usage: { requests: number; inputTokens: number; outputTokens: number; reasoningTokens: number; localTokens: number; ocrPages: number };
+  metrics?: { retries: number; reusedDocuments: number; model: string };
+}
+export interface AdminTutorUsage {
+  _id: string; userId: string; state: string; startedAt: string; creditCharged?: boolean; reservationBucket?: string;
+  localUsage?: { attempts: number; measured: number; inputTokens: number; outputTokens: number }; retryCount: number;
 }
 
 export interface AdminAiFeedbackRow {

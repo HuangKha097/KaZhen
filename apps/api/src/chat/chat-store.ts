@@ -3,7 +3,7 @@ import { Injectable, OnModuleInit } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/mongoose";
 import type { ClientSession, Connection } from "mongoose";
 import { TransactionService } from "../database/transaction.service.js";
-import { PLAN_CATALOG } from "../billing/plan-catalog.js";
+import { chatPlanCatalog, creditRenewalDate } from "../billing/plan-catalog.js";
 import { currentPeriod, type EntitlementPeriod } from "../billing/refund-policy.js";
 import type { HelpTopic, PlanTier } from "./chat-help.js";
 import { chatError, leaseMs, maxHistory, numberSetting, retentionDays, type ChatInput, type ChatRole, type FeedbackReason, type Reference } from "./chat-policy.js";
@@ -16,6 +16,9 @@ export type ChatJob = {
   expiresAt: Date; startedAt: Date; leaseUntil: Date; retryCount: number; reply?: Reply; access?: Provenance;
   reservation?: "trial" | string; hidden?: boolean; retryAfter?: Date;
   reservationBucket?: "paid" | "trial" | "bonus";
+  entitlementOrderId?: string | null;
+  localUsage?: { attempts: number; measured: number; inputTokens: number; outputTokens: number };
+  creditCharged?: boolean;
   feedback?: { reason: FeedbackReason; createdAt: Date };
 };
 type PlanId = "student_plus" | "teacher_pro";
@@ -25,6 +28,7 @@ type Account = {
   paidWindows?: EntitlementPeriod[];
   adjustments?: { id: string; at: Date; actorId: string; delta?: number; previousPlan?: string | null; plan?: string | null; planUntil?: Date | null; reason: string; operationKey: string }[];
   active?: string; leaseUntil?: Date;
+  activeCreditBucket?: ChatJob["reservationBucket"];
   recent?: Date[]; lastAccepted?: string; blockedUntil?: Date; errorUntil?: Date;
 };
 
@@ -36,20 +40,14 @@ function legacyPaidPlan() {
   return name && limit ? { id, name, limit } as const : null;
 }
 
-export function chatPlanCatalog() {
-  return {
-    trial: numberSetting("AI_FREE_TRIAL_CREDITS", 5, 100),
-    student_plus: { id: "student_plus", name: PLAN_CATALOG.student_plus.name, limit: numberSetting("CHAT_STUDENT_PLUS_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: PLAN_CATALOG.student_plus.monthlyPriceVnd },
-    teacher_pro: { id: "teacher_pro", name: PLAN_CATALOG.teacher_pro.name, limit: numberSetting("CHAT_TEACHER_PRO_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: PLAN_CATALOG.teacher_pro.monthlyPriceVnd },
-  } as const;
-}
+export { chatPlanCatalog };
 
 function activePaidPlan(account: Account | null, now: Date, credit = true) {
   const catalog = chatPlanCatalog();
   const legacy = legacyPaidPlan();
   const selected = account?.plan === "paid" ? legacy
     : account?.plan === "student_plus" || account?.plan === "teacher_pro" ? catalog[account.plan] : undefined;
-  return selected?.limit && account?.planUntil instanceof Date && account.planUntil > now &&
+  return selected && (!credit || selected.limit > 0) && account?.planUntil instanceof Date && account.planUntil > now &&
     (!account.paidWindows || currentPeriod(account.paidWindows, now, credit)) ? selected : null;
 }
 
@@ -59,16 +57,23 @@ export function chatEntitlement(account: Account | null, now = new Date()) {
   const active = activePaidPlan(account, now);
   const membership = activePaidPlan(account, now, false);
   const period = now.toISOString().slice(0, 7);
-  const baseRemaining = active
-    ? Math.max(0, active.limit - (account?.paidPeriod === period ? account.paidUsed ?? 0 : 0))
-    : Math.max(0, (account?.trial ?? 0) - (account?.trialUsed ?? 0));
-  const remaining = Math.max(0, baseRemaining + (account?.bonusCredits ?? 0));
+  const granted = active?.limit ?? account?.trial ?? 0;
+  const used = active ? (account?.paidPeriod === period ? account.paidUsed ?? 0 : 0) : account?.trialUsed ?? 0;
+  const baseRemaining = Math.max(0, granted - used);
+  const bonus = Math.max(0, account?.bonusCredits ?? 0);
+  const remaining = baseRemaining + bonus;
   const plan = membership ? { id: membership.id, name: membership.name, expiresAt: account!.planUntil! }
     : { id: "free", name: "Free", expiresAt: null } as const;
   const offer = active ?? legacy ?? (catalog.student_plus.limit ? catalog.student_plus : null);
   const upgrade = offer && { id: offer.id, name: offer.name, limit: offer.limit };
   const paidCreditFrozen = !!account?.paidWindows?.some(p => !p.refundedAt && p.holdId && p.start <= now && p.end > now);
-  return { paid: !!active, remaining, plan, upgrade, period, trialGranted: account?.trial !== undefined, paidCreditFrozen };
+  const renewal = creditRenewalDate(now);
+  const reserved = account?.active && account.leaseUntil && account.leaseUntil > now && account.activeCreditBucket ? 1 : 0;
+  const payable = reserved && (account?.activeCreditBucket === "bonus" || account?.activeCreditBucket === (active ? "paid" : "trial")) ? 1 : 0;
+  const frozen = paidCreditFrozen && membership ? Math.max(0, membership.limit - (account?.paidPeriod === period ? account.paidUsed ?? 0 : 0) - (reserved && account?.activeCreditBucket === "paid" ? 1 : 0)) : 0;
+  const credits = { granted, used, bonus, frozen, reserved, available: Math.max(0, remaining - payable),
+    resetsAt: active && account!.planUntil! > renewal ? renewal : null };
+  return { paid: !!active, remaining, plan, upgrade, period, trialGranted: account?.trial !== undefined, paidCreditFrozen, credits };
 }
 
 export const terminalChat = ["COMPLETED", "FAILED", "CANCELLED"] as const;
@@ -167,7 +172,7 @@ export class ChatStore implements OnModuleInit {
       if (account?.active) await this.expire(account.active, now, session);
       const job: ChatJob = { _id, userId, requestId: input.requestId, fingerprint, input, state: "VALIDATING", startedAt: now,
         leaseUntil, retryCount, expiresAt: new Date(+now + retentionDays * 86_400_000) };
-      await this.accounts.updateOne({ _id: userId }, { $set: { active: _id, leaseUntil } }, { session });
+      await this.accounts.updateOne({ _id: userId }, { $set: { active: _id, leaseUntil }, $unset: { activeCreditBucket: "" } }, { session });
       await this.jobs.insertOne(job, { session });
       return { job, created: true };
     });
@@ -192,10 +197,12 @@ export class ChatStore implements OnModuleInit {
       const baseRemaining = active ? active.limit - (account.paidPeriod === period ? account.paidUsed ?? 0 : 0)
         : (account.trial ?? 0) - (account.trialUsed ?? 0);
       const reservationBucket = baseRemaining > 0 ? paid ? "paid" : "trial" : "bonus";
+      const entitlementOrderId = reservationBucket === "paid" && account.paidWindows ? currentPeriod(account.paidWindows, now, true)?.orderId : undefined;
       // Contend on the same account document as Refund Hold and settlement, preventing write skew.
-      await this.accounts.updateOne({ _id: job.userId }, { $inc: { creditReservationRevision: 1 } }, { session });
       const updated = await this.jobs.updateOne({ _id: job._id, state: "VALIDATING", leaseUntil: { $gt: now } },
-        { $set: { reservation: paid ? period : "trial", reservationBucket, state: "QUEUED", access } }, { session });
+        { $set: { reservation: paid ? period : "trial", reservationBucket, state: "QUEUED", access,
+          ...(entitlementOrderId !== undefined ? { entitlementOrderId } : {}) } }, { session });
+      if (updated.modifiedCount) await this.accounts.updateOne({ _id: job.userId }, { $set: { activeCreditBucket: reservationBucket }, $inc: { creditReservationRevision: 1 } }, { session });
       return updated.modifiedCount === 1;
     });
   }
@@ -228,11 +235,10 @@ export class ChatStore implements OnModuleInit {
       const charge = !cancelled && !failed && reply.generated ? current.reservation : undefined;
       const retryAfter = failed && retryable && !cancelled
         ? new Date(+now + 1_000 * numberSetting("CHAT_ERROR_COOLDOWN_SECONDS", 15, 300)) : undefined;
-      await this.jobs.updateOne({ _id: job._id }, { $set: { state, ...(access ? { access } : {}),
-        ...(!cancelled ? { reply } : {}), ...(retryAfter ? { retryAfter } : {}) }, $unset: { reservation: "" } }, { session });
       let update: Record<string, unknown> = {};
+      const useBonus = (account.bonusCredits ?? 0) > 0 ? { $inc: { bonusCredits: -1 } } : {};
       if (charge && current.reservationBucket === "bonus") {
-        update = { $inc: { bonusCredits: -1 } };
+        update = useBonus;
       } else if (charge && current.reservationBucket === "paid") {
         const used = account.paidPeriod === charge ? account.paidUsed ?? 0 : 0;
         update = { $set: { paidPeriod: charge, paidUsed: used + 1 } };
@@ -240,19 +246,22 @@ export class ChatStore implements OnModuleInit {
         update = { $inc: { trialUsed: 1 } };
       } else if (charge === "trial") {
         const trialBaseLeft = Math.max(0, (account.trial ?? 0) - (account.trialUsed ?? 0));
-        update = trialBaseLeft > 0 ? { $inc: { trialUsed: 1 } } : { $inc: { bonusCredits: -1 } };
+        update = trialBaseLeft > 0 ? { $inc: { trialUsed: 1 } } : useBonus;
       } else if (charge) {
         const active = activePaidPlan(account, now);
         const paidUsedInPeriod = account.paidPeriod === charge ? account.paidUsed ?? 0 : 0;
         const paidBaseLeft = active ? Math.max(0, active.limit - paidUsedInPeriod) : 0;
         update = paidBaseLeft > 0
           ? { $set: { paidPeriod: charge, paidUsed: paidUsedInPeriod + 1 } }
-          : { $inc: { bonusCredits: -1 } };
+          : useBonus;
       } else if (retryAfter) {
         update = { $set: { errorUntil: retryAfter } };
       }
+      await this.jobs.updateOne({ _id: job._id }, { $set: { state, ...(access ? { access } : {}),
+        creditCharged: Boolean(charge && Object.keys(update).length), ...(job.localUsage ? { localUsage: job.localUsage } : {}),
+        ...(!cancelled ? { reply } : {}), ...(retryAfter ? { retryAfter } : {}) }, $unset: { reservation: "" } }, { session });
       await this.accounts.updateOne({ _id: job.userId, active: job._id },
-        { ...update, $unset: { active: "", leaseUntil: "" } }, { session });
+        { ...update, $unset: { active: "", leaseUntil: "", activeCreditBucket: "" } }, { session });
     });
   }
 
@@ -290,7 +299,7 @@ export class ChatStore implements OnModuleInit {
       if (account?.active && account.leaseUntil && account.leaseUntil > new Date()) {
         throw chatError(409, "ACTIVE_REQUEST", "Hãy dừng yêu cầu đang chạy trước khi xóa lịch sử.");
       }
-      await this.accounts.updateOne({ _id: userId }, { $unset: { active: "", leaseUntil: "" } }, { session });
+      await this.accounts.updateOne({ _id: userId }, { $unset: { active: "", leaseUntil: "", activeCreditBucket: "" } }, { session });
       await this.jobs.updateMany({ userId }, { $set: { hidden: true },
         $unset: { input: "", reply: "", access: "", reservation: "", retryAfter: "", feedback: "" } }, { session });
     });

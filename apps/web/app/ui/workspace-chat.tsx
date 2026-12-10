@@ -9,7 +9,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { requestApiData, type ApiError } from "../api-response";
 import { useUi } from "../ui-provider";
-import { chatPending, getChatRequest, loadChat, reportChatReply, submitChat, watchChat, type ChatContext, type ChatInput, type ChatItem, type ChatRole, type ChatUpdate, type Entitlement, type Token } from "./chat-api";
+import { chatPending, getChatRequest, loadChat, reportChatReply, submitChat, watchChat, type ChatContext, type ChatInput, type ChatItem, type ChatRole, type ChatUpdate, type Token } from "./chat-api";
 import "./workspace-chat.css";
 
 const botIdle = "/images/chat/bot-01.webp";
@@ -49,14 +49,13 @@ export function WorkspaceChat() {
 }
 
 function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; authenticated: boolean; authReady: boolean }) {
-  const { t, profile } = useUi();
+  const { t, profile, entitlement, updateTutorCredits } = useUi();
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [items, setItems] = useState<ChatItem[]>([]);
   const [role, setRole] = useState<ChatRole | null>(null);
-  const [usage, setUsage] = useState<Entitlement>();
   const [retention, setRetention] = useState<number>();
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -65,6 +64,7 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
   const [refresh, setRefresh] = useState(0);
   const [notice, setNotice] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
+  const usage = authenticated && !sessionExpired ? entitlement : null;
   const [copied, setCopied] = useState("");
   const [uncertain, setUncertain] = useState<ChatInput>();
   const pending = items.findLast(chatPending);
@@ -100,7 +100,6 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
     setItems([]);
     setDraft("");
     setRole(null);
-    setUsage(undefined);
     setUncertain(undefined);
     setNotice(t("Phiên đã hết hạn. Hãy đăng nhập lại để tiếp tục.", "Your session expired. Sign in again to continue."));
     setSessionExpired(true);
@@ -122,7 +121,7 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
       received.current = new Map(data.history.map(item => [item.id, item.state]));
       setItems(data.history);
       setRole(data.role);
-      setUsage(data.entitlement);
+      updateTutorCredits(data.entitlement);
       setRetention(data.retentionDays);
     }).catch((error: ApiError) => {
       if (!controller.signal.aborted) {
@@ -133,7 +132,7 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
       }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [authenticated, expireSession, getToken, open, refresh, profile?.role, profile?.canReviewTeachers, sessionExpired, t]);
+  }, [authenticated, expireSession, getToken, open, refresh, profile?.role, profile?.canReviewTeachers, sessionExpired, t, updateTutorCredits]);
 
   function receive({ request, entitlement }: ChatUpdate) {
     const previous = received.current.get(request.id);
@@ -142,7 +141,7 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
     if (running.current === request.id || running.current === null) running.current = chatPending(request) ? request.id : null;
     setItems(current => current.some(item => item.id === request.id)
       ? current.map(item => item.id === request.id ? request : item) : [...current, request]);
-    if (entitlement) setUsage(entitlement);
+    if (entitlement) updateTutorCredits(entitlement);
   }
 
   useEffect(() => {
@@ -206,7 +205,6 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
     openState.current = true;
     setItems([]);
     setRole(null);
-    setUsage(undefined);
     setLoading(authenticated && !sessionExpired);
     setRefresh(value => value + 1);
     setOpen(true);
@@ -297,11 +295,11 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
     : pending?.state === "CANCELLING" ? t("Đang dừng yêu cầu…", "Stopping the request…")
     : submitting || pending ? t("Đang kiểm tra tin nhắn…", "Checking the message…") : "";
   const visibleRole = role ?? profile?.role ?? "student";
-  const remaining = usage?.remaining;
+  const remaining = usage?.credits?.available ?? usage?.remaining;
   const useText = remaining === undefined ? t("AI Tutor", "AI Tutor")
     : usage?.paidCreditFrozen ? t(`Credit trả phí tạm khóa · ${remaining} lượt độc lập`, `Paid credits held · ${remaining} independent turns`)
     : usage?.paid ? t(`AI Tutor · còn ${remaining} lượt`, `AI Tutor · ${remaining} left`)
-      : !usage?.trialGranted ? t("AI Tutor · xác minh email", "AI Tutor · verify email")
+      : !usage?.trialGranted && !remaining ? t("AI Tutor · xác minh email", "AI Tutor · verify email")
         : t(`AI Tutor: còn ${remaining} lượt trải nghiệm`, `AI Tutor: ${remaining} trial turns left`);
 
   return <div className="workspace-chat" onKeyDown={event => {
@@ -358,6 +356,7 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
             {item.reply.code === "PLAN_REQUIRED" && usage?.upgrade && <p className="chat-upgrade"><strong>{usage.upgrade.name}</strong> · {t(`${usage.upgrade.limit} lượt AI Tutor mỗi tháng`, `${usage.upgrade.limit} AI Tutor turns per month`)}</p>}
             {!!item.reply.sources?.length && <ul className="chat-sources">{item.reply.sources.map(source => <li key={source.title}>{source.href
               ? <Link href={source.href} onClick={source.href.startsWith("/") ? close : undefined}>{source.title}</Link> : source.title}</li>)}</ul>}
+            {item.creditCharged && <p className="chat-status">{t("Đã dùng 1 lượt AI Tutor", "Used 1 AI Tutor turn")}</p>}
             {item.state === "COMPLETED" && <button className="chat-small-action" type="button" onClick={() => {
               void navigator.clipboard.writeText(item.reply!.text)
                 .then(() => setCopied(item.id)).catch(() => setNotice(t("Chưa sao chép được.", "Could not copy the answer.")));

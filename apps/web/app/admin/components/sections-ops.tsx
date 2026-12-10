@@ -25,6 +25,8 @@ import {
   Webhook,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { formatCredit } from "../../ui/credit-balances";
+import { CreditMonitor } from "./credit-monitor";
 import {
   adminReads,
   type AdminApiError,
@@ -286,7 +288,7 @@ export function AiSection({
   onToast,
   hasPerm,
 }: OpsSectionProps) {
-  const [tab, setTab] = useState<"accounts" | "feedback">("accounts");
+  const [tab, setTab] = useState<"accounts" | "feedback" | "credits">("accounts");
   const [health, setHealth] = useState<AdminAiHealth | null>(null);
   const [query, setQuery] = useState("");
   const [plan, setPlan] = useState("");
@@ -295,10 +297,15 @@ export function AiSection({
   const [feedback, setFeedback] = useState<PagedResponse<AdminAiFeedbackRow> | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [detail, setDetail] = useState<AdminAiAccountDetail | null>(null);
-  const [deltaInput, setDeltaInput] = useState("10");
+  const [deltaInput, setDeltaInput] = useState("");
+  const [creditType, setCreditType] = useState<"tutor" | "pdf">("tutor");
+  const delta = creditType === "pdf" ? Math.round(Number(deltaInput) * 1000) : Number(deltaInput);
+  const validDelta = delta !== 0 && Number.isSafeInteger(delta) && Math.abs(delta) <= (creditType === "pdf" ? 100_000_000 : 100_000) &&
+    (creditType === "pdf" ? /^-?\d+(?:\.\d{1,3})?$/.test(deltaInput) : /^-?\d+$/.test(deltaInput));
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    if (tab === "credits") return;
     setLoading(true);
     try {
       const [h, data] = await Promise.all([
@@ -324,9 +331,10 @@ export function AiSection({
   }, [load]);
 
   const loadDetail = useCallback(
-    async (uid: string) => {
+    async (uid: string, reset = false) => {
       setSelectedUserId(uid);
       setDetail(null);
+      if (reset) { setDeltaInput(""); setCreditType("tutor"); }
       try {
         setDetail(await adminReads.aiAccountDetail(getToken, uid));
       } catch (cause) {
@@ -369,6 +377,9 @@ export function AiSection({
           >
             {locale === "vi" ? "Tài khoản & Hạn mức" : "Accounts & Quota"}
           </button>
+          <button type="button" className="adm-segmented-item" aria-pressed={tab === "credits"} onClick={() => setTab("credits")}>
+            {locale === "vi" ? "Credit & Mức sử dụng" : "Credits & Usage"}
+          </button>
           <button
             type="button"
             className="adm-segmented-item"
@@ -383,7 +394,7 @@ export function AiSection({
         </div>
       </div>
 
-      {tab === "accounts" ? (
+      {tab === "credits" ? <CreditMonitor getToken={getToken} locale={locale} /> : tab === "accounts" ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[220px] flex-1 max-w-sm">
@@ -435,11 +446,11 @@ export function AiSection({
                 <table className="adm-table">
                   <thead>
                     <tr>
-                      <th>User ID</th>
-                      <th>Plan</th>
-                      <th className="text-right">Remaining</th>
-                      <th className="hidden sm:table-cell text-right">Bonus</th>
-                      <th className="hidden md:table-cell text-right">Ledger</th>
+                      <th>{locale === "vi" ? "Tài khoản" : "Account"}</th>
+                      <th>{locale === "vi" ? "Gói" : "Plan"}</th>
+                      <th className="text-right">AI Tutor</th>
+                      <th className="text-right">PDF</th>
+                      <th className="hidden md:table-cell text-right">{locale === "vi" ? "Chu kỳ UTC" : "UTC cycle"}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -447,17 +458,17 @@ export function AiSection({
                       <tr
                         key={row.userId}
                         data-selected={selectedUserId === row.userId}
-                        className="cursor-pointer"
-                        onClick={() => void loadDetail(row.userId)}
                       >
-                        <td className="adm-tnum font-mono text-[12px]">{row.userId}</td>
+                        <td><button type="button" className="text-left underline" onClick={() => void loadDetail(row.userId, true)}>{row.displayName || row.userId}</button>
+                          {row.status && <span className="block text-xs">{row.status}</span>}</td>
                         <td>
                           <StatusChip tone={row.paid ? "accent" : "muted"} label={row.plan.name} />
                         </td>
-                        <td className="adm-tnum text-right font-medium">{intFmt(row.remaining)}</td>
-                        <td className="hidden sm:table-cell adm-tnum text-right">{intFmt(row.bonusCredits)}</td>
+                        <td className="adm-tnum text-right font-medium">{intFmt(row.credits.available)}<span className="block text-xs">{intFmt(row.credits.used)} {locale === "vi" ? "đã dùng" : "used"}</span></td>
+                        <td className="adm-tnum text-right">{row.pdf && row.pdf.configured ? formatCredit(row.pdf.available, locale, true) : "—"}
+                          {row.pdf?.configured && <span className="block text-xs">{formatCredit(row.pdf.used, locale, true)} {locale === "vi" ? "đã dùng" : "used"}</span>}</td>
                         <td className="hidden md:table-cell adm-tnum text-right" style={{ color: "var(--adm-muted)" }}>
-                          {row.adjustmentsCount}
+                          {row.pdf?.period ?? row.paidPeriod ?? "—"}
                         </td>
                       </tr>
                     ))}
@@ -509,17 +520,18 @@ export function AiSection({
       <SlideOverDrawer
         open={Boolean(selectedUserId)}
         title={selectedUserId || ""}
-        subtitle={detail ? `${detail.entitlement.plan.name} · ${intFmt(detail.entitlement.remaining)} remaining` : undefined}
+        subtitle={detail ? [detail.profile?.displayName, detail.entitlement.plan.name, detail.profile?.status].filter(Boolean).join(" · ") : undefined}
         onClose={() => setSelectedUserId(null)}
       >
         {!detail ? (
           <SkeletonRows rows={4} cols={2} />
         ) : (
           <div className="space-y-5 text-[13px]">
+            <h3 className="font-semibold">AI Tutor · {detail.entitlement.period}</h3>
             <dl className="grid grid-cols-3 gap-2 rounded-xl border p-3.5 text-center" style={{ borderColor: "var(--adm-line)", background: "var(--adm-soft)" }}>
               <div>
                 <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Remaining</dt>
-                <dd className="adm-tnum text-[18px] font-semibold">{intFmt(detail.entitlement.remaining)}</dd>
+                <dd className="adm-tnum text-[18px] font-semibold">{intFmt(detail.entitlement.credits.available)}</dd>
               </div>
               <div>
                 <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Bonus</dt>
@@ -528,37 +540,52 @@ export function AiSection({
               <div>
                 <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Used</dt>
                 <dd className="adm-tnum text-[18px] font-semibold">
-                  {detail.entitlement.paid ? intFmt(detail.paidUsed) : `${detail.trialUsed}/${detail.trial}`}
+                  {intFmt(detail.entitlement.credits.used)} / {intFmt(detail.entitlement.credits.granted)}
                 </dd>
               </div>
             </dl>
+            <p>{locale === "vi" ? "Tạm giữ / đóng băng" : "Reserved / frozen"} · {detail.entitlement.credits.reserved} / {detail.entitlement.credits.frozen}</p>
+            {detail.pdf && <div className="space-y-1 border-t border-line pt-3">
+              <h3 className="font-semibold">{locale === "vi" ? "Credit soạn bài PDF" : "PDF generation credits"} · {detail.pdf.period}</h3>
+              {detail.pdf.configured ? <p>{formatCredit(detail.pdf.available, locale, true)} {locale === "vi" ? "khả dụng" : "available"} · {formatCredit(detail.pdf.used, locale, true)} / {formatCredit(detail.pdf.granted, locale, true)} {locale === "vi" ? "đã dùng / được cấp" : "used / granted"}</p>
+                : <p>{locale === "vi" ? "Chưa cấu hình hạn mức" : "Allowance not configured"}</p>}
+              <p>{locale === "vi" ? "Tạm giữ / đóng băng" : "Reserved / frozen"} · {formatCredit(detail.pdf.reserved, locale, true)} / {formatCredit(detail.pdf.frozenAmount, locale, true)}</p>
+            </div>}
 
             {hasPerm("admin.ai.manage") && (
               <div className="space-y-3 rounded-xl border p-4" style={{ borderColor: "var(--adm-line)" }}>
                 <div className="font-medium">{locale === "vi" ? "Điều chỉnh sổ cái hạn mức (L2)" : "Entitlement ledger adjustment (L2)"}</div>
                 <div className="grid grid-cols-2 gap-2.5">
+                  <label className="space-y-1 text-xs">{locale === "vi" ? "Loại Credit" : "Credit type"}
+                    <select className="adm-input" value={creditType} onChange={event => { setDeltaInput(""); setCreditType(event.target.value === "pdf" ? "pdf" : "tutor"); }}>
+                      <option value="tutor">AI Tutor</option>
+                      {detail.pdf?.configured && detail.profile?.status === "active" && <option value="pdf">PDF</option>}
+                    </select>
+                  </label>
                   <label className="space-y-1">
-                    <span className="text-[12px]" style={{ color: "var(--adm-muted)" }}>Delta credits</span>
-                    <input type="number" className="adm-input adm-tnum" value={deltaInput} onChange={e => setDeltaInput(e.target.value)} />
+                    <span className="text-[12px]" style={{ color: "var(--adm-muted)" }}>{locale === "vi" ? "Số cấp hoặc thu hồi" : "Amount to grant or withdraw"}</span>
+                    <input type="number" step={creditType === "pdf" ? 0.001 : 1} className="adm-input adm-tnum" value={deltaInput} onChange={e => setDeltaInput(e.target.value)} />
                   </label>
                 </div>
                 <p className="text-xs">{locale === "vi" ? "Cấp gói ưu đãi trong mục Người dùng." : "Grant promotions in User Management."}</p>
                 <button
                   type="button"
                   className="adm-btn-primary w-full"
-                  disabled={!deltaInput.trim() || !Number.isInteger(Number(deltaInput)) || Math.abs(Number(deltaInput)) > 100000}
+                  disabled={!validDelta || creditType === "pdf" && !!detail.pdf?.frozen}
                   onClick={() => {
-                    const delta = Number(deltaInput);
+                    const kind = creditType === "pdf" ? "PDF" : "AI Tutor";
+                    const target = encodeURIComponent(detail.userId);
+                    const path = creditType === "pdf" ? `/admin/ai/hybrid/accounts/${target}/adjustments` : `/admin/ai/accounts/${target}/entitlement-adjustments`;
                     openMutation({
-                      title: locale === "vi" ? "Ghi sổ cái hạn mức AI Tutor" : "Post AI entitlement adjustment",
+                      title: locale === "vi" ? `Điều chỉnh Credit ${kind}` : `Adjust ${kind} credits`,
                       actionLabel: locale === "vi" ? "Ghi sổ cái" : "Apply adjustment",
                       stepUpLabel: "L2",
                       summaryPairs: [
                         { label: "User", value: detail.userId },
-                        { label: "Delta", value: String(delta) },
+                        { label: kind, value: formatCredit(delta, locale, creditType === "pdf") },
                       ],
                       onSubmit: async (reason, operationKey) => {
-                        await mutate(`/admin/ai/accounts/${encodeURIComponent(detail.userId)}/entitlement-adjustments`, "POST", {
+                        await mutate(path, "POST", {
                           delta,
                           reason,
                           operationKey,
@@ -593,6 +620,7 @@ export function AiSection({
                         </span>
                       </div>
                       <div className="text-[12px]" style={{ color: "var(--adm-ink-2)" }}>{adj.reason}</div>
+                      {(adj.before != null || adj.after != null) && <div className="text-xs">{adj.actorId} · {adj.before ?? "—"} → {adj.after ?? "—"}</div>}
                     </li>
                   ))}
                 </ul>

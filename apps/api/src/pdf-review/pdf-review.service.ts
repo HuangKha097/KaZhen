@@ -37,11 +37,11 @@ export class PdfReviewService {
     const deadline = AbortSignal.timeout(45 * 60_000);
     const signal = AbortSignal.any([requestSignal, deadline]);
     try {
-      if (actor && this.hybrid) await this.hybrid.inspect(files, options, actor, signal);
-      if (actor && hybridAvailableForUser(actor.userId)) {
-        if (!actor || !this.hybrid) throw pdfReviewError("CONFIGURATION", "Hybrid AI requires authenticated generation context.", 503);
+      if (actor && (hybridAvailableForUser(actor.userId) || options.operationKey || options.maxCredits !== undefined)) {
+        if (!this.hybrid) throw pdfReviewError("CONFIGURATION", "Hybrid AI requires authenticated generation context.", 503);
         return await this.hybrid.run(files, options, actor, signal, onProgress, execution => this.generateSources(files, options, signal, onProgress, execution));
       }
+      if (actor && this.hybrid) await this.hybrid.inspect(files, options, actor, signal);
       return await this.generateSources(files, options, signal, onProgress);
     } catch (error) {
       if (signal.aborted) throw pdfReviewError("TIMEOUT", "PDF processing did not complete in time.", 504);

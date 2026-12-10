@@ -8,6 +8,10 @@ export function generationError(error: Partial<ApiError>, t: (vi: string, en: st
     case "PDF_REVIEW_PAGES": return t("Tổng số trang PDF vượt giới hạn gói. Hãy chọn ít tài liệu hơn.", "The combined page count exceeds your plan limit. Select fewer documents.");
     case "PDF_REVIEW_DUPLICATE_SELECTION": return t("Mỗi PDF chỉ nên chọn một lần.", "Select each PDF only once.");
     case "PDF_REVIEW_CREDITS_INSUFFICIENT": return t("AI Credits chưa đủ cho mức tối đa của yêu cầu này.", "Your AI Credits do not cover this request's maximum.");
+    case "PDF_REVIEW_JOB_EXISTS": return t("Yêu cầu trước vẫn đang xử lý. Hãy thử khôi phục sau ít phút.", "The previous request is still running. Try recovering it in a moment.");
+    case "PDF_REVIEW_JOB_RELEASED": return t("Đã giải phóng Credit tạm giữ. Hãy ước tính lại để tạo yêu cầu mới.", "Reserved credits were released. Estimate again to start a new request.");
+    case "PDF_REVIEW_REFUND_HOLD": return t("Credit soạn bài trả phí đang tạm khóa để xét hoàn tiền.", "Paid PDF generation credits are held during refund review.");
+    case "PDF_REVIEW_PLAN_LIMIT_CHANGED": return t("Hạn mức gói đã thay đổi. Hãy kiểm tra lại số tệp và số trang.", "Your plan limits changed. Check the number of files and pages.");
     case "PDF_REVIEW_PROVIDER_QUOTA": return t("Hạn mức soạn bài đang tạm hết. Kiến thức đã đọc được giữ lại; bạn thử lại sau nhé.", "Generation quota is temporarily exhausted. Extracted knowledge is retained; try again later.");
     case "PDF_REVIEW_EXTERNAL_DISABLED":
     case "PDF_REVIEW_SECURITY_GATE": return t("Tài liệu cần được kiểm tra quyền sử dụng và bảo mật trước khi soạn bằng AI bên ngoài.", "This document needs a privacy and usage review before external AI generation.");

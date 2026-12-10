@@ -8,6 +8,24 @@ export function pdfLimitsForPlan(plan: string) {
     : { maxFiles: 2, maxPages: 50, maxBytesPerFile: 25 * 1024 * 1024 };
 }
 
+export function numberSetting(name: string, fallback: number, max: number) {
+  const value = process.env[name];
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(parsed) || parsed > max) throw new Error(`Invalid ${name}`);
+  return parsed;
+}
+
+export function pdfCreditAllowance(plan: string) {
+  const name = plan === "teacher_pro" ? "PDF_CREDITS_PRO_MILLI" : "PDF_CREDITS_FREE_MILLI";
+  const value = Number(process.env[name]);
+  return Number.isSafeInteger(value) && value > 0 && value <= 100_000_000 ? value : null;
+}
+
+export function creditRenewalDate(now: Date) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+}
+
 export const WELCOME_OFFER_PROMOTION_ID = "welcome_offer_v1" as const;
 export const BILLING_CURRENCY = "VND" as const;
 
@@ -129,6 +147,14 @@ export const PLAN_CATALOG = Object.freeze({
     classroomLimits: TEACHER_PRO_CLASSROOM_LIMITS,
   }),
 });
+
+export function chatPlanCatalog() {
+  return {
+    trial: numberSetting("AI_FREE_TRIAL_CREDITS", 5, 100),
+    student_plus: { id: "student_plus", name: PLAN_CATALOG.student_plus.name, limit: numberSetting("CHAT_STUDENT_PLUS_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: PLAN_CATALOG.student_plus.monthlyPriceVnd },
+    teacher_pro: { id: "teacher_pro", name: PLAN_CATALOG.teacher_pro.name, limit: numberSetting("CHAT_TEACHER_PRO_MONTHLY_LIMIT", 100, 100_000), referencePriceVnd: PLAN_CATALOG.teacher_pro.monthlyPriceVnd },
+  } as const;
+}
 
 export function classroomLimitsForPlan(planId: string | null | undefined): ClassroomEntitlementLimits {
   return planId === "teacher_pro" ? TEACHER_PRO_CLASSROOM_LIMITS : TEACHER_FREE_CLASSROOM_LIMITS;

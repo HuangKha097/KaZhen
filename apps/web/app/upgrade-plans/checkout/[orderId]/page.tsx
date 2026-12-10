@@ -31,7 +31,7 @@ export default function CheckoutOrderPage() {
   const params = useParams<{ orderId: string }>();
   const orderId = typeof params?.orderId === "string" ? params.orderId : "";
   const router = useRouter();
-  const { t, locale, retry: refreshAccount } = useUi();
+  const { t, locale, refreshCredits: refreshAccount } = useUi();
   const { isLoaded, isSignedIn, getToken } = useAuth();
 
   const [order, setOrder] = useState<PaymentOrder | null>(null);

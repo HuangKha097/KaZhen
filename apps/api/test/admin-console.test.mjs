@@ -751,6 +751,13 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
     assert.equal((await api("/admin/ai/hybrid/ledger?page=1&limit=10", { token })).status, 200);
     assert.equal((await api("/admin/ai/hybrid/knowledge?state=ready", { token })).status, 200);
     assert.equal((await api("/admin/ai/hybrid/jobs?limit=10", { token })).status, 200);
+    assert.equal((await api("/admin/ai/hybrid/ledger?kind=unknown", { token })).status, 400);
+    const path = "/admin/ai/hybrid/accounts/user_teacher/adjustments";
+    const body = { delta: 1000, operationKey: "pdf_credits", reason: "Adjustment approved by support" };
+    assert.equal((await api(path, { token: "user_student|1|credit_user", method: "POST", body })).status, 404);
+    assert.equal((await api(path, { token: "admin_support|1|credit_support", method: "POST", body })).status, 403);
+    assert.equal((await api(path, { token: "admin_super_2|25|credit_mfa", method: "POST", body })).json.error.code, "STEP_UP_REQUIRED");
+    assert.equal((await api(path, { token: "admin_super_2|1|credit_dto", method: "POST", body: { ...body, actorId: "forged" } })).status, 400);
   });
 
   await t.test("Refund routes enforce admin MFA/permissions and strict financial DTOs", async () => {

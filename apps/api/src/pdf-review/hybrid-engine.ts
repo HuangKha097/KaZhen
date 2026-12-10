@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { HybridStore, type KnowledgeChunk } from "./hybrid-store.js";
 import { completion, createImageReaders, loadPdfReviewModels } from "./ai-service-client.js";
 import { cleanSource, extractReviewPages, pdfReviewError, reviewPdfPageCount } from "./pdf-review-document.js";
-import { assertHybridTrial, assertSafeText, emptyUsage, fingerprint, HYBRID_VERSION, KNOWLEDGE_MODEL, pdfHash, usageCredits, type AiUsage } from "./hybrid-policy.js";
+import { assertHybridTrial, assertSafeText, emptyUsage, fingerprint, HYBRID_VERSION, hybridAvailableForUser, KNOWLEDGE_MODEL, pdfHash, usageCredits, type AiUsage } from "./hybrid-policy.js";
 import { knowledgePrompt } from "./hybrid-prompts.js";
 import { geminiCompletion, geminiConfiguration } from "./gemini-provider.js";
 import type { PdfFile, PdfReviewOptions, PdfReviewProgress } from "./pdf-review-types.js";
@@ -29,10 +29,9 @@ export function parseKnowledge(content: string, source: string) {
 export class HybridEngine {
   constructor(readonly store: HybridStore) {}
 
-  async inspect(files: PdfFile[], options: PdfReviewOptions, actor: PdfActor, signal: AbortSignal) {
+  async inspect(files: PdfFile[], options: PdfReviewOptions, actor: PdfActor, signal: AbortSignal, hashes = files.map(file => pdfHash(file.buffer))) {
     const access = await this.store.access(actor.userId);
     if (files.length > access.limits.maxFiles) throw pdfReviewError("FILES", "The selected PDFs exceed your plan's file limit.");
-    const hashes = files.map(file => pdfHash(file.buffer));
     if (new Set(hashes).size !== hashes.length) throw pdfReviewError("DUPLICATE_SELECTION", "Select each distinct PDF once.", 422);
     const documents = [];
     let totalPages = 0;
@@ -46,26 +45,35 @@ export class HybridEngine {
     }
     if (totalPages > access.limits.maxPages) throw pdfReviewError("PAGES", "The combined PDF page count exceeds your plan's limit.", 422);
     if (options.count < files.length) throw pdfReviewError("FILE_COVERAGE", "Request at least one item per PDF.", 422);
-    return { access, hashes, documents, totalPages };
+    return { access, documents, totalPages };
   }
 
   async estimate(files: PdfFile[], options: PdfReviewOptions, actor: PdfActor, signal: AbortSignal) {
-    const inspection = await this.inspect(files, options, actor, signal);
+    const hashes = files.map(file => pdfHash(file.buffer));
+    if (hybridAvailableForUser(actor.userId)) assertHybridTrial(actor.userId, hashes);
+    const inspection = await this.inspect(files, options, actor, signal, hashes);
+    const reusable = await Promise.all(inspection.documents.map(async doc => doc.cached &&
+      (await this.store.chunks.countDocuments({ documentId: doc.id, ownerId: actor.userId })) === doc.chunks));
     return { limits: inspection.access.limits, totalPages: inspection.totalPages,
-      reusedDocuments: inspection.documents.filter(doc => doc.cached).length, unit: "milli-credit", benchmark: true,
+      reusedDocuments: reusable.filter(Boolean).length, unit: "milli-credit", benchmark: true,
       // Conservative reservation; settlement uses measured tokens and never charges internal repair.
-      estimate: { minimum: 0, maximum: inspection.documents.filter(doc => !doc.cached).reduce((sum, doc) => sum + doc.pages, 0) * 12_000 + options.count * 8_000 },
-      balance: await this.store.balance(actor.userId) };
+      estimate: { minimum: 0, maximum: inspection.documents.reduce((sum, doc, index) => sum + (reusable[index] ? 0 : doc.pages), 0) * 12_000 + options.count * 8_000 },
+      balance: await this.store.entitlement(actor.userId) };
   }
 
   async run<Result extends object>(files: PdfFile[], options: PdfReviewOptions, actor: PdfActor, signal: AbortSignal,
       progress: ((event: PdfReviewProgress) => void) | undefined, generate: (execution: HybridExecution) => Promise<Result>) {
-    const inspection = await this.inspect(files, options, actor, signal);
-    assertHybridTrial(actor.userId, inspection.hashes);
-    const providerConfig = geminiConfiguration();
     if (!options.operationKey || !Number.isSafeInteger(options.maxCredits) || options.maxCredits! < 1 || options.maxCredits! > 100_000_000) throw pdfReviewError("CREDIT_APPROVAL", "Estimate and approve a credit ceiling before generation.", 422);
-    const key = fingerprint({ scope: actor.scope, hashes: inspection.hashes, options: { ...options, operationKey: undefined } });
-    const job = await this.store.reserve(actor.userId, options.operationKey, key, options.maxCredits!, inspection.documents.map(doc => doc.id));
+    signal.throwIfAborted();
+    const hashes = files.map(file => pdfHash(file.buffer));
+    const key = fingerprint({ scope: actor.scope, hashes, options: { ...options, operationKey: undefined } });
+    const replay = await this.store.replay(actor.userId, options.operationKey, key);
+    if (replay?.result) return replay.result as Result;
+    assertHybridTrial(actor.userId, hashes);
+    const inspection = await this.inspect(files, options, actor, signal, hashes);
+    const providerConfig = geminiConfiguration();
+    assertSafeText(options.requirements ?? "");
+    const job = await this.store.reserve(actor.userId, options.operationKey, key, options.maxCredits!, inspection.documents.map(doc => doc.id), inspection.totalPages);
     if (job.state === "completed") return job.result! as Result;
     const usage = emptyUsage(); const billable = emptyUsage(); let chargeable = true;
     const started = Date.now();
@@ -146,7 +154,6 @@ export class HybridEngine {
         prepared.documents.push({ fileIndex, skippedPages: [], ocrPages: saved.filter(chunk => chunk.method === "ocr").map(chunk => chunk.page),
           visualPages: saved.filter(chunk => chunk.visual).map(chunk => chunk.page), unreadVisualPages: [] });
       }
-      assertSafeText(options.requirements ?? "");
       metrics.extractionMs = Date.now() - started;
       const generationStarted = Date.now();
       const result = await generate({ prepared, complete,

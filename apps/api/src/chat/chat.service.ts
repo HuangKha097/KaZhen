@@ -8,6 +8,8 @@ import { ClassesService } from "../classes/classes.service.js";
 import { LessonsRepository } from "../lessons/lessons.repository.js";
 import { LessonVersionsRepository } from "../lessons/lesson-versions.repository.js";
 import { PracticeService } from "../practice/practice.service.js";
+import { HybridStore } from "../pdf-review/hybrid-store.js";
+import { hybridAvailableForUser } from "../pdf-review/hybrid-policy.js";
 import { StreakService } from "../progress/streak.service.js";
 import { TeacherApplications, statusLabel } from "../teacher-applications/teacher-applications.service.js";
 import { UsersService } from "../users/users.service.js";
@@ -16,9 +18,9 @@ import { canReadHelp, hasChatRole, helpArticle, namedPlanTiers, type PlanTier } 
 import { knowledgeCollection, retrievePdfKnowledge } from "./chat-knowledge.js";
 import { cancelQueuedTutor, routeChat, routeHelp, runTutor, translatePracticeOptions, type ChatDecision } from "./chat-model.js";
 import { isPlanFollowup, planAnswer } from "./chat-plans.js";
-import { asksAboutApp, asksToTranslateOptions, chatError, chatModelText, chatRequestParts, classifyChat, feedbackReasons, isChatFollowup, isCurrentQuestionReference, normalizeChat, parseChatInput, requestedLessonNumber, requestedQuestionNumber, requestIdPattern, retentionDays, retrieveKnowledge, scopedChatMessage,
+import { asksAboutApp, asksPersonalCredit, asksToTranslateOptions, chatError, chatModelText, chatRequestParts, classifyChat, feedbackReasons, isChatFollowup, isCurrentQuestionReference, normalizeChat, parseChatInput, requestedLessonNumber, requestedQuestionNumber, requestIdPattern, retentionDays, retrieveKnowledge, scopedChatMessage,
   type ChatIdentity, type ChatIntent, type FeedbackReason, type Reference } from "./chat-policy.js";
-import { ChatStore, chatEntitlement, type ChatJob, type Provenance, type Reply } from "./chat-store.js";
+import { ChatStore, chatEntitlement, terminalChat, type ChatJob, type Provenance, type Reply } from "./chat-store.js";
 import { ActivitiesRepository } from "../lessons/activities.repository.js";
 import { knownPracticeTranslations, practiceTutorHint } from "./practice-tutor.js";
 
@@ -41,7 +43,7 @@ export class ChatService {
   constructor(@InjectConnection() connection: Connection, private readonly store: ChatStore, private readonly users: UsersService,
     private readonly classes: ClassesService, private readonly lessons: LessonsRepository,
     private readonly versions: LessonVersionsRepository, private readonly activities: ActivitiesRepository, private readonly practice: PracticeService,
-    private readonly progress: StreakService, private readonly applications: TeacherApplications) {
+    private readonly progress: StreakService, private readonly applications: TeacherApplications, private readonly pdfCredits: HybridStore) {
     this.db = connection.getClient().db(connection.name);
   }
 
@@ -63,6 +65,11 @@ export class ChatService {
       }
     }
     return result;
+  }
+
+  async accountEntitlement(userId: string, teaches: boolean) {
+    const [tutor, pdf] = await Promise.all([this.entitlement(userId), teaches ? this.pdfCredits.entitlement(userId) : null]);
+    return { ...tutor, pdf };
   }
 
   private async lesson(userId: string, lessonId: string, actor: ChatIdentity) {
@@ -105,7 +112,7 @@ export class ChatService {
     if (job.access?.related?.length && !await this.allowed(job.userId, actor, { related: job.access.related })) return null;
     return {
       id: job.requestId, input: job.input, state: job.state, reply: job.reply,
-      createdAt: job.startedAt, retryAfter: job.retryAfter, feedback: job.feedback?.reason,
+      createdAt: job.startedAt, retryAfter: job.retryAfter, feedback: job.feedback?.reason, creditCharged: job.creditCharged,
     };
   }
 
@@ -123,7 +130,7 @@ export class ChatService {
     const job = await this.store.get(userId, requestId.toLowerCase());
     const request = await this.view(job, actor);
     if (!request) throw chatError(404, "NOT_FOUND", "Không tìm thấy yêu cầu.");
-    return { request, ...(job?.reply ? { entitlement: await this.entitlement(userId) } : {}) };
+    return { request, ...(terminalChat.some(state => state === request.state) ? { entitlement: await this.entitlement(userId) } : {}) };
   }
 
   async send(userId: string, raw: unknown, setRetry: (seconds: number) => void) {
@@ -265,14 +272,14 @@ export class ChatService {
         }))).filter(turn => turn !== null);
         const started = Date.now();
         if (!await this.store.queueHelp(job)) return await finish(cancelled);
-        decisions = await this.withModel(job, (id, onThinking) => routeChat(chatModelText(input.message), context, memory, id, onThinking)).catch(() => null);
+        decisions = await this.withModel(job, (id, onThinking, meter) => routeChat(chatModelText(input.message), context, memory, id, onThinking, meter)).catch(() => null);
         if (!await this.store.routed(job)) return await finish(cancelled);
         actor = await this.identity(userId);
         this.logger.debug({ requestId: job.requestId, page: context.page, intents: decisions?.map(decision => decision.name),
           fallback: !decisions, routingMs: Date.now() - started });
       } else if (!useSemantic && legacyIntent === "unknown" && asksAboutApp(scoped.text, context)) {
         if (!await this.store.queueHelp(job)) return await finish(cancelled);
-        const topic = await this.withModel(job, (id, onThinking) => routeHelp(chatModelText(scoped.text), context.page, actor, id, onThinking)).catch(() => null);
+        const topic = await this.withModel(job, (id, onThinking, meter) => routeHelp(chatModelText(scoped.text), context.page, actor, id, onThinking, meter)).catch(() => null);
         if (topic) {
           actor = await this.identity(userId);
           legacyIntent = topic;
@@ -421,7 +428,7 @@ export class ChatService {
       if (role === "admin" && !entitlement.paid) return await finish({
         code: "ROLE_FORBIDDEN", text: "Tài khoản xét duyệt cần quyền AI Tutor được cấu hình riêng.",
       });
-      if (!entitlement.paid && !entitlement.trialGranted) {
+      if (!entitlement.paid && !entitlement.trialGranted && !entitlement.credits.bonus) {
         return await finish({ code: "EMAIL_VERIFICATION_REQUIRED",
           text: "Hãy kiểm tra trạng thái xác minh email chính trong hồ sơ để mở lượt trải nghiệm AI Tutor.",
           action: { title: "Mở hồ sơ", href: "/profile?tab=security" } });
@@ -458,9 +465,9 @@ export class ChatService {
       }
       const fallback = intent === "tutor" && !lessonId && !context.attemptId && !docs.length &&
         approved.length === 1 && approved[0]?.role === "student" && !("href" in approved[0]) ? approved[0] : undefined;
-      const reply = await this.withModel<Reply>(job, (id, onThinking) => optionReview
-        ? translatePracticeOptions(optionReview.options, optionReview.prompt, id, onThinking)
-        : runTutor(modelInput, sources, id, onThinking)).catch((error: unknown) => {
+      const reply = await this.withModel<Reply>(job, (id, onThinking, meter) => optionReview
+        ? translatePracticeOptions(optionReview.options, optionReview.prompt, id, onThinking, meter)
+        : runTutor(modelInput, sources, id, onThinking, meter)).catch((error: unknown) => {
         if (!fallback || !(error instanceof HttpException) || ![503, 504].includes(error.getStatus())) throw error;
         return { code: "TUTOR_REFERENCE", text: fallback.text, sources: [{ title: fallback.title }] };
       });
@@ -481,7 +488,7 @@ export class ChatService {
     }
   }
 
-  private async withModel<T>(job: ChatJob, run: (id: string, onThinking: () => Promise<unknown>) => Promise<T>) {
+  private async withModel<T>(job: ChatJob, run: (id: string, onThinking: () => Promise<unknown>, meter: (tokens?: { input: number; output: number }) => void) => Promise<T>) {
     if ((await this.store.get(job.userId, job.requestId))?.state !== "QUEUED") return null;
     const id = randomUUID();
     let thinking = false;
@@ -501,6 +508,13 @@ export class ChatService {
       return await run(id, () => {
         thinking = true;
         return this.store.thinking(job);
+      }, tokens => {
+        const usage = job.localUsage ??= { attempts: 0, measured: 0, inputTokens: 0, outputTokens: 0 };
+        if (tokens) {
+          usage.measured++;
+          usage.inputTokens += tokens.input;
+          usage.outputTokens += tokens.output;
+        } else usage.attempts++;
       });
     } finally { clearInterval(timer); }
   }
@@ -526,6 +540,17 @@ export class ChatService {
           ...(role === "student" ? { action: { title: "Trở thành giảng viên", href: "/profile?tab=teacher-application" } } : {}) } };
     }
     if (intent === "plans") {
+      const words = normalizeChat(message);
+      if (asksPersonalCredit(words) && /\b(pdf|soan bai|tao bai|lesson generation)\b/.test(words)) {
+        if (!actor.teaches || !hybridAvailableForUser(userId)) return { reply: { topic: intent,
+          text: "Credit soạn bài PDF đang dành cho tài khoản giảng viên tham gia thử nghiệm nội bộ." } };
+        const credit = await this.pdfCredits.balance(userId);
+        const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
+        const reset = credit.resetsAt && new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(credit.resetsAt);
+        const text = credit.configured ? `Bạn còn ${number.format(credit.available / 1000)} Credit soạn bài PDF và đã dùng ${number.format(credit.used / 1000)} Credit trong kỳ.${reset ? ` Chu kỳ mới bắt đầu ngày ${reset} lúc 07:00 (giờ Việt Nam).` : " Hạn mức Pro kết thúc khi gói hết hạn."}${credit.frozen ? " Credit trả phí đang tạm khóa để xét hoàn tiền." : ""}`
+          : "Hạn mức Credit soạn bài PDF của bạn chưa được cấu hình.";
+        return { reply: { topic: intent, text, action: { title: "Mở Không gian giảng viên", href: "/teacher" } } };
+      }
       const answer = await planAnswer(message, previousTier, () => this.entitlement(userId), decision);
       return { reply: { topic: intent, ...answer, action: { title: article.title, href: article.href } } };
     }

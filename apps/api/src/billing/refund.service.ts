@@ -99,7 +99,17 @@ export class RefundService {
   private async snapshot(s: Awaited<ReturnType<RefundService["scope"]>>, now: Date, session?: ClientSession) {
     const account = await this.db.collection<any>("ai_chat_accounts").findOne({ _id: s.order.userId }, { session });
     const pending = await this.db.collection("ai_chat_requests").countDocuments({ userId: s.order.userId,
-      state: { $nin: ["COMPLETED", "FAILED", "CANCELLED"] }, leaseUntil: { $gt: now }, reservation: { $exists: true } }, { session });
+      state: { $nin: ["COMPLETED", "FAILED", "CANCELLED"] }, leaseUntil: { $gt: now }, reservation: { $exists: true, $ne: "trial" },
+      $or: [{ entitlementOrderId: String(s.order._id) }, { entitlementOrderId: { $exists: false },
+        reservationBucket: { $nin: ["trial", "bonus"] }, startedAt: { $gte: s.period.start, $lt: s.period.end } }],
+    }, { session });
+    const pendingPdf = s.order.planId === "teacher_pro" ? await this.db.collection("ai_pdf_jobs").countDocuments({
+      ownerId: s.order.userId, state: "reserved", leaseUntil: { $gt: now },
+      $or: [{ entitlementOrderId: String(s.order._id) }, {
+        entitlementOrderId: { $exists: false }, accountId: /:teacher_pro$/,
+        createdAt: { $gte: s.period.start, $lt: s.period.end },
+      }],
+    }, { session }) : 0;
     const retained = await this.db.collection("ai_chat_requests").aggregate([
       { $match: { userId: s.order.userId, startedAt: { $gte: s.period.originalStart, $lt: s.period.originalEnd } } },
       { $group: { _id: "$state", count: { $sum: 1 }, generated: { $sum: { $cond: ["$reply.generated", 1, 0] } } } },
@@ -137,7 +147,7 @@ export class RefundService {
       credit: { scope: "CURRENT_ACCOUNT_CYCLE", cycle, limit: active ? limit : 0, paidUsed: used,
         paidRemaining: active && used !== null && limit !== null ? Math.max(0, limit - used) : null, available: entitlement.remaining,
         bonus: account?.bonusCredits ?? null, trialGranted: account?.trial ?? null, trialUsed: account?.trialUsed ?? null,
-        pending, paidCreditFrozen, frozen: paidCreditFrozen && used !== null && limit !== null ? Math.max(0, limit - used) : 0,
+        pending, pendingPdf, paidCreditFrozen, frozen: paidCreditFrozen && used !== null && limit !== null ? Math.max(0, limit - used) : 0,
         transactionPaidUsed: null, historicalPaidUsed: null },
       ai: { scope: "RETAINED_REQUESTS_IN_ORIGINAL_ENTITLEMENT_WINDOW", retained, tokens: null, cost: null, pdfDocuments: null, pdfPages: null },
       premium: { scope: "CURRENT_ACCOUNT", activeClasses: classes, studentCount: classroomStats?.approvedMemberships ?? null, lessons,
@@ -146,7 +156,7 @@ export class RefundService {
         classesOverStudentLimit: classroomStats?.classesOverStudentLimit ?? null,
         notApplicable: s.order.planId === "student_plus" ? ["activeClasses", "studentCount", "teacherLessons"] : [] },
       completeness: { transactionUsage: "INSUFFICIENT_DATA", message: "Không đủ dữ liệu đối soát usage theo giao dịch; credit là chu kỳ tài khoản, lịch sử AI có TTL. Không suy diễn phần thiếu bằng 0." },
-      sources: ["payment_orders", "payment_transactions", "subscriptions", "ai_chat_accounts", "ai_chat_requests (TTL)", "classes", "classmemberships", "lessons"] };
+      sources: ["payment_orders", "payment_transactions", "subscriptions", "ai_chat_accounts", "ai_chat_requests (TTL)", "ai_pdf_jobs", "classes", "classmemberships", "lessons"] };
     // Projected time advances with the clock; only source changes invalidate the review receipt.
     return { ...state, timestamp: now, reviewToken: hash({ ...state,
       subscription: { ...state.subscription, projectedEnd: undefined } }) };
@@ -241,7 +251,7 @@ export class RefundService {
         if (s.period.holdId !== String(r._id)) throw conflict("REFUND_HOLD_MISMATCH");
         const live = await this.snapshot(s, now, session);
         if (live.reviewToken !== dto.reviewToken) throw conflict("REFUND_USAGE_CHANGED");
-        if (settling && live.credit.pending) throw conflict("REFUND_AI_IN_FLIGHT");
+        if (settling && (live.credit.pending || live.credit.pendingPdf)) throw conflict("REFUND_AI_IN_FLIGHT");
         let settlementTransactionId: string | undefined;
         if (settling) {
           if (!dto.settlementTransactionId) throw new BadRequestException({ code: "REFUND_SETTLEMENT_REQUIRED" });

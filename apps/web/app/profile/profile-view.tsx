@@ -15,6 +15,7 @@ import { fetchStudentMemberships, type StudentMembership } from "../classes-api"
 import { classroomHref } from "../classroom-navigation";
 import { ProfileContactCard } from "./profile-contact-card";
 import { PaymentHistory } from "./payment-history";
+import { CreditBalances } from "../ui/credit-balances";
 import { TeacherApplication } from "./teacher-application";
 import "./profile.css";
 
@@ -185,7 +186,8 @@ export function ProfileView() {
 
       {activeTab === "teacher-application" && <TeacherApplication key={user?.id} />}
 
-      {activeTab === "payments" && <PaymentHistory key={user?.id} />}
+      {activeTab === "overview" && <CreditBalances history />}
+      {activeTab === "payments" && <><CreditBalances history /><PaymentHistory key={user?.id} /></>}
       {activeTab === "security" && (
         <section className="surface min-w-0 overflow-x-auto p-4 sm:p-6">
           <h2 className="mb-4 text-xl font-black">{t("Cài đặt bảo mật", "Security settings")}</h2>

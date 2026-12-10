@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import type { ActivityKind } from "../activity-kinds";
 import { lessonActivitySchema, lessonQuizSchema } from "../form-validation";
 import { addActivity, type ActivityUnit, type ApiError } from "../lessons-api";
-import { estimatePdfReview, generatePdfReview, pdfCreditEntitlement, renderPdfReviewPage, type PdfCreditEntitlement, type PdfEstimate, type PdfPracticeDraft, type PdfReviewProgress, type PdfReviewSources } from "./pdf-review-api";
+import { estimatePdfReview, generatePdfReview, renderPdfReviewPage, type PdfEstimate, type PdfPracticeDraft, type PdfReviewProgress, type PdfReviewSources } from "./pdf-review-api";
 import type { ChallengeQuestion } from "../challenges-api";
 import { KaZhenMascot } from "../mascot/kazhen-mascot";
 import { PdfImageCrop } from "./pdf-image-crop";
@@ -30,11 +30,10 @@ export function TeacherPdfReview(props: Props) {
   const isChallenge = "classId" in props;
   const maxQuestions = isChallenge ? props.capacity : MAX_QUESTIONS;
   const { getToken } = useAuth();
-  const { locale, t } = useUi();
+  const { locale, t, pdfCredits: entitlement, creditError, refreshCredits, updatePdfCredits } = useUi();
   const [activityType, setActivityType] = useState<ActivityKind>("quiz");
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
-  const [entitlement, setEntitlement] = useState<PdfCreditEntitlement>();
   const [estimate, setEstimate] = useState<PdfEstimate>();
   const [creditApproved, setCreditApproved] = useState(false);
   const requestKey = useRef<string | undefined>(undefined);
@@ -64,13 +63,6 @@ export function TeacherPdfReview(props: Props) {
     (!uploadingAudio && (practice.type !== "dictation" || kept.every(unit => unit.audioAssetId))) :
     Boolean(quiz?.questions.some(question => question.keep));
   const cropFileIndex = cropIndex === null ? 0 : quiz?.questions[cropIndex]?.sourceFileIndex ?? 0;
-
-  useEffect(() => {
-    const request = new AbortController();
-    void getToken().then(token => pdfCreditEntitlement(token ?? "", request.signal)).then(setEntitlement)
-      .catch(() => { if (!request.signal.aborted) setError(t("Chưa tải được giới hạn gói. Hãy mở lại cửa sổ này.", "Could not load plan limits. Reopen this window.")); });
-    return () => request.abort();
-  }, [getToken, t]);
 
   useEffect(() => { setEstimate(undefined); setCreditApproved(false); requestKey.current = undefined; }, [files, options, activityType]);
 
@@ -124,6 +116,7 @@ export function TeacherPdfReview(props: Props) {
     setEvents([]);
     setVerified(0);
     setStatus("generating");
+    let started = false;
     try {
       const token = await getToken();
       request.signal.throwIfAborted();
@@ -133,9 +126,10 @@ export function TeacherPdfReview(props: Props) {
       };
       const preview = estimate ?? await estimatePdfReview(token ?? "", props, files, requestOptions, request.signal);
       setEstimate(preview);
-      setEntitlement(preview.balance);
+      if (!estimate) updatePdfCredits(preview.balance);
       if (preview.enabled && !creditApproved) return;
       if (preview.enabled) requestKey.current ??= crypto.randomUUID();
+      started = preview.enabled;
       const result = await generatePdfReview(token ?? "", props, files, { ...requestOptions,
         ...(preview.enabled ? { operationKey: requestKey.current, maxCredits: preview.estimate.maximum } : {}),
       }, request.signal, progress => {
@@ -168,9 +162,15 @@ export function TeacherPdfReview(props: Props) {
       if (!request.signal.aborted) {
         setError(generationError(cause as ApiError, t, locale));
         setGenerationFailed(true);
-        if ((cause as ApiError).code?.startsWith("PDF_REVIEW_") && (cause as ApiError).code !== "PDF_REVIEW_STREAM_INTERRUPTED") requestKey.current = undefined;
+        const code = (cause as ApiError).code;
+        if (code?.startsWith("PDF_REVIEW_") && !["PDF_REVIEW_STREAM_INTERRUPTED", "PDF_REVIEW_JOB_EXISTS", "PDF_REVIEW_BUSY", "PDF_REVIEW_INCOMPLETE"].includes(code)) {
+          requestKey.current = undefined;
+          setEstimate(undefined);
+          setCreditApproved(false);
+        }
       }
     } finally {
+      if (started) refreshCredits();
       if (pending.current === request) {
         pending.current = null;
         if (!request.signal.aborted) setStatus("idle");
@@ -179,7 +179,6 @@ export function TeacherPdfReview(props: Props) {
   }
 
   function cancelGeneration() {
-    requestKey.current = undefined;
     pending.current?.abort();
     pending.current = null;
     setStatus("idle");
@@ -355,7 +354,8 @@ export function TeacherPdfReview(props: Props) {
               }}
               options={options} onChange={setOptions} onAddFiles={addFiles} onRemoveFile={removeFile} />
           )}
-          <PdfCreditSummary estimate={!review ? estimate : undefined} credits={review?.credits} approved={creditApproved} onApprove={setCreditApproved} />
+          {!entitlement && <p role="status" className="text-sm text-ink-muted">{creditError ? <button type="button" className="secondary" onClick={refreshCredits}>{t("Tải lại hạn mức", "Retry loading plan limits")}</button> : t("Đang tải hạn mức gói…", "Loading plan limits…")}</p>}
+          <PdfCreditSummary estimate={!review ? estimate : undefined} balance={entitlement} credits={review?.credits} approved={creditApproved} onApprove={setCreditApproved} />
           {status !== "generating" && events.length > 0 && <details className="rounded-lg border border-line bg-canvas/60" open={generationFailed ? true : undefined}>
             <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">{t("Nhật ký tạo đề", "Review activity")}</summary>
             <PdfReviewLog events={events} fileNames={fileNames} practice={activityType !== "quiz"} />

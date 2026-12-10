@@ -9,7 +9,7 @@ import "./refund.css";
 
 export function RefundAction({ orderId, onStatus }: { orderId: string; onStatus?: (status: string) => void }) {
   const { getToken, userId } = useAuth();
-  const { locale, t, retry } = useUi();
+  const { locale, t, refreshCredits } = useUi();
   const [data, setData] = useState<RefundEligibility | null>(null);
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
@@ -49,7 +49,7 @@ export function RefundAction({ orderId, onStatus }: { orderId: string; onStatus?
     try {
       await requestApiData(getToken, `/billing/orders/${encodeURIComponent(orderId)}/refunds`, { method: "POST",
         body: JSON.stringify({ ...JSON.parse(payload), operationKey: operation.current.key }) });
-      setOpen(false); setData(null); setVersion(v => v + 1); retry();
+      setOpen(false); setData(null); setVersion(v => v + 1); refreshCredits();
     } catch (cause) {
       const code = (cause as ApiError).code;
       setError(code === "REFUND_ALREADY_EXISTS" ? t("Giao dịch đã có yêu cầu. Đóng hộp thoại và tải lại trạng thái.", "A request already exists. Close this dialog and refresh.")

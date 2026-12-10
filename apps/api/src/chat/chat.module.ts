@@ -6,6 +6,7 @@ import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
 import { AuthModule } from "../auth/auth.module.js";
 import { ClassesModule } from "../classes/classes.module.js";
 import { FoundationsModule } from "../database/foundations.module.js";
+import { PdfReviewModule } from "../pdf-review/pdf-review.module.js";
 import { whileConnected } from "../pdf-review/pdf-review-stream.js";
 import { PracticeModule } from "../practice/practice.module.js";
 import { ProgressModule } from "../progress/progress.module.js";
@@ -34,7 +35,7 @@ class ChatController {
 
   @Get("entitlement")
   @Header("Cache-Control", "no-store")
-  entitlement(@Req() req: HttpRequest) { return this.chat.entitlement(req.user!.clerkUserId); }
+  entitlement(@Req() req: HttpRequest) { return this.chat.accountEntitlement(req.user!.clerkUserId, req.dbUser?.role === "teacher"); }
 
   @Post("requests")
   @Header("Cache-Control", "no-store")
@@ -93,7 +94,7 @@ class ChatController {
 }
 
 @Module({
-  imports: [AuthModule, FoundationsModule, UsersModule, ClassesModule, PracticeModule, ProgressModule, TeacherApplicationsModule],
+  imports: [AuthModule, FoundationsModule, UsersModule, ClassesModule, PracticeModule, ProgressModule, TeacherApplicationsModule, PdfReviewModule],
   controllers: [ChatController, PlansController], providers: [ChatService, ChatStore],
 })
 export class ChatModule {}

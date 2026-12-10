@@ -86,6 +86,7 @@ export function RefundsSection({ locale, getToken, mutate, openMutation, onError
       <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-sm">
         {[[t("Hạn mức trả phí", "Paid limit"), c.limit], [t("Đã dùng trong chu kỳ", "Used this cycle"), c.paidUsed],
           [t("Chưa dùng", "Unused paid"), c.paidRemaining], [t("Đang xử lý", "Reserved"), c.pending],
+          [t("PDF đang xử lý", "Pending PDF jobs"), c.pendingPdf ?? null],
           [t("Đang đóng băng", "Frozen paid"), c.frozen], [t("Khả dụng tài khoản", "Account available"), c.available],
           ["Bonus credits", c.bonus], [t("Trial đã dùng / được cấp", "Trial used / granted"), `${number(c.trialUsed)} / ${number(c.trialGranted)}`],
           [t("Credit của giao dịch", "Payment credit usage"), c.transactionPaidUsed], [t("Credit kỳ trước", "Historical paid usage"), c.historicalPaidUsed]].map(([label, value]) =>
@@ -162,8 +163,8 @@ export function RefundsSection({ locale, getToken, mutate, openMutation, onError
           <p className="text-sm">{t("Chuyển toàn bộ số tiền qua ngân hàng, đối chiếu người nhận rồi chọn ID bản ghi tiền ra từ mục Thanh toán. Thao tác này chỉ ghi nhận giao dịch đã chuyển.", "Transfer the full amount via your bank, verify the beneficiary, then enter the outgoing record ID from Payments. This records an existing transfer.")}</p>
           <label className="block text-sm">{t("ID giao dịch tiền ra", "Outgoing transaction ID")}<input className="adm-input mt-1" value={outgoing} maxLength={24} onChange={e => setOutgoing(e.target.value)} /></label>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} /><span>{t("Tôi đã đối chiếu người nhận, số tiền và chứng từ chuyển khoản cho yêu cầu này.", "I verified the beneficiary, amount and bank evidence for this request.")}</span></label>
-          <button className="adm-btn-primary" disabled={!verified || !/^[a-f0-9]{24}$/.test(outgoing.trim()) || detail.live.credit.pending > 0} onClick={() => review("SETTLE")}>{t("Xác nhận đã hoàn tiền", "Confirm settlement")}</button>
-          {detail.live.credit.pending > 0 && <p className="text-xs">{t("Chờ tác vụ AI đang chạy kết thúc, rồi làm mới báo cáo.", "Wait for in-flight AI work, then refresh.")}</p>}
+          <button className="adm-btn-primary" disabled={!verified || !/^[a-f0-9]{24}$/.test(outgoing.trim()) || detail.live.credit.pending + (detail.live.credit.pendingPdf ?? 0) > 0} onClick={() => review("SETTLE")}>{t("Xác nhận đã hoàn tiền", "Confirm settlement")}</button>
+          {detail.live.credit.pending + (detail.live.credit.pendingPdf ?? 0) > 0 && <p className="text-xs">{t("Chờ tác vụ AI đang chạy kết thúc, rồi làm mới báo cáo.", "Wait for in-flight AI work, then refresh.")}</p>}
         </section>}
       </div>}
     </SlideOverDrawer>

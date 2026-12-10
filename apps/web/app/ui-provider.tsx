@@ -6,6 +6,7 @@ import { MotionConfig } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { requestApiData } from "./api-response";
 import type { Entitlement } from "./ui/chat-api";
+import type { PdfCreditEntitlement } from "./_pdf-review/pdf-review-api";
 
 export type Locale = "vi" | "en";
 export type PublicRestriction = { type: string; expiresAt: string | null };
@@ -14,6 +15,8 @@ type State = "loading" | "ready" | "error";
 const UiContext = createContext<{
   locale: Locale; t: (vi: string, en: string) => string; setLocale: (locale: Locale) => Promise<void>;
   profile: Profile | null; restrictions: PublicRestriction[]; entitlement: Entitlement | null; state: State; saving: boolean; saveError: boolean; retry: () => void;
+  pdfCredits: PdfCreditEntitlement | null; creditError: boolean; refreshCredits: () => void;
+  updateTutorCredits: (value: Entitlement) => void; updatePdfCredits: (value: PdfCreditEntitlement) => void;
 } | null>(null);
 
 function remember(locale: Locale) {
@@ -33,7 +36,10 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
   const [locale, updateLocale] = useState(initialLocale);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [restrictions, setRestrictions] = useState<PublicRestriction[]>([]);
-  const [membership, setMembership] = useState<{ owner: string; entitlement: Entitlement } | null>(null);
+  const [membership, setMembership] = useState<{ owner: string; entitlement: Entitlement; pdf: PdfCreditEntitlement | null } | null>(null);
+  const [creditErrorOwner, setCreditErrorOwner] = useState<string>();
+  const [creditAttempt, setCreditAttempt] = useState(0);
+  const creditRevision = useRef({ tutor: 0, pdf: 0 });
   const [state, setState] = useState<State>("loading");
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -43,6 +49,17 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
   identity.current = userId;
   const saveLock = useRef(false);
   const t = useCallback((vi: string, en: string) => locale === "vi" ? vi : en, [locale]);
+  const refreshCredits = useCallback(() => { setCreditAttempt(value => value + 1); }, []);
+  const updateTutorCredits = useCallback((entitlement: Entitlement) => {
+    if (!userId || identity.current !== userId) return;
+    creditRevision.current.tutor++;
+    setMembership(current => ({ owner: userId, entitlement, pdf: current?.owner === userId ? current.pdf : null }));
+  }, [userId]);
+  const updatePdfCredits = useCallback((pdf: PdfCreditEntitlement) => {
+    if (!userId || identity.current !== userId) return;
+    creditRevision.current.pdf++;
+    setMembership(current => current?.owner === userId ? { ...current, pdf } : current);
+  }, [userId]);
   useEffect(() => onLocaleChange(locale), [locale, onLocaleChange]);
 
   const request = useCallback(async (signal: AbortSignal, nextLocale?: Locale) => {
@@ -107,8 +124,16 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
             current && (user.role !== current.role || user.canReviewTeachers !== current.canReviewTeachers || user.hasAdminAccess !== current.hasAdminAccess) ? user : current);
         }
       }) : undefined;
-      const planCheck = requestApiData<Entitlement>(getToken, "/chat/entitlement", { signal }).then(entitlement => {
-        if (!signal.aborted && identity.current === userId) setMembership({ owner: userId, entitlement });
+      const { tutor, pdf } = creditRevision.current;
+      const planCheck = requestApiData<Entitlement & { pdf: PdfCreditEntitlement | null }>(getToken, "/chat/entitlement", { signal }).then(({ pdf: pdfBalance, ...entitlement }) => {
+        if (signal.aborted || identity.current !== userId) return;
+        setCreditErrorOwner(undefined);
+        setMembership(current => ({ owner: userId,
+          entitlement: tutor !== creditRevision.current.tutor && current?.owner === userId ? current.entitlement : entitlement,
+          pdf: pdf !== creditRevision.current.pdf && current?.owner === userId ? current.pdf : pdfBalance ?? null,
+        }));
+      }).catch(() => {
+        if (!reading.signal.aborted && identity.current === userId) setCreditErrorOwner(userId);
       });
       void Promise.allSettled([roleCheck, planCheck]).finally(() => { if (controller === reading) controller = undefined; });
     };
@@ -117,7 +142,7 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
     window.addEventListener("focus", refreshAccount);
     const timer = setInterval(refreshAccount, 60_000);
     return () => { controller?.abort(); clearInterval(timer); window.removeEventListener("focus", refreshAccount); };
-  }, [getToken, isLoaded, request, state, userId]);
+  }, [creditAttempt, getToken, isLoaded, request, state, userId]);
 
   async function setLocale(next: Locale) {
     if (saveLock.current || state !== "ready") return;
@@ -140,6 +165,8 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
     profile: profile?.clerkUserId === userId ? profile : null,
     restrictions: profile?.clerkUserId === userId ? restrictions : [],
     entitlement: membership && membership.owner === userId ? membership.entitlement : null,
+    pdfCredits: membership && membership.owner === userId ? membership.pdf : null,
+    creditError: Boolean(userId && creditErrorOwner === userId), refreshCredits, updateTutorCredits, updatePdfCredits,
     state: !isLoaded ? (authTimedOut ? "error" : "loading") : (userId && profile?.clerkUserId !== userId && state === "ready") ? "loading" : state,
     saving, saveError, retry: () => { if (!isLoaded) location.reload(); else setAttempt(value => value + 1); } }}>{children}</UiContext.Provider>;
 }

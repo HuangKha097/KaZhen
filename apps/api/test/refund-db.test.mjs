@@ -22,6 +22,9 @@ import { LearningClassSchema } from "../dist/classes/schemas/class.schema.js";
 import { ClassMembershipSchema } from "../dist/classes/schemas/membership.schema.js";
 import { LessonSchema } from "../dist/lessons/schemas/lesson.schema.js";
 import { classroomLimitsForPlan } from "../dist/billing/plan-catalog.js";
+import { HybridStore } from "../dist/pdf-review/hybrid-store.js";
+import { AdminHybridController } from "../dist/admin/admin-hybrid.controller.js";
+import { AdminOpsService } from "../dist/admin/admin-ops.service.js";
 
 test("Refund replica-set transactions, holds, settlement, replay, audit and notifications", { timeout: 180000 }, async t => {
   if (process.env.NODE_ENV === "production") throw new Error("No production fixtures");
@@ -220,7 +223,7 @@ test("Refund replica-set transactions, holds, settlement, replay, audit and noti
       assert.equal((await refunds.detail(r.id)).initialSnapshot.payment.originalAmountVnd,order.originalAmountVnd);
       await decide(r,"REJECT");
     });
-    await t.test("Teacher Pro account totals and Free overages are factual; settlement preserves every resource", async () => {
+    await t.test("Teacher Pro account totals, PDF hold and audited Credit adjustment survive settlement", async t => {
       await users.create({ clerkUserId:"teacher_refund", role:"teacher", displayName:"Lê Minh Hà" });
       const classes = c.model("RefundFixtureClass",LearningClassSchema);
       const memberships = c.model("RefundFixtureMembership",ClassMembershipSchema);
@@ -234,7 +237,30 @@ test("Refund replica-set transactions, holds, settlement, replay, audit and noti
       await lessons.create({ teacherId:"teacher_refund",title:"Bài học",slug:"refund-fixture-lesson",scope:"public" });
       const {order} = await billing.createPaymentOrder("teacher_refund",{planId:"teacher_pro",billingInterval:"MONTHLY"});
       await webhook(order.paymentCode,order.finalAmountVnd);
-      const r = await refunds.create("teacher_refund",order.id,{operationKey:"teacher_refund",reason:"TECHNICAL",consent:true},ctx("teacher_refund"));
+      const previousLimit = process.env.PDF_CREDITS_PRO_MILLI;
+      process.env.PDF_CREDITS_PRO_MILLI = "10000";
+      const pdf = new HybridStore(c, txs); await pdf.onModuleInit();
+      t.after(() => {
+        pdf.onModuleDestroy();
+        if (previousLimit === undefined) delete process.env.PDF_CREDITS_PRO_MILLI;
+        else process.env.PDF_CREDITS_PRO_MILLI = previousLimit;
+      });
+      const admin = new AdminHybridController(pdf, audit);
+      const adminRequest = { user: { clerkUserId: "refund_admin", claims: { sid: "refund_fixture" } }, ip: "127.0.0.1" };
+      const adjustment = { operationKey: "teacher_pdf_adjustment", reason: "Đối soát Credit PDF trong kỳ", delta: 1000 };
+      const [firstGrant, replayGrant] = await Promise.all([admin.adjust("teacher_refund", adminRequest, adjustment), admin.adjust("teacher_refund", adminRequest, adjustment)]);
+      assert.deepEqual(firstGrant, replayGrant);
+      assert.equal(firstGrant.after, 11000);
+      assert.equal(await pdf.ledger.countDocuments({ ownerId: "teacher_refund", kind: "ADJUST" }), 1);
+      assert.equal(await c.model("AdminAuditEvent").countDocuments({ action: "admin.ai.pdf_credit_adjustment" }), 1);
+      const job = await pdf.reserve("teacher_refund", "paid_pdf_before_hold", "fixture", 3000, []);
+      assert.equal(job.entitlementOrderId, order.id);
+      const firstRequest = await refunds.create("teacher_refund",order.id,{operationKey:"teacher_refund",reason:"TECHNICAL",consent:true},ctx("teacher_refund"));
+      assert.equal((await pdf.balance("teacher_refund")).frozenAmount, 8000);
+      await decide(firstRequest, "REJECT");
+      assert.equal((await pdf.balance("teacher_refund")).available, 8000);
+      assert.equal((await pdf.balance("teacher_refund")).reserved, 3000);
+      const r = await refunds.create("teacher_refund",order.id,{operationKey:"teacher_refund_second",reason:"TECHNICAL",consent:true},ctx("teacher_refund"));
       const d = await refunds.detail(r.id);
       assert.equal(d.live.premium.activeClasses,classCount);
       assert.equal(d.live.premium.studentCount,memberCount);
@@ -242,11 +268,17 @@ test("Refund replica-set transactions, holds, settlement, replay, audit and noti
       assert.equal(d.live.premium.classesAboveFree,1);
       assert.equal(d.live.premium.classesOverStudentLimit,1);
       assert.equal(chatEntitlement(await store.account("teacher_refund")).plan.id,"teacher_pro");
+      assert.equal(d.live.credit.pendingPdf, 1);
+      assert.equal((await pdf.balance("teacher_refund")).frozenAmount, 8000);
+      await assert.rejects(pdf.reserve("teacher_refund", "blocked_pdf", "fixture", 100, []), e => e.getResponse().code === "PDF_REVIEW_REFUND_HOLD");
       await decide(r,"APPROVE");
       const out = await webhook(null,order.finalAmountVnd,"out");
       const tx = await c.model("PaymentTransaction").findOne({providerTransactionId:String(out.providerId)}).lean();
+      await assert.rejects(decide(r,"SETTLE",{settlementTransactionId:String(tx._id),settlementVerified:true}), e => e.getResponse().code === "REFUND_AI_IN_FLIGHT");
+      await pdf.settle(job._id, 500, job.usage, job.billableUsage, { done: true });
       await decide(r,"SETTLE",{settlementTransactionId:String(tx._id),settlementVerified:true});
       assert.equal((await billing.getEffectiveSubscription("teacher_refund")).planId,"free");
+      assert.equal((await pdf.accounts.findById(job.accountId).lean()).used, 500);
       assert.equal(await classes.countDocuments({teacherId:"teacher_refund"}),classCount);
       assert.equal(await memberships.countDocuments(),memberCount);
       assert.equal(await lessons.countDocuments({teacherId:"teacher_refund"}),1);
@@ -256,7 +288,25 @@ test("Refund replica-set transactions, holds, settlement, replay, audit and noti
       const { AppModule } = await import("../dist/app.module.js");
       app = await NestFactory.createApplicationContext(AppModule, { logger: false, abortOnError: false });
       assert.ok(app.get(RefundService));
-      await app.close(); app = null;
+    });
+    await t.test("Tutor bonus withdrawal preserves the active turn and audits replay exactly once", async () => {
+      const owner = "refund_bonus_fixture";
+      const ops = app.get(AdminOpsService);
+      await c.db.collection("ai_chat_accounts").insertOne({ _id: owner, trial: 5, trialUsed: 5, bonusCredits: 2 });
+      const { job } = await store.prepare(owner, { requestId: "before_bonus_withdrawal", message: "test", context: { page: "home" } });
+      assert.equal(await store.reserve(job, {}), true);
+      const actor = ctx("refund_admin");
+      const dto = { delta: -2, operationKey: "bonus_reserved_block", reason: "Đối soát lượt bổ sung đã được cấp" };
+      await assert.rejects(ops.adjustAiEntitlement(owner, actor, dto), e => e.getResponse().code === "AI_CREDIT_ADJUSTMENT_INSUFFICIENT");
+      const allowed = { ...dto, delta: -1, operationKey: "bonus_reserved_safe" };
+      const result = await ops.adjustAiEntitlement(owner, actor, allowed);
+      assert.deepEqual(await ops.adjustAiEntitlement(owner, actor, allowed), result);
+      await store.finish(job, { text: "fixture", generated: true });
+      const account = await store.account(owner);
+      assert.equal(account.bonusCredits, 0);
+      assert.equal(account.adjustments.length, 1);
+      assert.equal(account.adjustments[0].before, 2);
+      assert.equal(account.adjustments[0].after, 1);
     });
   } finally {
     if (app) await app.close();

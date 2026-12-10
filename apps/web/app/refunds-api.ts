@@ -31,7 +31,7 @@ export interface RefundSnapshot {
   subscription: { id: string; revision: number; expiresAt: string; projectedEnd: string | null;
     periods: { orderId: string | null; start: string; end: string; holdId?: string; refundedAt?: string }[] };
   credit: { cycle: string; limit: number | null; paidUsed: number | null; paidRemaining: number | null; available: number;
-    bonus: number | null; trialGranted: number | null; trialUsed: number | null; pending: number; paidCreditFrozen: boolean;
+    bonus: number | null; trialGranted: number | null; trialUsed: number | null; pending: number; pendingPdf?: number; paidCreditFrozen: boolean;
     frozen: number; transactionPaidUsed: number | null; historicalPaidUsed: number | null };
   ai: { scope: string; retained: { _id: string; count: number; generated: number }[]; tokens: null; cost: null; pdfDocuments: null; pdfPages: null };
   premium: { scope: string; activeClasses: number | null; studentCount: number | null; lessons: number | null; notApplicable: string[];

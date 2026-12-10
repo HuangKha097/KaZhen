@@ -24,6 +24,9 @@ const snapshot = { timestamp: "2026-12-10T01:00:00Z", reviewToken: "a".repeat(64
   credit: { cycle: "2026-12", limit: 100, paidUsed: 37, paidRemaining: 63, available: 7, bonus: 4, trialGranted: 5, trialUsed: 2, pending: 0, paidCreditFrozen: true, frozen: 63, transactionPaidUsed: null, historicalPaidUsed: null },
   ai: { retained: [{ _id: "COMPLETED", count: 7, generated: 7 }] }, premium: { activeClasses: null }, completeness: { message: "Không đủ dữ liệu đối soát usage theo giao dịch." } };
 const state = { submissions: 0, failure: false, status: "", frozen: false, adminStatus: "PENDING", mutations: 0 };
+const pdfBalance = { enabled: true, configured: true, granted: 100000, used: 6000, reserved: 1000, adjusted: 0, frozenAmount: 0, available: 93000, period: "2026-12", resetsAt: "2027-01-01T00:00:00Z" };
+const tutorBalance = { paid: true, credits: { granted: 100, used: 37, available: 63, reserved: 0, frozen: 0, bonus: 0, resetsAt: pdfBalance.resetsAt } };
+const creditRow = { _id: "ledger_fixture", ownerId: "fixture_user", accountId: "fixture_user:2026-12:teacher_pro", kind: "COMMIT", at: order.paidAt, amount: 6000, balance: 93000 };
 const row = () => ({ id, orderId: id, status: state.adminStatus, amountVnd: 89000, reason: "TECHNICAL", createdAt: order.paidAt, revision: 1,
   planId: "student_plus", userId: "fixture_user", userName: "Nguyễn Hoàng Minh", paymentCode: order.paymentCode, paymentType: "PURCHASE" });
 const detail = () => ({ ...row(), user: { displayName: "Nguyễn Hoàng Minh" }, initialSnapshot: snapshot, live: snapshot,
@@ -31,12 +34,17 @@ const detail = () => ({ ...row(), user: { displayName: "Nguyễn Hoàng Minh" },
 const css = (await readdir(join(project, ".next/static/chunks"))).filter(f => f.endsWith(".css"));
 const mocks = {
   "clerk.js": "const getToken=async()=> 'fixture';const auth={getToken,userId:'fixture_user',isLoaded:true,isSignedIn:true};export const useAuth=()=>auth;",
-  "ui.js": "const t=(vi,en)=>vi;const ui={t,locale:'vi',retry:()=>{window.accountRefreshes=(window.accountRefreshes||0)+1;}};export const useUi=()=>ui;",
+  "ui.js": `const t=(vi,en)=>vi;const ui={t,locale:'vi',entitlement:${JSON.stringify(tutorBalance)},pdfCredits:${JSON.stringify(pdfBalance)},refreshCredits:()=>{window.accountRefreshes=(window.accountRefreshes||0)+1;}};export const useUi=()=>ui;`,
   "routing.js": `const params=new URLSearchParams(location.search);const router={replace:()=>{},push:()=>{}};export const useParams=()=>({orderId:'${id}'});export const useSearchParams=()=>params;export const useRouter=()=>router;`,
   "link.js": "import React from 'react';export default function Link(p){return React.createElement('a',p)}",
   "image.js": "import React from 'react';export default function Image({unoptimized,priority,fill,...p}){return React.createElement('img',p)}",
   "typescript.cjs": `const ts=require(${JSON.stringify(require.resolve("typescript"))});module.exports=s=>ts.transpileModule(s,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;`,
-  "entry.js": `import React,{useState} from 'react';import{createRoot}from'react-dom/client';import Checkout from ${modulePath("app/upgrade-plans/checkout/[orderId]/page.tsx")};import{RefundsSection}from ${modulePath("app/admin/components/refunds-section.tsx")};import{MutationDialog}from ${modulePath("app/admin/components/admin-modals.tsx")};import{requestApiData}from ${modulePath("app/api-response.ts")};const getToken=async()=> 'fixture';function App(){const[mutation,setMutation]=useState(null);return location.search.includes('admin')?React.createElement('main',{className:'admin-console-root',style:{padding:24}},React.createElement(RefundsSection,{locale:'vi',getToken,mutate:(path,method,body)=>requestApiData(getToken,path,{method,body:JSON.stringify(body)}),openMutation:setMutation,onError:()=>{},onToast:()=>{},hasPerm:()=>true}),React.createElement(MutationDialog,{request:mutation,onClose:()=>setMutation(null),locale:'vi'})):React.createElement(Checkout)}createRoot(document.getElementById('root')).render(React.createElement(App));`,
+  "entry.js": `import React,{useState} from 'react';import{createRoot}from'react-dom/client';import Checkout from ${modulePath("app/upgrade-plans/checkout/[orderId]/page.tsx")};import{RefundsSection}from ${modulePath("app/admin/components/refunds-section.tsx")};import{MutationDialog}from ${modulePath("app/admin/components/admin-modals.tsx")};import{CreditMonitor}from ${modulePath("app/admin/components/credit-monitor.tsx")};import{CreditBalances}from ${modulePath("app/ui/credit-balances.tsx")};import{PdfCreditSummary}from ${modulePath("app/_pdf-review/review-upload-fields.tsx")};import{requestApiData}from ${modulePath("app/api-response.ts")};
+    const getToken=async()=> 'fixture'; const view=new URLSearchParams(location.search).get('view'); const balance=${JSON.stringify(pdfBalance)};
+    function App(){const[mutation,setMutation]=useState(null);const[approved,approve]=useState(false);
+      if(view==='balances')return React.createElement('main',{style:{padding:12}},React.createElement(CreditBalances,{history:true}),React.createElement(PdfCreditSummary,{balance,estimate:{enabled:true,totalPages:3,reusedDocuments:1,estimate:{minimum:0,maximum:18000}},approved,onApprove:approve}));
+      if(view==='monitor')return React.createElement('main',{className:'admin-console-root',style:{padding:12}},React.createElement(CreditMonitor,{locale:'vi',getToken}));
+      return view==='admin'?React.createElement('main',{className:'admin-console-root',style:{padding:24}},React.createElement(RefundsSection,{locale:'vi',getToken,mutate:(path,method,body)=>requestApiData(getToken,path,{method,body:JSON.stringify(body)}),openMutation:setMutation,onError:()=>{},onToast:()=>{},hasPerm:()=>true}),React.createElement(MutationDialog,{request:mutation,onClose:()=>setMutation(null),locale:'vi'})):React.createElement(Checkout)}createRoot(document.getElementById('root')).render(React.createElement(App));`,
 };
 await Promise.all(Object.entries(mocks).map(([name, body]) => writeFile(file(name), body)));
 const server = createServer(async (req, res) => {
@@ -62,6 +70,11 @@ const server = createServer(async (req, res) => {
     state.adminStatus = body.action === "APPROVE" ? "APPROVED" : body.action === "REJECT" ? "REJECTED" : "REFUNDED";
     return json(201, { data: row() });
   }
+  if (url.pathname === "/pdf-review/credit-history") return json(200, { data: { items: [creditRow], total: 1 } });
+  if (url.pathname === "/admin/ai/hybrid/ledger") return json(200, { data: { items: [creditRow], total: 1 } });
+  if (url.pathname === "/admin/ai/hybrid/overview") return json(200, { data: { credits: [], states: [], quality: [], tutorUsage: [], providerCost: null,
+    reconciliation: { accounts: 1, mismatches: 0 }, tutorCredits: { period: "2026-12", plans: [] }, tutorPlanCatalog: { trial: 5, teacher_pro: { limit: 100 }, student_plus: { limit: 100 } },
+    limits: { free: { maxFiles: 2, maxPages: 50, monthlyAllowance: 100000 }, teacher_pro: { maxFiles: 4, maxPages: 150, monthlyAllowance: 1000000 } } } });
   const cssMatch = url.pathname.match(/^\/css\/(\d+)$/);
   let path = url.pathname === "/bundle.js" ? file("bundle.js") : cssMatch ? join(project, ".next/static/chunks", css[Number(cssMatch[1])]) : null;
   if (url.pathname === "/") {
@@ -129,7 +142,7 @@ try {
   await waitFor(() => js("document.body.textContent.includes('Giao dịch đã được hoàn tiền.')"));
   console.log("PASS paid checkout, 1440/390/320 layouts, accessible modal validation, single submit, safe retry, scoped hold and refunded receipt");
   await cdp("Page.navigate", { url: `${base}/?view=admin&refundId=${id}` });
-  await waitFor(() => js("document.body.textContent.includes('Đối soát hiện tại')"));
+  await waitFor(() => js("document.body?.textContent.includes('Đối soát hiện tại')"));
   for (const width of [1440,390,320]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     assert(await js("(()=>{const r=document.querySelector('.adm-drawer-panel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()")); await capture(`admin-detail-${width}.png`);
@@ -144,5 +157,22 @@ try {
   assert(await js("[...document.querySelectorAll('button')].find(b=>b.textContent==='Xác nhận đã hoàn tiền').disabled"));
   await capture("admin-approved.png");
   console.log("PASS Admin report, viewport layouts, reason confirmation, approve != refunded and settlement disabled without evidence");
+  await cdp("Page.navigate", { url: `${base}/?view=balances` });
+  await waitFor(() => js("document.body?.textContent.includes('93 khả dụng') && document.body.textContent.includes('63 khả dụng')"));
+  await click("Lịch sử Credit PDF");
+  await waitFor(() => js("document.body.textContent.includes('Đã dùng · 6')"));
+  assert(await js("document.body.textContent.includes('Đồng ý tạm giữ tối đa 18 Credit')"));
+  for (const width of [1440,390,320]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    assert(await js("document.documentElement.scrollWidth<=innerWidth")); await capture(`credits-${width}.png`);
+  }
+  await cdp("Page.navigate", { url: `${base}/?view=monitor` });
+  await waitFor(() => js("document.body?.textContent.includes('1 tài khoản, 0 chênh lệch')"));
+  await click("Sổ Credit PDF");
+  await waitFor(() => js("document.querySelector('summary')?.textContent.includes('fixture_user')"));
+  await js("document.querySelector('summary').click()");
+  assert(await js("document.body.textContent.includes('Số dư sau giao dịch 93')"));
+  assert(await js("document.documentElement.scrollWidth<=innerWidth")); await capture("credit-ledger-mobile.png");
+  console.log("PASS separated user balances, credit history, PDF reservation disclosure and Admin ledger detail at mobile width");
   console.log(`Screenshots: ${work}`);
 } finally { ws?.close(); browser?.kill(); server.closeAllConnections(); server.close(); }

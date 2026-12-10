@@ -21,13 +21,7 @@ export function chatError(status: number, code: string, message: string) {
   return new HttpException({ code: `CHAT_${code}`, message }, status);
 }
 
-export function numberSetting(name: string, fallback: number, max: number) {
-  const value = process.env[name];
-  if (value === undefined) return fallback;
-  const parsed = Number(value);
-  if (!/^\d+$/.test(value) || !Number.isSafeInteger(parsed) || parsed > max) throw new Error(`Invalid ${name}`);
-  return parsed;
-}
+export { numberSetting } from "../billing/plan-catalog.js";
 
 export function parseChatInput(body: unknown): ChatInput {
   const invalid = () => chatError(400, "VALIDATION_ERROR", "Tin nhắn hoặc ngữ cảnh không hợp lệ.");
@@ -90,6 +84,11 @@ export const asksAboutApp = (message: string, context: ChatContext) =>
 
 export type ChatIntent = HelpTopic | "out" | "greeting" | "tutor" | "practiceHint" | "recentPractice" | "recommend" | "unknown";
 
+export function asksPersonalCredit(words: string) {
+  return /\b(?:luot|credits?|quota|han muc|ai tutor)\b/.test(words) &&
+    /\b(con (?:duoc )?(?:bao nhieu|may)|da (?:dung|su dung|tieu hao)|lam moi|reset|renew|remaining|left|used|why (?:can.t|cannot)|het luot|khong (?:dung|su dung) duoc)\b/.test(words);
+}
+
 export function classifyChat(message: string, context: ChatContext, followup = false): ChatIntent {
   const words = normalizeChat(message);
   const languageTask = /\b(tieng trung|tieng hoa|mandarin|chinese|pinyin|han tu|ngu phap|tu vung|phat am|thanh dieu|luong tu|tro tu|hsk|grammar|vocabulary)\b|[\p{Script=Han}]/u.test(words);
@@ -102,7 +101,7 @@ export function classifyChat(message: string, context: ChatContext, followup = f
   if (/\b(?:xet duyet|xu ly|quan ly) (?:cac |nhung )?(?:don xin (?:day|dung lop)|ho so (?:giang|giao) vien)\b/.test(words)) return "admin";
   if (/\b(giao vien|giang vien|teacher)\b/.test(words) && !namedPlanTiers(words).length &&
     /\b(quyen loi|quyen han|han muc|tinh nang|duoc lam gi|lam duoc gi|can do|permissions|features)\b/.test(words)) return "teacherCapabilities";
-  if (/\b(con (?:duoc )?(?:bao nhieu|may) (?:luot|lan)|luot cua (?:minh|toi|em)|(?:how many|how much) (?:\w+ ){0,3}(?:left|remaining)|my (?:plan|subscription|quota))\b/.test(words)) return "plans";
+  if ((asksPersonalCredit(words) && !namedPlanTiers(words).length) || /\b(con (?:duoc )?(?:bao nhieu|may) (?:luot|lan)|luot cua (?:minh|toi|em)|(?:how many|how much) (?:\w+ ){0,3}(?:left|remaining)|my (?:plan|subscription|quota))\b/.test(words)) return "plans";
   if (asksForTopPlan(words) || (namedPlanTiers(words).length && /\b(goi|quyen loi|co gi|duoc gi|khac|so voi|so sanh|gia|phi|luot|benefits?|features?|cost|vs)\b/.test(words))) return "plans";
   if (/(phan tich|de xuat|goi y).*(tien do|on tap|nen hoc)|review recommendations|what should i review|analy[sz]e.*progress/.test(words)) return "recommend";
   const help = matchHelp(words);

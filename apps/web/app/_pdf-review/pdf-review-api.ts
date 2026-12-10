@@ -36,7 +36,8 @@ export type PdfReviewProgress =
   | { type: "question"; index: number; page: number; fileIndex?: number; prompt: string; explanation: string };
 
 export type PdfCreditEntitlement = { enabled: boolean; limits: { maxFiles: number; maxPages: number; maxBytesPerFile: number };
-  granted: number; used: number; reserved: number; available: number; period: string; frozen: boolean; benchmark: boolean };
+  configured: boolean; granted: number; used: number; reserved: number; available: number; adjusted: number; period: string; frozen: boolean;
+  frozenAmount: number; resetsAt: string | null; benchmark: boolean };
 export type PdfEstimate = { enabled: boolean; limits: PdfCreditEntitlement["limits"]; totalPages: number; reusedDocuments: number;
   estimate: { minimum: number; maximum: number }; balance: PdfCreditEntitlement };
 type PdfTarget = { lessonId: string; draftVersionId: string } | { classId: string };
@@ -60,10 +61,6 @@ function generationBody(target: PdfTarget, files: File[], options: PdfOptions) {
 const generationEndpoint = (target: PdfTarget) => "lessonId" in target
   ? "/lessons/" + encodeURIComponent(target.lessonId) + "/pdf-review"
   : "/classes/" + encodeURIComponent(target.classId) + "/challenges/pdf-review";
-
-export async function pdfCreditEntitlement(token: string, signal: AbortSignal): Promise<PdfCreditEntitlement> {
-  return (await (await requestApiResponse("/pdf-review/entitlement", token, { signal })).json()).data;
-}
 
 export async function estimatePdfReview(token: string, target: PdfTarget, files: File[], options: PdfOptions, signal: AbortSignal): Promise<PdfEstimate> {
   return (await (await requestApiResponse(generationEndpoint(target) + "/estimate", token, { method: "POST", body: generationBody(target, files, options), signal })).json()).data;

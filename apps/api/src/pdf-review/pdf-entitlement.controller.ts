@@ -3,10 +3,9 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
 import { RolesGuard } from "../auth/roles.guard.js";
 import { Roles } from "../auth/roles.decorator.js";
-import { EmptyDto } from "../contract/dto.js";
+import { EmptyDto, PaginationDto } from "../contract/dto.js";
 import { ApiData } from "../contract/openapi.js";
 import { HybridStore } from "./hybrid-store.js";
-import { hybridAvailableForUser } from "./hybrid-policy.js";
 
 @ApiTags("PDF AI Credits")
 @ApiBearerAuth()
@@ -20,6 +19,13 @@ export class PdfEntitlementController {
   @Header("Cache-Control", "no-store")
   @ApiData()
   async entitlement(@Req() req: HttpRequest, @Query() _query: EmptyDto) {
-    return { enabled: hybridAvailableForUser(req.user!.clerkUserId), ...await this.store.balance(req.user!.clerkUserId) };
+    return this.store.entitlement(req.user!.clerkUserId);
+  }
+
+  @Get("credit-history")
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  history(@Req() req: HttpRequest, @Query() query: PaginationDto) {
+    return this.store.creditHistory(req.user!.clerkUserId, query.page, query.limit);
   }
 }

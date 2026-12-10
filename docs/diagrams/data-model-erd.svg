@@ -109,11 +109,13 @@
   <text x="60" y="354" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">5 COLL</text>
   <text x="88" y="356" fill="#332D29" font-size="11.5" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">AI Tutor &amp; Applications</text>
   <text x="44" y="386" fill="#332D29" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace"># ai_chat_accounts (adjustments)</text>
-  <text x="44" y="402" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace">  plan, trialUsed, bonusCredits</text>
+  <text x="44" y="402" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace">  paidWindows / activeCreditBucket</text>
   <text x="44" y="418" fill="#332D29" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace"># ai_chat_requests (TTL 7d)</text>
   <text x="44" y="434" fill="#332D29" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace"># ai_chat_knowledge (PDF RAG)</text>
   <text x="44" y="450" fill="#332D29" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace"># teacher_applications (proofs)</text>
   <text x="44" y="466" fill="#332D29" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace"># teacher_application_mail</text>
+  <text x="44" y="490" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace">Tutor jobs: order ID and local usage</text>
+  <text x="44" y="506" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace">PDF ledger: see AI pipeline diagram</text>
 
   <rect x="300" y="336" width="236" height="192" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
   <path d="M 300,368 H 536" stroke="#332D29" stroke-opacity="0.25" stroke-width="1"/>

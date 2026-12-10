@@ -246,7 +246,8 @@ test("Mongo replica set + HTTP integration with isolated accounts and model/Cler
       : lastModelInput.choices
       ? { topic: lastModelInput.question.includes("hình tròn") ? "avatar" : "admin" }
       : { answer: "你好 (nǐ hǎo) dùng để chào hỏi." };
-    res.end(JSON.stringify({ result: { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(modelOutput) } }] } }) + "\n");
+    res.end(JSON.stringify({ result: { choices: [{ finish_reason: "stop", message: { content: JSON.stringify(modelOutput) } }],
+      usage: { prompt_tokens: 120, completion_tokens: 25 } } }) + "\n");
   });
   await new Promise(resolve => upstream.listen(0, "127.0.0.1", resolve));
   t.after(() => { upstream.closeAllConnections(); upstream.close(); });
@@ -334,6 +335,7 @@ test("Mongo replica set + HTTP integration with isolated accounts and model/Cler
     hold = undefined;
     const completed = await finished(winner.requestId);
     assert.equal(completed.request.reply.generated, true);
+    assert.equal(completed.request.creditCharged, true);
     assert.equal(completed.entitlement.remaining, 4);
     assert.equal((await post(winner)).value.data.request.reply.text, completed.request.reply.text);
     assert.equal(calls, 1);
@@ -354,6 +356,8 @@ test("Mongo replica set + HTTP integration with isolated accounts and model/Cler
     const cancelled = await finished(payload.requestId);
     assert.equal(cancelled.request.state, "CANCELLED");
     assert.equal(cancelled.request.reply, undefined);
+    assert.equal(cancelled.request.creditCharged, false);
+    assert.equal(cancelled.entitlement.credits.available, 4);
     assert.equal((await chat()).value.data.entitlement.remaining, 4);
     modelState = "fail";
     const failure = await ask("Giải thích từ 明天.");
@@ -856,6 +860,7 @@ test("Mongo replica set + HTTP integration with isolated accounts and model/Cler
     const account = await reply("gói mình đang dùng còn bao nhiêu lượt AI Tutor?");
     assert.match(account.text, /đang dùng Teacher Pro và còn 997 lượt AI Tutor/);
     assert.match(account.text, /1\.000 lượt mỗi tháng.*hiệu lực đến/);
+    assert.match((await reply("Tôi đã dùng bao nhiêu Credit AI Tutor?")).text, /Đã dùng 3 lượt/);
 
     const free = await reply("goi mien phi co tinh nang gi vay");
     assert.equal(free.planTier, "free");

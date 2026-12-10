@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg id="c4-l3-ai-pipeline-root" viewBox="0 0 1040 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-l3-ai-pipeline-title c4-l3-ai-pipeline-desc">
   <title id="c4-l3-ai-pipeline-title">Context-Aware AI Tutor &amp; PDF Lesson Generation Pipeline</title>
-  <desc id="c4-l3-ai-pipeline-desc">Existing Local Chat and PDF queue with a separate seven-stage Hybrid PDF internal trial: authorize/hash, Qwen extraction, owner-scoped MongoDB knowledge, security gate, Gemini draft, Local validation, final gate and atomic credit settlement. Production Gemini is blocked.</desc>
+  <desc id="c4-l3-ai-pipeline-desc">Local AI Tutor and Hybrid PDF use separate allowances from Plan Catalog. Hybrid PDF checks source eligibility and cached knowledge before reservation, uses Gemini draft and Local validation in the internal trial, and settles into an append-only ledger. Refund hold uses subscription lineage, and PDF adjustments require an audited Admin transaction.</desc>
   <defs>
     <marker id="c4-l3-ai-pipeline-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#5C5149"/>
@@ -131,7 +131,7 @@
       <text x="96" y="640">01 · PDF check</text><text x="236" y="640">02 · Qwen</text><text x="376" y="640">03 · Knowledge</text><text x="516" y="640">04 · Security</text><text x="656" y="640">05 · Gemini</text><text x="796" y="640">06 · Validator</text><text x="936" y="640">07 · Final gate</text>
     </g>
     <g text-anchor="middle" font-size="10.5" fill="#5C5149">
-      <text x="96" y="668">Auth · hash · plan</text><text x="96" y="688">Estimate / reserve</text>
+      <text x="96" y="668">Auth · hash · plan</text><text x="96" y="688">Cache check → quote</text>
       <text x="236" y="668">Text / OCR / vision</text><text x="236" y="688">Exact source quotes</text>
       <text x="376" y="668">MongoDB chunks</text><text x="376" y="688">Owner + version</text>
       <text x="516" y="668">Approved user/hash</text><text x="516" y="688">Allowlist + quota</text>
@@ -142,12 +142,12 @@
     </g>
     <rect x="32" y="780" width="468" height="76" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
     <rect x="520" y="780" width="480" height="76" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
-    <text x="48" y="802" font-size="12" font-weight="700">Knowledge lifecycle + credit receipts</text>
-    <text x="48" y="822" font-size="11">7d abandoned / 30d orphaned · recheck active refs</text>
-    <text x="48" y="842" font-size="11">Failure: release all · result + commit atomic</text>
-    <text x="536" y="802" font-size="12" font-weight="700">Privacy boundary and backward compatibility</text>
-    <text x="536" y="822" font-size="11">Local chat · authorize refs · checked answers only</text>
-    <text x="536" y="842" font-size="11">Admin: metadata only · production egress blocked</text>
+    <text x="48" y="802" font-size="12" font-weight="700">PDF Credit estimate, reservation and settlement</text>
+    <text x="48" y="822" font-size="11">Reserve approved ceiling · commit measured usage · release remainder</text>
+    <text x="48" y="842" font-size="11">Failure, cancellation or lease expiry releases the full reservation</text>
+    <text x="536" y="802" font-size="12" font-weight="700">Plan Catalog, refund hold and Admin audit</text>
+    <text x="536" y="822" font-size="11">Tutor turns and PDF buckets share the subscription projection</text>
+    <text x="536" y="842" font-size="11">Hold by order · Admin adjustment appends ledger + audit</text>
     <rect x="32" y="878" width="968" height="104" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
     <text x="48" y="900" font-size="12" font-weight="700">Original PDF storage · backend authorization before every read</text>
     <text x="48" y="924" font-size="11">Save activity → ≤ 10 MiB: Cloudinary authenticated · signed API download (60s)</text>

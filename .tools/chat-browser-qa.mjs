@@ -25,7 +25,7 @@ const mock = {
     const subscribe=notify=>{listeners.add(notify);return()=>listeners.delete(notify);};
     export const useSession=()=>({session:useSyncExternalStore(subscribe,()=>session),isLoaded:true});`,
   "routing.js": "const params=new URLSearchParams(location.search); export const usePathname=()=>params.has('practice')?'/practice':'/'; export const useSearchParams=()=>params;",
-  "ui.js": "const t=(vi)=>vi; const profile={role:'student'}; export const useUi=()=>({t,profile});",
+  "ui.js": "import {useState} from 'react';const t=(vi)=>vi;const profile={role:'student'};export const useUi=()=>{const[entitlement,updateTutorCredits]=useState(null);return{t,profile,entitlement,updateTutorCredits};};",
   "image.js": "import React from 'react'; export default function Image({unoptimized,...props}) { return React.createElement('img',props); }",
   "link.js": "import React from 'react'; export default function Link(props) { return React.createElement('a',props); }",
   "entry.js": `import React from 'react'; import {createRoot} from 'react-dom/client'; import {WorkspaceChat} from ${JSON.stringify(component.replaceAll("\\", "/"))}; createRoot(document.getElementById('root')).render(React.createElement(WorkspaceChat));`,
