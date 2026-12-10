@@ -9,7 +9,7 @@ export type ChatItem = { id: string; input: ChatInput; createdAt: string; retryA
   state: "VALIDATING" | "QUEUED" | "THINKING" | "CANCELLING" | "COMPLETED" | "FAILED" | "CANCELLED";
   reply?: { text: string; code?: string; action?: Reference; sources?: Reference[]; generated?: boolean };
 };
-export type Entitlement = { paid: boolean; remaining: number; trialGranted: boolean;
+export type Entitlement = { paid: boolean; remaining: number; trialGranted: boolean; paidCreditFrozen?: boolean;
   plan: { id: "free" | "student_plus" | "teacher_pro" | "paid"; name: string; expiresAt: string | null };
   upgrade: { name: string; limit: number } | null };
 type ChatState = { role: ChatRole; entitlement: Entitlement; retentionDays: number; history: ChatItem[] };

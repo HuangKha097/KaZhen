@@ -12,6 +12,8 @@ import { UsersModule } from "../users/users.module.js";
 import { AdminAuditRepository, AdminAuditService } from "./admin-audit.service.js";
 import { AdminController } from "./admin.controller.js";
 import { AdminNotificationsController } from "./admin-notifications.controller.js";
+import { AdminHybridController } from "./admin-hybrid.controller.js";
+import { PdfReviewModule } from "../pdf-review/pdf-review.module.js";
 import {
   AdminConsoleSessionGuard,
   AdminIpAllowlistGuard,
@@ -42,8 +44,9 @@ import {
     ProgressModule,
     TeacherApplicationsModule,
     OpenWorkModule,
+    PdfReviewModule,
   ],
-  controllers: [AdminController, AdminNotificationsController],
+  controllers: [AdminController, AdminNotificationsController, AdminHybridController],
   providers: [
     AdminIndexesService,
     AdminAuditRepository,

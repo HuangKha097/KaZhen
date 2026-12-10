@@ -4,7 +4,16 @@ export function generationError(error: Partial<ApiError>, t: (vi: string, en: st
   switch (error.code) {
     case "PDF_REVIEW_INVALID": return t("Không đọc được tệp. Hãy chọn một PDF hợp lệ.", "Choose a readable PDF file.");
     case "PDF_REVIEW_PASSWORD": return t("Hãy tải lên bản PDF đã gỡ mật khẩu.", "Upload a copy without password protection.");
-    case "PDF_REVIEW_FILES": return t("Chọn tối đa 3 tệp PDF.", "Choose up to 3 PDF files.");
+    case "PDF_REVIEW_FILES": return t("Số PDF vượt giới hạn gói đang hiển thị.", "The PDF count exceeds your displayed plan limit.");
+    case "PDF_REVIEW_PAGES": return t("Tổng số trang PDF vượt giới hạn gói. Hãy chọn ít tài liệu hơn.", "The combined page count exceeds your plan limit. Select fewer documents.");
+    case "PDF_REVIEW_DUPLICATE_SELECTION": return t("Mỗi PDF chỉ nên chọn một lần.", "Select each PDF only once.");
+    case "PDF_REVIEW_CREDITS_INSUFFICIENT": return t("AI Credits chưa đủ cho mức tối đa của yêu cầu này.", "Your AI Credits do not cover this request's maximum.");
+    case "PDF_REVIEW_PROVIDER_QUOTA": return t("Hạn mức soạn bài đang tạm hết. Kiến thức đã đọc được giữ lại; bạn thử lại sau nhé.", "Generation quota is temporarily exhausted. Extracted knowledge is retained; try again later.");
+    case "PDF_REVIEW_EXTERNAL_DISABLED":
+    case "PDF_REVIEW_SECURITY_GATE": return t("Tài liệu cần được kiểm tra quyền sử dụng và bảo mật trước khi soạn bằng AI bên ngoài.", "This document needs a privacy and usage review before external AI generation.");
+    case "PDF_REVIEW_KNOWLEDGE_QUALITY":
+    case "PDF_REVIEW_KNOWLEDGE_COVERAGE":
+    case "PDF_REVIEW_VALIDATION": return t("Chưa đủ căn cứ bảo đảm chất lượng. Không trừ Credits; hãy kiểm tra tài liệu.", "There is not enough evidence to assure quality. No Credits were charged; review the source material.");
     case "PDF_REVIEW_FILE_COVERAGE": return t("Mỗi PDF cần ít nhất một câu và có nội dung đọc được. Hãy kiểm tra số câu và tệp trong nhật ký.", "Each PDF needs at least one question and readable content. Check the question count and the files in the log.");
     case "PDF_REVIEW_INCOMPLETE": return t("KaZhen chưa kiểm được đủ câu cho từng PDF. Xem số câu đã kiểm trong nhật ký trước khi thử lại.", "KaZhen could not verify enough questions for each PDF. See the activity log for the verified count before retrying.");
     case "PDF_REVIEW_SIZE":

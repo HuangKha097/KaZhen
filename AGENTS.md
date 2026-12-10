@@ -10,8 +10,8 @@ KaZhen là một **Distributed Monorepo** quản lý bằng `pnpm@12.6.0` trên 
 
 ```text
 apps/
-├── web/          # @kazhen/web — Next.js 16.3.6 (App Router), React 19.3.0, Tailwind CSS 4.3.3, Clerk SDK
-├── api/          # @kazhen/api — NestJS 12.1.1 Modular Monolith (/api/v1), Mongoose 9.10.2, Cloudinary, Resend
+├── web/          # @kazhen/web — Next.js 16.4.5 (App Router), React 19.3.0, Tailwind CSS 4.3.3, Clerk SDK
+├── api/          # @kazhen/api — NestJS 12.1.1 Modular Monolith (/api/v1), Mongoose 9.12.2, Cloudinary, Resend
 └── ai-service/   # @kazhen/ai-service — Node.js 24 HTTP gateway (cổng 3002) điều phối hàng đợi tới llama.cpp
 ```
 

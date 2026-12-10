@@ -2,8 +2,24 @@ import { useId } from "react";
 import { ACTIVITY_KINDS, INTERACTIVE_KINDS, type ActivityKind } from "../activity-kinds";
 import { useUi } from "../ui-provider";
 import { fieldClass, labelClass } from "./review-fields";
+import type { PdfEstimate, PdfReviewSources } from "./pdf-review-api";
 
-export const MAX_FILES = 3;
+export function PdfCreditSummary({ estimate, credits, approved, onApprove }: { estimate?: PdfEstimate; credits?: PdfReviewSources["credits"]; approved: boolean; onApprove: (value: boolean) => void }) {
+  const { t, locale } = useUi();
+  const amount = (milli: number) => (milli / 1000).toLocaleString(locale);
+  if (credits) return <p role="status" className="text-sm text-ink-muted">{t(`Đã dùng ${amount(credits.committed)} Credits; trả lại ${amount(credits.released)} Credits đã giữ.`, `Used ${amount(credits.committed)} Credits; released ${amount(credits.released)} reserved Credits.`)}</p>;
+  if (!estimate) return null;
+  const balance = estimate.balance;
+  return <div className="space-y-2 rounded-lg border border-line p-3 text-sm">
+    <p role="status">{t(`${estimate.totalPages} trang · ${estimate.reusedDocuments} tài liệu có kiến thức để tái dùng.`, `${estimate.totalPages} pages · ${estimate.reusedDocuments} documents ready for knowledge reuse.`)}</p>
+    {estimate.enabled && <>
+      <p>{t(`AI Credits thử nghiệm: ${amount(balance.available)} khả dụng / ${amount(balance.granted)} tổng; đã dùng ${amount(balance.used)}, đang giữ ${amount(balance.reserved)}. Chu kỳ ${balance.period}.`, `Trial AI Credits: ${amount(balance.available)} available / ${amount(balance.granted)} total; used ${amount(balance.used)}, reserved ${amount(balance.reserved)}. Cycle ${balance.period}.`)}</p>
+      <p>{t(`Ước tính 0–${amount(estimate.estimate.maximum)} Credits.`, `Estimate: 0–${amount(estimate.estimate.maximum)} Credits.`)}</p>
+      <label className="flex items-start gap-2"><input type="checkbox" checked={approved} onChange={event => onApprove(event.target.checked)} />
+        {t(`Cho phép dùng tối đa ${amount(estimate.estimate.maximum)} Credits. Chỉ trừ sau kiểm định; lỗi hệ thống được trả lại toàn bộ.`, `Approve up to ${amount(estimate.estimate.maximum)} Credits. Charged after validation; system failures release the full reservation.`)}</label>
+    </>}
+  </div>;
+}
 
 export type GenerationOptions = {
   requirements: string;
@@ -16,6 +32,8 @@ export type GenerationOptions = {
 type Props = {
   files: File[];
   maxQuestions: number;
+  maxFiles: number;
+  maxPages: number;
   disabled: boolean;
   options: GenerationOptions;
   activityType?: ActivityKind;
@@ -25,7 +43,7 @@ type Props = {
   onRemoveFile: (index: number) => void;
 };
 
-export function ReviewUploadFields({ files, maxQuestions, disabled, options, activityType, onActivityTypeChange, onChange, onAddFiles, onRemoveFile }: Props) {
+export function ReviewUploadFields({ files, maxQuestions, maxFiles, maxPages, disabled, options, activityType, onActivityTypeChange, onChange, onAddFiles, onRemoveFile }: Props) {
   const { t } = useUi();
   const fileHintId = useId();
   const minQuestions = Math.max(activityType === "matching" ? 2 : 1, files.length);
@@ -47,10 +65,11 @@ export function ReviewUploadFields({ files, maxQuestions, disabled, options, act
             <input className="absolute inset-0 size-full cursor-pointer opacity-0" type="file" accept="application/pdf,.pdf" multiple aria-describedby={fileHintId}
               onChange={event => { onAddFiles(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = ""; }} />
             <span aria-hidden="true" className="shrink-0 rounded-lg bg-lavender px-3 py-1.5">{t("Chọn tệp", "Choose files")}</span>
-            <span aria-hidden="true" className="min-w-0 truncate pr-2 font-normal text-ink-muted">{t(`${files.length}/${MAX_FILES} tệp đã chọn`, `${files.length}/${MAX_FILES} files selected`)}</span>
+            <span aria-hidden="true" className="min-w-0 truncate pr-2 font-normal text-ink-muted">{t(`${files.length}/${maxFiles} tệp đã chọn`, `${files.length}/${maxFiles} files selected`)}</span>
           </span>
         </label>
-        <p id={fileHintId} className="text-xs text-ink-muted">{t("Tối đa 3 tệp, mỗi tệp 25 MiB. Chọn 1 tệp để giới hạn khoảng trang.", "Up to 3 files, 25 MiB each. Choose 1 file to set a page range.")}</p>
+        <p id={fileHintId} className="text-xs text-ink-muted">{t(`Tối đa ${maxFiles} tệp, tổng ${maxPages} trang. Mỗi tệp 25 MiB.`, `Up to ${maxFiles} files and ${maxPages} pages combined. 25 MiB per file.`)}</p>
+        {!!files.length && <p className="text-xs text-ink-muted">{t(`Tổng dung lượng: ${(files.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(1)} MiB.`, `Total size: ${(files.reduce((sum, file) => sum + file.size, 0) / 1024 / 1024).toFixed(1)} MiB.`)}</p>}
         {files.length > 0 && <ul className="divide-y divide-line rounded-xl border border-line px-3 text-sm">
           {files.map((file, index) => <li key={`${file.name}:${file.size}:${file.lastModified}`} className="flex items-center justify-between gap-2">
             <span className="min-w-0 break-words py-2">{file.name}</span>

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 export const PDF_REVIEW_MAX_BYTES = 25 * 1024 * 1024;
 export const PDF_REVIEW_MAX_FILES = 3;
+export const PDF_UPLOAD_MAX_FILES = 4;
 export const PDF_REVIEW_MAX_QUESTIONS = 50;
 export const PDF_REVIEW_MAX_READING_CHARS = 18_000;
 const OCR_MAX_EDGE = 1_800;
@@ -103,6 +104,10 @@ export async function renderReviewPage(file: { buffer: Buffer } | undefined, num
   });
 }
 
+export async function reviewPdfPageCount(bytes: Buffer, signal: AbortSignal) {
+  return withReviewPdf(bytes, signal, async doc => doc.numPages);
+}
+
 export interface PdfPageProgress {
   page: number;
   processed: number;
@@ -123,13 +128,14 @@ export async function extractReviewPages(
   bytes: Buffer,
   range: { startPage?: number; endPage?: number },
   signal: AbortSignal,
-  { recognize, onPage, inspectImage, ocrLimit, visualLimit, sufficientTextPages }: {
+  { recognize, onPage, inspectImage, ocrLimit, visualLimit, sufficientTextPages, requireCoverage }: {
     recognize?: (image: Buffer) => Promise<string>;
     onPage?: (progress: PdfPageProgress) => void;
     inspectImage?: (image: Buffer, signal: AbortSignal) => Promise<string>;
     ocrLimit: number;
     visualLimit: number;
     sufficientTextPages?: number;
+    requireCoverage?: boolean;
   },
 ) {
   return withReviewPdf(bytes, signal, async doc => {
@@ -141,6 +147,8 @@ export async function extractReviewPages(
     const pages: ReviewPage[] = [];
     const visualPages: number[] = [];
     const unreadVisualPages: number[] = [];
+    const meaningfulVisualPages = new Set<number>();
+    let extractedChars = 0;
     let ocrError: HttpException | undefined;
     const report = (page: number, stage: PdfPageProgress["stage"]) => onPage?.({
       page, processed: page - first + 1, total: last - first + 1, stage,
@@ -152,6 +160,14 @@ export async function extractReviewPages(
         const content = await page.getTextContent();
         signal.throwIfAborted();
         const text = content.items.flatMap(item => "str" in item ? [item.str + (item.hasEOL ? "\n" : " ")] : []).join("").trim();
+        extractedChars += text.length;
+        if (text.length > 1_000_000 || extractedChars > 4_000_000) throw pdfReviewError("RESOURCE_LIMIT", "The PDF text exceeds safe processing limits.", 422);
+        if (requireCoverage) {
+          const { OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+          const operators = (await page.getOperatorList()).fnArray;
+          if (operators.some(op => op === OPS.paintImageXObject || op === OPS.paintInlineImageXObject || op === OPS.paintImageXObjectRepeat || op === OPS.paintInlineImageXObjectGroup) ||
+              operators.filter(op => op === OPS.constructPath).length >= 6) meaningfulVisualPages.add(number);
+        }
         pages.push({ page: number, text, method: "text" });
         report(number, "read");
       } finally {
@@ -184,7 +200,7 @@ export async function extractReviewPages(
 
     if (inspectImage) {
       const { OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-      const eligible = pages.filter(page => page.method !== "ocr");
+      const eligible = pages.filter(page => requireCoverage || page.method !== "ocr");
       const preferred = spreadPages(eligible.filter(page => visualCue.test(page.text)), visualLimit);
       const preferredPages = new Set(preferred.map(page => page.page));
       const sampled = spreadPages(eligible.filter(page => !preferredPages.has(page.page)), visualLimit * 3);
@@ -216,6 +232,11 @@ export async function extractReviewPages(
     }
 
     const skippedPages = pages.filter(page => !page.visual && !hasText(page.text)).map(page => page.page);
+    if (requireCoverage) {
+      for (const page of meaningfulVisualPages) if (!inspectImage || skippedPages.includes(page)) {
+        if (!unreadVisualPages.includes(page)) unreadVisualPages.push(page);
+      }
+    }
     for (const number of skippedPages) report(number, "skipped");
     return { pages: pages.filter(page => page.visual || hasText(page.text)), totalPages: doc.numPages,
       skippedPages, visualPages, unreadVisualPages, ocrError };

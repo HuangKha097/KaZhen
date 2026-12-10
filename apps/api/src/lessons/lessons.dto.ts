@@ -136,6 +136,12 @@ export class UpdateLessonDto extends LessonReviewSettingsDto {
 }
 
 export class ActivityUnitDto {
+  @ApiPropertyOptional({ description: "Server-owned language knowledge reference; verified on save" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  knowledgeId?: string;
+
   @ApiProperty({ description: "ID duy nhất của câu hỏi hoặc cặp ghép trong hoạt động", example: "u1" })
   @IsString()
   @IsNotEmpty()

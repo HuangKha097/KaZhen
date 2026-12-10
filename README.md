@@ -26,11 +26,11 @@ KaZhen là nền tảng học và luyện tập tiếng Trung tích hợp trí t
 
 | Tầng | Công nghệ sử dụng |
 | --- | --- |
-| **Frontend (`apps/web`)** | Next.js `16.3.6` (App Router), React `19.3.0`, Tailwind CSS `4.3.3`, Motion |
+| **Frontend (`apps/web`)** | Next.js `16.4.5` (App Router), React `19.3.0`, Tailwind CSS `4.3.3`, Motion |
 | **Backend (`apps/api`)** | NestJS `12.1.1`, TypeScript `6.0.3`, REST/NDJSON dưới `/api/v1`, `class-validator` |
 | **AI Gateway (`apps/ai-service`)** | Node.js `24` HTTP Server (hàng đợi ưu tiên 1 slot, circuit breaker) |
 | **Local AI (`llama.cpp`)** | `Qwen3.5-4B` (GGUF Q4_K_M), `PaddleOCR-VL-1.6`, tùy chọn `multilingual-e5-small` |
-| **Database** | MongoDB Atlas (Replica Set, Mongoose `9.10.2`, multi-document transactions) |
+| **Database** | MongoDB Atlas (Replica Set, Mongoose `9.12.2`, multi-document transactions) |
 | **Authentication & Media** | Clerk (`@clerk/nextjs`, `@clerk/backend`, Svix webhooks), Cloudinary (`authenticated` proxy stream) |
 | **Email & Backup DR** | Resend REST Outbox, GitHub Actions (`BSON EJSON + gzip + AES-256-GCM`, giữ 7 bản) |
 | **Workspace & Hạ tầng** | `pnpm@12.6.0` Monorepo, Node.js `24.21.0 LTS`, Docker Compose, Vercel & Render |

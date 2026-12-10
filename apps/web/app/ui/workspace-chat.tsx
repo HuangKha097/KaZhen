@@ -1,4 +1,5 @@
 "use client";
+import { ChatMarkdown } from "./chat-markdown";
 
 import { useSession } from "@clerk/nextjs";
 import { BarChart3, BookOpen, ChevronRight, Copy, FileText, GraduationCap, Info, Send, Sparkles, Square, X } from "lucide-react";
@@ -298,6 +299,7 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
   const visibleRole = role ?? profile?.role ?? "student";
   const remaining = usage?.remaining;
   const useText = remaining === undefined ? t("AI Tutor", "AI Tutor")
+    : usage?.paidCreditFrozen ? t(`Credit trả phí tạm khóa · ${remaining} lượt độc lập`, `Paid credits held · ${remaining} independent turns`)
     : usage?.paid ? t(`AI Tutor · còn ${remaining} lượt`, `AI Tutor · ${remaining} left`)
       : !usage?.trialGranted ? t("AI Tutor · xác minh email", "AI Tutor · verify email")
         : t(`AI Tutor: còn ${remaining} lượt trải nghiệm`, `AI Tutor: ${remaining} trial turns left`);
@@ -351,7 +353,7 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
         {items.map(item => <article className="chat-exchange" key={item.id}>
           <div className="chat-bubble chat-user-message">{item.input.message}</div>
           {item.reply && <div className="chat-bubble chat-bot-message">
-            <p>{item.reply.text}</p>
+            <ChatMarkdown text={item.reply.text} />
             {item.reply.action?.href && <Link className="chat-link" href={item.reply.action.href} onClick={close}>{item.reply.action.title}<ChevronRight size={15} /></Link>}
             {item.reply.code === "PLAN_REQUIRED" && usage?.upgrade && <p className="chat-upgrade"><strong>{usage.upgrade.name}</strong> · {t(`${usage.upgrade.limit} lượt AI Tutor mỗi tháng`, `${usage.upgrade.limit} AI Tutor turns per month`)}</p>}
             {!!item.reply.sources?.length && <ul className="chat-sources">{item.reply.sources.map(source => <li key={source.title}>{source.href
@@ -389,8 +391,9 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
         {notice && <p className="chat-notice" role="status">{notice}{" "}{!sessionExpired && (uncertain
           ? <button type="button" disabled={blocked} onClick={() => void send(uncertain.message, { recover: uncertain })}>{t("Khôi phục", "Recover")}</button>
           : <button type="button" disabled={submitting} onClick={() => setRefresh(value => value + 1)}>{t("Tải lại", "Refresh")}</button>)}</p>}
-        {usage && !usage.paid && usage.trialGranted && remaining === 2 && usage.upgrade && <Link className="chat-small-action" href="/upgrade-plans">{t(`Xem ${usage.upgrade.name} và hạn mức theo tháng`, `Explore ${usage.upgrade.name} and its monthly allowance`)}</Link>}
-        {usage && !usage.paid && usage.trialGranted && remaining === 1 && <p className="chat-status">{t("Bạn còn lượt trải nghiệm cuối cùng.", "You have one trial turn remaining.")}</p>}
+        {usage && !usage.paidCreditFrozen && !usage.paid && usage.trialGranted && remaining === 2 && usage.upgrade && <Link className="chat-small-action" href="/upgrade-plans">{t(`Xem ${usage.upgrade.name} và hạn mức theo tháng`, `Explore ${usage.upgrade.name} and its monthly allowance`)}</Link>}
+        {usage && !usage.paidCreditFrozen && !usage.paid && usage.trialGranted && remaining === 1 && <p className="chat-status">{t("Bạn còn lượt trải nghiệm cuối cùng.", "You have one trial turn remaining.")}</p>}
+        {usage?.paidCreditFrozen && <p className="chat-status" role="status">{t("Credit trả phí liên quan đến yêu cầu hoàn tiền đang được tạm khóa trong thời gian xét duyệt.", "Paid credits related to your refund request are held during review.")}</p>}
         {authenticated && !sessionExpired && <form className="chat-composer" onSubmit={event => { event.preventDefault(); if (!composing.current) void send(draft); }}>
           <textarea rows={1} maxLength={maxLength} value={draft} aria-label={t("Tin nhắn", "Message")}
             placeholder={t("Nhập tin nhắn…", "Type a message…")} onChange={event => setDraft(event.target.value)}

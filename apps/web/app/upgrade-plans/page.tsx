@@ -206,6 +206,7 @@ export default function UpgradePlansPage() {
         t("Gợi ý trong lúc làm bài luyện", "Hints while practising"),
         catalog?.trial ? t(`${catalog.trial} lượt AI Tutor dùng thử`, `${catalog.trial} AI Tutor trial turns`) : undefined,
         t("Giáo viên Free: tối đa 5 lớp học, 10 học viên/lớp", "Free Teacher: up to 5 classes, 10 students/class"),
+        catalog?.plans.free.pdfLimits ? t(`Giáo viên: ${catalog.plans.free.pdfLimits.maxFiles} PDF, tổng ${catalog.plans.free.pdfLimits.maxPages} trang mỗi yêu cầu`, `Teachers: ${catalog.plans.free.pdfLimits.maxFiles} PDFs, ${catalog.plans.free.pdfLimits.maxPages} pages combined per request`) : undefined,
       ],
     },
     {
@@ -229,7 +230,7 @@ export default function UpgradePlansPage() {
         tutorTurns("teacher_pro"),
         t("Không giới hạn số lớp học và học viên mỗi lớp", "Unlimited classes and students per class"),
         t("Trợ lý hướng dẫn soạn và quản lý bài", "Guidance for creating and managing lessons"),
-        t("Soạn bài ôn từ PDF với quyền giảng viên", "Create PDF-based practice with teacher access"),
+        catalog?.plans.teacher_pro.pdfLimits ? t(`Soạn bài từ ${catalog.plans.teacher_pro.pdfLimits.maxFiles} PDF, tổng ${catalog.plans.teacher_pro.pdfLimits.maxPages} trang`, `Create practice from ${catalog.plans.teacher_pro.pdfLimits.maxFiles} PDFs, ${catalog.plans.teacher_pro.pdfLimits.maxPages} pages combined`) : t("Soạn bài ôn từ PDF với quyền giảng viên", "Create PDF-based practice with teacher access"),
       ],
     },
   ] as const;

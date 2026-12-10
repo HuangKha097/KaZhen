@@ -1,4 +1,6 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
+import { HybridEngine, type HybridExecution, type PdfActor } from "./hybrid-engine.js";
+import { hybridAvailableForUser } from "./hybrid-policy.js";
 import { cleanSource, PDF_REVIEW_MAX_FILES, PDF_REVIEW_MAX_READING_CHARS, pdfReviewError, validateReviewPdf } from "./pdf-review-document.js";
 import { completion, createImageReaders, loadPdfReviewModels } from "./ai-service-client.js";
 import { planSourceBatches, QUESTIONS_PER_CALL } from "./source-batches.js";
@@ -11,11 +13,18 @@ const MAX_REFILL_ROUNDS = 2;
 @Injectable()
 export class PdfReviewService {
   private busy = false;
+  constructor(@Optional() private readonly hybrid?: HybridEngine) {}
 
-  async generate(input: PdfFile | PdfFile[] | undefined, options: PdfReviewOptions, requestSignal: AbortSignal, onProgress?: (progress: PdfReviewProgress) => void) {
+  async estimate(files: PdfFile[] | undefined, options: PdfReviewOptions, signal: AbortSignal, actor: PdfActor) {
+    if (!this.hybrid || !files?.length) throw pdfReviewError("INVALID", "Attach PDFs to estimate generation.");
+    for (const file of files) validateReviewPdf(file);
+    return { enabled: hybridAvailableForUser(actor.userId), ...await this.hybrid.estimate(files, options, actor, signal) };
+  }
+
+  async generate(input: PdfFile | PdfFile[] | undefined, options: PdfReviewOptions, requestSignal: AbortSignal, onProgress?: (progress: PdfReviewProgress) => void, actor?: PdfActor) {
     const files = Array.isArray(input) ? input : input ? [input] : [];
     if (!files.length) throw pdfReviewError("INVALID", "Upload a valid PDF file.");
-    if (files.length > PDF_REVIEW_MAX_FILES) throw pdfReviewError("FILES", "Upload at most three PDF files.");
+    if ((!actor || !this.hybrid) && files.length > PDF_REVIEW_MAX_FILES) throw pdfReviewError("FILES", "Upload at most three PDF files.");
     if (options.activityType === "matching" && options.count < 2) throw pdfReviewError("MATCH_COUNT", "Word matching needs at least two pairs.");
     if (options.count < files.length) throw pdfReviewError("FILE_COVERAGE", "Request at least one question for each PDF.", 422);
     if (files.length > 1 && (options.startPage !== undefined || options.endPage !== undefined)) {
@@ -28,14 +37,34 @@ export class PdfReviewService {
     const deadline = AbortSignal.timeout(45 * 60_000);
     const signal = AbortSignal.any([requestSignal, deadline]);
     try {
+      if (actor && this.hybrid) await this.hybrid.inspect(files, options, actor, signal);
+      if (actor && hybridAvailableForUser(actor.userId)) {
+        if (!actor || !this.hybrid) throw pdfReviewError("CONFIGURATION", "Hybrid AI requires authenticated generation context.", 503);
+        return await this.hybrid.run(files, options, actor, signal, onProgress, execution => this.generateSources(files, options, signal, onProgress, execution));
+      }
+      return await this.generateSources(files, options, signal, onProgress);
+    } catch (error) {
+      if (signal.aborted) throw pdfReviewError("TIMEOUT", "PDF processing did not complete in time.", 504);
+      throw error;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async generateSources(files: PdfFile[], options: PdfReviewOptions, signal: AbortSignal, onProgress?: (progress: PdfReviewProgress) => void, execution?: HybridExecution) {
+    const setup = async () => {
       const { model, ocr } = await loadPdfReviewModels(signal);
       const complete = (prompt: object) => completion(model, prompt, signal);
-      const { pages: preparedPages, documents } = await readSources(files, options, signal, createImageReaders(model, ocr, signal), onProgress);
+      return { complete, prepared: await readSources(files, options, signal, createImageReaders(model, ocr, signal), onProgress) };
+    };
+      const { complete, prepared } = execution ?? await setup();
+      const draftComplete = execution?.draft ?? complete;
+      const { pages: preparedPages, documents } = prepared;
       const remainingByFile = files.map((_, index) => Math.floor(options.count / files.length) + Number(index < options.count % files.length));
       const { skippedPages, ocrPages, visualPages, unreadVisualPages } = documents[0]!;
       const sourceDetails = { skippedPages, ocrPages, visualPages, unreadVisualPages, ...(documents.length > 1 ? { documents } : {}) };
       if (options.activityType && options.activityType !== "quiz") {
-        const activity = await generatePdfPractice(complete, preparedPages, remainingByFile, options, options.activityType, onProgress);
+        const activity = await generatePdfPractice(draftComplete, preparedPages, remainingByFile, options, options.activityType, onProgress, execution ? complete : undefined, execution?.retry);
         return { activity, ...sourceDetails };
       }
       const batches = planSourceBatches(preparedPages, remainingByFile, options.requirements);
@@ -51,6 +80,7 @@ export class PdfReviewService {
           if (refillRounds >= MAX_REFILL_ROUNDS) break;
           batches.push(...planSourceBatches(preparedPages, remainingByFile, options.requirements, usedPages));
           refillRounds++;
+          execution?.retry();
         }
         const { pages, quotas } = batches[index]!;
         const questionsPerBatch = quotas.reduce((sum, quota) => sum + quota, 0);
@@ -64,7 +94,7 @@ export class PdfReviewService {
         }
         onProgress?.({ type: "batch", batch: index + 1, total: totalBatches,
           firstPage: pages[0]!.page, lastPage: pages.at(-1)!.page, questions: questionsPerBatch, sources: [...spans.values()] });
-        const source = pages.map(({ sourceId, text, fileIndex, page }) => ({ page: sourceId, text, document: fileIndex + 1,
+        const source = pages.map(({ sourceId, text, knowledge, fileIndex, page }) => ({ page: sourceId, text, knowledge, document: fileIndex + 1,
           ...(files.length > 1 ? { physicalPage: page } : {}) }));
         const documentQuotas = quotas.flatMap((count, index) => count ? [{ document: index + 1, count }] : []);
         const backupDocuments = !refillRounds && documentQuotas.length > 1 && questionsPerBatch < QUESTIONS_PER_CALL
@@ -74,7 +104,7 @@ export class PdfReviewService {
         const context = { pages, source, requirements, language };
         const existingQuestions = refillRounds ? questions.filter(question => quotas[question.sourceFileIndex ?? 0])
           .slice(-8).map(question => question.prompt.slice(0, 140)) : undefined;
-        const draft = (await writeDraft(complete, context, { documentQuotas, backupDocuments, draftLimit, existingQuestions }))
+        const draft = (await writeDraft(draftComplete, context, { documentQuotas, backupDocuments, draftLimit, existingQuestions }))
           .filter(question => !seen.has(cleanSource(question.prompt).toLowerCase()));
         const stage = { type: "check" as const, batch: index + 1, total: totalBatches, reviewed: draft.length };
         onProgress?.(stage);
@@ -105,11 +135,5 @@ export class PdfReviewService {
       if (questions.length !== options.count) throw pdfReviewError("INCOMPLETE", "Could not verify the requested number of questions for every PDF.", 422);
       const readingText = [...new Set(summaries)].join("\n\n").slice(0, PDF_REVIEW_MAX_READING_CHARS);
       return { questions, readingText, ...sourceDetails };
-    } catch (error) {
-      if (signal.aborted) throw pdfReviewError("TIMEOUT", "PDF processing did not complete in time.", 504);
-      throw error;
-    } finally {
-      this.busy = false;
-    }
   }
 }

@@ -34,7 +34,8 @@ export async function loadPdfReviewModels(requestSignal: AbortSignal) {
   }
 }
 
-export async function completion(model: LocalModel, body: object, requestSignal: AbortSignal, timeoutMs = model.kind === "OCR" ? 150_000 : 420_000) {
+export async function completion(model: LocalModel, body: object, requestSignal: AbortSignal, timeoutMs = model.kind === "OCR" ? 150_000 : 420_000,
+    onUsage?: (tokens: number) => void) {
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([requestSignal, timeout]);
   const unavailableCode = model.kind === "AI" ? "UNAVAILABLE" : "OCR_UNAVAILABLE";
@@ -62,7 +63,12 @@ export async function completion(model: LocalModel, body: object, requestSignal:
     throw pdfReviewError("UPSTREAM", "The local model did not return a usable response.", 502);
   }
   try {
-    const result = await response.json() as { choices?: { finish_reason?: string; message?: { content?: unknown } }[] };
+    const result = await response.json() as { choices?: { finish_reason?: string; message?: { content?: unknown } }[]; usage?: { total_tokens?: number } };
+    if (onUsage) {
+      const tokens = result.usage?.total_tokens;
+      if (!Number.isSafeInteger(tokens) || tokens! < 0) throw new Error("Missing local metering");
+      onUsage(tokens!);
+    }
     const choice = result.choices?.[0];
     const content = choice?.message?.content;
     if (typeof content !== "string" || !content.trim() || choice?.finish_reason === "length") throw new Error("Incomplete model response");
@@ -73,7 +79,7 @@ export async function completion(model: LocalModel, body: object, requestSignal:
   }
 }
 
-export function createImageReaders(model: LocalModel, ocr: LocalModel | undefined, signal: AbortSignal) {
+export function createImageReaders(model: LocalModel, ocr: LocalModel | undefined, signal: AbortSignal, onVisionUsage?: (tokens: number) => void) {
   const recognize = ocr && ((image: Buffer) => completion(ocr, {
     max_tokens: 2_000,
     messages: [{ role: "user", content: [
@@ -90,6 +96,6 @@ export function createImageReaders(model: LocalModel, ocr: LocalModel | undefine
         { type: "text", text: "In diagrams, photos, charts or tables, record clearly visible cues useful for a Chinese language exercise. Transcribe visible Chinese labels exactly and state relevant scene details briefly. Ignore layout and decoration. Never guess illegible details. Return NONE if there is no useful visual information." },
         { type: "image_url", image_url: { url: "data:image/jpeg;base64," + image.toString("base64") } },
       ] }],
-  }, imageSignal, 70_000) : undefined;
+  }, imageSignal, 70_000, onVisionUsage) : undefined;
   return { recognize, inspectImage };
 }

@@ -24,6 +24,7 @@ import {
   type PaymentOrder,
 } from "../../../billing-api";
 import { useUi } from "../../../ui-provider";
+import { RefundAction } from "../../../ui/refund-action";
 import "../../plans.css";
 
 export default function CheckoutOrderPage() {
@@ -34,6 +35,8 @@ export default function CheckoutOrderPage() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
 
   const [order, setOrder] = useState<PaymentOrder | null>(null);
+  const [refundStatus, setRefundStatus] = useState("");
+  useEffect(() => setRefundStatus(""), [orderId]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [pollingError, setPollingError] = useState(false);
@@ -298,8 +301,8 @@ export default function CheckoutOrderPage() {
         <section className="checkout-card" aria-labelledby="checkout-qr-heading">
           <div className="checkout-card-head">
             <h2 id="checkout-qr-heading">
-              <QrCode size={19} aria-hidden="true" />
-              <span>{t("Quét mã VietQR để chuyển khoản", "Scan VietQR to pay")}</span>
+              {isPaid ? <CheckCircle2 size={19} aria-hidden="true" /> : <QrCode size={19} aria-hidden="true" />}
+              <span>{isPaid ? t("Thông tin giao dịch đã thanh toán", "Payment receipt") : t("Quét mã VietQR để chuyển khoản", "Scan VietQR to pay")}</span>
             </h2>
             {isPending && (
               <span className="checkout-timer-pill" aria-label={t("Thời gian giữ đơn còn lại", "Order time remaining")}>
@@ -321,13 +324,13 @@ export default function CheckoutOrderPage() {
                 <CheckCircle2 size={20} aria-hidden="true" />
                 <div>
                   <strong>
-                    {t(
+                    {refundStatus === "REFUNDED" ? t("Giao dịch đã được hoàn tiền.", "This payment has been refunded.") : t(
                       "Thanh toán thành công! Gói thành viên của bạn đã được kích hoạt.",
                       "Payment confirmed! Your membership plan is now active.",
                     )}
                   </strong>
                   <p>
-                    {t(
+                    {refundStatus === "REFUNDED" ? t("Quyền lợi thuộc giao dịch đã được cập nhật sau hoàn tiền.", "Entitlements for this payment have been updated.") : t(
                       "Quyền lợi AI Tutor và lớp học đã được cập nhật ngay trên tài khoản của bạn.",
                       "Your AI Tutor quota and classroom entitlements are active immediately.",
                     )}
@@ -528,6 +531,7 @@ export default function CheckoutOrderPage() {
               </Link>
             )}
           </div>
+          {isPaid && <div className="mt-4"><RefundAction orderId={order.id} onStatus={setRefundStatus} /></div>}
         </section>
 
         {/* Right Column: Immutable Order Summary & Notices */}

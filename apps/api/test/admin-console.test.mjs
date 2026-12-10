@@ -20,7 +20,11 @@ import {
   computeAuditEventHash,
 } from "../dist/admin/admin-audit.service.js";
 import { AdminController } from "../dist/admin/admin.controller.js";
+import { AdminRefundController, RefundController } from "../dist/billing/refund.controller.js";
+import { RefundService } from "../dist/billing/refund.service.js";
 import { AdminNotificationsController } from "../dist/admin/admin-notifications.controller.js";
+import { AdminHybridController } from "../dist/admin/admin-hybrid.controller.js";
+import { HybridStore } from "../dist/pdf-review/hybrid-store.js";
 import { NotificationService } from "../dist/notifications/notification.service.js";
 import {
   escapeSpreadsheetCell,
@@ -563,8 +567,22 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
   const publishCalls = [];
   const testPromotionId = "507f1f77bcf86cd799439012";
   Module({
-    controllers: [AdminController, AdminNotificationsController, MeController, UsersController, ProbePublicController],
+    controllers: [AdminController, AdminNotificationsController, AdminHybridController, AdminRefundController, RefundController, MeController, UsersController, ProbePublicController],
     providers: [
+      { provide: HybridStore, useValue: {
+        async adminOverview() { return { states: [], providerCost: null }; },
+        async adminLedger(page, limit) { return { items: [], page, limit, total: 0 }; },
+        async adminKnowledge(page, limit) { return { items: [], page, limit, total: 0 }; },
+        async adminJobs(page, limit) { return { items: [], page, limit, total: 0 }; },
+      } },
+      { provide: RefundService, useValue: {
+        async eligibility(userId, orderId) { return { eligible: userId === "user_student", orderId }; },
+        async create(userId, orderId, dto) { return { userId, orderId, reason: dto.reason }; },
+        async overview() { return { total: 0, refundedAmountVnd: 0 }; },
+        async list() { return { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } }; },
+        async detail(id) { return { id, status: "PENDING" }; },
+        async review(id, dto) { return { id, status: dto.action === "APPROVE" ? "APPROVED" : "REJECTED" }; },
+      } },
       { provide: getConnectionToken(), useValue: fakeConnection },
       { provide: getModelToken("AdminPrincipal"), useValue: principalModel },
       { provide: getModelToken("AdminConsoleSession"), useValue: sessionModel },
@@ -679,7 +697,7 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
     const nonAdmin = await api("/admin/me", { token: "user_student|1|s1" });
     assert.equal(nonAdmin.status, 404);
     assert.equal(nonAdmin.headers.get("cache-control"), "no-store");
-    for (const path of ["/admin/payments/overview", "/admin/payments/orders", "/admin/payments/transactions"]) {
+    for (const path of ["/admin/payments/overview", "/admin/payments/orders", "/admin/payments/transactions", "/admin/payments/refunds", "/admin/payments/refunds/overview", "/admin/payments/refunds/507f1f77bcf86cd799439011"]) {
       assert.equal((await api(path, {token:"user_student|1|s1"})).status,404);
     }
     assert.equal((await api("/admin/payments/transactions/507f1f77bcf86cd799439011/reconcile", {
@@ -717,6 +735,39 @@ test("HTTP Guard Chain, Intents 4-Eyes, Audit Chain & Excel Streaming, Trust Pro
     assert.equal(allowedHop.status, 200);
     assert.equal(allowedHop.json.data.adminId, "admin_super_1");
     delete process.env.ADMIN_IP_ALLOWLIST;
+  });
+
+  await t.test("Hybrid Admin read APIs enforce guard chain, bounded DTOs and secret-free responses", async () => {
+    for (const token of ["user_student|1|s1", "user_teacher|1|s1", "admin_super_1|-1|s3"]) {
+      assert.equal((await api("/admin/ai/hybrid/overview", { token })).status, 404);
+    }
+    const token = "admin_super_1|1|hybrid_read";
+    const overview = await api("/admin/ai/hybrid/overview", { token });
+    assert.equal(overview.status, 200);
+    assert.equal(overview.json.data.provider.productionEnabled, false);
+    assert.equal(overview.json.data.providerCost, null);
+    assert.equal((await api("/admin/ai/hybrid/ledger?limit=101", { token })).status, 400);
+    assert.equal((await api("/admin/ai/hybrid/ledger?prompt=forged", { token })).status, 400);
+    assert.equal((await api("/admin/ai/hybrid/ledger?page=1&limit=10", { token })).status, 200);
+    assert.equal((await api("/admin/ai/hybrid/knowledge?state=ready", { token })).status, 200);
+    assert.equal((await api("/admin/ai/hybrid/jobs?limit=10", { token })).status, 200);
+  });
+
+  await t.test("Refund routes enforce admin MFA/permissions and strict financial DTOs", async () => {
+    const id = "507f1f77bcf86cd799439011";
+    const body = { action: "APPROVE", operationKey: "refund_review", expectedRevision: 1, reviewToken: "a".repeat(64), reason: "Đã xem đầy đủ thông tin đối soát" };
+    const path = `/admin/payments/refunds/${id}/review`;
+    assert.equal((await api(path, { token: "user_student|1|refund_user", method: "POST", body })).status, 404);
+    assert.equal((await api(path, { token: "admin_super_1|25|refund_l2", method: "POST", body })).status, 403);
+    assert.equal((await api(path, { token: "admin_super_1|1|refund_ok", method: "POST", body: { ...body, amountVnd: 1 } })).status, 400);
+    assert.equal((await api(path, { token: "admin_super_1|1|refund_ok", method: "POST", body: { ...body, reason: "" } })).status, 400);
+    const accepted = await api(path, { token: "admin_super_1|1|refund_ok", method: "POST", body });
+    assert.equal(accepted.status, 201); assert.equal(accepted.json.data.status, "APPROVED");
+    const userPath = `/billing/orders/${id}/refunds`;
+    const request = { operationKey: "refund_user_request", reason: "TECHNICAL", consent: true };
+    assert.equal((await api(userPath, { token: "user_student|1|refund_user", method: "POST", body: { ...request, amountVnd: 1 } })).status, 400);
+    assert.equal((await api(userPath, { token: "user_student|1|refund_user", method: "POST", body: { ...request, consent: false } })).status, 400);
+    assert.equal((await api(userPath, { token: "user_student|1|refund_user", method: "POST", body: request })).status, 201);
   });
 
   await t.test("2. StepUpGuard L2/L3 returns 403 STEP_UP_REQUIRED with Clerk SDK ReverificationConfig; PermissionGuard audits denied", async () => {

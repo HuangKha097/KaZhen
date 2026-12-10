@@ -35,6 +35,12 @@ export const SubscriptionSchema = strictSchema("subscriptions", {
   supersededAt: { type: Date },
   activationKey: { type: String, required: true },
   paymentOrderId: { type: String, default: null },
+  entitlementPeriods: { type: [new Schema({
+    orderId: { type: String, default: null }, start: { type: Date, required: true }, end: { type: Date, required: true },
+    originalStart: { type: Date, required: true }, originalEnd: { type: Date, required: true },
+    months: { type: Number, required: true, min: 0 }, purchasedAt: { type: Date, required: true },
+    holdId: String, heldAt: Date, refundedAt: Date,
+  }, { _id: false, strict: "throw", versionKey: false })], default: undefined },
   renewalHistory: {
     type: [
       new Schema(
@@ -208,7 +214,35 @@ PaymentTransactionSchema.index({ paymentOrderId: 1, createdAt: -1 });
 PaymentTransactionSchema.index({ processingStatus: 1, createdAt: -1, _id: -1 });
 PaymentTransactionSchema.index({ extractedPaymentCode: 1, createdAt: -1 });
 
+export const RefundRequestSchema = strictSchema("refund_requests", {
+  userId: { type: String, required: true, immutable: true },
+  orderId: { type: String, required: true, immutable: true },
+  transactionId: { type: String, required: true, immutable: true },
+  subscriptionId: { type: String, required: true, immutable: true },
+  environment: { type: String, required: true, enum: ["sandbox", "live"], immutable: true },
+  amountVnd: { type: Number, required: true, min: 1, immutable: true },
+  planId: { type: String, required: true, immutable: true },
+  billingInterval: { type: String, required: true, immutable: true },
+  reason: { type: String, required: true }, description: String,
+  operationKey: { type: String, required: true },
+  status: { type: String, required: true, enum: ["PENDING", "APPROVED", "REJECTED", "REFUNDED"] },
+  active: { type: Boolean, required: true },
+  initialSnapshot: { type: Schema.Types.Mixed, required: true, immutable: true },
+  reviewedSnapshot: Schema.Types.Mixed,
+  revision: { type: Number, required: true, default: 1 },
+  reviewedBy: String, reviewedAt: Date, adminNote: String,
+  settlementTransactionId: String, refundedAt: Date,
+  timeline: { type: [new Schema({ at: Date, actorId: String, status: String, note: String }, { _id: false, strict: "throw", versionKey: false })], default: [] },
+});
+RefundRequestSchema.index({ orderId: 1 }, { unique: true, partialFilterExpression: { active: true } });
+RefundRequestSchema.index({ transactionId: 1, active: 1 });
+RefundRequestSchema.index({ userId: 1, operationKey: 1 }, { unique: true });
+RefundRequestSchema.index({ userId: 1, createdAt: -1 });
+RefundRequestSchema.index({ environment: 1, status: 1, createdAt: -1 });
+RefundRequestSchema.index({ settlementTransactionId: 1 }, { unique: true, partialFilterExpression: { settlementTransactionId: { $type: "string" } } });
+
 export const BILLING_MODELS = [
+  { name: "RefundRequest", schema: RefundRequestSchema },
   { name: "Subscription", schema: SubscriptionSchema },
   { name: "UserPhoneBinding", schema: UserPhoneBindingSchema },
   { name: "PromotionRedemption", schema: PromotionRedemptionSchema },

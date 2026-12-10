@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { fetchBillingOrders, type PaymentOrder, type PaymentOrdersPage } from "../billing-api";
 import { useUi } from "../ui-provider";
+import { RefundAction } from "../ui/refund-action";
 import "../upgrade-plans/plans.css";
 
 export function PaymentHistory() {
@@ -141,6 +142,7 @@ export function PaymentHistory() {
                       <td className="tabular-nums text-ink-muted">{dateTimeFormat.format(new Date(ord.createdAt))}</td>
                       <td>{renderOrderStatusBadge(ord.status)}</td>
                       <td className="text-right">
+                        {ord.status === "PAID" && <RefundAction orderId={ord.id} />}
                         <Link
                           href={`/upgrade-plans/checkout/${encodeURIComponent(ord.id)}`}
                           className="billing-view-link"

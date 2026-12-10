@@ -3,6 +3,11 @@ export type PaidPlanId = "student_plus" | "teacher_pro";
 export type BillingInterval = "MONTHLY" | "YEARLY";
 export type AccountRole = "student" | "teacher";
 
+export function pdfLimitsForPlan(plan: string) {
+  return plan === "teacher_pro" ? { maxFiles: 4, maxPages: 150, maxBytesPerFile: 25 * 1024 * 1024 }
+    : { maxFiles: 2, maxPages: 50, maxBytesPerFile: 25 * 1024 * 1024 };
+}
+
 export const WELCOME_OFFER_PROMOTION_ID = "welcome_offer_v1" as const;
 export const BILLING_CURRENCY = "VND" as const;
 

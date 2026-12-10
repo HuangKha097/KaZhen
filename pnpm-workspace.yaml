@@ -3,6 +3,13 @@ packages:
 engineStrict: true
 strictPeerDependencies: true
 savePrefix: ''
+overrides:
+  body-parser: 2.4.0
+  mongodb: 7.8.0
+  multer: 2.5.0
+  source-map-js: 1.2.2
+  unzipper: 0.12.4
+  qs: 6.16.1
 minimumReleaseAgeExclude:
   - '@nestjs/common@12.1.1'
   - '@nestjs/core@12.1.1'

@@ -3,6 +3,7 @@ import type { ActivityKind, InteractiveKind } from "../activity-kinds";
 import type { ActivityUnit } from "../lessons-api";
 
 export interface PdfReviewQuestion {
+  knowledgeId?: string;
   prompt: string;
   options: string[];
   correctAnswer: string;
@@ -14,6 +15,7 @@ export interface PdfReviewQuestion {
 }
 
 export interface PdfReviewSources {
+  credits?: { committed: number; released: number; unit: "milli-credit"; benchmark: boolean };
   skippedPages: number[];
   ocrPages: number[];
   visualPages?: number[];
@@ -33,28 +35,50 @@ export type PdfReviewProgress =
   | { type: "check"; batch: number; total: number; reviewed: number; accepted?: number }
   | { type: "question"; index: number; page: number; fileIndex?: number; prompt: string; explanation: string };
 
-export async function generatePdfReview(
-  token: string,
-  target: { lessonId: string; draftVersionId: string } | { classId: string },
-  files: File[],
-  options: { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string; activityType?: ActivityKind },
-  signal: AbortSignal,
-  onProgress: (event: PdfReviewProgress) => void,
-): Promise<PdfReview> {
+export type PdfCreditEntitlement = { enabled: boolean; limits: { maxFiles: number; maxPages: number; maxBytesPerFile: number };
+  granted: number; used: number; reserved: number; available: number; period: string; frozen: boolean; benchmark: boolean };
+export type PdfEstimate = { enabled: boolean; limits: PdfCreditEntitlement["limits"]; totalPages: number; reusedDocuments: number;
+  estimate: { minimum: number; maximum: number }; balance: PdfCreditEntitlement };
+type PdfTarget = { lessonId: string; draftVersionId: string } | { classId: string };
+type PdfOptions = { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string; activityType?: ActivityKind; operationKey?: string; maxCredits?: number };
+
+function generationBody(target: PdfTarget, files: File[], options: PdfOptions) {
   const body = new FormData();
   for (const file of files) body.append("file", file);
   if ("lessonId" in target) {
     body.set("draftVersionId", target.draftVersionId);
     if (options.activityType) body.set("activityType", options.activityType);
   }
-  const endpoint = "lessonId" in target
-    ? "/lessons/" + encodeURIComponent(target.lessonId) + "/pdf-review/stream"
-    : "/classes/" + encodeURIComponent(target.classId) + "/challenges/pdf-review/stream";
-  body.set("language", options.language);
-  body.set("count", String(options.count));
+  body.set("language", options.language); body.set("count", String(options.count));
   if (options.requirements?.trim()) body.set("requirements", options.requirements.trim());
   if (options.startPage) body.set("startPage", options.startPage);
   if (options.endPage) body.set("endPage", options.endPage);
+  if (options.operationKey) body.set("operationKey", options.operationKey);
+  if (options.maxCredits !== undefined) body.set("maxCredits", String(options.maxCredits));
+  return body;
+}
+const generationEndpoint = (target: PdfTarget) => "lessonId" in target
+  ? "/lessons/" + encodeURIComponent(target.lessonId) + "/pdf-review"
+  : "/classes/" + encodeURIComponent(target.classId) + "/challenges/pdf-review";
+
+export async function pdfCreditEntitlement(token: string, signal: AbortSignal): Promise<PdfCreditEntitlement> {
+  return (await (await requestApiResponse("/pdf-review/entitlement", token, { signal })).json()).data;
+}
+
+export async function estimatePdfReview(token: string, target: PdfTarget, files: File[], options: PdfOptions, signal: AbortSignal): Promise<PdfEstimate> {
+  return (await (await requestApiResponse(generationEndpoint(target) + "/estimate", token, { method: "POST", body: generationBody(target, files, options), signal })).json()).data;
+}
+
+export async function generatePdfReview(
+  token: string,
+  target: PdfTarget,
+  files: File[],
+  options: PdfOptions,
+  signal: AbortSignal,
+  onProgress: (event: PdfReviewProgress) => void,
+): Promise<PdfReview> {
+  const body = generationBody(target, files, options);
+  const endpoint = generationEndpoint(target) + "/stream";
   const watchdog = new AbortController();
   const requestSignal = AbortSignal.any([signal, watchdog.signal]);
   let timer = setTimeout(() => watchdog.abort(), 120_000);

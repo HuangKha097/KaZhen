@@ -37,7 +37,7 @@ KaZhen **không phải** một ứng dụng Monolith đơn khối cho toàn hệ
 | **Admin Principal** | HTTPS (`/api/v1/admin/*`) | Quản trị người dùng, hồ sơ giảng viên, bài học công khai, vận hành AI/mail/webhook, an ninh và kiểm toán theo capability `admin_principals` + Clerk MFA step-up (`fva`) + `ADMIN_IP_ALLOWLIST` (song song `TEACHER_REVIEWER_CLERK_IDS` trong giai đoạn chuyển tiếp). |
 | **Clerk** | JWKS/REST & Svix Webhook (HTTPS) | Quản lý mật khẩu, Google OAuth, MFA reverification (`fva`), phiên đăng nhập/thu hồi phiên và phát sự kiện đồng bộ danh tính. |
 | **MongoDB Atlas** | MongoDB Wire Protocol over TLS (`27017`) | Lưu trữ 42 collections nền và các phần mở rộng nêu trong [DESIGN.md](DESIGN.md#3-thiết-kế-cơ-sở-dữ-liệu-mongodb-atlas), hỗ trợ giao dịch đa tài liệu trên Replica Set. |
-| **Cloudinary** | HTTPS Signed Upload & Authenticated Fetch | Lưu trữ file gốc/phái sinh cho audio bài học, PDF nguồn và media bài nộp V3 ở chế độ riêng tư. |
+| **Cloudinary** | HTTPS Signed Upload & Authenticated Fetch | Lưu trữ audio, PDF nguồn ≤ 10 MiB và media bài nộp V3 riêng tư; PDF lớn dùng GridFS qua cùng backend authorization (DESIGN.md §5.4). |
 | **llama.cpp Models** | HTTP OpenAI-compatible (`/v1/*`, mạng nội bộ) | Suy luận ngôn ngữ `Qwen3.5-4B`, nhận diện chữ `PaddleOCR-VL-1.6` và vector `multilingual-e5-small`. |
 | **Resend & GitHub Actions** | HTTPS REST (`api.resend.com`) & Runner CI | Gửi email từ hàng đợi outbox và chụp bản sao lưu mã hóa `AES-256-GCM` hằng ngày. |
 
@@ -49,8 +49,8 @@ KaZhen **không phải** một ứng dụng Monolith đơn khối cho toàn hệ
 
 | Container | Công nghệ & Thư mục | Cổng mặc định | Vai trò & Giao thức kết nối |
 | --- | --- | :---: | --- |
-| **Next.js Web App** | Next.js 16.3.6, React 19.3.0, Tailwind 4.3.3 (`apps/web`) | `3000` | Phục vụ giao diện SSR/CSR, tích hợp `@clerk/nextjs`, gọi `apps/api` bằng `Authorization: Bearer` và upload trực tiếp media lớn lên Cloudinary bằng chữ ký giới hạn do API cấp. |
-| **NestJS Backend API** | NestJS 12.1.1, Mongoose 9.10.2 (`apps/api`) | `3001` *(local/Docker)*<br>`10000` *(Render)* | Thực thi toàn bộ quy tắc nghiệp vụ, RBAC, giao dịch MongoDB, stream proxy HTTP 206 cho media riêng tư, nhận webhook Svix và gọi `ai-service`. |
+| **Next.js Web App** | Next.js 16.4.5, React 19.3.0, Tailwind 4.3.3 (`apps/web`) | `3000` | Phục vụ giao diện SSR/CSR, tích hợp `@clerk/nextjs`, gọi `apps/api` bằng `Authorization: Bearer` và upload trực tiếp media lớn lên Cloudinary bằng chữ ký giới hạn do API cấp. |
+| **NestJS Backend API** | NestJS 12.1.1, Mongoose 9.12.2 (`apps/api`) | `3001` *(local/Docker)*<br>`10000` *(Render)* | Thực thi toàn bộ quy tắc nghiệp vụ, RBAC, giao dịch MongoDB, stream proxy HTTP 206 cho media riêng tư, nhận webhook Svix và gọi `ai-service`. |
 | **AI Service Gateway** | Node.js 24 HTTP Server (`apps/ai-service`) | `3002` *(chỉ nội bộ)* | Đóng gói URL/API key của các model, xếp hàng ưu tiên 1 slot cho Qwen, stream tiến độ Tutor qua NDJSON và ngắt mạch khi model lỗi. |
 | **Qwen3.5-4B Server** | `ghcr.io/ggml-org/llama.cpp:server` | `8091` *(host)* / `8080` *(compose)* | Chạy `Qwen3.5-4B-Q4_K_M.gguf` (`-c 8192`, `-np 1`) phục vụ AI Tutor và sinh/kiểm chứng câu hỏi từ PDF. |
 | **PaddleOCR & E5 Servers** | `ghcr.io/ggml-org/llama.cpp:server` | `8092` / `8093` *(host)* | Chạy `PaddleOCR-VL-1.6-GGUF` kèm `mmproj` (`-c 4096`) cho trang PDF scan và profile tùy chọn `multilingual-e5-small-q8_0.gguf` cho tìm kiếm ngữ nghĩa. |
@@ -76,7 +76,10 @@ Các module được đăng ký tại `apps/api/src/app.module.ts` tuân thủ *
    - `AdminModule` sở hữu 13 collections quản trị, nhật ký kiểm toán chuỗi băm (hash-chain TTL 365 ngày + daily checkpoints) và phòng vệ chống lạm dụng theo hành vi; chỉ đọc metadata đã qua whitelist của các miền nghiệp vụ và tuyệt đối không truy cập nội dung bài nộp, rubric, lịch sử chat hay URL Cloudinary riêng tư.
    - `NotificationModule` sở hữu `notifications` và `notification_recipients`. Admin điều phối soạn và gửi qua quyền vận hành hiện có. Billing, tài khoản và lớp phát sự kiện sau khi ghi thành công; worker dùng nhịp của Admin outbox rồi ghi biên nhận trên Replica Set. Xem [hợp đồng và các điều kiện phân phối](DESIGN.md#33-notification-center).
    - `BillingModule` sở hữu subscription, ưu đãi và payment orders/transactions. SePay HMAC kích hoạt subscription trả phí, còn Admin cấp và thu hồi ưu đãi qua Billing với kiểm tra quyền, MFA và audit cùng transaction. Hồ sơ sở hữu số điện thoại tùy chọn. Xem [DESIGN.md §3.1](./DESIGN.md#31-sepay-payment--billing) và [§3.2](./DESIGN.md#32-ưu-đãi-do-admin-cấp).
-4. **Truy cập AI đi qua cổng duy nhất:** Mọi yêu cầu suy luận từ `PdfReviewModule` và `ChatModule` phải gọi qua `AI_SERVICE_BASE_URL` tới `apps/ai-service`, tuyệt đối không gọi trực tiếp cổng `llama-server` từ các module nghiệp vụ.
+   - `RefundService` thuộc Billing, sở hữu `refund_requests` và hold theo kỳ quyền lợi của đơn; Admin guards bảo vệ review/settlement, audit và Notification enqueue cùng transaction. Subscription giữ lineage, AI account chỉ giữ projection `paidWindows`; ChatStore kiểm tra projection tại reserve và serialize trên cùng account. Không thêm service chuyển tiền hoặc sửa AI pipeline. Xem [hợp đồng, migration và vòng đời hold](./DESIGN.md#311-refund-management).
+PDF source storage: LessonsService → pdf-review-sources → Cloudinary raw authenticated (≤ 10 MiB) hoặc MongoDB GridFS (> 10 MiB, parser tối đa 25 MiB). PracticeService kiểm tra quyền hiện hành trước khi đọc; metadata provider nằm trong activity, file Cloudinary cũ vẫn đọc được. Knowledge cache owner/hash/version tách biệt storage nhị phân; xem [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
+
+4. **Truy cập Local AI qua cổng duy nhất:** Mọi yêu cầu suy luận Local từ `PdfReviewModule` và `ChatModule` gọi qua `AI_SERVICE_BASE_URL` tới `apps/ai-service`, không gọi trực tiếp `llama-server`. Ngoại lệ có kiểm soát là Gemini draft của Hybrid PDF internal trial tại `gemini-provider.ts`, sau allowlist user/hash và security/quota gate; production bị chặn. Xem [ADR-018](./ADR.md#adr-018-hybrid-pdf-nội-bộ-knowledge-và-credits-tách-biệt-chatbot) và [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review). Chatbot không gọi Gemini.
 
 ---
 

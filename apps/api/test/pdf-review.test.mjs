@@ -26,6 +26,47 @@ const second = 'Wang Fang reads Chinese books on Saturday.';
 const scanned = 'Zhang Wei writes Chinese characters on Wednesday.';
 const version = '0123456789abcdef01234567';
 
+test('PDF source storage retains legacy Cloudinary access and fails closed on upload or download errors', async t => {
+  const { uploadPdfSource, readPdfSource, deletePdfSource } = await import('../dist/pdf-review/pdf-review-sources.js');
+  const original = fixturePdf([first]);
+  const assets = new Map(); let failUpload = false; let corrupt = false;
+  t.mock.method(cloudinary.uploader, 'upload_stream', (options, callback) => {
+    assert.equal(options.type, 'authenticated'); assert.equal(options.resource_type, 'raw');
+    assert.equal(options.disable_promise, true);
+    const buffers = [];
+    return new Writable({ write(chunk, _, done) { buffers.push(Buffer.from(chunk)); done(); }, final(done) {
+      if (failUpload) callback({ http_code: 400, message: 'fixture failure' });
+      else { assets.set(options.public_id, Buffer.concat(buffers)); callback(null, { public_id: options.public_id }); }
+      done();
+    } });
+  });
+  t.mock.method(cloudinary.uploader, 'destroy', async id => { assets.delete(id); return { result: 'ok' }; });
+  t.mock.method(cloudinary.utils, 'private_download_url', (id, format, options) => {
+    assert.equal(format, ''); assert.equal(options.type, 'authenticated'); assert.equal(options.resource_type, 'raw');
+    assert.ok(options.expires_at > Date.now() / 1000 && options.expires_at <= Date.now() / 1000 + 61);
+    return 'https://pdf-storage.invalid/' + encodeURIComponent(id);
+  });
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.redirect, 'error');
+    const bytes = assets.get(decodeURIComponent(new URL(url).pathname.slice(1)));
+    return bytes ? new Response(corrupt ? 'invalid PDF' : bytes) : new Response('', { status: 404 });
+  });
+  const source = await uploadPdfSource({ buffer: original, originalname: 'review.pdf' });
+  assert.equal(source.storage, undefined);
+  assert.deepEqual(await readPdfSource(source.publicId), original);
+  corrupt = true;
+  await assert.rejects(readPdfSource(source), error => error.getResponse().code === 'PDF_REVIEW_SOURCE_STORAGE');
+  corrupt = false;
+  await assert.rejects(readPdfSource('../../other.pdf'), error => error.getResponse().code === 'PDF_REVIEW_SOURCE_NOT_FOUND');
+  await deletePdfSource(source); assert.equal(assets.size, 0);
+  await assert.rejects(readPdfSource(source));
+  failUpload = true;
+  await assert.rejects(uploadPdfSource({ buffer: original, originalname: 'retry.pdf' }), error => error.getResponse().code === 'PDF_REVIEW_SOURCE_STORAGE');
+  assert.equal(assets.size, 0);
+  const large = Buffer.concat([original, Buffer.alloc(10 * 1024 * 1024 + 1 - original.length, 32)]);
+  await assert.rejects(uploadPdfSource({ buffer: large, originalname: 'large.pdf' }), error => error.getResponse().code === 'PDF_REVIEW_SOURCE_STORAGE');
+});
+
 function fixturePdf(lines, width = 420, withImage = false) {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -616,6 +657,10 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
       callback(null, { public_id: options.public_id });
       done();
     } });
+  });
+  t.mock.method(cloudinary.utils, 'private_download_url', (publicId, format, options) => {
+    assert.equal(format, ''); assert.equal(options.type, 'authenticated');
+    return new URL(base).origin + '/mock-source/' + encodeURIComponent(publicId);
   });
   t.mock.method(cloudinary, 'url', (publicId, options) => {
     assert.equal(options.sign_url, true);

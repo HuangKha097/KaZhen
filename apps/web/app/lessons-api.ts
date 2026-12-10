@@ -10,6 +10,7 @@ export interface LessonContent {
 }
 
 export interface ActivityUnit {
+  knowledgeId?: string;
   id: string;
   prompt: string;
   pinyin?: string;

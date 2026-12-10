@@ -4,6 +4,7 @@ import type { ActivityType, ActivityUnit } from "../lessons/schemas/activity.sch
 import { pdfReviewError } from "./pdf-review-document.js";
 import type { PdfReviewOptions, PdfReviewProgress, SourcePage } from "./pdf-review-types.js";
 import { planSourceBatches } from "./source-batches.js";
+import { practiceValidationPrompt } from "./hybrid-prompts.js";
 
 type PracticeKind = Exclude<ActivityType, "quiz">;
 type DraftUnit = ActivityUnit & { sourcePage: number; sourceFileIndex: number };
@@ -102,6 +103,7 @@ function readUnit(type: PracticeKind, language: PdfReviewOptions["language"], it
 export async function generatePdfPractice(
   complete: (prompt: object) => Promise<string>, preparedPages: SourcePage[], quotas: number[],
   options: PdfReviewOptions, type: PracticeKind, onProgress?: (progress: PdfReviewProgress) => void,
+  validate?: (body: object) => Promise<string>, onRetry?: () => void,
 ) {
   const { language, count, requirements } = options;
   const format = formats[type];
@@ -120,6 +122,7 @@ export async function generatePdfPractice(
   const usedPages = new Set<number>();
   let index = 0;
   for (let round = 0; round < 2 && units.length < count; round++) {
+    if (round) onRetry?.();
     const batches = planSourceBatches(sourcePages, remaining, requirements, round ? usedPages : undefined);
     for (const [position, batch] of batches.entries()) {
       index++;
@@ -164,12 +167,29 @@ export async function generatePdfPractice(
       try { candidates = JSON.parse(raw)?.units; } catch { throw pdfReviewError("UPSTREAM", "The local model returned invalid activity data.", 502); }
       if (!Array.isArray(candidates)) throw pdfReviewError("UPSTREAM", "The local model returned invalid activity data.", 502);
       const batchRemaining = [...batch.quotas];
+      const checkedUnits: DraftUnit[] = [];
       for (const item of candidates) {
         if (!item || typeof item !== "object") continue;
         const reference = references.get(item.sourcePage);
         if (!reference || !batchRemaining[reference.page.fileIndex]) continue;
         const unit = readUnit(type, language, item, reference);
         if (!unit) continue;
+        checkedUnits.push(unit);
+      }
+      let checks: { id: string; valid: boolean }[] | undefined;
+      if (validate && checkedUnits.length) {
+        try {
+          const response = JSON.parse(await validate({ max_tokens: 150 + checkedUnits.length * 50,
+            chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" },
+            messages: [{ role: "system", content: practiceValidationPrompt }, { role: "user", content: JSON.stringify({
+              type, requirements, units: checkedUnits, sources: batch.pages.map(page => ({ page: page.page, fileIndex: page.fileIndex, text: page.text })) }) }] }));
+          if (!Array.isArray(response.checks)) throw new Error();
+          checks = response.checks;
+        } catch { throw pdfReviewError("VALIDATION", "Local validation could not verify the activity.", 422); }
+      }
+      for (const unit of checkedUnits) {
+        if (checks && (checks.filter(row => row.id === unit.id).length !== 1 || checks.find(row => row.id === unit.id)?.valid !== true)) continue;
+        if (!batchRemaining[unit.sourceFileIndex]) continue;
         const chinese = sentenceBased ? unit.correctAnswer : unit.prompt;
         const key = normalize(chinese);
         const meaning = normalize(unit.correctAnswer);
@@ -186,5 +206,6 @@ export async function generatePdfPractice(
   }
   if (units.length < (type === "matching" ? 2 : 1)) throw pdfReviewError("NO_ACTIVITY", "No complete activity could be grounded in the selected PDF text.", 422);
   if (remaining.some((left, fileIndex) => left === quotas[fileIndex])) throw pdfReviewError("INCOMPLETE", "No source-grounded unit was generated for one of the PDFs.", 422);
+  if (validate && units.length !== count) throw pdfReviewError("INCOMPLETE", "The requested number of verified activity units was not reached.", 422);
   return { type, title: format.title[language], units };
 }

@@ -7,7 +7,7 @@ import { Roles } from "../auth/roles.decorator.js";
 import { ApiData } from "../contract/openapi.js";
 import { contractValidationPipe } from "../contract/http-contract.js";
 import { LessonsService } from "./lessons.service.js";
-import { PDF_REVIEW_MAX_FILES, PDF_REVIEW_MAX_QUESTIONS, pdfReviewError, renderReviewPage, validateReviewPdf } from "../pdf-review/pdf-review-document.js";
+import { PDF_UPLOAD_MAX_FILES, PDF_REVIEW_MAX_QUESTIONS, pdfReviewError, renderReviewPage, validateReviewPdf } from "../pdf-review/pdf-review-document.js";
 import { PdfReviewService } from "../pdf-review/pdf-review.service.js";
 import type { PdfSourceFile } from "../pdf-review/pdf-review-sources.js";
 import { CreateActivityDto, GeneratePdfReviewDto, LessonDraftDto } from "./lessons.dto.js";
@@ -32,7 +32,7 @@ export class PdfReviewController {
   @ApiOperation({ summary: "Lưu bài ôn và các PDF nguồn trong bản nháp" })
   @ApiBody({ schema: { type: "object", required: ["activity", "file"], properties: {
     activity: { type: "string", description: "JSON CreateActivityDto" },
-    file: { type: "array", items: { type: "string", format: "binary" }, minItems: 1, maxItems: PDF_REVIEW_MAX_FILES },
+    file: { type: "array", items: { type: "string", format: "binary" }, minItems: 1, maxItems: PDF_UPLOAD_MAX_FILES },
   } } })
   @ApiData()
   async savePdfActivity(
@@ -59,10 +59,11 @@ export class PdfReviewController {
   @ApiConsumes("multipart/form-data")
   @ApiBody({ schema: {
     type: "object", required: ["file", "draftVersionId", "language", "count"], properties: {
-      file: { type: "array", items: { type: "string", format: "binary" }, minItems: 1, maxItems: PDF_REVIEW_MAX_FILES }, draftVersionId: { type: "string" },
+      file: { type: "array", items: { type: "string", format: "binary" }, minItems: 1, maxItems: PDF_UPLOAD_MAX_FILES }, draftVersionId: { type: "string" },
       language: { type: "string", enum: ["vi", "en"] }, count: { type: "integer", minimum: 1, maximum: PDF_REVIEW_MAX_QUESTIONS },
       activityType: { type: "string", enum: [...ACTIVITY_TYPES], default: "quiz" }, requirements: { type: "string", maxLength: 1_000 },
       startPage: { type: "integer", minimum: 1 }, endPage: { type: "integer", minimum: 1 },
+      operationKey: { type: "string", format: "uuid" }, maxCredits: { type: "integer", minimum: 1, maximum: 100_000_000, description: "Approved maximum in milli-credits" },
     },
   } })
   @ApiResponse({ status: 422, description: "Không đọc được nội dung hoặc thiếu câu hỏi có trích đoạn hợp lệ" })
@@ -88,7 +89,7 @@ export class PdfReviewController {
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
     await this.lessonsService.getActivityDraft(req.user!.clerkUserId, lessonId, dto.draftVersionId);
-    return whileConnected(response, signal => this.pdfReviewService.generate(files, dto, signal));
+    return whileConnected(response, signal => this.pdfReviewService.generate(files, dto, signal, undefined, { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}` }));
   }
 
   @Post(":lessonId/pdf-review/stream")
@@ -103,7 +104,20 @@ export class PdfReviewController {
     @Res() response: ServerResponse,
   ) {
     await this.lessonsService.getActivityDraft(req.user!.clerkUserId, lessonId, dto.draftVersionId);
-    await writePdfReviewStream(response, (signal, send) => this.pdfReviewService.generate(files, dto, signal, send));
+    await writePdfReviewStream(response, (signal, send) => this.pdfReviewService.generate(files, dto, signal, send, { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}` }));
+  }
+
+  @Post(":lessonId/pdf-review/estimate")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @UseInterceptors(PdfFilesInterceptor)
+  @ApiConsumes("multipart/form-data")
+  @ApiData(200)
+  async estimatePdfReview(@Req() req: HttpRequest, @Param("lessonId") lessonId: string, @Body() dto: GeneratePdfReviewDto,
+      @UploadedFiles() files: { buffer: Buffer }[] | undefined, @Res({ passthrough: true }) response: ServerResponse) {
+    await this.lessonsService.getActivityDraft(req.user!.clerkUserId, lessonId, dto.draftVersionId);
+    return whileConnected(response, signal => this.pdfReviewService.estimate(files, dto, AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
+      { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}` }));
   }
 
   @Post(":lessonId/pdf-review/pages/:page")

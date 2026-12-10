@@ -15,7 +15,7 @@ export function practiceTutorHint(question: Awaited<ReturnType<PracticeService["
   const { type, visible, lessonTitle, activityTitle, number } = question;
   const heading = `${lessonTitle} · ${activityTitle} · ${type === "matching" || type === "flashcard" ? "Thẻ" : "Câu"} ${number}`;
   const review = question.review;
-  if (review) return { code: "PRACTICE_REVIEW", text: [heading, `Đáp án đã công bố: ${review.correct}`, review.explanation].filter(Boolean).join("\n\n") };
+  if (review) return { code: "PRACTICE_REVIEW", text: [heading, `Đáp án đã công bố: ${review.correct}`, review.explanation, question.learning].filter(Boolean).join("\n\n") };
   let hint: string;
   if (type === "sentence_order") {
     const questionWord = visible.options.some(tile => /吗|呢|？|\?$/.test(tile));

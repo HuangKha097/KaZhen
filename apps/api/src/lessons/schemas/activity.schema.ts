@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { Schema as MongooseSchema, type HydratedDocument } from "mongoose";
-import { PDF_REVIEW_MAX_READING_CHARS } from "../../pdf-review/pdf-review-document.js";
+import { PDF_REVIEW_MAX_BYTES, PDF_REVIEW_MAX_READING_CHARS } from "../../pdf-review/pdf-review-document.js";
 import type { PdfSource } from "../../pdf-review/pdf-review-sources.js";
 
 export type ActivityDocument = HydratedDocument<Activity>;
@@ -10,6 +10,9 @@ export type ActivityType = typeof ACTIVITY_TYPES[number];
 
 @Schema({ _id: false, strict: "throw" })
 export class ActivityUnit {
+  @Prop({ type: String, maxlength: 300 })
+  knowledgeId?: string;
+
   @Prop({ required: true })
   id!: string;
 
@@ -42,6 +45,12 @@ export class ActivityUnit {
 }
 export const ActivityUnitSchema = SchemaFactory.createForClass(ActivityUnit);
 
+const pdfSourceSchema = new MongooseSchema({
+  publicId: { type: String, required: true }, name: { type: String, required: true },
+  storage: { type: String, enum: ["gridfs"] }, bytes: { type: Number, min: 1, max: PDF_REVIEW_MAX_BYTES },
+  sha256: { type: String, match: /^[a-f0-9]{64}$/u },
+}, { _id: false, strict: "throw" });
+
 @Schema({ timestamps: true, collection: "activities", strict: "throw", autoIndex: false })
 export class Activity {
   @Prop({ required: true, type: MongooseSchema.Types.ObjectId, ref: "LessonVersion" })
@@ -53,7 +62,7 @@ export class Activity {
   @Prop({ type: String, maxlength: PDF_REVIEW_MAX_READING_CHARS })
   readingText?: string;
 
-  @Prop({ type: [{ _id: false, publicId: { type: String, required: true }, name: { type: String, required: true } }], default: undefined })
+  @Prop({ type: [pdfSourceSchema], default: undefined })
   pdfSources?: PdfSource[];
 
   @Prop({ required: true, trim: true, maxlength: 200 })
@@ -71,3 +80,4 @@ export class Activity {
 
 export const ActivitySchema = SchemaFactory.createForClass(Activity);
 ActivitySchema.index({ lessonVersionId: 1 });
+ActivitySchema.index({ "units.knowledgeId": 1 });

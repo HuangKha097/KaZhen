@@ -17,6 +17,7 @@ type SystemNotification = Pick<NotificationDraft, "title" | "message" | "type" |
 // Restrict links to views owned by KaZhen. Root-relative URLs with encoded slash or redirect query parameters are rejected.
 export function notificationActionUrl(raw?: string | null): string | null {
   if (!raw) return null;
+  if (/^\/admin\?section=refunds&refundId=[a-f0-9]{24}$/.test(raw)) return raw;
   if (/[%\\\s\u0000-\u001f\u007f]/u.test(raw)) throw new BadRequestException({ code: "INVALID_NOTIFICATION_ACTION" });
   if (!/^\/(?:$|(?:profile|classes|lessons|practice|teacher|upgrade-plans)(?:\/[A-Za-z0-9_-]+)*\/?(?:\?[A-Za-z0-9_-]+=[A-Za-z0-9_-]+(?:&[A-Za-z0-9_-]+=[A-Za-z0-9_-]+)*)?(?:#[A-Za-z0-9_-]+)?$)/.test(raw)) {
     throw new BadRequestException({ code: "INVALID_NOTIFICATION_ACTION" });
@@ -268,6 +269,15 @@ export class NotificationService implements OnApplicationBootstrap {
   }
 
   // Call after the primary operation commits. The unique key also handles replay on another API instance.
+  async enqueueInSession(event: SystemNotification, session: ClientSession): Promise<void> {
+    if (!event.targetUserKey) throw new BadRequestException({ code: "SYSTEM_NOTIFICATION_WITHOUT_TARGET" });
+    const now = new Date();
+    await this.notifications.updateOne({ eventKey: event.eventKey }, { $setOnInsert: {
+      ...event, actionUrl: notificationActionUrl(event.actionUrl), audience: "SPECIFIC_USERS",
+      status: "QUEUED", source: "SYSTEM", priority: "NORMAL", nextAttemptAt: now, createdAt: now, updatedAt: now,
+    } }, { upsert: true, timestamps: false, session });
+  }
+
   async emit(event: SystemNotification): Promise<void> {
     try {
       if (!event.targetUserKey && !event.classId) throw new Error("SYSTEM_NOTIFICATION_WITHOUT_TARGET");

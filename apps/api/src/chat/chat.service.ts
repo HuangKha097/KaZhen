@@ -398,6 +398,11 @@ export class ChatService {
         sources.push({ title: lesson.title, href: `/lessons/${lessonId}` });
         if (context.page !== "practice") {
           const activities = version ? await this.activities.findByLessonVersionId(String(version._id)) : [];
+          // This branch has already authorized the published lesson and excludes active practice.
+          const knowledgeIds = activities.flatMap(activity => activity.units.flatMap(unit => unit.knowledgeId ? [unit.knowledgeId] : [])).slice(0, 100);
+          const learning = knowledgeIds.length ? await this.db.collection("ai_learning_chunks").find({ _id: { $in: knowledgeIds as never[] } },
+            { projection: { _id: 0, page: 1, "points.point": 1, "points.quote": 1 }, maxTimeMS: 2_000 }).limit(3).toArray().catch(() => []) : [];
+          for (const chunk of learning) facts.push({ learning: JSON.stringify(chunk).slice(0, 1_200) });
           const reading = [version?.content?.text, ...activities.map(item => item.readingText)].filter(Boolean).join("\n").slice(0, 1_800);
           const outline = activities.slice(0, 5).map(item => `${item.title} (${item.units.length} mục)`);
           if (!reading && (number || /tom tat|noi dung|summari[sz]e|giai thich.*bai nay/.test(normalizeChat(message)))) {

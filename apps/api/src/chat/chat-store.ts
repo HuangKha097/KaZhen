@@ -4,6 +4,7 @@ import { InjectConnection } from "@nestjs/mongoose";
 import type { ClientSession, Connection } from "mongoose";
 import { TransactionService } from "../database/transaction.service.js";
 import { PLAN_CATALOG } from "../billing/plan-catalog.js";
+import { currentPeriod, type EntitlementPeriod } from "../billing/refund-policy.js";
 import type { HelpTopic, PlanTier } from "./chat-help.js";
 import { chatError, leaseMs, maxHistory, numberSetting, retentionDays, type ChatInput, type ChatRole, type FeedbackReason, type Reference } from "./chat-policy.js";
 
@@ -14,12 +15,14 @@ export type ChatJob = {
   _id: string; userId: string; requestId: string; fingerprint: string; input?: ChatInput; state: ChatState;
   expiresAt: Date; startedAt: Date; leaseUntil: Date; retryCount: number; reply?: Reply; access?: Provenance;
   reservation?: "trial" | string; hidden?: boolean; retryAfter?: Date;
+  reservationBucket?: "paid" | "trial" | "bonus";
   feedback?: { reason: FeedbackReason; createdAt: Date };
 };
 type PlanId = "student_plus" | "teacher_pro";
 type Account = {
   _id: string; trial?: number; trialUsed?: number; plan?: "paid" | PlanId; planUntil?: Date;
   paidPeriod?: string; paidUsed?: number; bonusCredits?: number;
+  paidWindows?: EntitlementPeriod[];
   adjustments?: { id: string; at: Date; actorId: string; delta?: number; previousPlan?: string | null; plan?: string | null; planUntil?: Date | null; reason: string; operationKey: string }[];
   active?: string; leaseUntil?: Date;
   recent?: Date[]; lastAccepted?: string; blockedUntil?: Date; errorUntil?: Date;
@@ -41,28 +44,31 @@ export function chatPlanCatalog() {
   } as const;
 }
 
-function activePaidPlan(account: Account | null, now: Date) {
+function activePaidPlan(account: Account | null, now: Date, credit = true) {
   const catalog = chatPlanCatalog();
   const legacy = legacyPaidPlan();
   const selected = account?.plan === "paid" ? legacy
     : account?.plan === "student_plus" || account?.plan === "teacher_pro" ? catalog[account.plan] : undefined;
-  return selected?.limit && account?.planUntil instanceof Date && account.planUntil > now ? selected : null;
+  return selected?.limit && account?.planUntil instanceof Date && account.planUntil > now &&
+    (!account.paidWindows || currentPeriod(account.paidWindows, now, credit)) ? selected : null;
 }
 
 export function chatEntitlement(account: Account | null, now = new Date()) {
   const catalog = chatPlanCatalog();
   const legacy = legacyPaidPlan();
   const active = activePaidPlan(account, now);
+  const membership = activePaidPlan(account, now, false);
   const period = now.toISOString().slice(0, 7);
   const baseRemaining = active
     ? Math.max(0, active.limit - (account?.paidPeriod === period ? account.paidUsed ?? 0 : 0))
     : Math.max(0, (account?.trial ?? 0) - (account?.trialUsed ?? 0));
   const remaining = Math.max(0, baseRemaining + (account?.bonusCredits ?? 0));
-  const plan = active ? { id: active.id, name: active.name, expiresAt: account!.planUntil! }
+  const plan = membership ? { id: membership.id, name: membership.name, expiresAt: account!.planUntil! }
     : { id: "free", name: "Free", expiresAt: null } as const;
   const offer = active ?? legacy ?? (catalog.student_plus.limit ? catalog.student_plus : null);
   const upgrade = offer && { id: offer.id, name: offer.name, limit: offer.limit };
-  return { paid: !!active, remaining, plan, upgrade, period, trialGranted: account?.trial !== undefined };
+  const paidCreditFrozen = !!account?.paidWindows?.some(p => !p.refundedAt && p.holdId && p.start <= now && p.end > now);
+  return { paid: !!active, remaining, plan, upgrade, period, trialGranted: account?.trial !== undefined, paidCreditFrozen };
 }
 
 export const terminalChat = ["COMPLETED", "FAILED", "CANCELLED"] as const;
@@ -179,10 +185,17 @@ export class ChatStore implements OnModuleInit {
       const now = new Date();
       const account = await this.accounts.findOne({ _id: job.userId, active: job._id, leaseUntil: { $gt: now } }, { session });
       if (!account) return false;
-      const { paid, remaining, period } = chatEntitlement(account, now);
+      const { paid, remaining, period, paidCreditFrozen } = chatEntitlement(account, now);
+      if (remaining < 1 && paidCreditFrozen) throw chatError(403, "REFUND_HOLD", "Credit trả phí liên quan đến yêu cầu hoàn tiền đang được tạm khóa trong thời gian xét duyệt.");
       if (remaining < 1) throw chatError(403, paid ? "AI_QUOTA_EXHAUSTED" : "PLAN_REQUIRED", "Bạn đã dùng hết lượt AI Tutor hiện có.");
+      const active = activePaidPlan(account, now);
+      const baseRemaining = active ? active.limit - (account.paidPeriod === period ? account.paidUsed ?? 0 : 0)
+        : (account.trial ?? 0) - (account.trialUsed ?? 0);
+      const reservationBucket = baseRemaining > 0 ? paid ? "paid" : "trial" : "bonus";
+      // Contend on the same account document as Refund Hold and settlement, preventing write skew.
+      await this.accounts.updateOne({ _id: job.userId }, { $inc: { creditReservationRevision: 1 } }, { session });
       const updated = await this.jobs.updateOne({ _id: job._id, state: "VALIDATING", leaseUntil: { $gt: now } },
-        { $set: { reservation: paid ? period : "trial", state: "QUEUED", access } }, { session });
+        { $set: { reservation: paid ? period : "trial", reservationBucket, state: "QUEUED", access } }, { session });
       return updated.modifiedCount === 1;
     });
   }
@@ -218,7 +231,14 @@ export class ChatStore implements OnModuleInit {
       await this.jobs.updateOne({ _id: job._id }, { $set: { state, ...(access ? { access } : {}),
         ...(!cancelled ? { reply } : {}), ...(retryAfter ? { retryAfter } : {}) }, $unset: { reservation: "" } }, { session });
       let update: Record<string, unknown> = {};
-      if (charge === "trial") {
+      if (charge && current.reservationBucket === "bonus") {
+        update = { $inc: { bonusCredits: -1 } };
+      } else if (charge && current.reservationBucket === "paid") {
+        const used = account.paidPeriod === charge ? account.paidUsed ?? 0 : 0;
+        update = { $set: { paidPeriod: charge, paidUsed: used + 1 } };
+      } else if (charge && current.reservationBucket === "trial") {
+        update = { $inc: { trialUsed: 1 } };
+      } else if (charge === "trial") {
         const trialBaseLeft = Math.max(0, (account.trial ?? 0) - (account.trialUsed ?? 0));
         update = trialBaseLeft > 0 ? { $inc: { trialUsed: 1 } } : { $inc: { bonusCredits: -1 } };
       } else if (charge) {

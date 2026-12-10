@@ -24,6 +24,7 @@
 | [ADR-013](#adr-013-quản-lý-hạn-mức-ai-tutor-nguyên-tử-cơ-chế-lease-và-định-tuyến-tri-thức-ưu-tiên-cục-bộ) | Quản lý hạn mức AI Tutor nguyên tử, cơ chế Lease và định tuyến tri thức ưu tiên cục bộ | 2026-12-04 | **Accepted** |
 | [ADR-014](#adr-014-quy-trình-xét-duyệt-hồ-sơ-giảng-viên-nguyên-tử-với-transactional-mail-outbox) | Quy trình xét duyệt hồ sơ giảng viên nguyên tử với Transactional Mail Outbox | 2026-12-04 | **Accepted** |
 | [ADR-015](#adr-015-admin-console-với-capability-tách-biệt-step-up-clerk-reverification-và-audit-hash-chain) | Admin Console với capability tách biệt, step-up Clerk reverification và audit hash-chain | 2026-12-08 | **Accepted** |
+| [ADR-018](#adr-018-hybrid-pdf-nội-bộ-knowledge-và-credits-tách-biệt-chatbot) | Hybrid PDF nội bộ, Knowledge và Credits tách biệt Chatbot | 2026-12-10 | **Accepted — internal trial only** |
 
 ---
 
@@ -225,3 +226,23 @@
 - **Context:** Người dùng yêu cầu gỡ Better Auth và giữ hệ thống Clerk hiện có; chưa thực hiện migration dữ liệu thật hoặc cutover.
 - **Decision:** Khôi phục Clerk SDK, middleware, Bearer JWT, Svix webhooks và giao diện Clerk. Gỡ runtime, proxy, migration scripts, tests và dependency chỉ phục vụ Better Auth. Giữ nguyên dữ liệu và cấu hình Clerk, Business Rules, giá/ưu đãi và các sửa lỗi SePay/Billing trước migration.
 - **Consequences:** ADR-016 bị thay thế; Clerk tiếp tục là provider duy nhất. Giới hạn gửi SMS Việt Nam của instance vẫn cần giải quyết với Clerk; không bỏ xác minh để cấp ưu đãi. Xem [DESIGN.md §4.1](./DESIGN.md#41-xác-thực--đồng-bộ-danh-tính).
+
+---
+
+## ADR-018: Hybrid PDF nội bộ, Knowledge và Credits tách biệt Chatbot
+
+- **Status:** Accepted cho thử nghiệm nội bộ; production chưa được phê duyệt. Bổ sung ADR-012/013, giữ nguyên kiến trúc Local mặc định và lịch sử quyết định.
+- **Date:** 2026-12-10
+- **Context:** Người dùng yêu cầu Hybrid AI v2.2, tái sử dụng kiến thức PDF và metering theo khối lượng; điều kiện dữ liệu/người dưới 18 tuổi và allowance production chưa được chốt.
+- **Decision:** Tái dùng parser, gateway Qwen, queue và validator. Knowledge owner/hash/version lưu theo chunk có quote; chỉ payload nguồn đã duyệt qua security gate được gửi Gemini để tạo draft. Gemini không tham gia Chatbot. Credits PDF riêng, integer milli-credit, reservation/settlement cùng transaction với result receipt; không thay đổi lượt Tutor, giá, SePay hoặc quyền đã mua. Allowlist user/hash, chấp thuận unpaid nội bộ và chặn production được kiểm tại backend.
+- **Consequences:** Thêm collections/index theo [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review), migration additive và feature flag rollback. Benchmark A/B/C, evaluator tiếng Trung, provider thật và điều kiện production vẫn là các chốt chưa nghiệm thu. Không sửa Admin Frontend.
+
+---
+
+## ADR-019: PDF nguồn kết hợp Cloudinary và MongoDB GridFS
+
+- **Status:** Accepted theo yêu cầu người dùng; bổ sung cơ chế bảo vệ media của ADR-006, không thay đổi quyền đọc.
+- **Date:** 2026-12-10
+- **Context:** Cloudinary Free từ chối PDF raw 13.345.726 byte vì vượt giới hạn 10 MiB; người dùng chọn kết hợp MongoDB và Cloudinary, giữ PDF gốc và cache Knowledge Base.
+- **Decision:** File ≤ 10 MiB dùng Cloudinary authenticated; file lớn hơn dùng GridFS trên kết nối MongoDB hiện có. Thêm metadata provider optional để tương thích bản ghi cũ, kiểm kích thước/hash khi đọc và dọn upload khi activity không lưu được. Cloudinary PDF tải qua signed download API phía backend. Không thay parser, model, entitlement hoặc Gemini flag.
+- **Consequences:** Có thêm hai GridFS collections và dung lượng MongoDB; index do driver tạo. Raw PDF và Knowledge Base có reference/vòng đời riêng; hash cache vẫn tránh phân tích lại tài liệu hợp lệ. Cleanup khi lỗi là best effort, crash giữa upload và ghi activity có thể để file mồ côi như storage cũ. Chi tiết tại [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).

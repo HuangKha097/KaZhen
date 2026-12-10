@@ -76,10 +76,7 @@ function CardQuestion({ type, unit, index, data, metrics, busy, error, submit, o
     </ExerciseFooter>
   }>
     <ExerciseHeading type={type} title={title} detail={card ? t(`Thẻ ${index + 1}/${total}`, `Card ${index + 1} of ${total}`) : `${index + 1}/${total}`}
-      thinking={!busy && !reply && !flipped}
-      action={card && <button type="button" className={styles.button} onClick={flip} aria-pressed={flipped}>
-        <AppIcon name="refresh" size={16} />{t("Lật thẻ", "Flip card")}
-      </button>} />
+      thinking={!busy && !reply && !flipped} />
     {data.activity.instructions && <p>{data.activity.instructions}</p>}
     {sentence && <>
       {!genericSentencePrompt && <p className={styles.panel}>{unit.prompt}</p>}

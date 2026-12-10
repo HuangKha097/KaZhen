@@ -41,6 +41,7 @@ export type AdminSectionId =
   | "media"
   | "ai"
   | "payments"
+  | "refunds"
   | "notifications"
   | "ops"
   | "security"

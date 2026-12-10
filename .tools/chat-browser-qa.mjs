@@ -173,11 +173,19 @@ try {
   await js(`${open}.click(); ${open}.click()`);
   await waitFor(() => js("document.querySelector('.chat-status')?.textContent?.includes('đang tìm')"));
   assert.equal(state.submissions, 1);
-  state.history = state.history.map(item => ({ ...item, state: "COMPLETED", reply: { text: "Đây là câu trả lời QA.", generated: true } }));
+  const richReply = "Đây là câu trả lời QA.\n\n1. **早上好** (zǎoshang hǎo)\n2. **您早！** (Nín zǎo!)\n\n<img src=x onerror=alert(1)>\n[jump](javascript:alert(1))";
+  state.history = state.history.map(item => ({ ...item, state: "COMPLETED", reply: { text: richReply, generated: true } }));
   await waitFor(() => js("document.querySelector('.chat-bot-message')?.textContent?.includes('câu trả lời QA')"));
   assert.equal(await js(`${textarea}.value`), "Bản nháp mới");
   assert.equal(await js("document.querySelectorAll('.chat-bot-message').length"), 1);
   console.log("PASS single submit, draft retention, close/reopen and streamed result");
+  assert.equal(await js("document.querySelectorAll('.chat-markdown ol li strong').length"), 2);
+  assert(await js("!document.querySelector('.chat-markdown img, .chat-markdown a, .chat-markdown script')"));
+  for (const width of [1280, 390, 320]) {
+    await cdp("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
+    assert(await js("(()=>{const element=document.querySelector('.chat-markdown');return element.scrollWidth<=element.clientWidth+1&&element.textContent.includes('Nín zǎo')})()"));
+  }
+  console.log("PASS limited Markdown, Pinyin, XSS escaping and narrow-screen wrapping");
   await js("const select=document.querySelector('.chat-bot-message select'); select.value='incorrect'; select.dispatchEvent(new Event('change',{bubbles:true}));");
   await waitFor(() => state.history[0].feedback === "incorrect");
   await waitFor(() => js("document.querySelector('.chat-bot-message select')?.value==='incorrect'"));

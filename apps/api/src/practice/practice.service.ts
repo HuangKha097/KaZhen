@@ -455,7 +455,7 @@ export class PracticeService {
     if (!hasContentAccess) throw new ForbiddenException({ code: "FORBIDDEN", message: "Class content is no longer available." });
     const source = lesson && activity.pdfSources?.[index];
     if (!source) throw new NotFoundException({ code: "NOT_FOUND", message: "The original PDF was not found." });
-    return readPdfSource(source.publicId);
+    return readPdfSource(source, this.connection);
   }
 
   async getAttempt(userId: string, attemptId: string) {
@@ -580,12 +580,19 @@ export class PracticeService {
     }
     if (!unit) throw new NotFoundException("This question number is not present in the practice activity.");
     const answered = await this.practiceAnswersRepository.findByUnit(attemptId, unit.id);
+    // Source knowledge can reveal an answer; only retrieve it after the server records a check.
+    const knowledge = answered && unit.knowledgeId && this.connection
+      ? await this.connection.getClient().db(this.connection.name).collection("ai_learning_chunks").findOne({ _id: unit.knowledgeId as never },
+        { projection: { _id: 0, "points.point": 1, "points.quote": 1 }, maxTimeMS: 2_000 }).catch(() => null) : null;
+    const learning = Array.isArray(knowledge?.points) ? knowledge.points.slice(0, 2).map((item: { point: string; quote: string }) =>
+      `${item.point.slice(0, 350)}\n${item.quote.slice(0, 300)}`).join("\n\n") : undefined;
     const { prompt, options, requiresAudio, audioAssetId } = learnerActivityUnit(activity.type, unit);
     return {
       lessonId: String(lesson._id), lessonTitle: lesson.title, activityTitle: activity.title,
       number: index + 1, unitId: unit.id, type: activity.type,
       visible: { prompt, options, requiresAudio, audioAssetId },
       review: answered && activity.type !== "flashcard" ? { correct: unit.correctAnswer, explanation: unit.explanation } : undefined,
+      ...(learning ? { learning } : {}),
     };
   }
 

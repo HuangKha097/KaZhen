@@ -170,6 +170,15 @@
 .chat-exchange { display: grid; gap: .55rem; margin-bottom: .85rem; }
 .chat-user-message { justify-self: end; border-radius: 1rem 1rem .35rem 1rem; background: #ffdfc2; }
 .chat-bot-message { max-width: min(94%, 30rem); }
+.chat-markdown { min-width: 0; max-width: 100%; white-space: normal; line-height: 1.65; }
+.chat-markdown > * + * { margin-top: .65rem; }
+.chat-markdown ul, .chat-markdown ol { padding-left: 1.35rem; }
+.chat-markdown ul { list-style: disc; }
+.chat-markdown ol { list-style: decimal; }
+.chat-markdown li + li { margin-top: .3rem; }
+.chat-markdown h4 { font-weight: 800; font-size: 1em; }
+.chat-markdown pre { max-width: 100%; overflow-wrap: anywhere; white-space: pre-wrap; }
+.chat-markdown code { font-size: .9em; white-space: pre-wrap; }
 .chat-link, .chat-small-action {
   display: inline-flex;
   width: fit-content;

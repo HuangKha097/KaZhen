@@ -24,6 +24,9 @@ import { deletePdfQuestionImage, uploadPdfQuestionImage } from "../pdf-review/pd
 import { deletePdfSource, uploadPdfSource, type PdfSource, type PdfSourceFile } from "../pdf-review/pdf-review-sources.js";
 import { DICTATION_PLAYBACK_RATES, learnerActivityUnit, validateNewActivityUnits } from "./activity-content.js";
 import type { ActivityType } from "./schemas/activity.schema.js";
+import { HybridStore } from "../pdf-review/hybrid-store.js";
+import { InjectConnection } from "@nestjs/mongoose";
+import type { Connection } from "mongoose";
 
 type PracticeKind = "listening" | "reading" | ActivityType;
 
@@ -40,6 +43,7 @@ function slugify(text: string): string {
 
 function normalizeActivityUnit(unit: ActivityUnitDto, pdfImageId?: string) {
   return {
+    ...(unit.knowledgeId ? { knowledgeId: unit.knowledgeId } : {}),
     id: unit.id,
     prompt: unit.prompt.trim(),
     pinyin: unit.pinyin?.trim() ?? "",
@@ -63,6 +67,8 @@ export class LessonsService {
     private readonly classesService: ClassesService,
     private readonly mediaService: MediaService,
     @Optional() private readonly notifications?: NotificationService,
+    @Optional() private readonly hybridStore?: HybridStore,
+    @Optional() @InjectConnection() private readonly connection?: Connection,
   ) {}
 
   private reviewSettings(dto: Pick<UpdateLessonDto, "opensAt" | "closesAt" | "passScore">,
@@ -388,9 +394,9 @@ export class LessonsService {
       for (const image of images) uploaded.set(image, await uploadPdfQuestionImage(image));
       const units = dto.units.map(unit => normalizeActivityUnit(unit, unit.pdfImage ? uploaded.get(unit.pdfImage) : undefined));
       validateNewActivityUnits(dto.type, units);
-      for (const file of files) pdfSources.push(await uploadPdfSource(file));
+      for (const file of files) pdfSources.push(await uploadPdfSource(file, this.connection));
       if (uploaded.size || pdfSources.length) await this.getActivityDraft(teacherId, lessonId, dto.expectedDraftVersionId);
-      created = await this.activitiesRepository.create({
+      const data = {
         lessonVersionId: draftVersion._id.toString(),
         type: dto.type,
         ...(readingText ? { readingText } : {}),
@@ -399,9 +405,12 @@ export class LessonsService {
         instructions: dto.instructions?.trim() ?? "",
         order: dto.order ?? 0,
         units,
-      });
+      };
+      created = this.hybridStore && units.some(unit => unit.knowledgeId)
+        ? await this.hybridStore.withReferences(teacherId, units, files, session => this.activitiesRepository.create(data, session))
+        : await this.activitiesRepository.create(data);
     } catch (error) {
-      await Promise.all([...uploaded.values()].map(deletePdfQuestionImage).concat(pdfSources.map(file => deletePdfSource(file.publicId))));
+      await Promise.all([...uploaded.values()].map(deletePdfQuestionImage).concat(pdfSources.map(file => deletePdfSource(file, this.connection))));
       throw error;
     }
 
@@ -436,7 +445,9 @@ export class LessonsService {
       validateNewActivityUnits(activity.type, updateData.units);
     }
 
-    const updated = await this.activitiesRepository.update(activityId, updateData);
+    const updated = this.hybridStore && updateData.units?.some(unit => unit.knowledgeId)
+      ? await this.hybridStore.withReferences(teacherId, updateData.units, [], session => this.activitiesRepository.update(activityId, updateData, session))
+      : await this.activitiesRepository.update(activityId, updateData);
 
     return {
       id: updated!._id.toString(),

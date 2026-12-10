@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { pdfLimitsForPlan } from "./plan-catalog.js";
 import {
   BadRequestException,
   ConflictException,
@@ -44,6 +45,7 @@ import {
   type SepayConfig,
 } from "./sepay.utils.js";
 import { validateFullName } from "./verification.utils.js";
+import { currentPeriod, periodForOrder } from "./refund-policy.js";
 
 export const SUPPORT_CONTACT_EMAIL = "quachhoangkha097@gmail.com";
 
@@ -120,6 +122,7 @@ export class BillingService {
       plans: {
         free: {
           ...PLAN_CATALOG.free,
+          pdfLimits: pdfLimitsForPlan("free"),
           aiTutorMonthlyLimit: 0,
           aiTutorTrialCredits: aiCatalog.trial,
         },
@@ -129,6 +132,7 @@ export class BillingService {
         },
         teacher_pro: {
           ...PLAN_CATALOG.teacher_pro,
+          pdfLimits: pdfLimitsForPlan("teacher_pro"),
           aiTutorMonthlyLimit: aiCatalog.teacher_pro.limit,
         },
       },
@@ -160,7 +164,8 @@ export class BillingService {
     const hasEverHadPaidPlan = Boolean(anySub || legacyHasPaidHistory);
 
     // 1. Check active subscription document
-    if (activeSub && activeSub.expiresAt instanceof Date && activeSub.expiresAt > now) {
+    const periodAllowed = !activeSub?.entitlementPeriods || !!currentPeriod(activeSub.entitlementPeriods, now);
+    if (activeSub && activeSub.expiresAt instanceof Date && activeSub.expiresAt > now && periodAllowed) {
       const planId = activeSub.planId as PaidPlanId;
       const billingInterval = activeSub.billingInterval as BillingInterval;
       const window = calculateSubscriptionWindow(new Date(activeSub.startedAt), billingInterval, now);
@@ -182,7 +187,8 @@ export class BillingService {
     }
 
     // 2. Fallback to existing legacy ai_chat_accounts active plan (preserves existing Premium users!)
-    if (aiAccount?.plan && aiAccount?.planUntil instanceof Date && aiAccount.planUntil > now) {
+    if (aiAccount?.plan && aiAccount?.planUntil instanceof Date && aiAccount.planUntil > now &&
+      (!aiAccount.paidWindows || !!currentPeriod(aiAccount.paidWindows, now))) {
       const legacyPlan =
         aiAccount.plan === "student_plus" || aiAccount.plan === "teacher_pro"
           ? (aiAccount.plan as PaidPlanId)
@@ -432,6 +438,7 @@ export class BillingService {
                 billingInterval: effectiveInterval,
               },
               $push: {
+                ...(activeSub.entitlementPeriods ? { entitlementPeriods: periodForOrder(input.paymentOrderId ?? null, currentExpires, newExpiresAt, addedMonths, now) } : {}),
                 renewalHistory: {
                   activationKey,
                   paymentOrderId: input.paymentOrderId ?? null,
@@ -464,6 +471,7 @@ export class BillingService {
               plan: input.planId,
               planUntil: newExpiresAt,
               billingInterval: effectiveInterval,
+              ...(updated.entitlementPeriods ? { paidWindows: updated.entitlementPeriods, billingSubscriptionId: String(updated._id) } : {}),
             },
           },
           { upsert: true, session },
@@ -554,6 +562,10 @@ export class BillingService {
           activationKey,
           paymentOrderId: input.paymentOrderId ?? null,
           renewalHistory: [],
+          entitlementPeriods: [
+            ...(anchor && anchor > now ? [periodForOrder(null, now, anchor, 0, now)] : []),
+            periodForOrder(input.paymentOrderId ?? null, anchor ?? now, finalExpiresAt, input.billingInterval === "YEARLY" ? 12 : 1, now),
+          ],
           revision: 1,
         },
       ],
@@ -570,6 +582,8 @@ export class BillingService {
           planUntil: finalExpiresAt,
           billingInterval: input.billingInterval,
           planStartedAt: baseWindow.startedAt,
+          billingSubscriptionId: String(created._id),
+          paidWindows: created.entitlementPeriods,
         },
       },
       { upsert: true, session },
@@ -660,7 +674,8 @@ export class BillingService {
     }], { session });
     await this.db.collection("ai_chat_accounts").updateOne(
       { _id: userId as any },
-      { $set: { plan: planId, planUntil: expiresAt, planStartedAt: now, billingInterval: "MONTHLY" } },
+      { $set: { plan: planId, planUntil: expiresAt, planStartedAt: now, billingInterval: "MONTHLY" },
+        $unset: { paidWindows: "", billingSubscriptionId: "" } },
       { session, upsert: true },
     );
     const result = { id: String(grant._id), planId, startedAt: now, expiresAt };

@@ -22,6 +22,7 @@ export interface PlanCatalogEntry {
   classroomLimits: ClassroomEntitlementLimits;
   aiTutorMonthlyLimit: number;
   aiTutorTrialCredits?: number;
+  pdfLimits?: { maxFiles: number; maxPages: number; maxBytesPerFile: number };
 }
 
 export interface BillingPlanCatalog {

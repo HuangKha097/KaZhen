@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="c4-l3-ai-pipeline-root" viewBox="0 0 1040 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-l3-ai-pipeline-title c4-l3-ai-pipeline-desc">
+<svg id="c4-l3-ai-pipeline-root" viewBox="0 0 1040 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-l3-ai-pipeline-title c4-l3-ai-pipeline-desc">
   <title id="c4-l3-ai-pipeline-title">Context-Aware AI Tutor &amp; PDF Lesson Generation Pipeline</title>
-  <desc id="c4-l3-ai-pipeline-desc">Component pipeline from NestJS ChatModule and PdfReviewService through the AI Service priority queue and circuit breaker to local llama.cpp Qwen, PaddleOCR, and E5 servers.</desc>
+  <desc id="c4-l3-ai-pipeline-desc">Existing Local Chat and PDF queue with a separate seven-stage Hybrid PDF internal trial: authorize/hash, Qwen extraction, owner-scoped MongoDB knowledge, security gate, Gemini draft, Local validation, final gate and atomic credit settlement. Production Gemini is blocked.</desc>
   <defs>
     <marker id="c4-l3-ai-pipeline-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#5C5149"/>
@@ -66,7 +66,7 @@
   <rect x="60" y="362" width="56" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="88" y="371" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">AUTHORING</text>
   <text x="176" y="388" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">PdfReviewService</text>
-  <text x="176" y="402" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">1-3 PDFs · text layer first</text>
+  <text x="176" y="402" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Free 2/50p · Pro 4/150p</text>
   <text x="176" y="414" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">&lt;=9 OCR · &lt;=6 vision pages</text>
   <rect x="392" y="128" width="256" height="128" rx="6" fill="#FFF8F2"/>
   <rect x="392" y="128" width="256" height="128" rx="6" fill="#FBE6D4" stroke="#B75022" stroke-width="1.4"/>
@@ -115,4 +115,44 @@
   <text x="628" y="526" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">Queued LLM Path</text>
   <line x1="756" y1="522" x2="778" y2="522" stroke="#1E5C7A" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#c4-l3-ai-pipeline-arrow-link)"/>
   <text x="784" y="526" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">OCR / Embedding</text>
+  <g font-family="'Nunito Sans', system-ui, sans-serif" fill="#332D29">
+    <line x1="32" y1="552" x2="1008" y2="552" stroke="#DED2C7"/>
+    <text x="32" y="580" font-size="18">Hybrid PDF — internal trial · production blocked</text>
+    <text x="32" y="600" font-size="11" fill="#5C5149">PDF_HYBRID_ENABLED=0 by default · existing Local path above remains available</text>
+    <g fill="none" stroke="#5C5149" stroke-width="1.2" marker-end="url(#c4-l3-ai-pipeline-arrow)">
+      <path d="M160 660H172"/><path d="M300 660H312"/><path d="M440 660H452"/>
+      <path d="M580 660H592"/><path d="M720 660H732"/><path d="M860 660H872"/>
+      <path d="M796 708V728Q796 736 788 736H664Q656 736 656 728V708" stroke-dasharray="5 4"/>
+    </g>
+    <g fill="#FFFFFF" stroke="#332D29"><rect x="32" y="616" width="128" height="92" rx="6"/><rect x="172" y="616" width="128" height="92" rx="6"/><rect x="312" y="616" width="128" height="92" rx="6"/><rect x="452" y="616" width="128" height="92" rx="6"/><rect x="732" y="616" width="128" height="92" rx="6"/></g>
+    <rect x="592" y="616" width="128" height="92" rx="6" fill="#F8F2EC" stroke="#1E5C7A" stroke-dasharray="5 4"/>
+    <rect x="872" y="616" width="128" height="92" rx="6" fill="#FBE6D4" stroke="#B75022"/>
+    <g text-anchor="middle" font-size="12" font-weight="700">
+      <text x="96" y="640">01 · PDF check</text><text x="236" y="640">02 · Qwen</text><text x="376" y="640">03 · Knowledge</text><text x="516" y="640">04 · Security</text><text x="656" y="640">05 · Gemini</text><text x="796" y="640">06 · Validator</text><text x="936" y="640">07 · Final gate</text>
+    </g>
+    <g text-anchor="middle" font-size="10.5" fill="#5C5149">
+      <text x="96" y="668">Auth · hash · plan</text><text x="96" y="688">Estimate / reserve</text>
+      <text x="236" y="668">Text / OCR / vision</text><text x="236" y="688">Exact source quotes</text>
+      <text x="376" y="668">MongoDB chunks</text><text x="376" y="688">Owner + version</text>
+      <text x="516" y="668">Approved user/hash</text><text x="516" y="688">Allowlist + quota</text>
+      <text x="656" y="668">Structured draft</text><text x="656" y="688">No PDF / System RAG</text>
+      <text x="796" y="668">Code + Local Qwen</text><text x="796" y="688">Evidence / coverage</text>
+      <text x="936" y="668">Exact count + refs</text><text x="936" y="688">Save + settle</text>
+      <text x="724" y="756">Selective repair · passing items retained · bounded retry</text>
+    </g>
+    <rect x="32" y="780" width="468" height="76" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
+    <rect x="520" y="780" width="480" height="76" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
+    <text x="48" y="802" font-size="12" font-weight="700">Knowledge lifecycle + credit receipts</text>
+    <text x="48" y="822" font-size="11">7d abandoned / 30d orphaned · recheck active refs</text>
+    <text x="48" y="842" font-size="11">Failure: release all · result + commit atomic</text>
+    <text x="536" y="802" font-size="12" font-weight="700">Privacy boundary and backward compatibility</text>
+    <text x="536" y="822" font-size="11">Local chat · authorize refs · checked answers only</text>
+    <text x="536" y="842" font-size="11">Admin: metadata only · production egress blocked</text>
+    <rect x="32" y="878" width="968" height="104" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
+    <text x="48" y="900" font-size="12" font-weight="700">Original PDF storage · backend authorization before every read</text>
+    <text x="48" y="924" font-size="11">Save activity → ≤ 10 MiB: Cloudinary authenticated · signed API download (60s)</text>
+    <text x="48" y="946" font-size="11">Save activity → &gt; 10 MiB: MongoDB GridFS · bounded read + SHA-256 / size check</text>
+    <text x="48" y="968" font-size="11">Rollback uploads on save failure · existing Cloudinary refs retained · owner/hash/version KB cache unchanged</text>
+    <text x="32" y="1006" font-size="10" fill="#6E6158">Source: pdf-review-sources.ts · hybrid-engine.ts · hybrid-store.ts · gemini-provider.ts · pdf-review.service.ts · DESIGN.md §5.4 · working tree</text>
+  </g>
 </svg>

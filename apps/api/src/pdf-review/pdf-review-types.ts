@@ -8,10 +8,12 @@ export interface PdfReviewOptions {
   endPage?: number;
   requirements?: string;
   activityType?: ActivityType;
+  operationKey?: string;
+  maxCredits?: number;
 }
 
 export type PdfFile = { buffer: Buffer };
-export type SourcePage = ReviewPage & { fileIndex: number; sourceId: number };
+export type SourcePage = ReviewPage & { fileIndex: number; sourceId: number; knowledge?: string[] };
 
 export type PdfReviewProgress =
   | ({ type: "page"; fileIndex: number } & PdfPageProgress)

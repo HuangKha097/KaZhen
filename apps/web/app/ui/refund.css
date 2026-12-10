@@ -1,0 +1,18 @@
+.refund-entry { display: grid; gap: .5rem; min-width: 0; text-align: left; }
+.refund-entry > button { width: fit-content; }
+.refund-state { font-size: .8rem; font-weight: 650; color: #795020; }
+.refund-state[data-status="REFUNDED"] { color: #287042; }
+.refund-state[data-status="REJECTED"] { color: #964329; }
+.refund-link { color: #aa4619; text-decoration: underline; font-size: .8rem; }
+.refund-form { display: grid; gap: 1rem; }
+.refund-facts { margin: 0; display: grid; gap: .7rem; }
+.refund-facts > div { display: grid; grid-template-columns: minmax(100px, .8fr) minmax(0, 1.4fr); gap: 1rem; align-items: baseline; }
+.refund-facts dt { color: var(--color-ink-muted, #736358); font-size: .85rem; }
+.refund-facts dd { margin: 0; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; }
+.refund-form > label { display: grid; gap: .4rem; font-size: .875rem; font-weight: 550; }
+.refund-form select, .refund-form textarea { padding: .7rem; width: 100%; border: 1px solid #d5c5b9; border-radius: .65rem; background: var(--color-surface, #fffaf5); color: var(--color-ink, #39291f); font: inherit; }
+.refund-form :is(select, textarea, input, button):focus-visible, .refund-entry button:focus-visible { outline: 2px solid #bd4c16; outline-offset: 3px; }
+.refund-form .refund-consent { display: flex; align-items: flex-start; gap: .6rem; font-weight: 400; line-height: 1.5; }
+.refund-consent input { margin-top: .3rem; width: 1rem; height: 1rem; flex: 0 0 auto; accent-color: #b94e1e; }
+.refund-notice { margin: 0; color: #78542f; background: #fff2df; border-radius: .65rem; padding: .8rem; font-size: .8rem; line-height: 1.6; }
+@media (max-width: 480px) { .refund-facts > div { grid-template-columns: 1fr; gap: .15rem; } }
