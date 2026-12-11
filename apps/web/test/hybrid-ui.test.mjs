@@ -13,7 +13,7 @@ function loadTs(filename, overrides = {}) {
   return module.exports;
 }
 const apiResponse = loadTs(new URL('../app/api-response.ts', import.meta.url));
-const { estimatePdfReview, generatePdfReview, pdfCreditEntitlement } = loadTs(new URL('../app/_pdf-review/pdf-review-api.ts', import.meta.url), { '../api-response': apiResponse });
+const { estimatePdfReview, generatePdfReview } = loadTs(new URL('../app/_pdf-review/pdf-review-api.ts', import.meta.url), { '../api-response': apiResponse });
 
 test('limited Markdown renders structure and Unicode while escaping HTML, links, images and malformed input', () => {
   const filename = new URL('../app/ui/chat-markdown.tsx', import.meta.url);
@@ -34,22 +34,41 @@ test('limited Markdown renders structure and Unicode while escaping HTML, links,
 test('PDF client estimates before approval, sends exact credit ceiling and retains NDJSON Unicode/references', async t => {
   const previous = process.env.NEXT_PUBLIC_API_BASE_URL; process.env.NEXT_PUBLIC_API_BASE_URL = 'https://fixture.invalid/api/v1';
   t.after(() => { if (previous === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL; else process.env.NEXT_PUBLIC_API_BASE_URL = previous; });
-  const requests = []; const source = { limits: { maxFiles: 2, maxPages: 50 }, enabled: true };
+  const requests = []; const source = { limits: { maxFiles: 2, maxPages: 50 }, enabled: true, remaining: 100000, available: 56000, reserved: 44000 };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     requests.push({ url, options });
-    if (url.endsWith('/entitlement')) return Response.json({ data: source });
     if (url.endsWith('/estimate')) return Response.json({ data: { totalPages: 3, estimate: { maximum: 44000 }, balance: source } });
-    return new Response(JSON.stringify({ type: 'ready' }) + '\n' + JSON.stringify({ type: 'result', result: { questions: [{ prompt: '您早！', knowledgeId: 'server-owned' }], credits: { committed: 1000 } } }) + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } });
+    return new Response([{ type: 'ready' }, { type: 'reservation', balance: source },
+      { type: 'result', result: { questions: [{ prompt: '您早！', knowledgeId: 'server-owned' }], credits: { committed: 1000 } } }]
+      .map(event => JSON.stringify(event) + '\n').join(''), { headers: { 'Content-Type': 'application/x-ndjson' } });
   });
   const signal = new AbortController().signal;
-  assert.equal((await pdfCreditEntitlement('fixture', signal)).limits.maxPages, 50);
   const files = [new File(['%PDF-1.4'], 'lesson.pdf', { type: 'application/pdf' })];
-  const target = { lessonId: 'lesson', draftVersionId: 'draft' }; const options = { count: 2, language: 'vi' };
+  const target = { lessonId: 'lesson', draftVersionId: 'draft' }; const options = { count: 2, language: 'vi', revision: 'review' };
   const estimate = await estimatePdfReview('fixture', target, files, options, signal);
-  assert.equal(estimate.totalPages, 3); assert.equal(requests[1].options.body.get('maxCredits'), null);
-  const result = await generatePdfReview('fixture', target, files, { ...options, operationKey: 'approved-id', maxCredits: estimate.estimate.maximum }, signal, () => {});
+  assert.equal(estimate.balance.limits.maxPages, 50);
+  assert.equal(estimate.totalPages, 3); assert.equal(requests[0].options.body.get('maxCredits'), null);
+  const progress = [];
+  const result = await generatePdfReview('fixture', target, files, { ...options, operationKey: 'approved-id', maxCredits: estimate.estimate.maximum }, signal, event => progress.push(event));
   assert.equal(result.questions[0].prompt, '您早！'); assert.equal(result.questions[0].knowledgeId, 'server-owned');
-  assert.equal(requests[2].options.body.get('maxCredits'), '44000');
-  assert.equal(requests[2].options.body.get('operationKey'), 'approved-id');
+  assert.equal(requests[1].options.body.get('maxCredits'), '44000');
+  assert.equal(requests[1].options.body.get('operationKey'), 'approved-id');
+  assert.equal(requests[1].options.body.get('revision'), 'review');
+  assert.equal(progress[1].balance.reserved, 44000);
   assert.ok(requests.every(request => request.options.headers.Authorization === 'Bearer fixture'));
+});
+
+test('remaining energy follows settled balance and labels reservations without moving the bar', () => {
+  const { RemainingEnergy } = loadTs(new URL('../app/ui/remaining-energy.tsx', import.meta.url));
+  const render = (remaining, extra = {}) => renderToStaticMarkup(React.createElement(RemainingEnergy, {
+    label: 'AI Lesson Credits', total: 100000, remaining, available: remaining, reserved: 0, frozen: 0,
+    unit: 'credit', locale: 'en', t: (_vi, en) => en, ...extra,
+  }));
+  assert.match(render(100000), /aria-valuenow="100"/);
+  assert.match(render(85000, { available: 75000, reserved: 10000 }), /aria-valuenow="85"/);
+  assert.match(render(85000, { available: 75000, reserved: 10000 }), /10 reserved · 75 available/);
+  assert.match(render(25000), /bg-amber-500/);
+  assert.match(render(10000), /bg-red-600/);
+  assert.match(render(0), /Allowance exhausted/);
+  assert.doesNotMatch(render(Infinity, { total: 0 }), /NaN|Infinity|Allowance exhausted/);
 });

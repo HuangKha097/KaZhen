@@ -25,6 +25,7 @@
 | [ADR-014](#adr-014-quy-trình-xét-duyệt-hồ-sơ-giảng-viên-nguyên-tử-với-transactional-mail-outbox) | Quy trình xét duyệt hồ sơ giảng viên nguyên tử với Transactional Mail Outbox | 2026-12-04 | **Accepted** |
 | [ADR-015](#adr-015-admin-console-với-capability-tách-biệt-step-up-clerk-reverification-và-audit-hash-chain) | Admin Console với capability tách biệt, step-up Clerk reverification và audit hash-chain | 2026-12-08 | **Accepted** |
 | [ADR-018](#adr-018-hybrid-pdf-nội-bộ-knowledge-và-credits-tách-biệt-chatbot) | Hybrid PDF nội bộ, Knowledge và Credits tách biệt Chatbot | 2026-12-10 | **Accepted — internal trial only** |
+| [ADR-020](#adr-020-tính-giá-soạn-bài-theo-tác-vụ-và-cache) | Tính giá soạn bài theo tác vụ và cache | 2026-12-10 | **Proposed — In Review** |
 
 ---
 
@@ -246,3 +247,10 @@
 - **Context:** Cloudinary Free từ chối PDF raw 13.345.726 byte vì vượt giới hạn 10 MiB; người dùng chọn kết hợp MongoDB và Cloudinary, giữ PDF gốc và cache Knowledge Base.
 - **Decision:** File ≤ 10 MiB dùng Cloudinary authenticated; file lớn hơn dùng GridFS trên kết nối MongoDB hiện có. Thêm metadata provider optional để tương thích bản ghi cũ, kiểm kích thước/hash khi đọc và dọn upload khi activity không lưu được. Cloudinary PDF tải qua signed download API phía backend. Không thay parser, model, entitlement hoặc Gemini flag.
 - **Consequences:** Có thêm hai GridFS collections và dung lượng MongoDB; index do driver tạo. Raw PDF và Knowledge Base có reference/vòng đời riêng; hash cache vẫn tránh phân tích lại tài liệu hợp lệ. Cleanup khi lỗi là best effort, crash giữa upload và ghi activity có thể để file mồ côi như storage cũ. Chi tiết tại [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
+
+## ADR-020: Tính giá soạn bài theo tác vụ và cache
+
+- **Status:** Proposed — In Review.
+- **Context:** Token Gemini phản ánh tài nguyên provider. Tác vụ tạo học liệu qua Qwen, provider không báo token hoặc cache vẫn dùng dịch vụ và cần quyết toán theo một chính sách nhất quán.
+- **Decision:** Dùng chung vòng đời Estimate → Reserve → Validate → Settle/Release cho các đường soạn PDF của giảng viên. Phần dịch vụ, xử lý và tạo bài tính theo chính sách backend có phiên bản. Tái dùng knowledge hoặc kết quả theo phạm vi người dùng và quyền hiện hành. Giữ điều kiện gửi dữ liệu Gemini của ADR-018, thêm fallback Qwen cho nhánh nội bộ. Sổ PDF, lượt Tutor và usage provider được đối soát riêng.
+- **Consequences:** Bổ sung trường tùy chọn và index vào job hiện hữu. Receipt cũ và lịch sử ledger tiếp tục truy xuất được. Cấu hình giá, kiểm thử và kế hoạch rollback ở [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).

@@ -71,7 +71,7 @@
 }
 .chat-panel-header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   column-gap: .45rem;
   padding: .65rem .8rem .65rem 1rem;
@@ -86,20 +86,7 @@
 .chat-brand { padding-left: .25rem; }
 .chat-brand h2 { font-size: clamp(1.05rem, 4vw, 1.45rem); font-weight: 950; line-height: 1.15; }
 .chat-brand p { margin-top: .15rem; color: var(--color-ink-muted); font-size: .78rem; line-height: 1.2; }
-.chat-quota {
-  display: inline-flex;
-  align-items: center;
-  justify-self: end;
-  gap: .32rem;
-  padding: .38rem .62rem;
-  border: 1px solid var(--chat-peach);
-  border-radius: 100vw;
-  color: var(--chat-accent);
-  font-size: .75rem;
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
-}
-.chat-quota svg { flex: none; }
+.chat-energy { padding: .5rem 1rem; background: var(--chat-cream); }
 .chat-panel-header .chat-icon-button {
   display: grid;
   width: 2.75rem;
@@ -226,7 +213,6 @@
 @media (max-width: 580px) {
   .chat-panel-header { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .25rem; padding: .45rem .55rem; }
   .chat-panel-header > img { width: 2.65rem; height: 2.65rem; }
-  .chat-quota { grid-column: 2 / -1; grid-row: 2; justify-self: start; margin: .18rem 0 .05rem .25rem; }
   .chat-panel-thread { padding-inline: .68rem; }
   .chat-suggestions { margin-inline: .4rem; }
   .chat-panel { border-radius: 1.15rem; }

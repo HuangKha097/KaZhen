@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createOpenAssessment, fetchOpenSubmission, fetchTeacherSubmissionQueue, formatOpenActivityError, publishOpenAssessment, updateOpenAssessment, type OpenSubmissionDetail, type OpenSubmissionSummary, type OpenAssessment } from "./open-activities-api";
 import { SubmittedOpenWork } from "./submitted-open-work";
 import { useUi } from "./ui-provider";
-import { Modal } from "./ui/modal";
+import { TeacherScreen, useTeacherRoute, useTeacherLeaveGuard } from "./teacher/workspace-route";
 import { Mascot } from "./mascot/mascot";
 import { LoadingState } from "./ui/loading-state";
 import { assessmentFormSchema } from "./form-validation";
@@ -28,19 +28,26 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
     finally { setLoading(false); }
   }, [classId, getToken, page, locale, t]);
   useEffect(() => { void loadQueue(); }, [loadQueue]);
-  const openSubmission = async (id: string) => {
+  const route = useTeacherRoute();
+  const submissionId = route.screen === "grade" ? route.record : null;
+  const openSubmission = useCallback(async (id: string) => {
     if (busyRef.current) return;
     setLoading(true); setError(""); setNotice(""); setFormError("");
     try {
       const token = await getToken(); if (!token) throw { code: "SESSION_EXPIRED" };
-      const result = await fetchOpenSubmission(token, id); setDetail(result);
+      const result = await fetchOpenSubmission(token, id);
+      if (result.classId !== classId) throw { code: "OPEN_RESOURCE_NOT_FOUND" };
+      setDetail(result);
       const current = result.assessment || null; setAssessment(current);
       setScores(Object.fromEntries((current?.criterionScores || []).map(s => [s.criterionId, String(s.score)])));
       setComments(Object.fromEntries((current?.criterionScores || []).map(s => [s.criterionId, s.feedback || ""])));
       setFeedback(current?.overallFeedback || ""); setReason(""); operationRef.current = null; pendingPublication.current = null;
     } catch (e: any) { setError(formatOpenActivityError(e.code, e.message, locale)); }
     finally { setLoading(false); }
-  };
+  }, [getToken, locale, classId]);
+  useEffect(() => { if (submissionId) void openSubmission(submissionId); }, [submissionId, openSubmission]);
+  const [changed, setChanged] = useState(false);
+  useTeacherLeaveGuard(!!submissionId && changed, busy);
   const save = async (publish: boolean) => {
     if (!detail || busyRef.current) return;
     const result = assessmentFormSchema(t, publish, assessment?.status === "published").safeParse({
@@ -100,6 +107,7 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
       // Keep form edits on error; refresh authoritative counters only on success.
       setDetail(await fetchOpenSubmission(token, detail.submissionId));
       setNotice(publish ? t("Đã công bố điểm và nhận xét cho học sinh.", "Published score and feedback to the student.") : t("Đã lưu chấm nháp. Học sinh chưa thấy điểm mới.", "Assessment draft saved. The student cannot see the new score yet."));
+      setChanged(false);
       await loadQueue();
     } catch (e: any) {
       // Definite rejection permits editing again; uncertain transport failures
@@ -167,7 +175,7 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
             </div>
             <p className="text-xs text-ink-muted">{new Date(row.submittedAt).toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}</p>
           </div>
-          <button type="button" className="secondary min-h-11 text-xs font-semibold" disabled={busy || loading} onClick={() => void openSubmission(row.submissionId)}>
+          <button type="button" className="secondary min-h-11 text-xs font-semibold" disabled={busy || loading} onClick={() => route.go(row.submissionId + "/grade", { class: classId })}>
             {t("Mở bài & chấm", "Open & grade")}
           </button>
         </div>
@@ -176,13 +184,15 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
     {totalPages > 1 && (
       <div className="flex gap-3 items-center"><button type="button" className="secondary min-h-11" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)}>{t("Trước", "Previous")}</button><span>{page} / {totalPages}</span><button type="button" className="secondary min-h-11" disabled={page >= totalPages || loading} onClick={() => setPage(p => p + 1)}>{t("Sau", "Next")}</button></div>
     )}
-    <Modal open={!!detail} onOpenChange={open => { if (!open && !busyRef.current) setDetail(null); }} title={t("Chấm bài nói / viết", "Grade speaking / writing")} closeLabel={t("Đóng", "Close")} wide>
-      {detail && (
+    <TeacherScreen open={!!submissionId} onOpenChange={() => route.go("", { class: classId })} title={t("Chấm bài nói / viết", "Grade speaking / writing")} closeLabel={t("Đóng", "Close")} wide>
+      {error && !detail && <p role="alert">{error}</p>}
+      {loading && !detail && <LoadingState label={t("Đang tải bài nộp…", "Loading submission…")}/>}
+      {detail && detail.submissionId === submissionId && (
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-0 space-y-4">
             <SubmittedOpenWork submission={detail} getToken={getToken} />
           </div>
-          <form noValidate className="min-w-0 space-y-4 lg:col-span-7" onSubmit={e => { e.preventDefault(); void save(false); }}>
+          <form noValidate onChange={() => setChanged(true)} className="min-w-0 space-y-4 lg:col-span-7" onSubmit={e => { e.preventDefault(); void save(false); }}>
             <div className="rounded-xl border border-lavender bg-canvas p-3 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
               <p role="status">
                 <strong>{assessment?.displayTotal != null
@@ -219,6 +229,6 @@ export function TeacherOpenGrading({ classId, getToken }: { classId: string; get
           </form>
         </div>
       )}
-    </Modal>
+    </TeacherScreen>
   </section>;
 }

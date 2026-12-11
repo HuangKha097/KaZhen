@@ -1,7 +1,6 @@
 import { Injectable, Optional } from "@nestjs/common";
 import { HybridEngine, type HybridExecution, type PdfActor } from "./hybrid-engine.js";
-import { hybridAvailableForUser } from "./hybrid-policy.js";
-import { cleanSource, PDF_REVIEW_MAX_FILES, PDF_REVIEW_MAX_READING_CHARS, pdfReviewError, validateReviewPdf } from "./pdf-review-document.js";
+import { cleanSource, PDF_REVIEW_JOB_TIMEOUT_MS, PDF_REVIEW_MAX_FILES, PDF_REVIEW_MAX_READING_CHARS, pdfReviewError, validateReviewPdf } from "./pdf-review-document.js";
 import { completion, createImageReaders, loadPdfReviewModels } from "./ai-service-client.js";
 import { planSourceBatches, QUESTIONS_PER_CALL } from "./source-batches.js";
 import { verifyDraft, writeDraft, type VerifiedQuestion } from "./review-questions.js";
@@ -17,31 +16,43 @@ export class PdfReviewService {
 
   async estimate(files: PdfFile[] | undefined, options: PdfReviewOptions, signal: AbortSignal, actor: PdfActor) {
     if (!this.hybrid || !files?.length) throw pdfReviewError("INVALID", "Attach PDFs to estimate generation.");
-    for (const file of files) validateReviewPdf(file);
-    return { enabled: hybridAvailableForUser(actor.userId), ...await this.hybrid.estimate(files, options, actor, signal) };
+    this.validate(files, options);
+    return this.hybrid.estimate(files, options, actor, signal);
   }
 
-  async generate(input: PdfFile | PdfFile[] | undefined, options: PdfReviewOptions, requestSignal: AbortSignal, onProgress?: (progress: PdfReviewProgress) => void, actor?: PdfActor) {
-    const files = Array.isArray(input) ? input : input ? [input] : [];
+  private validate(files: PdfFile[], options: PdfReviewOptions) {
     if (!files.length) throw pdfReviewError("INVALID", "Upload a valid PDF file.");
-    if ((!actor || !this.hybrid) && files.length > PDF_REVIEW_MAX_FILES) throw pdfReviewError("FILES", "Upload at most three PDF files.");
+    if (options.revision === "question" && (files.length !== 1 || options.count !== 1 ||
+        (options.activityType && options.activityType !== "quiz") || options.startPage === undefined || options.startPage !== options.endPage)) {
+      throw pdfReviewError("INVALID", "Choose one question and its source page to revise.");
+    }
     if (options.activityType === "matching" && options.count < 2) throw pdfReviewError("MATCH_COUNT", "Word matching needs at least two pairs.");
     if (options.count < files.length) throw pdfReviewError("FILE_COVERAGE", "Request at least one question for each PDF.", 422);
     if (files.length > 1 && (options.startPage !== undefined || options.endPage !== undefined)) {
       throw pdfReviewError("PAGE_RANGE", "Choose one PDF to specify a page range.");
     }
     for (const file of files) validateReviewPdf(file);
+  }
+
+  async generate(input: PdfFile | PdfFile[] | undefined, options: PdfReviewOptions, requestSignal: AbortSignal, onProgress?: (progress: PdfReviewProgress) => void, actor?: PdfActor) {
+    const files = Array.isArray(input) ? input : input ? [input] : [];
+    if (!actor && !this.hybrid && files.length > PDF_REVIEW_MAX_FILES) throw pdfReviewError("FILES", "Upload at most three PDF files.");
+    this.validate(files, options);
+    if (this.hybrid && !actor) throw pdfReviewError("CONFIGURATION", "Authenticated generation context is required.", 503);
+    if (actor && options.operationKey && this.hybrid) {
+      const result = await this.hybrid.replay(files, options, actor);
+      if (result) return result;
+    }
     if (this.busy) throw pdfReviewError("BUSY", "The local model is already processing a PDF.", 429);
 
     this.busy = true;
-    const deadline = AbortSignal.timeout(45 * 60_000);
+    const deadline = AbortSignal.timeout(PDF_REVIEW_JOB_TIMEOUT_MS);
     const signal = AbortSignal.any([requestSignal, deadline]);
     try {
-      if (actor && (hybridAvailableForUser(actor.userId) || options.operationKey || options.maxCredits !== undefined)) {
-        if (!this.hybrid) throw pdfReviewError("CONFIGURATION", "Hybrid AI requires authenticated generation context.", 503);
+      if (actor) {
+        if (!this.hybrid) throw pdfReviewError("CONFIGURATION", "Credit accounting is unavailable.", 503);
         return await this.hybrid.run(files, options, actor, signal, onProgress, execution => this.generateSources(files, options, signal, onProgress, execution));
       }
-      if (actor && this.hybrid) await this.hybrid.inspect(files, options, actor, signal);
       return await this.generateSources(files, options, signal, onProgress);
     } catch (error) {
       if (signal.aborted) throw pdfReviewError("TIMEOUT", "PDF processing did not complete in time.", 504);

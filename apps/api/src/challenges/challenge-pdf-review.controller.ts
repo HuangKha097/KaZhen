@@ -30,7 +30,7 @@ export class ChallengePdfReviewController {
     @Res() response: ServerResponse,
   ) {
     await this.challengesService.assertTeacherClass(req.user!.clerkUserId, classId);
-    await writePdfReviewStream(response, (signal, send) => this.pdfReviewService.generate(files, dto, signal, send, { userId: req.user!.clerkUserId, scope: `challenge:${classId}` }));
+    await writePdfReviewStream(response, (signal, send) => this.pdfReviewService.generate(files, dto, signal, send, { userId: req.user!.clerkUserId, scope: `challenge:${classId}`, requestId: req.requestId }));
   }
 
   @Post("estimate")

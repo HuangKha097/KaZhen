@@ -5,9 +5,9 @@ import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LoadingState } from "./ui/loading-state";
-import { Modal } from "./ui/modal";
+import { TeacherBreadcrumb, TeacherScreen, useTeacherRoute, useTeacherLeaveGuard } from "./teacher/workspace-route";
 import { useUi } from "./ui-provider";
 import {
   createClass,
@@ -73,7 +73,8 @@ export function TeacherClassesSection() {
   const [loadError, setLoadError] = useState("");
 
   // Create class modal & form state
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const route = useTeacherRoute();
+  const navigateClassForm = (open: boolean) => route.go(open ? "new" : "");
   const [className, setClassName] = useState("");
   const [customCode, setCustomCode] = useState("");
   const [creating, setCreating] = useState(false);
@@ -81,7 +82,7 @@ export function TeacherClassesSection() {
   const [createSuccess, setCreateSuccess] = useState("");
 
   // Selected class for member management modal
-  const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+  const selectedClassId = route.screen === "members" ? route.record : null;
   const [members, setMembers] = useState<ClassMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(false);
   const [membersError, setMembersError] = useState("");
@@ -116,8 +117,10 @@ export function TeacherClassesSection() {
     void loadClasses();
   }, [loadClasses]);
 
+  const memberRequest = useRef(0);
   const loadMembers = useCallback(
     async (classId: string) => {
+      const request = ++memberRequest.current;
       setMembersLoading(true);
       setMembersError("");
       setActionError("");
@@ -125,27 +128,29 @@ export function TeacherClassesSection() {
         const token = await getToken();
         if (!token) throw new Error("AUTH_REQUIRED");
         const list = await fetchClassMembers(token, classId);
-        setMembers(list);
+        if (request === memberRequest.current) setMembers(list);
       } catch (err: any) {
+        if (request !== memberRequest.current) return;
         setMembersError(
           formatClassError(err?.code || "ERROR", err?.message || "", locale)
         );
       } finally {
-        setMembersLoading(false);
+        if (request === memberRequest.current) setMembersLoading(false);
       }
     },
     [getToken, locale]
   );
 
+  const ownsClass = classes.some(c => c.id === selectedClassId);
+  useEffect(() => {
+    setMembers([]);
+    if (selectedClassId && ownsClass) void loadMembers(selectedClassId);
+    return () => { memberRequest.current++; };
+  }, [selectedClassId, loadMembers, ownsClass]);
+
   function handleSelectClass(classId: string) {
-    if (selectedClassId === classId) {
-      setSelectedClassId(null);
-      setMembers([]);
-    } else {
-      setSelectedClassId(classId);
-      setMemberFilter("all");
-      void loadMembers(classId);
-    }
+    setMemberFilter("all");
+    route.go(classId + "/members");
   }
 
   async function handleCreateClass(e: React.FormEvent) {
@@ -166,7 +171,7 @@ export function TeacherClassesSection() {
       const created = await createClass(token, result.data.name, result.data.code);
       setClassName("");
       setCustomCode("");
-      setShowCreateModal(false);
+      route.go("", {}, true);
       setCreateSuccess(
         t(
           `Đã tạo lớp '${created.name}' thành công! Mã lớp: ${created.code}`,
@@ -224,6 +229,7 @@ export function TeacherClassesSection() {
   const classLimitReached = Boolean(quota && quota.maxClasses !== null && !quota.canCreateClass);
   const selectedClassFull = Boolean(selectedClass?.isFull);
 
+  useTeacherLeaveGuard(route.record === "new" && !!(className || customCode), creating || !!updatingMemberId);
   const filteredMembers = members.filter((m) => {
     if (memberFilter === "pending") return m.status === "pending";
     if (memberFilter === "approved") return m.status === "approved";
@@ -232,6 +238,8 @@ export function TeacherClassesSection() {
 
   return (
     <div className="space-y-6">
+      <TeacherBreadcrumb name={selectedClass?.name}/>
+      {route.record && !loading && ((selectedClassId && !selectedClass) || (route.record === "new" && classLimitReached)) && <p role="alert">{loadError || t("Không thể mở trang lớp học này.", "This class page is unavailable.")}</p>}
       {createSuccess && (
         <div
           role="status"
@@ -289,7 +297,7 @@ export function TeacherClassesSection() {
             disabled={classLimitReached}
             onClick={() => {
               setCreateError("");
-              setShowCreateModal(true);
+              navigateClassForm(true);
             }}
             className="primary min-h-11 disabled:opacity-60"
           >
@@ -359,7 +367,7 @@ export function TeacherClassesSection() {
             </p>
             <button
               type="button"
-              onClick={() => setShowCreateModal(true)}
+              onClick={() => navigateClassForm(true)}
               className="mt-4 primary text-xs"
             >
               <AppIcon name="plus" size={16} /> {t("Tạo lớp học đầu tiên", "Create First Class")}
@@ -442,10 +450,10 @@ export function TeacherClassesSection() {
         )}
       </section>
 
-      {/* Create Class Popup Modal */}
-      <Modal
-        open={showCreateModal}
-        onOpenChange={setShowCreateModal}
+      {/* Create class */}
+      <TeacherScreen
+        open={route.record === "new" && !loading && !classLimitReached}
+        onOpenChange={navigateClassForm}
         title={t("Tạo lớp học", "Create a class")}
         subtitle={t(
           "Học sinh dùng mã mời để gửi yêu cầu vào lớp.",
@@ -491,7 +499,7 @@ export function TeacherClassesSection() {
           <div className="authoring-footer">
             <button
               type="button"
-              onClick={() => setShowCreateModal(false)}
+              onClick={() => navigateClassForm(false)}
               className="secondary min-h-11"
             >
               {t("Hủy", "Cancel")}
@@ -505,14 +513,14 @@ export function TeacherClassesSection() {
             </button>
           </div>
         </form>
-      </Modal>
+      </TeacherScreen>
 
-      {/* Member Management Wide Modal */}
-      <Modal
+      {/* Class members */}
+      <TeacherScreen
         open={!!selectedClass}
         onOpenChange={(open) => {
           if (!open) {
-            setSelectedClassId(null);
+            route.go();
             setMembers([]);
           }
         }}
@@ -732,7 +740,7 @@ export function TeacherClassesSection() {
             )}
           </div>
         )}
-      </Modal>
+      </TeacherScreen>
     </div>
   );
 }

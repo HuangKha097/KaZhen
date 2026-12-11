@@ -16,6 +16,10 @@ export class PdfReviewOptionsDto implements PdfReviewOptions {
   maxCredits?: number;
 
   @IsOptional()
+  @IsIn(["review", "question"])
+  revision?: "review" | "question";
+
+  @IsOptional()
   @IsString()
   @MaxLength(1000)
   requirements?: string;

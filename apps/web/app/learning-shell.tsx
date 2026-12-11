@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useUi } from "./ui-provider";
 import { StudentLessonsSection } from "./student-lessons";
 import { PracticeHistory } from "./practice-history";
 import { LoadingState } from "./ui/loading-state";
-import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
+import { CreditBalances } from "./ui/credit-balances";
+import { useTeacherRoute } from "./teacher/workspace-route";
+import { TEACHER_NAVIGATION } from "./workspace-navigation";
 
 const TEACHER_COMPONENTS = {
   lessons: lazy(() => import("./teacher-lessons").then(m => ({ default: m.TeacherLessonsSection }))),
@@ -40,8 +42,7 @@ export function LearningHome() {
 
 export function TeacherHome() {
   const { t, state, profile } = useUi();
-  const searchParams = useSearchParams();
-  const section = teacherSection(searchParams.get("tab"));
+  const { section, record } = useTeacherRoute();
   const [visited, setVisited] = useState<string[]>([section]);
   useEffect(() => { setVisited(previous => previous.includes(section) ? previous : [...previous, section]); }, [section]);
   const selected = TEACHER_SECTIONS.find(item => item.id === section)!;
@@ -49,13 +50,13 @@ export function TeacherHome() {
     <ProfileState />
     {state === "ready" && profile?.role !== "teacher" && <section className="surface p-6"><h1 className="text-2xl font-bold">{t("Không gian dành cho giáo viên", "Teacher workspace")}</h1><p className="my-4 text-sm text-ink-muted">{t("Cần tài khoản được cấp quyền giáo viên để xem không gian này.", "A teacher account is required to view this workspace.")}</p><Link className="primary" href={profile ? "/" : "/sign-in"}>{profile ? t("Quay lại bài học", "Back to lessons") : t("Đăng nhập", "Sign in")}</Link></section>}
     {(state === "loading" || profile?.role === "teacher") && <>
-      <div className="learning-intro">
-        <p className="teacher-eyebrow">{t("Không gian giáo viên", "Teacher workspace")}</p>
+      <div className="learning-intro teacher-intro" hidden={!!record}>
         <h1>{t(selected.vi, selected.en)}</h1>
         <p>{t("Một nơi gọn gàng để chuẩn bị những bài học thật hay.", "A calm place to create meaningful lessons.")}</p>
+        {!record && profile?.role === "teacher" && <CreditBalances />}
       </div>
       {state === "loading" ? <LoadingState scope="page" label={t("Đang tải khu vực quản lý…", "Loading workspace…")} /> : (
-        TEACHER_SECTIONS.map(({ id, vi, en, Component }) => (id === section || visited.includes(id)) && (
+        TEACHER_SECTIONS.map(({ id, vi, en, Component }) => (id === section || (id === "audio" && visited.includes(id))) && (
           <section key={id} hidden={section !== id} className="teacher-panel" aria-label={t(vi, en)}>
             <Suspense fallback={<LoadingState scope="page" label={t("Đang tải khu vực quản lý…", "Loading workspace…")} />}>
               <Component />

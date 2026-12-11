@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchTeacherClasses, type TeacherClass } from "./classes-api";
 import {
   archiveOpenActivity,
@@ -21,7 +21,7 @@ import {
 import { AppIcon } from "./ui/app-icon";
 import { LoadingState } from "./ui/loading-state";
 import { Mascot } from "./mascot/mascot";
-import { Modal } from "./ui/modal";
+import { TeacherBreadcrumb, TeacherScreen, useTeacherLeaveGuard, useTeacherRoute } from "./teacher/workspace-route";
 import { TeacherOpenGrading } from "./teacher-open-grading";
 import { useUi } from "./ui-provider";
 import { AuthoringSchedule, type ScheduleInput } from "./ui/authoring-schedule";
@@ -112,7 +112,10 @@ export function TeacherOpenActivitiesSection() {
   const { t, locale } = useUi();
 
   const [classes, setClasses] = useState<TeacherClass[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const route = useTeacherRoute();
+  const classParam = route.query.get("class");
+  const selectedClassId = classes.find(c => c.id === classParam)?.id || (!classParam ? classes[0]?.id : "") || "";
+  const move = (tail: string, replace = false) => route.go(tail, { class: selectedClassId }, replace);
   const [classesLoading, setClassesLoading] = useState(true);
 
   const [activities, setActivities] = useState<OpenActivitySummary[]>([]);
@@ -121,7 +124,7 @@ export function TeacherOpenActivitiesSection() {
   const [successMessage, setSuccessMessage] = useState("");
 
   // Create form modal state
-  const [isCreating, setIsCreating] = useState(false);
+  const isCreating = route.record === "new" && !!selectedClassId;
   const [createSchedule, setCreateSchedule] = useState<ScheduleInput>({ opensAt: "", closesAt: "" });
   const [createRubric, setCreateRubric] = useState<OpenCriterion[]>([]);
   const [createMethod, setCreateMethod] = useState<OpenMethodPolicy>("text_image");
@@ -131,10 +134,10 @@ export function TeacherOpenActivitiesSection() {
   const [submittingCreate, setSubmittingCreate] = useState(false);
 
   // Detail / Edit modal state
-  const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
+  const selectedActivityId = ["edit","manage"].includes(route.screen) ? route.record : null;
   const [activityDetail, setActivityDetail] = useState<OpenActivityDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  const isEditing = route.screen === "edit" && activityDetail?.status !== "archived";
 
   // Edit form state
   const [editTitle, setEditTitle] = useState("");
@@ -159,9 +162,7 @@ export function TeacherOpenActivitiesSection() {
       if (!token) throw new Error("AUTH_REQUIRED");
       const list = await fetchTeacherClasses(token);
       setClasses(list);
-      if (list.length > 0) {
-        setSelectedClassId(current => current || list[0]!.id);
-      }
+
     } catch (err: any) {
       setErrorMessage(formatOpenActivityError(err?.code || "ERROR", err?.message, locale));
     } finally {
@@ -198,8 +199,9 @@ export function TeacherOpenActivitiesSection() {
   }, [selectedClassId, loadActivities]);
 
   // Load single activity detail
-  const openDetail = async (activityId: string) => {
-    setSelectedActivityId(activityId);
+  const detailRequest = useRef(0);
+  const openDetail = useCallback(async (activityId: string) => {
+    const request = ++detailRequest.current;
     setDetailLoading(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -207,20 +209,35 @@ export function TeacherOpenActivitiesSection() {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
       const detail = await fetchOpenActivityDetail(token, activityId);
+      if (request !== detailRequest.current) return;
+      if (detail.classId !== selectedClassId) throw { code: "OPEN_RESOURCE_NOT_FOUND" };
       setActivityDetail(detail);
-      setEditTitle(detail.title || "");
-      setEditInstructions(detail.instructions || "");
-      setEditMethodPolicy(detail.methodPolicy || (detail.kind === "speaking" ? "audio" : "text"));
-      setEditRubric(detail.rubric || []);
-      setEditOpensAt(toLocalDateTimeInput(detail.opensAt));
-      setEditDeadline(toLocalDateTimeInput(detail.deadline));
-      setIsEditing(false);
+
     } catch (err: any) {
+      if (request !== detailRequest.current) return;
+      setActivityDetail(null);
       setErrorMessage(formatOpenActivityError(err?.code || "ERROR", err?.message, locale));
     } finally {
-      setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(false);
     }
-  };
+  }, [getToken, locale, selectedClassId]);
+
+  useEffect(() => {
+    setActivityDetail(null);
+    setShowArchiveConfirm(false);
+    if (selectedActivityId && selectedClassId) void openDetail(selectedActivityId);
+    return () => { detailRequest.current++; };
+  }, [openDetail, selectedActivityId, selectedClassId]);
+
+  useEffect(() => {
+    if (!activityDetail) return;
+      setEditTitle(activityDetail.title || "");
+      setEditInstructions(activityDetail.instructions || "");
+      setEditMethodPolicy(activityDetail.methodPolicy || (activityDetail.kind === "speaking" ? "audio" : "text"));
+      setEditRubric(activityDetail.rubric || []);
+      setEditOpensAt(toLocalDateTimeInput(activityDetail.opensAt));
+      setEditDeadline(toLocalDateTimeInput(activityDetail.deadline));
+  }, [activityDetail, isEditing]);
 
   // Handle create activity
   const handleCreate = async (e: React.FormEvent) => {
@@ -247,7 +264,7 @@ export function TeacherOpenActivitiesSection() {
         kind: createKind,
         methodPolicy: createKind === "speaking" ? "audio" : createMethod,
       });
-      setIsCreating(false);
+
       setCreateTitle("");
       setCreateInstructions("");
       setCreateRubric([]);
@@ -255,7 +272,7 @@ export function TeacherOpenActivitiesSection() {
       setCreateMethod("text_image");
       await loadActivities(selectedClassId);
       if (created?.activityId) {
-        await openDetail(created.activityId);
+        move(created.activityId + "/manage", true);
         setSuccessMessage(t("Đã lưu bản nháp.", "Draft saved."));
       }
     } catch (err: any) {
@@ -291,7 +308,7 @@ export function TeacherOpenActivitiesSection() {
         methodPolicy: editMethodPolicy,
       });
       setSuccessMessage(t("Đã lưu thay đổi bản nháp thành công!", "Draft updated successfully!"));
-      setIsEditing(false);
+      move(activityDetail.activityId + "/manage", true);
       await openDetail(activityDetail.activityId);
       await loadActivities(selectedClassId);
     } catch (err: any) {
@@ -348,18 +365,20 @@ export function TeacherOpenActivitiesSection() {
     }
   };
 
+  useTeacherLeaveGuard(Boolean(isCreating && (createTitle || createInstructions || createRubric.length || createSchedule.opensAt || createSchedule.closesAt) ||
+    isEditing && activityDetail && (editTitle !== activityDetail.title || editInstructions !== (activityDetail.instructions || "") ||
+    JSON.stringify(editRubric) !== JSON.stringify(activityDetail.rubric || []) || editMethodPolicy !== (activityDetail.methodPolicy || (activityDetail.kind === "speaking" ? "audio" : "text")) ||
+    editOpensAt !== toLocalDateTimeInput(activityDetail.opensAt) || editDeadline !== toLocalDateTimeInput(activityDetail.deadline))),
+    submittingCreate || savingEdit || publishing || archiving);
   // Rubric helper
   return (
     <div className="space-y-6">
+      <TeacherBreadcrumb name={route.screen === "grade" || isCreating ? classes.find(c => c.id === selectedClassId)?.name : activityDetail?.title}/>
+      {!classesLoading && classParam && !selectedClassId && <p role="alert">{t("Không tìm thấy lớp học.", "Class not found.")}</p>}
       {/* Header & Class Selector */}
       <section className="rounded-2xl bg-white p-6 shadow-card space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="badge bg-mint/40 text-forest font-semibold">
-                {t("Speaking & Writing", "Speaking & Writing")}
-              </span>
-            </div>
             <h2 className="mt-2 text-xl font-bold tracking-tight">
               {t("Bài nói và bài viết", "Speaking & Writing Activities")}
             </h2>
@@ -382,7 +401,7 @@ export function TeacherOpenActivitiesSection() {
                   value={selectedClassId}
                   onChange={(e) => {
                     setActivitiesLoading(Boolean(e.target.value));
-                    setSelectedClassId(e.target.value);
+                    route.go("", { class: e.target.value });
                   }}
                   disabled={classesLoading}
                   className="min-h-11 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-forest focus:outline-none w-full sm:w-auto max-w-full min-w-0 truncate"
@@ -400,7 +419,7 @@ export function TeacherOpenActivitiesSection() {
               type="button"
               className="primary min-h-11 rounded-xl px-4 text-sm font-semibold flex items-center justify-center gap-2 shrink-0 shadow-sm"
               onClick={() => {
-                setIsCreating(true);
+                move("new");
                 setErrorMessage("");
                 setSuccessMessage("");
               }}
@@ -518,7 +537,7 @@ export function TeacherOpenActivitiesSection() {
                   {act.status === "draft" && (
                     <button
                       type="button"
-                      onClick={() => void openDetail(act.activityId)}
+                      onClick={() => move(act.activityId + "/manage")}
                       className="primary min-h-9 text-xs px-3 bg-mint text-forest hover:bg-mint/80 border-mint font-semibold"
                     >
                       <span aria-hidden="true"><AppIcon name="rocket" size={16} /></span> {t("Xuất bản ngay", "Publish Now")}
@@ -526,7 +545,7 @@ export function TeacherOpenActivitiesSection() {
                   )}
                   <button
                     type="button"
-                    onClick={() => void openDetail(act.activityId)}
+                    onClick={() => move(act.activityId + "/manage")}
                     className="secondary min-h-9 text-xs px-3"
                   >
                     {t("Xem & Quản lý", "View & Manage")}
@@ -539,14 +558,14 @@ export function TeacherOpenActivitiesSection() {
       </section>
       )}
 
-      {(workspaceTab === "all" || workspaceTab === "grading") && selectedClassId && (
-        <TeacherOpenGrading key={selectedClassId} classId={selectedClassId} getToken={getToken} />
+      {(workspaceTab === "all" || workspaceTab === "grading" || route.screen === "grade") && selectedClassId && (
+        <TeacherOpenGrading key={selectedClassId + (route.screen === "grade" ? route.record : "")} classId={selectedClassId} getToken={getToken} />
       )}
 
       {/* Modal Create Activity */}
-      <Modal
+      <TeacherScreen
         open={isCreating}
-        onOpenChange={open => { if (!submittingCreate) { setIsCreating(open); setErrorMessage(""); } }}
+        onOpenChange={open => { if (!submittingCreate) { move(open ? "new" : ""); setErrorMessage(""); } }}
         title={t("Soạn bài nói / viết", "Create a speaking or writing assignment")}
         wide
         closeLabel={t("Đóng", "Close")}
@@ -610,7 +629,7 @@ export function TeacherOpenActivitiesSection() {
             {submittingCreate && <div className="mr-auto flex items-center gap-2 text-sm text-ink-muted" role="status"><Mascot activity="lesson-writing" size={48} />{t("Đang tạo bài tập…", "Creating the assignment…")}</div>}
             <button
               type="button"
-              onClick={() => { setIsCreating(false); setErrorMessage(""); }}
+              onClick={() => { move(""); setErrorMessage(""); }}
               className="secondary min-h-10 text-sm px-4"
               disabled={submittingCreate}
             >
@@ -625,15 +644,15 @@ export function TeacherOpenActivitiesSection() {
             </button>
           </div>
         </form>
-      </Modal>
+      </TeacherScreen>
 
       {/* Modal Detail & Authoring Workspace */}
-      <Modal
-        open={Boolean(selectedActivityId)}
+      <TeacherScreen
+        open={Boolean(selectedActivityId && selectedClassId && !showArchiveConfirm)}
         onOpenChange={(open) => {
           if (!open) {
-            setSelectedActivityId(null);
-            setActivityDetail(null);
+            move("");
+
           }
         }}
         title={activityDetail?.title || t("Chi tiết bài tập", "Activity Details")}
@@ -641,7 +660,7 @@ export function TeacherOpenActivitiesSection() {
         wide
       >
         {errorMessage && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{errorMessage}</p>}
-        {detailLoading ? (
+        {detailLoading || (!errorMessage && activityDetail?.activityId !== selectedActivityId) ? (
           <LoadingState label={t("Đang tải dữ liệu bài tập…", "Loading assignment details…")} />
         ) : activityDetail && (
           <div className="space-y-6">
@@ -658,7 +677,7 @@ export function TeacherOpenActivitiesSection() {
                     {activityDetail.status !== "archived" && !isEditing && (
                       <button
                         type="button"
-                        onClick={() => setIsEditing(true)}
+                        onClick={() => move(route.record + "/edit")}
                         className="secondary min-h-9 text-xs px-3"
                       >
                         <span aria-hidden="true"><AppIcon name="edit" size={16} /></span>
@@ -679,7 +698,7 @@ export function TeacherOpenActivitiesSection() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setIsEditing(false)}
+                          onClick={() => move(route.record + "/manage")}
                           className="secondary min-h-9 text-xs px-3"
                         >
                           {t("Hủy sửa", "Cancel")}
@@ -805,11 +824,11 @@ export function TeacherOpenActivitiesSection() {
                 </div>
               </div>
             )}
-          </Modal>
+          </TeacherScreen>
 
       {/* Confirm Archive Modal */}
-      <Modal
-        open={showArchiveConfirm}
+      <TeacherScreen
+        open={showArchiveConfirm && !!selectedActivityId}
         onOpenChange={setShowArchiveConfirm}
         title={t("Xác nhận lưu trữ bài tập", "Confirm Archive Activity")}
         closeLabel={t("Đóng", "Close")}
@@ -840,7 +859,7 @@ export function TeacherOpenActivitiesSection() {
             "Are you sure you want to archive this activity? Students will no longer be able to submit, but past records and rubric feedback will be preserved."
           )}
         </p>
-      </Modal>
+      </TeacherScreen>
     </div>
   );
 }

@@ -8,6 +8,7 @@ export function generationError(error: Partial<ApiError>, t: (vi: string, en: st
     case "PDF_REVIEW_PAGES": return t("Tổng số trang PDF vượt giới hạn gói. Hãy chọn ít tài liệu hơn.", "The combined page count exceeds your plan limit. Select fewer documents.");
     case "PDF_REVIEW_DUPLICATE_SELECTION": return t("Mỗi PDF chỉ nên chọn một lần.", "Select each PDF only once.");
     case "PDF_REVIEW_CREDITS_INSUFFICIENT": return t("AI Credits chưa đủ cho mức tối đa của yêu cầu này.", "Your AI Credits do not cover this request's maximum.");
+    case "PDF_REVIEW_CREDIT_ESTIMATE_EXCEEDED": return t("Ước tính đã thay đổi. Vui lòng kiểm tra lại trước khi soạn.", "The estimate changed. Review it again before generating.");
     case "PDF_REVIEW_JOB_EXISTS": return t("Yêu cầu trước vẫn đang xử lý. Hãy thử khôi phục sau ít phút.", "The previous request is still running. Try recovering it in a moment.");
     case "PDF_REVIEW_JOB_RELEASED": return t("Đã giải phóng Credit tạm giữ. Hãy ước tính lại để tạo yêu cầu mới.", "Reserved credits were released. Estimate again to start a new request.");
     case "PDF_REVIEW_REFUND_HOLD": return t("Credit soạn bài trả phí đang tạm khóa để xét hoàn tiền.", "Paid PDF generation credits are held during refund review.");
@@ -15,8 +16,9 @@ export function generationError(error: Partial<ApiError>, t: (vi: string, en: st
     case "PDF_REVIEW_PROVIDER_QUOTA": return t("Hạn mức soạn bài đang tạm hết. Kiến thức đã đọc được giữ lại; bạn thử lại sau nhé.", "Generation quota is temporarily exhausted. Extracted knowledge is retained; try again later.");
     case "PDF_REVIEW_EXTERNAL_DISABLED":
     case "PDF_REVIEW_SECURITY_GATE": return t("Tài liệu cần được kiểm tra quyền sử dụng và bảo mật trước khi soạn bằng AI bên ngoài.", "This document needs a privacy and usage review before external AI generation.");
-    case "PDF_REVIEW_KNOWLEDGE_QUALITY":
-    case "PDF_REVIEW_KNOWLEDGE_COVERAGE":
+    case "PDF_REVIEW_VISION_REQUIRED": return t("Máy chủ chưa bật AI đọc hình cho các trang được ghi trong nhật ký. Chưa thể phân tích đầy đủ PDF này. Không trừ credit.", "The server has no vision reader enabled for the pages listed in the log. Complete PDF analysis is unavailable. No credits were charged.");
+    case "PDF_REVIEW_KNOWLEDGE_QUALITY": return t("AI chưa trích được kiến thức có dẫn chứng từ PDF. Không trừ credit. Hãy kiểm tra phần chữ hoặc bản scan.", "The AI could not extract source-grounded knowledge. No credits were charged. Check the text or scan quality.");
+    case "PDF_REVIEW_KNOWLEDGE_COVERAGE": return t("Một số trang hoặc hình trong PDF chưa đọc được đầy đủ. Xem nhật ký để kiểm tra các trang bị bỏ qua. Không trừ credit.", "Some PDF pages or images could not be read completely. Check the log for skipped pages. No credits were charged.");
     case "PDF_REVIEW_VALIDATION": return t("Chưa đủ căn cứ bảo đảm chất lượng. Không trừ Credits; hãy kiểm tra tài liệu.", "There is not enough evidence to assure quality. No Credits were charged; review the source material.");
     case "PDF_REVIEW_FILE_COVERAGE": return t("Mỗi PDF cần ít nhất một câu và có nội dung đọc được. Hãy kiểm tra số câu và tệp trong nhật ký.", "Each PDF needs at least one question and readable content. Check the question count and the files in the log.");
     case "PDF_REVIEW_INCOMPLETE": return t("KaZhen chưa kiểm được đủ câu cho từng PDF. Xem số câu đã kiểm trong nhật ký trước khi thử lại.", "KaZhen could not verify enough questions for each PDF. See the activity log for the verified count before retrying.");
@@ -26,7 +28,7 @@ export function generationError(error: Partial<ApiError>, t: (vi: string, en: st
     case "PDF_REVIEW_IMAGE_INVALID": return t("Ảnh đính kèm không hợp lệ. Hãy cắt lại ảnh từ PDF.", "The attachment is invalid. Crop it again from the PDF.");
     case "PDF_REVIEW_IMAGE_STORAGE": return t("Chưa lưu được ảnh đính kèm. Hãy thử lưu lại.", "Could not store the attached image. Try saving again.");
     case "PDF_REVIEW_SOURCE_STORAGE": return t("Chưa lưu được PDF gốc. Hãy thử lưu lại.", "Could not store the original PDF. Try saving again.");
-    case "PDF_REVIEW_STREAM_INTERRUPTED": return t("Kết nối bị gián đoạn khi tạo đề. Hãy thử lại.", "The connection was interrupted during generation. Try again.");
+    case "PDF_REVIEW_STREAM_INTERRUPTED": return t("Mất kết nối khi soạn bài. Thử khôi phục yêu cầu để xem kết quả và khoản quyết toán.", "The connection dropped. Retry this request to recover its result and settlement.");
     case "PDF_REVIEW_DRAFT_CHANGED": return t("Bản nháp đã thay đổi. Hãy mở lại bài để tiếp tục.", "This draft has changed. Reopen the lesson to continue.");
     case "PDF_REVIEW_OCR_REQUIRED": return t("Các trang này cần OCR. Hãy dùng bản PDF có thể chọn chữ hoặc bật OCR local.", "These pages need OCR. Use a PDF with selectable text or configure local OCR.");
     case "PDF_REVIEW_NO_TEXT": return t("OCR chưa đọc được các trang đã chọn. Hãy dùng bản scan rõ hơn.", "OCR could not read the selected pages. Try a clearer scan.");

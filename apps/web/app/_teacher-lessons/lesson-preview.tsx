@@ -1,5 +1,5 @@
 import { AppIcon } from "../ui/app-icon";
-import { Modal } from "../ui/modal";
+import { TeacherScreen } from "../teacher/workspace-route";
 import { useUi } from "../ui-provider";
 import { AudioPlayer } from "../audio-player";
 import type { LessonDetail, PrePublishChecklist } from "../lessons-api";
@@ -26,7 +26,7 @@ export function LessonPreview({ lessonDetail, checklist, open, onOpenChange, onP
   ];
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={t("Xem trước: ", "Preview: ") + lessonDetail.title} closeLabel={t("Đóng", "Close")} wide>
+    <TeacherScreen open={open} onOpenChange={onOpenChange} title={t("Xem trước: ", "Preview: ") + lessonDetail.title} closeLabel={t("Đóng", "Close")} wide>
       {/* Body */}
       <div className="space-y-6">
         {/* Checklist Summary Box */}
@@ -225,6 +225,6 @@ export function LessonPreview({ lessonDetail, checklist, open, onOpenChange, onP
           </button>
         )}
       </div>
-    </Modal>
+    </TeacherScreen>
   );
 }

@@ -14,6 +14,7 @@ import {
 import { useUi } from "./ui-provider";
 import { AppIcon } from "./ui/app-icon";
 import { LoadingState } from "./ui/loading-state";
+import { TeacherScreen } from "./teacher/workspace-route";
 import { Modal } from "./ui/modal";
 
 function formatDuration(totalSeconds: number): string {
@@ -97,8 +98,9 @@ export function ChallengeLeaderboardModal({
       ? t(`Thử thách Tuần ${weekNumber} / ${year}`, `Week ${weekNumber} / ${year} Challenge`)
       : t("Bảng xếp hạng & Kết quả", "Leaderboard & Results"));
 
+  const LeaderboardSurface = isTeacher ? TeacherScreen : Modal;
   return (
-    <Modal
+    <LeaderboardSurface
       open={open}
       onOpenChange={onOpenChange}
       title={modalTitle}
@@ -564,6 +566,6 @@ export function ChallengeLeaderboardModal({
           </div>
         )}
       </div>
-    </Modal>
+    </LeaderboardSurface>
   );
 }

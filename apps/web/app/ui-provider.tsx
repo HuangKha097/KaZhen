@@ -3,6 +3,7 @@
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { enUS, viVN } from "@clerk/localizations";
 import { MotionConfig } from "motion/react";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { requestApiData } from "./api-response";
 import type { Entitlement } from "./ui/chat-api";
@@ -33,6 +34,7 @@ export function AppProviders({ initialLocale, children }: { initialLocale: Local
 
 function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale: Locale; children: ReactNode; onLocaleChange: (locale: Locale) => void }) {
   const { getToken, userId, isLoaded } = useAuth();
+  const pathname = usePathname();
   const [locale, updateLocale] = useState(initialLocale);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [restrictions, setRestrictions] = useState<PublicRestriction[]>([]);
@@ -140,9 +142,11 @@ function UiProvider({ initialLocale, children, onLocaleChange }: { initialLocale
     const refreshAccount = () => refresh(true);
     refresh(false);
     window.addEventListener("focus", refreshAccount);
+    document.addEventListener("visibilitychange", refreshAccount);
     const timer = setInterval(refreshAccount, 60_000);
-    return () => { controller?.abort(); clearInterval(timer); window.removeEventListener("focus", refreshAccount); };
-  }, [creditAttempt, getToken, isLoaded, request, state, userId]);
+    return () => { controller?.abort(); clearInterval(timer); window.removeEventListener("focus", refreshAccount);
+      document.removeEventListener("visibilitychange", refreshAccount); };
+  }, [creditAttempt, getToken, isLoaded, pathname, request, state, userId]);
 
   async function setLocale(next: Locale) {
     if (saveLock.current || state !== "ready") return;

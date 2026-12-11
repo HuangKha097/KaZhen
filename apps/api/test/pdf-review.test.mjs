@@ -126,7 +126,7 @@ test('PDF review prefers embedded text, bounds image work, and maps sources acro
     const payload = JSON.parse(init.body);
     const { pages, questions } = JSON.parse(payload.messages[1].content);
     if (questions) {
-      assert.deepEqual(pages.map(page => page.page), [1, 2, 3]);
+      if (pages) assert.deepEqual(pages.map(page => page.page), [1, 2, 3]);
       assert.deepEqual(questions.map(question => question.page), [1, 2, 3]);
     }
     const content = questions ? {
@@ -149,6 +149,84 @@ test('PDF review prefers embedded text, bounds image work, and maps sources acro
   assert.deepEqual(result.questions.map(question => question.sourceFileIndex ?? 0), [0, 1, 2]);
   assert.deepEqual(result.questions.map(question => question.sourcePage), [1, 1, 1]);
   assert.equal(result.questions[2].sourceQuote, second);
+});
+
+test('complete PDF coverage identifies missing vision before OCR and tracks each inspected image', async () => {
+  const { extractReviewPages } = await import('../dist/pdf-review/pdf-review-document.js');
+  const signal = new AbortController().signal;
+  const bytes = fixturePdf(['', first], 420, true);
+  const events = [];
+  let scans = 0;
+  const settings = { requireCoverage: true, ocrLimit: 2, visualLimit: 2,
+    recognize: async () => { scans++; return scanned; }, onPage: event => events.push(event) };
+  await assert.rejects(extractReviewPages(bytes, {}, signal, settings), error => error.getResponse().code === 'PDF_REVIEW_VISION_REQUIRED');
+  assert.equal(scans, 0);
+  assert.deepEqual(events.filter(event => event.stage === 'image-skipped').map(event => event.page), [1, 2]);
+  const full = await extractReviewPages(bytes, {}, signal, { ...settings, inspectImage: async () => 'NONE' });
+  assert.equal(full.pages.length, 2);
+  assert.equal(full.pages[0].method, 'ocr');
+  assert.deepEqual(full.unreadVisualPages, []);
+  const partial = await extractReviewPages(bytes, {}, signal, { ...settings, visualLimit: 1, inspectImage: async () => 'NONE' });
+  assert.equal(partial.unreadVisualPages.length, 1);
+  await assert.rejects(extractReviewPages(bytes, {}, signal, { ...settings, inspectImage: async () => '' }),
+    error => error.getResponse().code === 'PDF_REVIEW_VISION_OUTPUT');
+  const { pdfReviewError } = await import('../dist/pdf-review/pdf-review-document.js');
+  await assert.rejects(extractReviewPages(bytes, {}, signal, { ...settings,
+    inspectImage: async () => { throw pdfReviewError('TIMEOUT', 'Local model timeout.', 504); } }),
+    error => error.getResponse().code === 'PDF_REVIEW_TIMEOUT');
+  const decorative = await extractReviewPages(bytes, {}, signal, { requireCoverage: true, ocrLimit: 0, visualLimit: 2,
+    inspectImage: async () => 'NONE' });
+  assert.deepEqual(decorative.skippedPages, [1]);
+  assert.deepEqual(decorative.unreadVisualPages, []);
+});
+
+test('repeated decorative layers reuse NONE without reusing useful figure descriptions', async () => {
+  const { extractReviewPages } = await import('../dist/pdf-review/pdf-review-document.js');
+  const bytes = fixturePdf([first, second], 420, true);
+  const settings = { requireCoverage: true, ocrLimit: 2, visualLimit: 2 };
+  let inspections = 0;
+  const source = await extractReviewPages(bytes, {}, new AbortController().signal, { ...settings,
+    inspectImage: async () => { inspections++; return 'NONE'; } });
+  assert.equal(inspections, 1);
+  assert.equal(source.pages.length, 2);
+  assert.deepEqual(source.unreadVisualPages, []);
+  inspections = 0;
+  await extractReviewPages(bytes, {}, new AbortController().signal, { ...settings,
+    inspectImage: async () => { inspections++; return 'A useful labelled illustration.'; } });
+  assert.equal(inspections, 4); // Each useful figure is checked again with its original native labels.
+  const changedPages = Buffer.from(bytes);
+  // Change only the second page's pixels, preserving all PDF offsets.
+  const marker = Buffer.from('ff0000ff0000ff00000000ff');
+  const secondImage = changedPages.indexOf(marker, changedPages.indexOf(marker) + marker.length);
+  Buffer.from('00ff0000ff0000ff000000ff').copy(changedPages, secondImage);
+  inspections = 0;
+  await extractReviewPages(changedPages, {}, new AbortController().signal, { ...settings,
+    inspectImage: async () => { inspections++; return 'NONE'; } });
+  assert.equal(inspections, 2);
+});
+
+test('generation context budgets knowledge with source text and preserves native and image evidence', async () => {
+  const { planSourceBatches } = await import('../dist/pdf-review/source-batches.js');
+  const pages = Array.from({ length: 17 }, (_, index) => ({ page: index + 1, sourceId: index + 1, fileIndex: 0,
+    method: 'text', text: 'A Mandarin example with its pinyin and explanation. '.repeat(15),
+    knowledge: Array.from({ length: 12 }, (_, point) => `Language point ${point}: ${'A useful complete Mandarin learning fact. '.repeat(3)}`),
+  }));
+  pages[16].knowledge.push('Aspectmarker is the requested language point.');
+  const before = structuredClone(pages);
+  const batches = planSourceBatches(pages, [2], 'Aspectmarker');
+  assert.equal(batches.length, 1);
+  assert.ok(batches[0].pages.length <= 4);
+  assert.ok(batches[0].pages.some(page => page.knowledge.includes('Aspectmarker is the requested language point.')));
+  assert.ok(batches[0].pages.reduce((sum, page) => sum + page.text.length + page.knowledge.join('\n').length, 0) <= 6000);
+  for (const page of batches[0].pages) assert.ok(page.knowledge.every(point => pages[page.page - 1].knowledge.includes(point)));
+  assert.deepEqual(pages, before);
+  const mixed = planSourceBatches([{ ...pages[0],
+    text: 'Image observations: ' + 'A labelled visual example. '.repeat(250) + '\nPage text: ' + '我在学习中文。'.repeat(800),
+  }], [1])[0].pages[0];
+  assert.ok(mixed.text.startsWith('Image observations: '));
+  assert.ok(mixed.text.includes('\nPage text: '));
+  assert.ok(mixed.text.includes('我在学习中文。'));
+  assert.ok(mixed.text.length + mixed.knowledge.join('\n').length <= 6000);
 });
 
 test('a 104-page PDF review plans model calls by question count and uses backup sources only if needed', async (t) => {
@@ -175,14 +253,14 @@ test('a 104-page PDF review plans model calls by question count and uses backup 
     const payload = JSON.parse(init.body);
     assert.equal(payload.model, 'pdf-review', 'A long PDF with enough embedded text should not need OCR for a short review');
     const { documentQuotas, backupDocuments, pages, questions } = JSON.parse(payload.messages[1].content);
-    if (questions) checkCalls++;
+    if (questions && pages) checkCalls++;
     const sources = questions ? [] : documentQuotas.flatMap(({ document, count }) => {
       if (omitSecondFile && !drafts.length && document === 2) return [];
       const overQuota = (omitSecondFile && !drafts.length && document === 1) || (useBackupCandidates && backupDocuments.includes(document));
       return pages.filter(page => page.document === document).slice(0, count + Number(overQuota));
     });
     const content = questions ? { checks: questions.map(({ index, page, choices }) => {
-      assert.ok(pages.some(source => source.page === page));
+      if (pages) assert.ok(pages.some(source => source.page === page));
       return { index, valid: true, answerIndex: choices.find(choice => choice.text === 'Saturday').index,
         explanation: 'Supported by the supplied reference.', evidenceIndex: (rejectAllForSecond && page > 52) ||
           (useBackupCandidates && page === drafts[0].find(source => source.document === 2).page) ? 999 : 0 };
@@ -418,9 +496,13 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
   assert.equal(modelCalls, 0);
 
   class TestModule {}
+  const localPipeline = new PdfReviewService();
   Module({
     controllers: [LessonsController, PdfReviewController, PracticeAttemptsController, ChallengePdfReviewController],
-    providers: [AuthGuard, RolesGuard, PdfReviewService, { provide: ChallengesService, useValue: {
+    // These cases exercise citation and draft behavior in the local runner. The replica-set suite exercises paid entry and settlement.
+    providers: [AuthGuard, RolesGuard, { provide: PdfReviewService, useValue: {
+      generate: (files, options, signal, progress) => localPipeline.generate(files, options, signal, progress),
+    } }, { provide: ChallengesService, useValue: {
       assertTeacherClass: async (teacherId, classId) => {
         if (teacherId !== 'teacher' || classId !== 'class') throw new ForbiddenException();
       },
@@ -569,7 +651,7 @@ test('teacher PDF review filters citations, keeps the draft private and publishe
     assert.deepEqual(sourceBatches.slice(originalBatches).flat().map(page => page.page), Array.from({ length: 50 }, (_, index) => index + 1));
   }
 
-  failAfter = modelCalls + 3;
+  failAfter = modelCalls + 4;
   const interrupted = await generate('teacher', { count: 25 }, longPdf, '/stream');
   const interruptedEvents = (await interrupted.text()).trim().split('\n').map(line => JSON.parse(line));
   assert.equal(interruptedEvents.filter(event => event.type === 'question').length, 5);

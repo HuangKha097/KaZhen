@@ -10,12 +10,12 @@
     "Route decorators retain source order; global prefix, controller scope and guards must be verified in source.",
     "Test-only and script imports are excluded from the runtime graph."
   ],
-  "fingerprint": "ee0b9c7b07204ad203891a7926f8818837f814d3348da5038bd269114e18e045",
+  "fingerprint": "692a50425146219f143008f53ac33afcebcfc216361186fefd64f096b615753f",
   "fingerprints": {
     ".tools/architecture.mjs": "4fdea238c6a900da71c3b0436393514c818e0c6ee5aded633c67815d217490de",
     "AGENTS.md": "211a73e4d42f00cd95cf565eb1abb36347be3e6ba392fc50b00ee3e35127be96",
     "apps/ai-service/package.json": "4f7501a31006fa6e0eab044fef988bd767cc146643469ed1f0d29a64617fab08",
-    "apps/ai-service/server.mjs": "34d09ac2cde9164f4d4dee70de96e114e0b4e989a41c2d3e90006e966e22f487",
+    "apps/ai-service/server.mjs": "fe77b8d6128b471628e752c3ed835d1d3a00871e3e1f520abf16b7142f29e13a",
     "apps/api/.shrink/state.json": "f2167f66a10704872980aab49f83f8a6cfc3fa514e15c0884af3f428ae4713f6",
     "apps/api/package.json": "b2a3f5757f71b26043b7754f6367bf854c0822201e355a2e605bac591edfc1d6",
     "apps/api/scripts/admin-bootstrap.mjs": "dc564e54512445485d870ea45c565948b63bdfd54a94fb966ac763db5f6e44d0",
@@ -25,7 +25,7 @@
     "apps/api/src/admin/abuse-rules.ts": "09d4069f8556a1e430958ca99d3d0265a62999afe4af94d983a49b621c56f9fe",
     "apps/api/src/admin/admin-audit.service.ts": "5038e2dccd475381c8bdbf7d2cb54cdffca188a25745f97d4ea2c41e60af90bf",
     "apps/api/src/admin/admin-crypto.ts": "e28ad188cb92a5a6cb756deca6153aa620d18524d902ff4da7671673ec900271",
-    "apps/api/src/admin/admin-hybrid.controller.ts": "27b623300f96540b11e46bf16e690390bddd98e29b30d3fd2bb65029e08e8901",
+    "apps/api/src/admin/admin-hybrid.controller.ts": "a30bcef3b25694a0fdc0643a2de576d3e02f0515ac4fa8185ef8d787d0f791f3",
     "apps/api/src/admin/admin-intents.service.ts": "e0a721bb639ec3df0e82c3f74b401fd6b00419859b062828da46708eb4f8d8b0",
     "apps/api/src/admin/admin-notifications.controller.ts": "0f38cf1cd1a453e3be9b1d81a0460c9ae76fab9319999eff0a49a00c38900f10",
     "apps/api/src/admin/admin-ops.service.ts": "90a8c412a0b2dd2e420480c822a8770757d260dd521e5aeb3301b8b42fcdbce8",
@@ -38,7 +38,7 @@
     "apps/api/src/admin/admin.module.ts": "0dac48cad4f33bad1b3ffc6f733b84d230f2e1afa96512bc1bcd7aaefa24f3c2",
     "apps/api/src/admin/admin.schemas.ts": "6d0a05d90a5753ad3162efd706c1fa607fc2da433369d7381e884f5c5e252499",
     "apps/api/src/app.module.ts": "23e528865c38d78776cb3ab88b8692f38b647748375acc613fddde5a4f2c2550",
-    "apps/api/src/auth/auth.guard.ts": "e9de0b437dd1ee5da4eaadbc7fb622a5f43e837bde052a1ad6bdfd69ca4fd0b8",
+    "apps/api/src/auth/auth.guard.ts": "d1d2082621ac297fa1efb03e54042e242142cfb7b01bb085b0a97e3e0b09af42",
     "apps/api/src/auth/auth.module.ts": "15607ea7c948fef07af1ef68c7159bc00f42b1805034a56654f4ce0670b7749c",
     "apps/api/src/auth/clerk-account.ts": "24f700cbf2c311687fab8b52f08a1cc4d81681bb37d4966f9a252f8f1012d3ec",
     "apps/api/src/auth/current-user.decorator.ts": "5d60faf63d8b58d0f5db6765572ee0b1d4c6a38983dd33809a3af4e9c69fed4f",
@@ -63,7 +63,7 @@
     "apps/api/src/billing/verification.utils.ts": "c7999e2291f9893344bf97ebd57495728caa15fbc2465bf7d7c0d061656e4d24",
     "apps/api/src/challenges/challenge-attempts.controller.ts": "657c0988f3d712d92e85f4aa76f74b50142cbf074c4b4829410d44e9965e4e77",
     "apps/api/src/challenges/challenge-attempts.repository.ts": "ad62d4243778050f476ed3ac4239b948dcd5f00c3d18072b82d4abb305bb62d6",
-    "apps/api/src/challenges/challenge-pdf-review.controller.ts": "9d08a828725716ed31b3fd0c15432d1a51ef2063453115501d7e24a7039892c2",
+    "apps/api/src/challenges/challenge-pdf-review.controller.ts": "8f556391a891ae0805dc877bd263339e751004a96235faa8871788cdfb63cb43",
     "apps/api/src/challenges/challenges.controller.ts": "47c2265f0893f05f763c8ba281274e6e3fada046dbddf48b042ad33d64674d43",
     "apps/api/src/challenges/challenges.dto.ts": "4c904590b0732c730ad624a71a7c03ebc9e188e149c695b055f71dfb0407bbb8",
     "apps/api/src/challenges/challenges.module.ts": "a90973b53c87e8afc0150761723ad09a092c3342f735077b5ab249883d20f761",
@@ -77,7 +77,7 @@
     "apps/api/src/chat/chat-model.ts": "8d4c2919fa11caeea35495af7f80e5af1d969f292c50ddaa2a18c3b118a4b100",
     "apps/api/src/chat/chat-plans.ts": "3b1e0d48f3ac2984b37794e776ea5beb3ed5ed34d190fc51c87e524a92f2d5f9",
     "apps/api/src/chat/chat-policy.ts": "67957ea2dded09ae1f7cc679c9d312abb3c23acfe0b701a72c3f661310c2627f",
-    "apps/api/src/chat/chat-store.ts": "7d22329c6bf52e66c48eb21bb5bd66f7d2feeabd876d135dd5e2e05e570c8cb0",
+    "apps/api/src/chat/chat-store.ts": "442c9a63ad65e5b64523c69327ac05fe3779953ba904766c82d610365d9b9d10",
     "apps/api/src/chat/chat.module.ts": "63bada9d0a72b734dd366f2829e4be2443a8721f65dc8aacd89c681e57e84059",
     "apps/api/src/chat/chat.service.ts": "51cdfdfd65171ad181b5d252e2e049ff1422abcb53ac28d1eea5ac9aa1a522e3",
     "apps/api/src/chat/practice-tutor.ts": "6a1cec71515dacc8ec3494261cb52a2122e013e2e5a744ad29ec7cf2e14aa26c",
@@ -108,7 +108,7 @@
     "apps/api/src/lessons/lessons.module.ts": "6319294e24415a184e7c07b395922f5f1765d1f438d2c13a0bd834ea64b30943",
     "apps/api/src/lessons/lessons.repository.ts": "c0ca15192d20b3c8a152b14722156d8c6201be57191fe2b95d53d6b302798dcd",
     "apps/api/src/lessons/lessons.service.ts": "9ed08344742672769f31cea8d819255252135920e9b58d87a4b3b81af499bc13",
-    "apps/api/src/lessons/pdf-review.controller.ts": "61f7794abcea353bbf3dc4d667657437eba3ff942a228b8b7ef8eb9dd2dd2335",
+    "apps/api/src/lessons/pdf-review.controller.ts": "97c9938621a3ef8cf9aabc3bde6d302125999ea24a8655a5fd4456f3104b864b",
     "apps/api/src/lessons/schemas/activity.schema.ts": "f189133379bbf6581ffeb1891969d980d72e00f08a51bbcb7f87cbc6d8d7f6fa",
     "apps/api/src/lessons/schemas/lesson-version.schema.ts": "1858fbae8eec60199138a56b4830b810543b9fd73bc62a26dbf824a2a59c61c5",
     "apps/api/src/lessons/schemas/lesson.schema.ts": "5b30496c33834e12297e532b390e8b38995949b9bf48c01ab0320d22ffa0b634",
@@ -142,25 +142,27 @@
     "apps/api/src/open-work/scoring.ts": "e526821352d4054af9624fa9806b03436f771d2d85a8dad8df0c99bbce210512",
     "apps/api/src/open-work/writing-marks.ts": "85bbef48399b967611b7ceb6679689c993c4817dc659dc0849e703fede843bcb",
     "apps/api/src/pdf-review/.shrink/state.json": "1d65ee61d54dd70ed2724cad8e9a23040b38d3b5c1c6cbbe097b6cb6a757365e",
-    "apps/api/src/pdf-review/ai-service-client.ts": "5f807f9df170a1ce5eb74a3814b9916789f9b901af93b5d5c84907144f1fca92",
-    "apps/api/src/pdf-review/gemini-provider.ts": "768ad00c5458c1daed87b52cada8b1414e5e75871f2f57bb934fa1aa03848aaa",
-    "apps/api/src/pdf-review/hybrid-engine.ts": "d17aa21a309bcd4cfe54aa2253c7bf1abfff621efcbfc6bc2b7e25848de84aba",
-    "apps/api/src/pdf-review/hybrid-policy.ts": "52cf0ba357fde1029c6f79a400af57138a5b79d6024fb50d7c7dd71392e04382",
-    "apps/api/src/pdf-review/hybrid-prompts.ts": "d4729677d5c6e0903caa5114ce2060ad4b53ed5210164da63f329e69a7ec8985",
-    "apps/api/src/pdf-review/hybrid-store.ts": "3357e25e563136c642299abfa56817003f88d4ca6a9f6578b46a40c0e9bf0871",
+    "apps/api/src/pdf-review/ai-service-client.ts": "6b2449ba55bea033b980ba5c26c638cbd5db2ed0a4f59b54310f0a41fd945d58",
+    "apps/api/src/pdf-review/gemini-provider.ts": "db53b38f3d5a8ffed45007952ac161a8393c33fa7bac0554a7e641ec5cd5b130",
+    "apps/api/src/pdf-review/hybrid-engine.ts": "7e0e1541f1545837299ecc4dbe7ec33c6b7752afcb2c0b325c79c69135ace0aa",
+    "apps/api/src/pdf-review/hybrid-policy.ts": "625ec6d4a95687f4d6aa260d99cdb1753b2df8ee41c5280fb6d4ba2e5071417c",
+    "apps/api/src/pdf-review/hybrid-prompts.ts": "eccf00dc2e482121ba119f402035466319d99fc37f27c6f427f4aec799fbefae",
+    "apps/api/src/pdf-review/hybrid-store.ts": "2f265cb4d26c9fe0d7f48f29c6c14da0aff29e1f41043b84924a7769d5a1e1d4",
+    "apps/api/src/pdf-review/lesson-pricing.ts": "80ea5be13f21c84a1d6b715bf897311aa1a35529af0214e031cfec468131cd25",
+    "apps/api/src/pdf-review/operational-cost.ts": "fda0f1012ceefea0646b89d2722460d5d119a9f9045fcd8cba5c3940563bd00a",
     "apps/api/src/pdf-review/pdf-entitlement.controller.ts": "6729ede13313059fb72e3bdaea1e820c60379506c574f42c63d0334ebc0bf555",
-    "apps/api/src/pdf-review/pdf-practice.ts": "c566af3af0aa18b16a2a1e7fc97e45a25349676a240d0e4ad517b017cc23fb46",
-    "apps/api/src/pdf-review/pdf-review-document.ts": "c313fadc097b60816984966b61c2028a787d14192dfac64dad24afee05226bbd",
+    "apps/api/src/pdf-review/pdf-practice.ts": "8345a1b149f6f1566302188b67dfe797c2c413d5d7f62237f1d699d44e92e9c5",
+    "apps/api/src/pdf-review/pdf-review-document.ts": "2018aab4329067bbd1531ca778fe68c96bc04b14669c61216f8cd7f80e47d8bd",
     "apps/api/src/pdf-review/pdf-review-images.ts": "2b2e4a3b4a4ca3f66ff6f7410b303237babfae69a4d61588dcd6b64df347c83f",
     "apps/api/src/pdf-review/pdf-review-sources.ts": "cb0e9dfd7135ae5cdaf1dd55e3338872a8119ecc14356d66f427b4673e015699",
     "apps/api/src/pdf-review/pdf-review-stream.ts": "5905e0f7894b325a44ca2520678c5476b0c14d628cdb3a8f526cad06e97b4769",
-    "apps/api/src/pdf-review/pdf-review-types.ts": "dd6e422c2ed8046e46528733875e076e22c36be8a24aaee10646a8e5d15d9002",
-    "apps/api/src/pdf-review/pdf-review.dto.ts": "6feaa9aaf5660ceff81885911aecea27082e8eb0f8973d13fbdba0019f3fd20e",
+    "apps/api/src/pdf-review/pdf-review-types.ts": "6aa4f83addd3726c4a1479a0531b5944a161a166117cdf8063ca9c8e0846f204",
+    "apps/api/src/pdf-review/pdf-review.dto.ts": "e7b99f9c2a2f08decd9814f63d1095857fead4ba9824cbd09aa41a6174c963b4",
     "apps/api/src/pdf-review/pdf-review.module.ts": "7439e05727234e1a2838ea8f0b5e6e94c301fd16302a640c83032a9b6a60ac2e",
-    "apps/api/src/pdf-review/pdf-review.service.ts": "f08db37c01dc6a30dde51bfde17b4064ac5bf58d6b480c96b5b18fbd84228ad6",
+    "apps/api/src/pdf-review/pdf-review.service.ts": "6ad8b48ed6f59955b95cc7ea5af6ac0ef0bf7268ea117de6e8a37ef9540f5f1b",
     "apps/api/src/pdf-review/read-sources.ts": "495308b9bd45de4d84dcb815c3a964959cc31e306bdc1caa18e68320bd9a09a9",
-    "apps/api/src/pdf-review/review-questions.ts": "a352faa49f66e7df2e704918cd96b26744dc579ae1766330f55c0fb18d43bc7e",
-    "apps/api/src/pdf-review/source-batches.ts": "3497809fc0482ed7e4d40f300bb423a851c4b6ae69fddd54fdfdeee8c5c3fbc1",
+    "apps/api/src/pdf-review/review-questions.ts": "2200261070b6412d53de5154b3f36b173c8250e84729aad12d2a19e973fedbd8",
+    "apps/api/src/pdf-review/source-batches.ts": "4dcbecd0666369e26ce99c58119b93c2286a812eebccbe9edc226c85a83fe125",
     "apps/api/src/practice/practice-answers.repository.ts": "a00319b74d5c6715a42edd5891769e0a0ccb93760fd34d4d390b77ea460b0f46",
     "apps/api/src/practice/practice-attempts.repository.ts": "918237d4ac32b0c5bcfd057c279d59591065a4ab9c899d144b51dc9e85f70b4b",
     "apps/api/src/practice/practice.controller.ts": "98904d018297b9639de114ec34e26e685772b0cabd4af194834c27319abcc630",
@@ -219,7 +221,7 @@
     "apps/api/test/generate-openapi.mjs": "3400c0f5f4242e457b71a25fba00de001fbc3b85a85e35b1b5046b3cbd6a05c2",
     "apps/api/test/guards-db.test.mjs": "e83ad6bc090f24fc15ad6335a5669d095988b917d34a26d3114a9d7f1d3a1a1f",
     "apps/api/test/guards.test.mjs": "17718e8a385d2035649522fe068312c1b0f3f2e72f7f0d89bdccba1b693e9ca9",
-    "apps/api/test/hybrid-engine.test.mjs": "4a9efc9f91c6e3252ed6937401582d0e7a50b12b06ff0ab319f676647ee65fd4",
+    "apps/api/test/hybrid-engine.test.mjs": "e895a925cb6bcdf58d6b499b11b4a6d215e23d53f746a825646a931bbad1f4ac",
     "apps/api/test/leaderboard-contract.test.mjs": "c1a81427f278672db31381ccb142ed5cce5882e74a7af791f7f41a084c632ffd",
     "apps/api/test/leaderboard-db.test.mjs": "7dfe256a774e511597e7664692329fcd6b26db2c006feec84a14a43b2a204f49",
     "apps/api/test/lessons-contract.test.mjs": "2cf51f87e3db24507c4507a3feb8550e97bdc1bd3efa3d1845351a403f24b867",
@@ -231,7 +233,7 @@
     "apps/api/test/notifications-db.test.mjs": "6c0bf6b69cb0f45da68467791400e6a1375a19f4068cf7445168b46e723e3f1b",
     "apps/api/test/open-submission-history.test.mjs": "1819ba64dd64c530b135dce39d515576f5aca23d511d9eaeced0ae39ba30bd0d",
     "apps/api/test/p4-04-integration.test.mjs": "cecf039a635f0c6a494f383b64426561d52f903b7b82bcf284fe863197824f7c",
-    "apps/api/test/pdf-review.test.mjs": "32c5f49cd9222ca203c3338d36e6bbab62ceea19262b45da5f7d94d0669e86bc",
+    "apps/api/test/pdf-review.test.mjs": "5d305c83ec14ba675ef7f625d0b0f495cec99eac4fd9451130240c5a8305ef00",
     "apps/api/test/practice-contract.test.mjs": "c62681effc823333a3909ce3e7e1c2fdff4635f9d2d14943e30d34165b510ad4",
     "apps/api/test/practice-db.test.mjs": "18688e6b63554a41bc536e20dc0b2394b7ca98f43f6906c8bfda1a14ebdf2802",
     "apps/api/test/profile-db.test.mjs": "58179c4920225dc81967b6a35d84e162c0decf9c01534c2fffc9fc9f1e3f9e2f",
@@ -272,38 +274,40 @@
     "apps/api/test/webhooks.test.mjs": "6ce4eae89b467e568b1164a2214069e1a5e361edc7bf9aa9fb34da935c30c110",
     "apps/api/tsconfig.json": "4dcbaecbfd7619bf4ae0bbf1b6231e399178512078046c9e8663ac746ef30acd",
     "apps/web/app/_pdf-review/pdf-image-crop.tsx": "3b284463223f6b8a57eb597951bca6a5c6b8025b9cd3daea60c700f568478b8a",
-    "apps/web/app/_pdf-review/pdf-review-api.ts": "a9a6b2894719eda8e9881ef3a461d8dbf08c36d9bd2dc0d81a7d16864c568124",
-    "apps/web/app/_pdf-review/pdf-review-error.ts": "b96ad0661e8a4912297ccf96244cff65c43a9ebb3a3f4bf441608ef75eec43a4",
-    "apps/web/app/_pdf-review/pdf-review-loading.tsx": "d24d1b2393b208409a5f99bdfc247b1ea45e50f78729e7df2a9ed8c12cdf41cf",
+    "apps/web/app/_pdf-review/pdf-review-api.ts": "0dc8a239320b51e5a8c1f2ece6bd7360ddded608b1a5a88f1870a5b48f093e41",
+    "apps/web/app/_pdf-review/pdf-review-error.ts": "0f09254321f4697af987a12ad2aca2b0ae592e37a27d2037c066cd5490e23ec5",
+    "apps/web/app/_pdf-review/pdf-review-loading.tsx": "24868602f7f1926c86a469bea6215e017ad993abb62a3b77a8cad85b73c7ac19",
     "apps/web/app/_pdf-review/practice-review-fields.tsx": "17d5c630ec816963be27ac6eb8d0547d31ed4557d431e56c784669f8a327361f",
     "apps/web/app/_pdf-review/review-fields.ts": "f1e3cce80da2ec22b7f5c69912cccf15f5ae80e19dc13936b9c483996fe61f70",
     "apps/web/app/_pdf-review/review-question-fields.tsx": "90d19917693c84a55f18c451e4b19a07aaefbba2e1234dc757cec4da144c29cc",
-    "apps/web/app/_pdf-review/review-upload-fields.tsx": "b94247ddd9a8d198f38df916ede57a07f3433a4dd3ec601073568b69348e1b41",
-    "apps/web/app/_pdf-review/teacher-pdf-review.tsx": "3f9bc0d7c53af7f2f09a50aabb71bceb7ac6f0d0a1398a4a903273f49b1ee059",
+    "apps/web/app/_pdf-review/review-upload-fields.tsx": "01a433502bd61b2032114eb02c752f3e63ef6e5be96e006e508b64966293a774",
+    "apps/web/app/_pdf-review/teacher-pdf-review.tsx": "9955cddc6267d665e74c4c527feb4c036ad6665be2f13b3e78f6871100fc1b0e",
     "apps/web/app/_teacher-challenges/challenge-question-preview.tsx": "35fbf0c57e49323a7589f5a74f6f5605617198fcd3d4158c29b776d570cf95b3",
-    "apps/web/app/_teacher-lessons/lesson-preview.tsx": "4a7e358700fc241a6e68e3bb4008cc505ebf6d18fda80905e832b51fad6bdfa2",
+    "apps/web/app/_teacher-lessons/activity-details.tsx": "f2c51814ffe072f90b3221d98e347d8c1df467270177175593b2c7d3cf9defba",
+    "apps/web/app/_teacher-lessons/lesson-list.tsx": "20c7eeea9d4a62c1dc75c5fe56d4fbfcad820e978af352eb7bedebba18b7b53d",
+    "apps/web/app/_teacher-lessons/lesson-preview.tsx": "8099a77ec2a70ffbb820fd5793d37e53848fa64ac16da22aa9224a7c591daf21",
     "apps/web/app/about/about-content.tsx": "ab1e5794c206fbc229037fb03171db916cd5a572cb89acc8480f34ee7de9a825",
     "apps/web/app/about/page.tsx": "0df85733dfd2a0cadeab400fc5c7620ba8147c18acbca55eaf69ec01bad61a24",
     "apps/web/app/activity-kinds.ts": "a7632ed5f67f1d6bfe1472383135feb6f56d588527beeec00d033b595845c1b3",
     "apps/web/app/admin/admin-api.ts": "7c841498de1b43301c00e0220d364ee481f41998bb7c0353ff85a28f85537757",
     "apps/web/app/admin/admin-console.tsx": "5166e3926805f060bc830bcc20cb7499120801a94efa08e71cd87eeea8ff058b",
     "apps/web/app/admin/admin-metrics.ts": "aacde42d7d7140cf1f335522d5eb3ef009bfbefedb296e5a42728f02c46bf52b",
-    "apps/web/app/admin/admin-types.ts": "25a0dad69d1c11d8b9838fc7fb7987a93187e0468e2a84edaf113b20a9dab373",
+    "apps/web/app/admin/admin-types.ts": "c9e9d4ddc8f87401e2ce44eeb40847faebeb58fdc21a36bb78dbfa541b013cee",
     "apps/web/app/admin/components/admin-modals.tsx": "4f8e225caae615ddb7cb7e47690e8df37120b6f672859ba96162469a6e0efc5c",
     "apps/web/app/admin/components/admin-primitives.tsx": "b6299f3fddb4b99524658fd0d7f00251661f394af68aa472875939d88b8d097e",
-    "apps/web/app/admin/components/credit-monitor.tsx": "73eddf01c864f4b2890192f79afde432c14a3c8f9ce1992f19cd8424c75487cd",
+    "apps/web/app/admin/components/credit-monitor.tsx": "618cd604342aec9ab332482dd7837c67aca985f84cac26724cf22da3be70774a",
     "apps/web/app/admin/components/notifications-section.tsx": "b8718c532adfff22379711d7881d5a03ea63d6a1b47fca4ffe29e45aab501835",
     "apps/web/app/admin/components/refunds-section.tsx": "77b20f19750d04f0fad54316430575cae706c649e2c36ecc217b4e544b7d5e4a",
     "apps/web/app/admin/components/sections-core.tsx": "7ac34456ff8703e7415a71772f088ab3ab7bbe5453d351e26576879bd98c85b7",
-    "apps/web/app/admin/components/sections-ops.tsx": "915f25be13441126b8a7b6ae5a71f00861865c1d55c752de894760c5040031c0",
+    "apps/web/app/admin/components/sections-ops.tsx": "3410e0cc8d459a8a49f09cd888fafa732b60a22f4bcd0bbc478812b3f8438673",
     "apps/web/app/admin/components/user-promotions.tsx": "937f1a55186d7d86a4903817648acb8d4016fa616494db46b955ce6676afebe8",
     "apps/web/app/admin/page.tsx": "1dbe70736bfc0203b7f8b8698bedd80ad5da7e23bc681dacef316d3090a79755",
     "apps/web/app/api-response.ts": "a725a23c76a8401446cc7f0860dc1d85dcc1191643bbbc9639e67a79fbdf0f00",
-    "apps/web/app/app-shell.tsx": "1e7b95e0712a94b76c60e81340240b355355218caf592675cc934da9add69726",
+    "apps/web/app/app-shell.tsx": "1f0c8624beb3907d997524aea1eea521a69628223b21df94b4cc7dfb79a242ca",
     "apps/web/app/audio-player.tsx": "b44724c2d7058482419294562032570622b7020d0c06bebd014255746b57c200",
     "apps/web/app/billing-api.ts": "639bc4edea43154f6240f52407d0ebc1bbf0cdf806f7d4b4dda4a7dbe0d3636c",
     "apps/web/app/challenge-autosave.ts": "7806fe9acb89cd8a57f63602ded6ee507d2ba45f6810f9c494c4892c4881d303",
-    "apps/web/app/challenge-leaderboard.tsx": "8af5ea8fc1728cbd3ea34f1da257d659c66d791f5b22b0f2c986eb2cd3c28dba",
+    "apps/web/app/challenge-leaderboard.tsx": "a03d3fae79b6df888b61ed5d4014a71815e71903e346aea728dcd6c05621e72e",
     "apps/web/app/challenge-submission.ts": "9bafe5e594aa84808814e1c961ea63c14056c8acd99c6a9153c67431907a4874",
     "apps/web/app/challenges-api.ts": "9eeb4c36231f311a3e8836a03d2a1cdcb8b35e648391699ce500f2bd816aabd0",
     "apps/web/app/classes-api.ts": "9eaf9c719c0dae6f36aeb2ee538f2ec8449911c1ca5b64e327a3211c5e7e1d32",
@@ -314,7 +318,7 @@
     "apps/web/app/form-validation.ts": "08c70bd64e13ed0142ff64e9e2f6745e3424728a92dc0ba9db8979b69e535adb",
     "apps/web/app/latest-request.ts": "e18df730d922ff0374cccddefcb45bab4aee91c8305cdcc62616326a99281ce0",
     "apps/web/app/layout.tsx": "b4b376c618b18544ac61edbc576e50e43f0c4dbdc8a58b1fddc112dbd6bc994c",
-    "apps/web/app/learning-shell.tsx": "875a9887262da00dfc732eb075d0d3820f29c7428096f78780f639ebad009235",
+    "apps/web/app/learning-shell.tsx": "88a0cfe17d1148366f4f50421f25bd952d79ea0790643865f451d8caa1576dfe",
     "apps/web/app/lessons-api.ts": "7e45a7eba824575bc0880354041538be65300c6bc45cd1127dfe2edc4718a2d1",
     "apps/web/app/lessons/[id]/lesson-detail-client.tsx": "e2da6f7f71d1d8de1fb998d276fd04462a4f9846e7d2f1d7bb963813463bed82",
     "apps/web/app/lessons/[id]/loading.tsx": "519c818eae7a820d7ba5a78521ed8d1ca0a73c5ddcea21a4ef5c0b553ad55540",
@@ -361,15 +365,18 @@
     "apps/web/app/submitted-open-work.tsx": "6e0a3464d75a7cbe14777a052ec209ea7c31138e92d7e79e26e460faaa6186b6",
     "apps/web/app/teacher-application-api.ts": "f76f846044640ed29d7c4055d02af3a77b4ee0929a9a339569376a4d7bc12847",
     "apps/web/app/teacher-audio-field.tsx": "5e8f1276d5fbeda4fa0923f3fea32d4659d1d11fc3156a123c19299ed4ced3e2",
-    "apps/web/app/teacher-audio.tsx": "b283b7a2ae42eb9d483e08f52d23b093e0534b208b42f8eb889c137ce2cd2fc7",
-    "apps/web/app/teacher-challenges.tsx": "8f198088de89f93e1f860759517d83d8936f21a0f6644712bf1d8bc5b636021f",
-    "apps/web/app/teacher-classes.tsx": "cc4f3ce21d73f3cd7faacb70eb7069fc34e56f429327eea8172726d3a52416be",
-    "apps/web/app/teacher-lessons.tsx": "72fd0b6675702731aad48a7463bec5745f814a57c93f9050d8c6951ac844e945",
-    "apps/web/app/teacher-open-activities.tsx": "ba605ba41a371339f3961222893758b1159b3e383fad896e123e0df8c326aa72",
-    "apps/web/app/teacher-open-grading.tsx": "9768ec4d22bd39b4c72efcd3f69f4e6683391a148ab045f5f9550dae54cebcb3",
-    "apps/web/app/teacher-review-results.tsx": "7d6d6382176b1388e786fd56f17df5624d427e2e97b238592a947d2ae74aade7",
-    "apps/web/app/teacher/page.tsx": "788f2e45a905141442b176f6021c761c172a8fb54b60f06022d7b22bee00088b",
-    "apps/web/app/ui-provider.tsx": "dd052a26f1b12dac834572dc52a6727c306c7131851e37a0b78a00651a6265fd",
+    "apps/web/app/teacher-audio.tsx": "bfed07afea94d57622606b0acd25d6295e104efa7bea670d7a7bab37fbcdca68",
+    "apps/web/app/teacher-challenges.tsx": "734a914d9a2ade90b6292ea1c93756a3c38c5ae54b3b40b0dec55f933e7b2eb2",
+    "apps/web/app/teacher-classes.tsx": "7496cde204b80438ee149c15ad80f74532df1e469e296ae7df36e7d7a4755547",
+    "apps/web/app/teacher-lessons.tsx": "61873c2dbe1331eb3fd842432e94c04b5360664086d6e703c508e63aff2cdb28",
+    "apps/web/app/teacher-open-activities.tsx": "14ae99e62bb5428c751658511b44a69d5fcc4ab7d5fa06bdbbf126fd6876c076",
+    "apps/web/app/teacher-open-grading.tsx": "48af4c01cea9ff2051123d504df3beec32754c5c1038ac31c924130fa98e9836",
+    "apps/web/app/teacher-review-results.tsx": "2d3d465a48e0ba63b909106512bb6be644c93b3c080a8f112b73f384bc80c9a1",
+    "apps/web/app/teacher/[...path]/page.tsx": "eff610b6a016d809ce22e4971e7ac5ea7a11c19f7d2029eb94d6cba3c70dbe3f",
+    "apps/web/app/teacher/layout.tsx": "f8b413b87da7f90647f39e49a7c94c9cb284b9db604235894c1908aecd685ac1",
+    "apps/web/app/teacher/page.tsx": "628d61d105ce555c5b3ea72809521a14546d19cd0052ecb61110deae9475d42e",
+    "apps/web/app/teacher/workspace-route.tsx": "17280bf0c03be30b711cf63dc867d449dc05c5545e8035718c7e63554e052963",
+    "apps/web/app/ui-provider.tsx": "6a992816abb3ca3702b6de38e9d0abb4a7f9f427bb73d57ff67bed6d31dc4979",
     "apps/web/app/ui/account-menu.tsx": "72cacdebf0331fa0d18d47fffccbbe6972584c38d933009a8e4f7f4d582af5ad",
     "apps/web/app/ui/app-icon-assets.ts": "791c699b10ac482a6c0df086246c3944eb6267791c7a1758340cffea4b27ff5d",
     "apps/web/app/ui/app-icon.tsx": "667d07871811854a46ea9710fb6e371c423884406aefad5f9fc1235c76407582",
@@ -377,10 +384,10 @@
     "apps/web/app/ui/auth-lettering.ts": "f4bb85b668cccb01b452eab45d8e30269186ee77e2a3e2835d9e063cb6db24f3",
     "apps/web/app/ui/auth-slogan.tsx": "dd44b334e2150d11ff18f8a8128073f3e8ba50a5a93b4f3ab477041eb7686f67",
     "apps/web/app/ui/authoring-schedule.tsx": "74e670e42e19115b615538a0dea4f8fff8ee98f37ef3c0a2199c81102e0c2bed",
-    "apps/web/app/ui/chat-api.ts": "eac14e52b9757fbe3e3865873d998b14b8423ac9d17f83ad1561b7a6a4446e7e",
+    "apps/web/app/ui/chat-api.ts": "9caf9f66b9176f9b2992055eb9b7dd0245a60e1eefad9c001ca3a3149e783c09",
     "apps/web/app/ui/chat-markdown.tsx": "8c2976e6ba011aa1289fbd92ebf4358105798e60f48163a21606d1afa6a00b88",
     "apps/web/app/ui/count-up.tsx": "eb4d4c364359d69683eefaa77feb61921abd1f787264313bc8e8cea5ef4194ce",
-    "apps/web/app/ui/credit-balances.tsx": "3705c30857ed40e34ec55b4f1b3ed6460844af3c6cd5b959f95e2fe5234eb404",
+    "apps/web/app/ui/credit-balances.tsx": "81c2fb98bfa90d4896f400d53dccff8f4c4446f0327bc64751a0e8afb8449de7",
     "apps/web/app/ui/header-notifications.tsx": "94e13f12f422c134503787d815457946876806ff056098d63b6374b7115712b8",
     "apps/web/app/ui/list-pagination.tsx": "9d328c2143b13fb400c6d20b6f97ef4283491b01f89483e2ae919174bab57589",
     "apps/web/app/ui/loading-state.tsx": "822ed38697583e991f66292803c2d135bb9db7ba992817e14ae2375b3b104b22",
@@ -391,15 +398,16 @@
     "apps/web/app/ui/react-bits/ShapeGrid.tsx": "e5b425c35afa0981c32358f9020951e3cf80aa9b9fecbbe2abd01cb4e84f4fc4",
     "apps/web/app/ui/react-bits/source-manifest.json": "58d25a552ff8f0169a481ffd9d4994b2cde325bdfa7c0e48e5c88b8576770664",
     "apps/web/app/ui/refund-action.tsx": "6310cff2bb5d42ee84aed9af152764c690aadea434d7a3253e51971f80f39735",
+    "apps/web/app/ui/remaining-energy.tsx": "064e5caf8d6fd10b662672f4c7bf2d0123ebbeb668f1cd6c16cb248952debd82",
     "apps/web/app/ui/reward-celebration.tsx": "56dde86aa30ca1be0e8024971cb5093463f0b8623f8e4ff7c4cbd5d16a9eff34",
     "apps/web/app/ui/search-field.tsx": "5873491ab96d88a77ed3bfa2668687b868ffd7893e5fffa1102162685afb2046",
     "apps/web/app/ui/section-error-boundary.tsx": "52ff3068f5ddb82161a0c43d0b93958c3d39824d37002ed8defbdbd76193dee5",
-    "apps/web/app/ui/workspace-chat.tsx": "20c1e5e984eb6b01f96f1bda7e9f3d954aeca7519e05d9f692dded39c53d662c",
+    "apps/web/app/ui/workspace-chat.tsx": "dbf8d85b5d19ad5ac79e8d6519d68c6a38c33a9ac72e2f891c7e0726c76c56ad",
     "apps/web/app/ui/workspace-skeletons.tsx": "a85f7f57eac96216c71028446ced6eeba2f0262f6d2af0715a2fa5f59a934d4b",
     "apps/web/app/upgrade-plans/checkout/[orderId]/page.tsx": "d5c264c9ccb8018a8da36089e8fbe13423f61bcaf82b5c4a3a0e1afac0c59c43",
     "apps/web/app/upgrade-plans/page.tsx": "10479ac02b4999ac0142c8ca1d0adcaa5defcb2d1a63555d0c6a963ad52c69c3",
     "apps/web/app/webm-duration.ts": "e4a400e9b406110eaa2fed9fcf468fdf95ba00aaa72a0998c58fa75add95b26a",
-    "apps/web/app/workspace-navigation.ts": "4e7dafcbec0154b0d0d03d59401e1b83cc0fc536361230ee6c8d3da2048bb9aa",
+    "apps/web/app/workspace-navigation.ts": "89c02520fff43ab2c8bf380e1bf58a3c95351d353ef4a13052d78d2e2c9e5568",
     "apps/web/app/writing-format.tsx": "a92e7b97d98ed7992658a7bb2f094be160f98e138c0b593f7b0367224060f87f",
     "apps/web/app/writing-image-uploader.tsx": "66163446a4c003a0b8d96dfa8ffcc1f5c919c56c558311702d60133964814832",
     "apps/web/app/writing-note.tsx": "f59c617da98fd019a7c2f8de6b958361d2687ffc815acd8c0edd02612e3edf43",
@@ -416,17 +424,18 @@
     "apps/web/test/challenge-autosave.test.mjs": "5448910b4ff3d3461781945e95012d9bbf41c573e6fbe48d6f848f1cf4b94426",
     "apps/web/test/challenge-submission.test.mjs": "5c54417b7433b1b1a1654a16d2f2b80894bde28bb50073768bd8793d8a08e223",
     "apps/web/test/challenges-api.test.mjs": "280119b9645a01431c292586d6c974fa62dd267ce6ce14feaf84f11bb5326ee0",
-    "apps/web/test/hybrid-ui.test.mjs": "fa49876d1023eb03b52287c6f8cff8bdb22abf1ac7d9510944dc7aaeb7a4043b",
+    "apps/web/test/hybrid-ui.test.mjs": "1ea3991b3d03726b2cfca3428af1aea65474af580536f49efd300efcf2b7e918",
     "apps/web/test/open-work-state.test.mjs": "9a1438d43faad0e9cbf17e06005f6986727dc021db25258b84d385615e6767a4",
     "apps/web/test/practice-api.test.mjs": "9cadec22ee2aab01988896f6354700e89345da9d86953e1bb8386245a5a50b07",
+    "apps/web/test/teacher-navigation.test.mjs": "0c6e2c8c97812edd29db9eef06f8df9f7678337a721b59b0a96751a28ee7d813",
     "apps/web/tsconfig.json": "088ae1d2d07b37fa2e8abe5887759c19502799d5a9cd6cf9562bb89de73938ea",
     "apps/web/vercel.json": "d006abfe5d66efa832cb5d9c493b4edc6b67a7c58f1569bbcadec5b8840fe48f",
-    "compose.ai.yaml": "2c4daa731c34a454d62341d312f79fd094932df4982962afb30e79f2a86a9c1a",
+    "compose.ai.yaml": "b2f90cec0398d598237ed564ffbccc2b00333ad923832a358e809c4ea396627a",
     "compose.yaml": "2991e7477ae39643dd40cb989141b49db6e6cda97d7b34da1c26db53b0bbb132",
-    "docs/ADR.md": "c86ee1826efe60e58a0596832f5a125988a4faae7cfb1ef8a7e9b79e4e1c00c2",
-    "docs/ARCHITECTURE.md": "b2d01ce5d6c1a2a5ec1f83d87332263b166cd38053956ea0a31b3fe11ee294e2",
-    "docs/DESIGN.md": "1093a74eede0adcd890eb5fcfe3c47382be9906cd9a5680c4f021a9b43fe1753",
-    "docs/PRD.md": "fef2e925d6fa994ed4e43168ea7c1995c75af3fa1d2daa7d3056635baad872bc",
+    "docs/ADR.md": "d234e309b3c9af030b7a710dad547fdc962b64751597f6cf7816e0bb4d0ffc0c",
+    "docs/ARCHITECTURE.md": "20231d7cf9b9e365d0545e63a326f3a12b95094392e40fa96945464b56ac3546",
+    "docs/DESIGN.md": "c99e55fd0176c1b1e3ebee152495560294a95d082a5b46f91bdde6e633db8d09",
+    "docs/PRD.md": "47f3f2b9353391fa8a0b470d74ef12dffb5d3ab68afeae3c608f5aa2b164d126",
     "docs/api/openapi.json": "a9774e68f63aecd3544b1fbf86069be585657339414bc4599e5593ffe24dcb46",
     "package.json": "a736c6a28285658ea40da09069e37875e0b9620a7e5323eacfc5f7da0af2f596",
     "pnpm-lock.yaml": "f8adcae7333fb8e5da1cf601c48d3a81f389ce1b440890b3d71d88220d2608ba",
@@ -1371,6 +1380,8 @@
         "apps/api/src/pdf-review/hybrid-policy.ts",
         "apps/api/src/pdf-review/hybrid-prompts.ts",
         "apps/api/src/pdf-review/hybrid-store.ts",
+        "apps/api/src/pdf-review/lesson-pricing.ts",
+        "apps/api/src/pdf-review/operational-cost.ts",
         "apps/api/src/pdf-review/pdf-entitlement.controller.ts",
         "apps/api/src/pdf-review/pdf-practice.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts",
@@ -1769,10 +1780,12 @@
       "dependencies": [
         "web:mascot",
         "web:shell",
+        "web:teacher",
         "web:ui"
       ],
       "dependents": [
-        "web:shell"
+        "web:shell",
+        "web:ui"
       ],
       "tests": [],
       "contracts": [],
@@ -1798,11 +1811,14 @@
     "web:_teacher-lessons": {
       "responsibility": "Next.js route/UI slice",
       "paths": [
+        "apps/web/app/_teacher-lessons/activity-details.tsx",
+        "apps/web/app/_teacher-lessons/lesson-list.tsx",
         "apps/web/app/_teacher-lessons/lesson-preview.tsx"
       ],
       "entryPoints": [],
       "dependencies": [
         "web:shell",
+        "web:teacher",
         "web:ui"
       ],
       "dependents": [
@@ -1899,6 +1915,7 @@
         "web:_teacher-lessons",
         "web:mascot",
         "web:practice",
+        "web:teacher",
         "web:ui"
       ],
       "dependents": [
@@ -2089,16 +2106,29 @@
     "web:teacher": {
       "responsibility": "Next.js route/UI slice",
       "paths": [
-        "apps/web/app/teacher/page.tsx"
+        "apps/web/app/teacher/[...path]/page.tsx",
+        "apps/web/app/teacher/layout.tsx",
+        "apps/web/app/teacher/page.tsx",
+        "apps/web/app/teacher/workspace-route.tsx"
       ],
       "entryPoints": [
-        "apps/web/app/teacher/page.tsx"
+        "apps/web/app/teacher/[...path]/page.tsx",
+        "apps/web/app/teacher/layout.tsx",
+        "apps/web/app/teacher/page.tsx",
+        "apps/web/app/teacher/workspace-route.tsx"
       ],
       "dependencies": [
+        "web:shell",
+        "web:ui"
+      ],
+      "dependents": [
+        "web:_pdf-review",
+        "web:_teacher-lessons",
         "web:shell"
       ],
-      "dependents": [],
-      "tests": [],
+      "tests": [
+        "apps/web/test/teacher-navigation.test.mjs"
+      ],
       "contracts": [],
       "security": []
     },
@@ -2125,6 +2155,7 @@
         "apps/web/app/ui/notification-item.tsx",
         "apps/web/app/ui/react-bits/ShapeGrid.tsx",
         "apps/web/app/ui/refund-action.tsx",
+        "apps/web/app/ui/remaining-energy.tsx",
         "apps/web/app/ui/reward-celebration.tsx",
         "apps/web/app/ui/search-field.tsx",
         "apps/web/app/ui/section-error-boundary.tsx",
@@ -2133,6 +2164,7 @@
       ],
       "entryPoints": [],
       "dependencies": [
+        "web:_pdf-review",
         "web:admin",
         "web:mascot",
         "web:shell"
@@ -2149,6 +2181,7 @@
         "web:profile",
         "web:sign-in",
         "web:sign-up",
+        "web:teacher",
         "web:upgrade-plans"
       ],
       "tests": [
@@ -2292,18 +2325,23 @@
           "kind": "class"
         },
         {
-          "name": "AdjustPdfCreditsDto",
+          "name": "HybridJobQueryDto",
           "line": 27,
           "kind": "class"
         },
         {
+          "name": "AdjustPdfCreditsDto",
+          "line": 36,
+          "kind": "class"
+        },
+        {
           "name": "HybridKnowledgeQueryDto",
-          "line": 31,
+          "line": 40,
           "kind": "class"
         },
         {
           "name": "AdminHybridController",
-          "line": 43,
+          "line": 52,
           "kind": "controller"
         }
       ],
@@ -2311,43 +2349,43 @@
         {
           "kind": "Controller",
           "path": "admin/ai/hybrid",
-          "line": 39
+          "line": 48
         },
         {
           "kind": "Get",
           "path": "overview",
-          "line": 46
+          "line": 55
         },
         {
           "kind": "Get",
           "path": "ledger",
-          "line": 55
+          "line": 64
         },
         {
           "kind": "Post",
           "path": "accounts/:ownerId/adjustments",
-          "line": 60
+          "line": 69
         },
         {
           "kind": "Get",
           "path": "knowledge",
-          "line": 78
+          "line": 87
         },
         {
           "kind": "Get",
           "path": "jobs",
-          "line": 83
+          "line": 92
         },
         {
           "kind": "Get",
           "path": "tutor-usage",
-          "line": 88
+          "line": 97
         }
       ],
       "guards": [
         {
           "name": "...ADMIN_CONTROLLER_GUARDS",
-          "line": 41
+          "line": 50
         }
       ]
     },
@@ -3257,7 +3295,7 @@
       "declarations": [
         {
           "name": "AuthGuard",
-          "line": 32,
+          "line": 33,
           "kind": "class"
         }
       ]
@@ -5372,17 +5410,17 @@
         {
           "kind": "Post",
           "path": ":lessonId/pdf-review/stream",
-          "line": 95
+          "line": 96
         },
         {
           "kind": "Post",
           "path": ":lessonId/pdf-review/estimate",
-          "line": 110
+          "line": 111
         },
         {
           "kind": "Post",
           "path": ":lessonId/pdf-review/pages/:page",
-          "line": 123
+          "line": 124
         }
       ],
       "guards": [
@@ -6471,20 +6509,21 @@
     "apps/api/src/pdf-review/ai-service-client.ts": {
       "owner": "api:pdf-review",
       "imports": [
+        "apps/api/src/pdf-review/hybrid-policy.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts"
       ],
       "http": [
         {
           "call": "fetch",
-          "line": 17
+          "line": 29
         },
         {
           "call": "fetch",
-          "line": 18
+          "line": 30
         },
         {
           "call": "fetch",
-          "line": 49
+          "line": 92
         }
       ]
     },
@@ -6497,11 +6536,11 @@
       "http": [
         {
           "call": "fetch",
-          "line": 28
+          "line": 40
         },
         {
           "call": "fetch",
-          "line": 35
+          "line": 52
         }
       ]
     },
@@ -6513,6 +6552,7 @@
         "apps/api/src/pdf-review/hybrid-policy.ts",
         "apps/api/src/pdf-review/hybrid-prompts.ts",
         "apps/api/src/pdf-review/hybrid-store.ts",
+        "apps/api/src/pdf-review/lesson-pricing.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts",
         "apps/api/src/pdf-review/pdf-review-types.ts"
       ],
@@ -6523,7 +6563,7 @@
       "declarations": [
         {
           "name": "HybridEngine",
-          "line": 29,
+          "line": 50,
           "kind": "class"
         }
       ]
@@ -6532,6 +6572,7 @@
       "owner": "api:pdf-review",
       "imports": [
         "apps/api/src/billing/plan-catalog.ts",
+        "apps/api/src/pdf-review/lesson-pricing.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts"
       ],
       "packages": [
@@ -6551,6 +6592,8 @@
         "apps/api/src/database/transaction.service.ts",
         "apps/api/src/pdf-review/gemini-provider.ts",
         "apps/api/src/pdf-review/hybrid-policy.ts",
+        "apps/api/src/pdf-review/lesson-pricing.ts",
+        "apps/api/src/pdf-review/operational-cost.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts"
       ],
       "packages": [
@@ -6561,9 +6604,22 @@
       "declarations": [
         {
           "name": "HybridStore",
-          "line": 43,
+          "line": 54,
           "kind": "class"
         }
+      ]
+    },
+    "apps/api/src/pdf-review/lesson-pricing.ts": {
+      "owner": "api:pdf-review",
+      "imports": [
+        "apps/api/src/billing/plan-catalog.ts",
+        "apps/api/src/pdf-review/pdf-review-types.ts"
+      ]
+    },
+    "apps/api/src/pdf-review/operational-cost.ts": {
+      "owner": "api:pdf-review",
+      "imports": [
+        "apps/api/src/pdf-review/hybrid-policy.ts"
       ]
     },
     "apps/api/src/pdf-review/pdf-entitlement.controller.ts": {
@@ -6634,6 +6690,7 @@
       "imports": [],
       "packages": [
         "@nestjs/common",
+        "node:crypto",
         "node:url",
         "pdfjs-dist"
       ]
@@ -6688,6 +6745,7 @@
       "owner": "api:pdf-review",
       "imports": [
         "apps/api/src/lessons/schemas/activity.schema.ts",
+        "apps/api/src/pdf-review/hybrid-store.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts"
       ]
     },
@@ -6741,7 +6799,6 @@
       "imports": [
         "apps/api/src/pdf-review/ai-service-client.ts",
         "apps/api/src/pdf-review/hybrid-engine.ts",
-        "apps/api/src/pdf-review/hybrid-policy.ts",
         "apps/api/src/pdf-review/pdf-practice.ts",
         "apps/api/src/pdf-review/pdf-review-document.ts",
         "apps/api/src/pdf-review/pdf-review-types.ts",
@@ -6755,7 +6812,7 @@
       "declarations": [
         {
           "name": "PdfReviewService",
-          "line": 14,
+          "line": 13,
           "kind": "service"
         }
       ]
@@ -7865,7 +7922,8 @@
       "imports": [
         "apps/web/app/_pdf-review/pdf-review-api.ts",
         "apps/web/app/mascot/kazhen-mascot.tsx",
-        "apps/web/app/ui-provider.tsx"
+        "apps/web/app/ui-provider.tsx",
+        "apps/web/app/ui/credit-balances.tsx"
       ],
       "packages": [
         "react"
@@ -7903,7 +7961,8 @@
         "apps/web/app/_pdf-review/pdf-review-api.ts",
         "apps/web/app/_pdf-review/review-fields.ts",
         "apps/web/app/activity-kinds.ts",
-        "apps/web/app/ui-provider.tsx"
+        "apps/web/app/ui-provider.tsx",
+        "apps/web/app/ui/credit-balances.tsx"
       ],
       "packages": [
         "react"
@@ -7925,8 +7984,8 @@
         "apps/web/app/form-validation.ts",
         "apps/web/app/lessons-api.ts",
         "apps/web/app/mascot/kazhen-mascot.tsx",
-        "apps/web/app/ui-provider.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/teacher/workspace-route.tsx",
+        "apps/web/app/ui-provider.tsx"
       ],
       "packages": [
         "@clerk/nextjs",
@@ -7942,14 +8001,42 @@
         "apps/web/app/ui/app-icon.tsx"
       ]
     },
+    "apps/web/app/_teacher-lessons/activity-details.tsx": {
+      "owner": "web:_teacher-lessons",
+      "imports": [
+        "apps/web/app/form-validation.ts",
+        "apps/web/app/lessons-api.ts",
+        "apps/web/app/teacher/workspace-route.tsx",
+        "apps/web/app/ui-provider.tsx"
+      ],
+      "packages": [
+        "@clerk/nextjs",
+        "react"
+      ]
+    },
+    "apps/web/app/_teacher-lessons/lesson-list.tsx": {
+      "owner": "web:_teacher-lessons",
+      "imports": [
+        "apps/web/app/classes-api.ts",
+        "apps/web/app/lessons-api.ts",
+        "apps/web/app/teacher/workspace-route.tsx",
+        "apps/web/app/ui-provider.tsx",
+        "apps/web/app/ui/app-icon.tsx",
+        "apps/web/app/ui/list-pagination.tsx",
+        "apps/web/app/ui/loading-state.tsx"
+      ],
+      "packages": [
+        "lucide-react"
+      ]
+    },
     "apps/web/app/_teacher-lessons/lesson-preview.tsx": {
       "owner": "web:_teacher-lessons",
       "imports": [
         "apps/web/app/audio-player.tsx",
         "apps/web/app/lessons-api.ts",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
-        "apps/web/app/ui/app-icon.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/ui/app-icon.tsx"
       ]
     },
     "apps/web/app/about/about-content.tsx": {
@@ -8063,7 +8150,7 @@
         "apps/web/app/admin/admin-metrics.ts",
         "apps/web/app/admin/admin-types.ts",
         "apps/web/app/admin/components/admin-primitives.tsx",
-        "apps/web/app/ui/credit-balances.tsx"
+        "apps/web/app/ui/remaining-energy.tsx"
       ],
       "packages": [
         "react"
@@ -8122,7 +8209,7 @@
         "apps/web/app/admin/components/admin-primitives.tsx",
         "apps/web/app/admin/components/credit-monitor.tsx",
         "apps/web/app/admin/components/sections-core.tsx",
-        "apps/web/app/ui/credit-balances.tsx"
+        "apps/web/app/ui/remaining-energy.tsx"
       ],
       "packages": [
         "lucide-react",
@@ -8166,6 +8253,7 @@
       "owner": "web:shell",
       "imports": [
         "apps/web/app/practice-api.ts",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/account-menu.tsx",
         "apps/web/app/ui/app-icon.tsx",
@@ -8217,6 +8305,7 @@
       "imports": [
         "apps/web/app/audio-player.tsx",
         "apps/web/app/challenges-api.ts",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/app-icon.tsx",
         "apps/web/app/ui/loading-state.tsx",
@@ -8324,7 +8413,9 @@
         "apps/web/app/teacher-classes.tsx",
         "apps/web/app/teacher-lessons.tsx",
         "apps/web/app/teacher-open-activities.tsx",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
+        "apps/web/app/ui/credit-balances.tsx",
         "apps/web/app/ui/loading-state.tsx",
         "apps/web/app/workspace-navigation.ts"
       ],
@@ -8944,6 +9035,7 @@
         "apps/web/app/audio-player.tsx",
         "apps/web/app/classes-api.ts",
         "apps/web/app/teacher-audio-field.tsx",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx"
       ],
       "packages": [
@@ -8961,10 +9053,10 @@
         "apps/web/app/classes-api.ts",
         "apps/web/app/form-validation.ts",
         "apps/web/app/teacher-audio-field.tsx",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/app-icon.tsx",
-        "apps/web/app/ui/loading-state.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/ui/loading-state.tsx"
       ],
       "packages": [
         "@clerk/nextjs",
@@ -8976,10 +9068,10 @@
       "imports": [
         "apps/web/app/classes-api.ts",
         "apps/web/app/form-validation.ts",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/app-icon.tsx",
-        "apps/web/app/ui/loading-state.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/ui/loading-state.tsx"
       ],
       "packages": [
         "@clerk/nextjs",
@@ -8991,6 +9083,8 @@
       "owner": "web:shell",
       "imports": [
         "apps/web/app/_pdf-review/teacher-pdf-review.tsx",
+        "apps/web/app/_teacher-lessons/activity-details.tsx",
+        "apps/web/app/_teacher-lessons/lesson-list.tsx",
         "apps/web/app/_teacher-lessons/lesson-preview.tsx",
         "apps/web/app/activity-kinds.ts",
         "apps/web/app/audio-player.tsx",
@@ -9001,11 +9095,11 @@
         "apps/web/app/open-schedule.ts",
         "apps/web/app/teacher-audio-field.tsx",
         "apps/web/app/teacher-review-results.tsx",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/app-icon.tsx",
         "apps/web/app/ui/authoring-schedule.tsx",
-        "apps/web/app/ui/loading-state.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/ui/loading-state.tsx"
       ],
       "packages": [
         "@clerk/nextjs",
@@ -9021,11 +9115,11 @@
         "apps/web/app/open-activities-api.ts",
         "apps/web/app/open-schedule.ts",
         "apps/web/app/teacher-open-grading.tsx",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/app-icon.tsx",
         "apps/web/app/ui/authoring-schedule.tsx",
-        "apps/web/app/ui/loading-state.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/ui/loading-state.tsx"
       ],
       "packages": [
         "@clerk/nextjs",
@@ -9039,9 +9133,9 @@
         "apps/web/app/mascot/mascot.tsx",
         "apps/web/app/open-activities-api.ts",
         "apps/web/app/submitted-open-work.tsx",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
-        "apps/web/app/ui/loading-state.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/ui/loading-state.tsx"
       ],
       "packages": [
         "react"
@@ -9051,20 +9145,50 @@
       "owner": "web:shell",
       "imports": [
         "apps/web/app/practice-api.ts",
+        "apps/web/app/teacher/workspace-route.tsx",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/app-icon.tsx",
-        "apps/web/app/ui/loading-state.tsx",
-        "apps/web/app/ui/modal.tsx"
+        "apps/web/app/ui/loading-state.tsx"
       ],
       "packages": [
         "@clerk/nextjs",
         "react"
       ]
     },
-    "apps/web/app/teacher/page.tsx": {
+    "apps/web/app/teacher/[...path]/page.tsx": {
+      "owner": "web:teacher",
+      "imports": [
+        "apps/web/app/workspace-navigation.ts"
+      ],
+      "packages": [
+        "next"
+      ]
+    },
+    "apps/web/app/teacher/layout.tsx": {
       "owner": "web:teacher",
       "imports": [
         "apps/web/app/learning-shell.tsx"
+      ],
+      "assets": [
+        "apps/web/app/teacher/workspace.css"
+      ]
+    },
+    "apps/web/app/teacher/page.tsx": {
+      "owner": "web:teacher",
+      "imports": []
+    },
+    "apps/web/app/teacher/workspace-route.tsx": {
+      "owner": "web:teacher",
+      "imports": [
+        "apps/web/app/ui-provider.tsx",
+        "apps/web/app/ui/app-icon.tsx",
+        "apps/web/app/ui/modal.tsx",
+        "apps/web/app/workspace-navigation.ts"
+      ],
+      "packages": [
+        "next",
+        "react",
+        "react-dom"
       ]
     },
     "apps/web/app/ui-provider.tsx": {
@@ -9078,24 +9202,25 @@
         "@clerk/localizations",
         "@clerk/nextjs",
         "motion",
+        "next",
         "react"
       ],
       "http": [
         {
           "call": "fetch",
-          "line": 76
+          "line": 78
         },
         {
           "call": "request",
-          "line": 104
+          "line": 106
         },
         {
           "call": "request",
-          "line": 120
+          "line": 122
         },
         {
           "call": "request",
-          "line": 156
+          "line": 160
         }
       ]
     },
@@ -9188,8 +9313,11 @@
     "apps/web/app/ui/credit-balances.tsx": {
       "owner": "web:ui",
       "imports": [
+        "apps/web/app/_pdf-review/pdf-review-api.ts",
         "apps/web/app/api-response.ts",
-        "apps/web/app/ui-provider.tsx"
+        "apps/web/app/ui-provider.tsx",
+        "apps/web/app/ui/chat-api.ts",
+        "apps/web/app/ui/remaining-energy.tsx"
       ],
       "packages": [
         "@clerk/nextjs",
@@ -9299,6 +9427,10 @@
         "react"
       ]
     },
+    "apps/web/app/ui/remaining-energy.tsx": {
+      "owner": "web:ui",
+      "imports": []
+    },
     "apps/web/app/ui/reward-celebration.tsx": {
       "owner": "web:ui",
       "imports": [
@@ -9340,7 +9472,8 @@
         "apps/web/app/api-response.ts",
         "apps/web/app/ui-provider.tsx",
         "apps/web/app/ui/chat-api.ts",
-        "apps/web/app/ui/chat-markdown.tsx"
+        "apps/web/app/ui/chat-markdown.tsx",
+        "apps/web/app/ui/credit-balances.tsx"
       ],
       "assets": [
         "apps/web/app/ui/workspace-chat.css"
@@ -9479,6 +9612,7 @@
       "web:admin",
       "web:practice",
       "web:shell",
+      "web:teacher",
       "web:ui"
     ]
   ],

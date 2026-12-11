@@ -253,7 +253,7 @@ type AdminPdfBalance = Omit<import("../_pdf-review/pdf-review-api").PdfCreditEnt
 
 export interface AdminCreditOverview {
   credits: { _id: { period: string; plan: string; status: "available" | "frozen" | "inactive" | "expired" }; granted: number; used: number; reserved: number; balance: number; adjusted: number }[];
-  states: { _id: string; jobs: number; requests: number; inputTokens: number; outputTokens: number; reasoningTokens: number; localTokens: number; released: number;
+  states: { _id: string; jobs: number; requests: number; inputTokens: number; outputTokens: number; reasoningTokens: number; localTokens: number; released: number; committed: number; reserved: number;
     ocrPages: number; internalRequests: number; internalLocalTokens: number }[];
   quality: { reusedDocuments: number; processedDocuments: number; retries: number }[];
   tutorUsage: { _id: string; retained: number; charged: number; knownCharges: number; attempts: number; measured: number; inputTokens: number; outputTokens: number; internalAttempts: number }[];
@@ -262,6 +262,12 @@ export interface AdminCreditOverview {
   limits: Record<"free" | "teacher_pro", { maxFiles: number; maxPages: number; monthlyAllowance: number | null }>;
   tutorPlanCatalog: { trial: number; student_plus: { limit: number }; teacher_pro: { limit: number } };
   providerCost: number | null;
+  costEstimate?: { operations: number; infrastructureEstimateVnd: number; infrastructureEstimated: number;
+    externalEstimateVnd: number; externalEstimated: number } | null;
+  tracked?: { attempts: number; completed: number; cacheHits: number; savings: number; geminiRouted: number; fallbacks: number; telemetryOmitted: number } | null;
+  providerUsage?: { _id: string; requests: number; withUsage: number; inputTokens: number; outputTokens: number;
+    thinkingTokens: number; cachedTokens: number; totalTokens: number; inputTokensReported: number; outputTokensReported: number;
+    thinkingTokensReported: number; cachedTokensReported: number; totalTokensReported: number }[];
 }
 
 export type AdminCreditKind = "GRANT" | "RESERVE" | "COMMIT" | "RELEASE" | "ADJUST";
@@ -271,8 +277,14 @@ export interface AdminCreditTransaction {
 }
 export interface AdminPdfUsage {
   _id: string; ownerId: string; state: string; period: string; createdAt: string; finishedAt?: string; committed: number; released: number;
+  reserved: number; requestId?: string; plan?: string; feature?: string; pricingVersion: string;
+  pricing?: { cacheStatus: string; estimate: number; service: number; processing: number; generation: number; savings: number };
+  operatingCost?: { infrastructureEstimateVnd: number | null; localInferenceEstimateVnd: number | null; externalEstimateVnd: number | null };
   failureCode?: string; usage: { requests: number; inputTokens: number; outputTokens: number; reasoningTokens: number; localTokens: number; ocrPages: number };
-  metrics?: { retries: number; reusedDocuments: number; model: string };
+  metrics?: { retries: number; reusedDocuments: number; model: string; fallbackReason?: string; route?: string; callsOmitted?: number;
+    sourcePages?: number; requested?: number; verified?: number;
+    calls?: { provider: string; stage: string; model: string; method: string; latencyMs: number; result: string; usageSource: string; httpStatus?: number;
+      inputTokens?: number; outputTokens?: number; thinkingTokens?: number; cachedTokens?: number; totalTokens?: number }[] };
 }
 export interface AdminTutorUsage {
   _id: string; userId: string; state: string; startedAt: string; creditCharged?: boolean; reservationBucket?: string;

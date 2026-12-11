@@ -2,7 +2,7 @@
 
 Mọi thay đổi quan trọng của dự án **KaZhen** được ghi nhận tại tài liệu này theo chuẩn [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) và quy trình tại [docs/VERSIONING.md](docs/VERSIONING.md).
 
-> **Lưu ý:** Dự án chưa phát hành Git tag SemVer chính thức (`vX.Y.Z`). Lịch sử dưới đây bám sát các mốc commit/tag thực tế trên nhánh `main` và trạng thái tính năng tại [docs/PRD.md](docs/PRD.md).
+> **Lưu ý:** Dự án chưa phát hành Git tag SemVer chính thức (`vX.Y.Z`). Lịch sử dưới đây bám sát các mốc commit/tag thực tế trên nhánh `main` và trạng thái tính năng tại [docs/PRD.md](docs/prd.md).
 
 ---
 
@@ -19,11 +19,14 @@ Mọi thay đổi quan trọng của dự án **KaZhen** được ghi nhận t�
 - **Kiến trúc tài liệu & Sơ đồ hệ thống chuẩn hóa:** Hợp nhất hệ thống tài liệu về 5 tài liệu cốt lõi trong `docs/` (`PRD.md`, `DESIGN.md`, `ADR.md`, `ARCHITECTURE.md`, `VERSIONING.md`) cùng 6 sơ đồ SVG kiến trúc/dữ liệu tại `docs/diagrams/`.
 
 ### Changed
-- **AI Credit & Usage (*In Review*):** đồng bộ hạn mức Tutor/PDF trên giao diện, bảo vệ reservation khi thu hồi Credit hoặc hoàn tiền, thêm ledger/usage và điều chỉnh PDF có audit tại Admin. Xem [DESIGN.md §5.4](docs/DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
+
+- **In Review — Không gian giáo viên.** Năm module dùng chung nền học tập, breadcrumb và điều hướng theo URL. Thư viện Nghe & Đọc bổ sung tìm kiếm, lọc lớp và sắp xếp. Xem [thiết kế giao diện](docs/DESIGN.md#13-không-gian-giáo-viên).
+- **AI Credit & Usage (*In Review*):** soạn, soạn lại và chỉnh câu PDF dùng giá theo dịch vụ, xử lý và tạo bài. Cache giảm credit, nhánh Gemini nội bộ có Qwen fallback. Thêm thanh năng lượng riêng cho từng hạn mức và đối soát provider theo tác vụ tại Admin. Xem [DESIGN.md §5.4](docs/DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
 - **Lưu PDF nguồn:** Kết hợp Cloudinary authenticated (≤ 10 MiB) và MongoDB GridFS (> 10 MiB) để giữ tài liệu gốc khi lưu bài; đọc qua backend có kiểm quyền, kiểm hash GridFS và dọn upload khi lưu thất bại. Cache Knowledge Base giữ nguyên. Xem [ADR-019](docs/ADR.md#adr-019-pdf-nguồn-kết-hợp-cloudinary-và-mongodb-gridfs).
 - **Khung luyện tập & Giao diện:** Thống nhất khung `/practice` cho cả 5 dạng bài luyện kèm phản hồi mascot chuyển câu và tính năng mở xem lại PDF nguồn ngay trên màn động viên; cập nhật phân trang, bộ lọc danh sách bài học và trang so sánh gói nâng cấp `/upgrade-plans`.
 
 ### Fixed
+- **Soạn PDF có hình:** nhận diện thiếu AI thị giác trước khi OCR, trả lỗi cấu hình rõ ràng và kiểm tra mọi trang hình đã được đánh giá, kể cả khi có giới hạn số ảnh.
 - **Security dependency remediation:** Ghim Mongoose `9.12.2`, MongoDB driver `7.8.0`, Next.js `16.4.5`, Zod `4.6.6`; override body-parser `2.4.0`, multer `2.5.0`, source-map-js `1.2.2`, unzipper `0.12.4`, qs `6.16.1` cho advisory đã xác minh. Không thay đổi phiên bản phát hành ứng dụng.
 - Rà soát và sửa luồng xác nhận metadata thực của audio/ảnh bài nộp V3, đồng bộ counter chỉnh sửa `revision` của bản chấm nháp rubric và cơ chế tạm dừng/phục hồi nhạc nền BGM (`audioCoordinator`) khi ghi âm hoặc phát audio bài học.
 

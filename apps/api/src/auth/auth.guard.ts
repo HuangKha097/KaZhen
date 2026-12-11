@@ -17,6 +17,7 @@ export interface AuthenticatedUser {
 export interface HttpRequest {
   headers: Record<string, string | string[] | undefined>;
   user?: AuthenticatedUser;
+  requestId?: string;
   dbUser?: UserDocument;
   ip?: string;
   url?: string;

@@ -64,6 +64,7 @@ export class PdfReviewController {
       activityType: { type: "string", enum: [...ACTIVITY_TYPES], default: "quiz" }, requirements: { type: "string", maxLength: 1_000 },
       startPage: { type: "integer", minimum: 1 }, endPage: { type: "integer", minimum: 1 },
       operationKey: { type: "string", format: "uuid" }, maxCredits: { type: "integer", minimum: 1, maximum: 100_000_000, description: "Approved maximum in milli-credits" },
+      revision: { type: "string", enum: ["review", "question"] },
     },
   } })
   @ApiResponse({ status: 422, description: "Không đọc được nội dung hoặc thiếu câu hỏi có trích đoạn hợp lệ" })
@@ -89,7 +90,7 @@ export class PdfReviewController {
     @Res({ passthrough: true }) response: ServerResponse,
   ) {
     await this.lessonsService.getActivityDraft(req.user!.clerkUserId, lessonId, dto.draftVersionId);
-    return whileConnected(response, signal => this.pdfReviewService.generate(files, dto, signal, undefined, { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}` }));
+    return whileConnected(response, signal => this.pdfReviewService.generate(files, dto, signal, undefined, { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}`, requestId: req.requestId }));
   }
 
   @Post(":lessonId/pdf-review/stream")
@@ -104,7 +105,7 @@ export class PdfReviewController {
     @Res() response: ServerResponse,
   ) {
     await this.lessonsService.getActivityDraft(req.user!.clerkUserId, lessonId, dto.draftVersionId);
-    await writePdfReviewStream(response, (signal, send) => this.pdfReviewService.generate(files, dto, signal, send, { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}` }));
+    await writePdfReviewStream(response, (signal, send) => this.pdfReviewService.generate(files, dto, signal, send, { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}`, requestId: req.requestId }));
   }
 
   @Post(":lessonId/pdf-review/estimate")

@@ -5,7 +5,7 @@ import { LoadingState } from "./ui/loading-state";
 import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useUi } from "./ui-provider";
 import { fetchTeacherClasses, type TeacherClass } from "./classes-api";
 import {
@@ -27,7 +27,7 @@ import { ChallengeLeaderboardModal } from "./challenge-leaderboard";
 import { ChallengeQuestionPreview, OPTION_LABELS } from "./_teacher-challenges/challenge-question-preview";
 import { TeacherAudioField } from "./teacher-audio-field";
 import { challengeFormSchema } from "./form-validation";
-import { Modal } from "./ui/modal";
+import { TeacherBreadcrumb, TeacherScreen, useTeacherLeaveGuard, useTeacherRoute } from "./teacher/workspace-route";
 import { TeacherPdfReview } from "./_pdf-review/teacher-pdf-review";
 
 function StatusBadge({
@@ -84,7 +84,12 @@ export function TeacherChallengesSection() {
   // Class Selection State
   const [classes, setClasses] = useState<TeacherClass[]>([]);
   const [classesLoading, setClassesLoading] = useState(true);
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const route = useTeacherRoute();
+  const classParam = route.query.get("class");
+  const selectedClassId = classes.find(c => c.id === classParam)?.id || (!classParam ? classes[0]?.id : "") || "";
+  const move = (tail: string, replace = false) => route.go(tail, { class: selectedClassId }, replace);
+  const initialized = useRef("");
+  const [changed, setChanged] = useState(false);
 
   // Challenges List State
   const [challenges, setChallenges] = useState<TeacherChallenge[]>([]);
@@ -95,7 +100,7 @@ export function TeacherChallengesSection() {
   // Editor State
   const [editingChallengeId, setEditingChallengeId] = useState<string | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
-  const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
+  const viewMode = route.screen === "preview" ? "preview" : "edit";
 
   // Form Fields
   const [formWeekNumber, setFormWeekNumber] = useState<number>(1);
@@ -114,9 +119,9 @@ export function TeacherChallengesSection() {
   const [publishing, setPublishing] = useState(false);
   const [operationError, setOperationError] = useState("");
   const [operationSuccess, setOperationSuccess] = useState("");
-  const [showPdfReview, setShowPdfReview] = useState(false);
+  const showPdfReview = route.screen === "pdf";
   const [confirmPublish, setConfirmPublish] = useState(false);
-  const [leaderboardChallenge, setLeaderboardChallenge] = useState<TeacherChallenge | null>(null);
+  const leaderboardChallenge = route.screen === "leaderboard" ? challenges.find(c => c.id === route.record && c.status !== "draft") : null;
 
   // Load classes owned by teacher
   const loadClasses = useCallback(async () => {
@@ -127,7 +132,6 @@ export function TeacherChallengesSection() {
       if (!token) return;
       const list = await fetchTeacherClasses(token);
       setClasses(list);
-      setSelectedClassId(current => current || list[0]?.id || "");
     } catch {
       // non-fatal
     } finally {
@@ -140,7 +144,9 @@ export function TeacherChallengesSection() {
   }, [loadClasses]);
 
   // Load challenges for selected class
+  const listRequest = useRef(0);
   const loadChallenges = useCallback(async () => {
+    const request = ++listRequest.current;
     if (!selectedClassId || !userId) return;
     setChallengesLoading(true);
     setListError("");
@@ -148,13 +154,14 @@ export function TeacherChallengesSection() {
       const token = await getToken();
       if (!token) throw new Error("AUTH_REQUIRED");
       const list = await fetchTeacherChallenges(token, selectedClassId);
-      setChallenges(list);
+      if (listRequest.current === request) setChallenges(list);
     } catch (err: any) {
+      if (listRequest.current !== request) return;
       setListError(
         formatChallengeError(err?.code || "ERROR", err?.message || "", locale)
       );
     } finally {
-      setChallengesLoading(false);
+      if (listRequest.current === request) setChallengesLoading(false);
     }
   }, [selectedClassId, userId, getToken, locale]);
 
@@ -175,7 +182,7 @@ export function TeacherChallengesSection() {
     setIsCreatingNew(true);
     setEditingChallengeId(null);
     setActiveChallenge(null);
-    setViewMode("edit");
+
     setOperationError("");
     setOperationSuccess("");
     setConfirmPublish(false);
@@ -207,7 +214,7 @@ export function TeacherChallengesSection() {
     setIsCreatingNew(false);
     setEditingChallengeId(challenge.id);
     setActiveChallenge(challenge);
-    setViewMode("edit");
+
     setOperationError("");
     setOperationSuccess("");
     setConfirmPublish(false);
@@ -224,6 +231,7 @@ export function TeacherChallengesSection() {
       const token = await getToken();
       if (token) {
         const fresh = await fetchTeacherChallenge(token, selectedClassId, challenge.id);
+        if (initialized.current !== selectedClassId + "/" + challenge.id) return;
         setActiveChallenge(fresh);
         setFormQuestions(copyQuestions(fresh.questions));
       }
@@ -231,6 +239,24 @@ export function TeacherChallengesSection() {
       // Keep state from list if detail fetch fails
     }
   };
+
+  useEffect(() => {
+    const key = selectedClassId + "/" + route.record;
+    if (initialized.current === key || !selectedClassId) return;
+    if (route.record === "new") handleStartCreateNew();
+    else if (route.record) {
+      const challenge = challenges.find(item => item.id === route.record && item.classId === selectedClassId);
+      if (!challenge) return;
+      void handleSelectChallenge(challenge);
+    } else {
+      setActiveChallenge(null);
+      setEditingChallengeId(null);
+      setIsCreatingNew(false);
+    }
+    initialized.current = key;
+    setChanged(false);
+  }, [selectedClassId, route.record, challenges]);
+  useTeacherLeaveGuard(changed && !!route.record && !showPdfReview, saving || publishing || uploadingAudio);
 
   // Change week or year in form
   const handleWeekOrYearChange = (newYear: number, newWeek: number) => {
@@ -249,6 +275,7 @@ export function TeacherChallengesSection() {
   // Question manipulation helpers
   const handleAddQuestion = () => {
     if (formQuestions.length >= 50) return;
+    setChanged(true);
     setFormQuestions((prev) => [
       ...prev,
       {
@@ -263,10 +290,12 @@ export function TeacherChallengesSection() {
   };
 
   const handleRemoveQuestion = (index: number) => {
+    setChanged(true);
     setFormQuestions((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleMoveQuestion = (index: number, direction: "up" | "down") => {
+    setChanged(true);
     setFormQuestions((prev) => {
       const targetIndex = direction === "up" ? index - 1 : index + 1;
       if (targetIndex < 0 || targetIndex >= prev.length) return prev;
@@ -283,6 +312,7 @@ export function TeacherChallengesSection() {
     field: keyof ChallengeQuestion,
     value: any
   ) => {
+    setChanged(true);
     setFormQuestions((prev) => {
       const copy = [...prev];
       copy[index] = { ...copy[index]!, [field]: value };
@@ -291,6 +321,7 @@ export function TeacherChallengesSection() {
   };
 
   const handleAddOption = (qIndex: number) => {
+    setChanged(true);
     setFormQuestions((prev) => {
       const copy = [...prev];
       const q = copy[qIndex]!;
@@ -301,6 +332,7 @@ export function TeacherChallengesSection() {
   };
 
   const handleRemoveOption = (qIndex: number, optIndex: number) => {
+    setChanged(true);
     setFormQuestions((prev) => {
       const copy = [...prev];
       const q = copy[qIndex]!;
@@ -320,6 +352,7 @@ export function TeacherChallengesSection() {
     optIndex: number,
     value: string
   ) => {
+    setChanged(true);
     setFormQuestions((prev) => {
       const copy = [...prev];
       const q = copy[qIndex]!;
@@ -365,6 +398,8 @@ export function TeacherChallengesSection() {
       if (isCreatingNew || !editingChallengeId) {
         result = await createChallenge(token, selectedClassId, payload);
         setIsCreatingNew(false);
+        initialized.current = selectedClassId + "/" + result.id;
+        move(result.id + "/edit", true);
         setEditingChallengeId(result.id);
       } else {
         result = await updateChallenge(
@@ -375,6 +410,7 @@ export function TeacherChallengesSection() {
         );
       }
 
+      setChanged(false);
       setActiveChallenge(result);
       setOperationSuccess(
         t("Đã lưu bản nháp thử thách thành công!", "Challenge draft saved successfully!")
@@ -421,6 +457,9 @@ export function TeacherChallengesSection() {
         ? await updateChallenge(token, selectedClassId, editingChallengeId, payload)
         : await createChallenge(token, selectedClassId, payload);
       setActiveChallenge(draft);
+      initialized.current = selectedClassId + "/" + draft.id;
+      move(draft.id + "/edit", true);
+      setChanged(false);
       setEditingChallengeId(draft.id);
       setIsCreatingNew(false);
 
@@ -468,11 +507,6 @@ export function TeacherChallengesSection() {
       <section className="rounded-2xl bg-white p-6 shadow-card">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="badge bg-mint/40 text-forest font-semibold">
-                {t("Weekly Challenge", "Weekly Challenge")}
-              </span>
-            </div>
             <h2 className="mt-2 text-xl font-bold tracking-tight">
               {t("Thử thách tuần & Đề thi lớp học", "Weekly Challenges & Class Tests")}
             </h2>
@@ -493,11 +527,7 @@ export function TeacherChallengesSection() {
               id="challenge-class-select"
               value={selectedClassId}
               onChange={(e) => {
-                setChallengesLoading(Boolean(e.target.value));
-                setSelectedClassId(e.target.value);
-                setEditingChallengeId(null);
-                setIsCreatingNew(false);
-                setActiveChallenge(null);
+                route.go("", { class: e.target.value });
               }}
               disabled={classesLoading || classes.length === 0 || uploadingAudio}
               className="min-h-11 rounded-xl border border-lavender bg-white px-3 py-2 text-sm font-medium shadow-sm focus:border-forest focus:outline-none w-full sm:w-auto max-w-full min-w-0 truncate"
@@ -512,6 +542,9 @@ export function TeacherChallengesSection() {
         </div>
       </section>
 
+      <TeacherBreadcrumb name={route.record === "new" ? undefined : activeChallenge?.title}/>
+      {route.record && route.record !== "new" && !challengesLoading && !challenges.some(c => c.id === route.record) && <p role="alert">{listError || t("Không tìm thấy thử thách trong lớp này.", "Challenge not found in this class.")}</p>}
+      {!classesLoading && classParam && !selectedClassId && <p role="alert">{t("Không tìm thấy lớp học.", "Class not found.")}</p>}
       {/* NO CLASSES STATE */}
       {!classesLoading && classes.length === 0 && (
         <section className="rounded-2xl bg-white p-8 text-center shadow-card">
@@ -544,7 +577,7 @@ export function TeacherChallengesSection() {
             </div>
             <button
               type="button"
-              onClick={handleStartCreateNew}
+              onClick={() => move("new")}
               className="primary min-h-11 inline-flex items-center gap-2"
             >
               <span aria-hidden="true"><AppIcon name="plus" size={16} /></span>
@@ -606,7 +639,7 @@ export function TeacherChallengesSection() {
               </p>
               <button
                 type="button"
-                onClick={handleStartCreateNew}
+                onClick={() => move("new")}
                 className="primary mt-4 inline-flex items-center gap-2"
               >
                 <span aria-hidden="true"><AppIcon name="plus" size={16} /></span>
@@ -651,7 +684,7 @@ export function TeacherChallengesSection() {
                     {c.status !== "draft" && (
                       <button
                         type="button"
-                        onClick={() => setLeaderboardChallenge(c)}
+                        onClick={() => move(c.id + "/leaderboard")}
                         className="secondary min-h-11 px-3 text-xs font-semibold inline-flex items-center gap-1.5"
                       >
                         <AppIcon name="trophy" size={16} />
@@ -660,7 +693,7 @@ export function TeacherChallengesSection() {
                     )}
                     <button
                       type="button"
-                      onClick={() => handleSelectChallenge(c)}
+                      onClick={() => move(c.id + "/edit")}
                       className="secondary min-h-11 px-4 text-xs font-semibold"
                     >
                       {c.isLocked
@@ -676,21 +709,15 @@ export function TeacherChallengesSection() {
       )}
 
       {/* CHALLENGE AUTHORING & PREVIEW WORKSPACE */}
-      {(isCreatingNew || editingChallengeId) && (
-        <section className="space-y-6">
+      {selectedClassId && ((route.record === "new" && isCreatingNew) || (!!editingChallengeId && editingChallengeId === route.record && activeChallenge?.classId === selectedClassId)) && (
+        <section className="space-y-6" onChange={() => setChanged(true)}>
           {/* TOP NAV & WORKSPACE BAR */}
           <div className="ux-sticky-bar ux-editor-toolbar flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 disabled={uploadingAudio}
-                onClick={() => {
-                  setIsCreatingNew(false);
-                  setEditingChallengeId(null);
-                  setActiveChallenge(null);
-                  setOperationError("");
-                  setOperationSuccess("");
-                }}
+                onClick={() => move("")}
                 className="secondary min-h-11 px-3 text-xs font-semibold inline-flex items-center gap-1.5"
                 aria-label={t("Quay lại danh sách", "Back to list")}
               >
@@ -718,7 +745,7 @@ export function TeacherChallengesSection() {
               {activeChallenge && activeChallenge.status !== "draft" && (
                 <button
                   type="button"
-                  onClick={() => setLeaderboardChallenge(activeChallenge)}
+                  onClick={() => move(activeChallenge.id + "/leaderboard")}
                   className="secondary min-h-10 rounded-xl px-3 text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs"
                 >
                   <AppIcon name="trophy" size={16} />
@@ -730,7 +757,7 @@ export function TeacherChallengesSection() {
               <div className="ux-segmented-tabs" role="group">
                 <button
                   type="button"
-                  onClick={() => setViewMode("edit")}
+                  onClick={() => move(route.record === "new" ? "new" : route.record + "/edit")}
                   className="ux-segmented-tab min-h-9 px-3 text-xs font-semibold"
                   aria-pressed={viewMode === "edit"}
                 >
@@ -738,7 +765,7 @@ export function TeacherChallengesSection() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setViewMode("preview")}
+                  onClick={() => move(route.record + "/preview")}
                   className="ux-segmented-tab min-h-9 px-3 text-xs font-semibold"
                   aria-pressed={viewMode === "preview"}
                 >
@@ -750,11 +777,12 @@ export function TeacherChallengesSection() {
             </div>
           </div>
 
-          {showPdfReview && !isReadOnly && selectedClassId && <TeacherPdfReview key={selectedClassId}
-            classId={selectedClassId} capacity={aiCapacity} onClose={() => setShowPdfReview(false)}
+          {showPdfReview && !isReadOnly && aiCapacity > 0 && selectedClassId && <TeacherPdfReview key={selectedClassId}
+            classId={selectedClassId} capacity={aiCapacity} onClose={() => move(route.record === "new" ? "new" : route.record + "/edit")}
             onApply={questions => {
               setFormQuestions(current => [...current.filter(isStartedQuestion), ...questions].slice(0, 50));
-              setShowPdfReview(false);
+              move(route.record === "new" ? "new" : route.record + "/edit", true);
+              setChanged(true);
             }} />}
 
           {/* SERVER LOCK PROMINENT BANNER (BR-07 / AC-09) */}
@@ -872,7 +900,7 @@ export function TeacherChallengesSection() {
                     {!isReadOnly && (
                       <button
                         type="button"
-                        onClick={() => applyDefaultSchedule(formYear, formWeekNumber)}
+                        onClick={() => { setChanged(true); applyDefaultSchedule(formYear, formWeekNumber); }}
                         className="text-xs font-semibold text-forest underline hover:text-ink"
                       >
                         {t("Đặt chuẩn cả tuần (T2 00:00 - CN 23:59)", "Reset to full week (Mon 00:00 - Sun 23:59)")}
@@ -938,7 +966,7 @@ export function TeacherChallengesSection() {
                   {!isReadOnly && (
                     <div className="flex flex-wrap gap-2">
                       <button type="button" className="secondary min-h-11" disabled={!selectedClassId || aiCapacity < 1 || saving || publishing}
-                        onClick={() => setShowPdfReview(true)}>{t("AI tạo từ PDF", "Generate from PDF")}</button>
+                        onClick={() => move(route.record + "/pdf")}>{t("AI tạo từ PDF", "Generate from PDF")}</button>
                       <button type="button" className="secondary min-h-11" onClick={handleAddQuestion} disabled={formQuestions.length >= 50}>
                         <AppIcon name="plus" size={16} /> {t("Thêm câu", "Add question")}
                       </button>
@@ -1197,7 +1225,7 @@ export function TeacherChallengesSection() {
               )}
 
               {/* CONFIRM PUBLISH MODAL */}
-              <Modal
+              <TeacherScreen
                 open={confirmPublish}
                 onOpenChange={open => { if (!publishing) setConfirmPublish(open); }}
                 title={t("Xác nhận xuất bản thử thách tuần", "Confirm Weekly Challenge Publication")}
@@ -1248,7 +1276,7 @@ export function TeacherChallengesSection() {
                     )}
                   </p>
                 </div>
-              </Modal>
+              </TeacherScreen>
             </div>
           )}
 
@@ -1294,7 +1322,7 @@ export function TeacherChallengesSection() {
               <div className="text-center pt-4">
                 <button
                   type="button"
-                  onClick={() => setViewMode("edit")}
+                  onClick={() => move(route.record === "new" ? "new" : route.record + "/edit")}
                   className="primary min-h-11 px-6 text-sm font-semibold"
                 >
                   <AppIcon name="edit" size={20} /> {t("Quay lại màn hình soạn thảo", "Back to Editor")}
@@ -1309,7 +1337,7 @@ export function TeacherChallengesSection() {
         <ChallengeLeaderboardModal
           open={Boolean(leaderboardChallenge)}
           onOpenChange={(open) => {
-            if (!open) setLeaderboardChallenge(null);
+            if (!open) move(route.record + "/edit");
           }}
           challengeId={leaderboardChallenge.id}
           challengeTitle={leaderboardChallenge.title}

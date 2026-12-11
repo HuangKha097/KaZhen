@@ -71,7 +71,7 @@ export function chatEntitlement(account: Account | null, now = new Date()) {
   const reserved = account?.active && account.leaseUntil && account.leaseUntil > now && account.activeCreditBucket ? 1 : 0;
   const payable = reserved && (account?.activeCreditBucket === "bonus" || account?.activeCreditBucket === (active ? "paid" : "trial")) ? 1 : 0;
   const frozen = paidCreditFrozen && membership ? Math.max(0, membership.limit - (account?.paidPeriod === period ? account.paidUsed ?? 0 : 0) - (reserved && account?.activeCreditBucket === "paid" ? 1 : 0)) : 0;
-  const credits = { granted, used, bonus, frozen, reserved, available: Math.max(0, remaining - payable),
+  const credits = { granted, used, bonus, frozen, reserved, total: granted + bonus, remaining, available: Math.max(0, remaining - payable),
     resetsAt: active && account!.planUntil! > renewal ? renewal : null };
   return { paid: !!active, remaining, plan, upgrade, period, trialGranted: account?.trial !== undefined, paidCreditFrozen, credits };
 }

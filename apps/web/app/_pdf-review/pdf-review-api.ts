@@ -14,8 +14,10 @@ export interface PdfReviewQuestion {
   sourceImage?: boolean;
 }
 
+type PdfCacheStatus = "miss" | "partial" | "knowledge" | "result";
+
 export interface PdfReviewSources {
-  credits?: { committed: number; released: number; unit: "milli-credit"; benchmark: boolean };
+  credits?: { committed: number; released: number; unit: "milli-credit"; pricingVersion?: string; savings?: number; cacheStatus?: PdfCacheStatus };
   skippedPages: number[];
   ocrPages: number[];
   visualPages?: number[];
@@ -30,6 +32,7 @@ export type PdfReview = PdfReviewSources & ({ questions: PdfReviewQuestion[]; re
 
 export type PdfReviewProgress =
   | { type: "ready" }
+  | { type: "reservation"; balance: PdfCreditEntitlement }
   | { type: "page"; page: number; processed: number; total: number; fileIndex?: number; stage: "read" | "ocr" | "image" | "image-skipped" | "skipped" }
   | { type: "batch"; batch: number; total: number; firstPage: number; lastPage: number; questions: number; sources?: { fileIndex: number; firstPage: number; lastPage: number }[] }
   | { type: "check"; batch: number; total: number; reviewed: number; accepted?: number }
@@ -37,11 +40,13 @@ export type PdfReviewProgress =
 
 export type PdfCreditEntitlement = { enabled: boolean; limits: { maxFiles: number; maxPages: number; maxBytesPerFile: number };
   configured: boolean; granted: number; used: number; reserved: number; available: number; adjusted: number; period: string; frozen: boolean;
-  frozenAmount: number; resetsAt: string | null; benchmark: boolean };
+  total: number; remaining: number; frozenAmount: number; resetsAt: string | null; expiresAt: string | null; pricingVersion: string };
 export type PdfEstimate = { enabled: boolean; limits: PdfCreditEntitlement["limits"]; totalPages: number; reusedDocuments: number;
-  estimate: { minimum: number; maximum: number }; balance: PdfCreditEntitlement };
+  estimate: { minimum: number; maximum: number }; balance: PdfCreditEntitlement;
+  pricingVersion: string; cacheStatus: PdfCacheStatus; savings: number; remainingAfterMaximum: number; canReserve: boolean };
 type PdfTarget = { lessonId: string; draftVersionId: string } | { classId: string };
-type PdfOptions = { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string; activityType?: ActivityKind; operationKey?: string; maxCredits?: number };
+type PdfOptions = { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string; activityType?: ActivityKind; operationKey?: string; maxCredits?: number;
+  revision?: "review" | "question" };
 
 function generationBody(target: PdfTarget, files: File[], options: PdfOptions) {
   const body = new FormData();
@@ -56,6 +61,7 @@ function generationBody(target: PdfTarget, files: File[], options: PdfOptions) {
   if (options.endPage) body.set("endPage", options.endPage);
   if (options.operationKey) body.set("operationKey", options.operationKey);
   if (options.maxCredits !== undefined) body.set("maxCredits", String(options.maxCredits));
+  if (options.revision) body.set("revision", options.revision);
   return body;
 }
 const generationEndpoint = (target: PdfTarget) => "lessonId" in target

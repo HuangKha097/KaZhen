@@ -38,7 +38,7 @@ Quá trình đưa mã nguồn lên vận hành đi qua 3 cấp môi trường t�
    - Triển khai từ nhánh `main`; xác minh healthcheck `/api/v1/health`, kiểm tra khớp SHA commit trên cả Vercel và Render, xác thực CORS allowlist và chạy smoke probes chỉ đọc (`pnpm preview:probe`).
    - Lưu ý: Môi trường Vercel có thể gắn nhãn hiển thị là "Production" cho nhánh `main`, nhưng về mặt kiến trúc dự án đây vẫn là môi trường **Preview** chừng nào còn kết nối tới `kazhen_dev` và Clerk development instance.
 3. **Production Chính thức (`NODE_ENV=production`, DB `kazhen_prod`):**
-   - Chỉ được phép mở cho học sinh thực tế sau khi đạt đủ các cổng bắt buộc trong [PRD.md](./PRD.md): custom domain riêng, Clerk production keys/issuer, database `kazhen_prod` tách biệt hoàn toàn khỏi dữ liệu thử nghiệm, xác minh chỉ mục DB, đạt ngưỡng hiệu năng/thiết bị và có bản sao lưu + diễn tập khôi phục đúng nguồn `kazhen_prod`.
+   - Chỉ được phép mở cho học sinh thực tế sau khi đạt đủ các cổng bắt buộc trong [PRD.md](./prd.md): custom domain riêng, Clerk production keys/issuer, database `kazhen_prod` tách biệt hoàn toàn khỏi dữ liệu thử nghiệm, xác minh chỉ mục DB, đạt ngưỡng hiệu năng/thiết bị và có bản sao lưu + diễn tập khôi phục đúng nguồn `kazhen_prod`.
 
 ---
 

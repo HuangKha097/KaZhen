@@ -1,41 +1,84 @@
 import { pdfReviewError } from "./pdf-review-document.js";
+import { pdfFailureCode, tokenCount, type ProviderCall } from "./hybrid-policy.js";
 
 interface LocalModel {
   kind: "AI" | "OCR";
   endpoint: URL;
   model: string;
+  upstreamModel?: string;
 }
 
-export async function loadPdfReviewModels(requestSignal: AbortSignal) {
+function upstreamName(response: Response) {
+  const value = response.headers.get("X-Kazhen-Upstream-Model");
+  if (value && value.length <= 900) {
+    try { return decodeURIComponent(value); } catch { return undefined; }
+  }
+}
+
+export async function loadPdfReviewModels(requestSignal: AbortSignal, record?: (call: ProviderCall) => void) {
   const base = process.env.AI_SERVICE_BASE_URL?.trim();
   if (!base) throw pdfReviewError("UNAVAILABLE", "Local PDF generation is not configured.", 503);
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(5_000)]);
+  const started = Date.now();
+  const check: ProviderCall = { provider: "qwen", stage: "catalog", method: "GET /api/v1/models/pdf-review",
+    model: "pdf-review", latencyMs: 0, result: "ok", usageSource: "unavailable" };
   try {
     const service = new URL(`${base.replace(/\/+$/u, "")}/`);
     const request = { signal, redirect: "error" } as const;
     const [catalog, readiness] = await Promise.all([
       fetch(new URL("models", service), request),
-      fetch(new URL("models/pdf-review", service), request),
+      fetch(new URL("models/pdf-review", service), request).then(response => {
+        check.httpStatus = response.status;
+        check.model = upstreamName(response) ?? check.model;
+        return response;
+      }),
     ]);
-    void readiness.body?.cancel().catch(() => undefined);
     if (!catalog.ok || !readiness.ok) {
       void catalog.body?.cancel().catch(() => undefined);
+      void readiness.body?.cancel().catch(() => undefined);
       throw new Error("PDF review model is unavailable");
     }
     const listing = await catalog.json() as { data: { id: string }[] };
     const endpoint = new URL("chat/completions", service);
-    const model: LocalModel = { kind: "AI", endpoint, model: "pdf-review" };
+    const model: LocalModel = { kind: "AI", endpoint, model: "pdf-review", upstreamModel: upstreamName(readiness) };
+    void readiness.body?.cancel().catch(() => undefined);
     const ocr: LocalModel | undefined = listing.data.some(entry => entry.id === "pdf-review-ocr")
       ? { kind: "OCR", endpoint, model: "pdf-review-ocr" } : undefined;
     return { model, ocr };
   } catch {
+    check.result = signal.aborted ? "TIMEOUT" : "PDF_REVIEW_UNAVAILABLE";
     requestSignal.throwIfAborted();
     throw pdfReviewError("UNAVAILABLE", "Could not connect to the local AI service.", 503);
+  } finally {
+    check.latencyMs = Date.now() - started;
+    record?.(check);
   }
 }
 
 export async function completion(model: LocalModel, body: object, requestSignal: AbortSignal, timeoutMs = model.kind === "OCR" ? 150_000 : 420_000,
-    onUsage?: (tokens: number) => void) {
+    onUsage?: (tokens: number) => void,
+    trace?: { stage: ProviderCall["stage"]; record: (call: ProviderCall) => void }) {
+  if (!trace) return requestCompletion(model, body, requestSignal, timeoutMs, onUsage);
+  const started = Date.now();
+  const call: ProviderCall = { provider: model.kind === "AI" ? "qwen" : "paddleocr", stage: trace.stage, method: "POST /api/v1/chat/completions",
+    model: model.upstreamModel ?? model.model, latencyMs: 0, result: "ok", usageSource: "unavailable" };
+  try {
+    return await requestCompletion(model, body, requestSignal, timeoutMs, onUsage, (usage, response) => {
+      Object.assign(call, usage, { model: upstreamName(response) ?? call.model, httpStatus: response.status });
+      if (Object.values(usage).some(value => value !== undefined)) call.usageSource = "actual";
+    });
+  } catch (error) {
+    call.result = requestSignal.aborted ? "TIMEOUT" : pdfFailureCode(error);
+    throw error;
+  } finally {
+    call.latencyMs = Date.now() - started;
+    trace.record(call);
+  }
+}
+
+async function requestCompletion(model: LocalModel, body: object, requestSignal: AbortSignal, timeoutMs: number,
+    onUsage?: (tokens: number) => void,
+    onMetadata?: (usage: Pick<ProviderCall, "inputTokens" | "outputTokens" | "thinkingTokens" | "cachedTokens" | "totalTokens">, response: Response) => void) {
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([requestSignal, timeout]);
   const unavailableCode = model.kind === "AI" ? "UNAVAILABLE" : "OCR_UNAVAILABLE";
@@ -58,17 +101,20 @@ export async function completion(model: LocalModel, body: object, requestSignal:
     throw pdfReviewError(unavailableCode, `Could not connect to the local ${model.kind} service.`, 503);
   }
   if (!response.ok) {
+    onMetadata?.({}, response);
     void response.body?.cancel().catch(() => undefined);
     if (response.status === 503 || response.status === 404) throw pdfReviewError(unavailableCode, `The local ${model.kind} service is not ready.`, 503);
     throw pdfReviewError("UPSTREAM", "The local model did not return a usable response.", 502);
   }
   try {
-    const result = await response.json() as { choices?: { finish_reason?: string; message?: { content?: unknown } }[]; usage?: { total_tokens?: number } };
-    if (onUsage) {
-      const tokens = result.usage?.total_tokens;
-      if (!Number.isSafeInteger(tokens) || tokens! < 0) throw new Error("Missing local metering");
-      onUsage(tokens!);
-    }
+    const result = await response.json() as { choices?: { finish_reason?: string; message?: { content?: unknown } }[];
+      usage?: { total_tokens?: number; prompt_tokens?: number; completion_tokens?: number;
+        completion_tokens_details?: { reasoning_tokens?: number }; prompt_tokens_details?: { cached_tokens?: number } } };
+    const usage = result.usage;
+    const totalTokens = tokenCount(usage?.total_tokens);
+    if (totalTokens !== undefined) onUsage?.(totalTokens);
+    onMetadata?.({ totalTokens, inputTokens: tokenCount(usage?.prompt_tokens), outputTokens: tokenCount(usage?.completion_tokens),
+      thinkingTokens: tokenCount(usage?.completion_tokens_details?.reasoning_tokens), cachedTokens: tokenCount(usage?.prompt_tokens_details?.cached_tokens) }, response);
     const choice = result.choices?.[0];
     const content = choice?.message?.content;
     if (typeof content !== "string" || !content.trim() || choice?.finish_reason === "length") throw new Error("Incomplete model response");
@@ -79,14 +125,15 @@ export async function completion(model: LocalModel, body: object, requestSignal:
   }
 }
 
-export function createImageReaders(model: LocalModel, ocr: LocalModel | undefined, signal: AbortSignal, onVisionUsage?: (tokens: number) => void) {
+export function createImageReaders(model: LocalModel, ocr: LocalModel | undefined, signal: AbortSignal, onVisionUsage?: (tokens: number) => void,
+    track?: (call: ProviderCall) => void) {
   const recognize = ocr && ((image: Buffer) => completion(ocr, {
     max_tokens: 2_000,
     messages: [{ role: "user", content: [
       { type: "text", text: "OCR:" },
       { type: "image_url", image_url: { url: `data:image/jpeg;base64,${image.toString("base64")}` } },
     ] }],
-  }, signal));
+  }, signal, undefined, undefined, track && { stage: "ocr", record: track }));
   const inspectImage = process.env.PDF_REVIEW_AI_VISION === "1" ? (image: Buffer, imageSignal: AbortSignal) => completion(model, {
     max_tokens: 360,
     thinking_budget_tokens: 0,
@@ -96,6 +143,6 @@ export function createImageReaders(model: LocalModel, ocr: LocalModel | undefine
         { type: "text", text: "In diagrams, photos, charts or tables, record clearly visible cues useful for a Chinese language exercise. Transcribe visible Chinese labels exactly and state relevant scene details briefly. Ignore layout and decoration. Never guess illegible details. Return NONE if there is no useful visual information." },
         { type: "image_url", image_url: { url: "data:image/jpeg;base64," + image.toString("base64") } },
       ] }],
-  }, imageSignal, 70_000, onVisionUsage) : undefined;
+  }, imageSignal, undefined, onVisionUsage, track && { stage: "vision", record: track }) : undefined;
   return { recognize, inspectImage };
 }

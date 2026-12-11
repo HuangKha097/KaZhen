@@ -3,7 +3,7 @@
 <!-- Agent lookup: see §7 for the working-tree index and targeted queries. -->
 
 > **Trạng thái nguồn chuẩn:** Tài liệu này mô tả kiến trúc thực tế đang vận hành trong mã nguồn theo mô hình C4 (Level 1, Level 2, Level 3), ranh giới module, quy tắc phụ thuộc, hạ tầng triển khai, quy trình khôi phục thảm họa và sự phân biệt giữa kiến trúc hiện tại với các chốt mở rộng đề xuất.
-> **Tham chiếu liên quan:** Yêu cầu sản phẩm tại [PRD.md](./PRD.md) · Hợp đồng API & Schema chi tiết tại [DESIGN.md](./DESIGN.md) · Lịch sử quyết định tại [ADR.md](./ADR.md).
+> **Tham chiếu liên quan:** Yêu cầu sản phẩm tại [PRD.md](./prd.md) · Hợp đồng API & Schema chi tiết tại [DESIGN.md](./DESIGN.md) · Lịch sử quyết định tại [ADR.md](./ADR.md).
 
 ---
 
@@ -21,7 +21,7 @@ KaZhen **không phải** một ứng dụng Monolith đơn khối cho toàn hệ
   - Trên Cloud Preview: `apps/web` (Vercel) ↔ `apps/api` (Render Free, vùng Singapore) ↔ Clerk (Development) + MongoDB Atlas (`kazhen_dev`, Replica Set) + Cloudinary (`authenticated`) + GitHub Actions Encrypted Backup.
   - Trên Local Docker Compose (`compose.yaml` + `compose.ai.yaml`): Toàn bộ 3 ứng dụng `web`, `api`, `ai-service` chạy cùng các container `llama.cpp` (`qwen`, `paddleocr` và profile tùy chọn `chat-embeddings`).
 - **Đề xuất / Chưa mở vận hành Production:**
-  - Blueprint `render.prod.yaml` (gói Render Starter luôn bật với `kazhen_prod`), custom domain cho Clerk Production, chuyển giao gửi email xác thực sang Resend domain riêng, triển khai hạ tầng GPU/máy chủ từ xa cho `ai-service` và workflow sao lưu file nhị phân V3 mới dừng ở mức cấu hình/thiết kế chờ vượt qua các chốt nghiệm thu (xem [PRD.md §7](./PRD.md#7-trạng-thái-tính-năng-thực-tế-feature-status)).
+  - Blueprint `render.prod.yaml` (gói Render Starter luôn bật với `kazhen_prod`), custom domain cho Clerk Production, chuyển giao gửi email xác thực sang Resend domain riêng, triển khai hạ tầng GPU/máy chủ từ xa cho `ai-service` và workflow sao lưu file nhị phân V3 mới dừng ở mức cấu hình/thiết kế chờ vượt qua các chốt nghiệm thu (xem [PRD.md §7](./prd.md#7-trạng-thái-tính-năng-thực-tế-feature-status)).
   - Bí danh model `grading` trong `apps/ai-service/server.mjs` chỉ là điểm mở rộng dự phòng trong hàng đợi ưu tiên; hệ thống hiện tại **chỉ sử dụng giáo viên chấm điểm thủ công theo rubric** và chưa có bất kỳ module AI tự chấm bài nào.
 
 ---
@@ -42,6 +42,8 @@ KaZhen **không phải** một ứng dụng Monolith đơn khối cho toàn hệ
 | **Resend & GitHub Actions** | HTTPS REST (`api.resend.com`) & Runner CI | Gửi email từ hàng đợi outbox và chụp bản sao lưu mã hóa `AES-256-GCM` hằng ngày. |
 
 ---
+
+Các route `/teacher` và `/teacher/[...path]` dùng layout giáo viên để giữ shell khi chuyển màn hình. `TeacherHome` lấy module từ URL, kiểm tra role của hồ sơ và tải component tương ứng. Các module tiếp tục gọi client HTTP của từng miền. Danh mục route và các thành phần giao diện nằm trong [DESIGN §1.3](./DESIGN.md#13-không-gian-giáo-viên).
 
 ## 3. Mô hình C4 — Cấp độ 2: Container Topology
 
@@ -77,7 +79,7 @@ Các module được đăng ký tại `apps/api/src/app.module.ts` tuân thủ *
    - `NotificationModule` sở hữu `notifications` và `notification_recipients`. Admin điều phối soạn và gửi qua quyền vận hành hiện có. Billing, tài khoản và lớp phát sự kiện sau khi ghi thành công; worker dùng nhịp của Admin outbox rồi ghi biên nhận trên Replica Set. Xem [hợp đồng và các điều kiện phân phối](DESIGN.md#33-notification-center).
    - `BillingModule` sở hữu subscription, ưu đãi và payment orders/transactions. SePay HMAC kích hoạt subscription trả phí, còn Admin cấp và thu hồi ưu đãi qua Billing với kiểm tra quyền, MFA và audit cùng transaction. Hồ sơ sở hữu số điện thoại tùy chọn. Xem [DESIGN.md §3.1](./DESIGN.md#31-sepay-payment--billing) và [§3.2](./DESIGN.md#32-ưu-đãi-do-admin-cấp).
    - `RefundService` thuộc Billing, sở hữu `refund_requests` và hold theo kỳ quyền lợi của đơn. Admin guards bảo vệ review/settlement, audit và Notification enqueue cùng transaction. Subscription giữ lineage, `ai_chat_accounts` giữ projection `paidWindows` và là điểm serialize cho `ChatStore.reserve`, `HybridStore.reserve` và điều chỉnh PDF. Refund settlement đọc reservation Tutor và PDF của kỳ đang hoàn. Xem [hợp đồng, migration và vòng đời hold](./DESIGN.md#311-refund-management).
-   - `Plan Catalog` giải quyết cấu hình hạn mức cho cả hai chức năng. `ChatStore` sở hữu bộ đếm theo kỳ sử dụng, `HybridStore` quản lý bucket PDF, job và ledger. Hạn mức hiển thị qua entitlement và được đẩy về Web cùng biên nhận hoàn tất. Admin đọc metadata và điều chỉnh qua API có audit. Xem [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
+   - `Plan Catalog` cấp hai hạn mức độc lập. `ChatStore` sở hữu lượt Tutor theo kỳ. `HybridStore` sở hữu bucket, job, sổ giao dịch và cache kết quả PDF. `HybridEngine` dùng cùng chính sách giá cho Qwen, Gemini và cache. Web hiển thị hai thanh từ entitlement, cập nhật theo reservation và quyết toán. Admin đọc metadata qua API có audit. Xem [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
 PDF source storage: LessonsService → pdf-review-sources → Cloudinary raw authenticated (≤ 10 MiB) hoặc MongoDB GridFS (> 10 MiB, parser tối đa 25 MiB). PracticeService kiểm tra quyền hiện hành trước khi đọc; metadata provider nằm trong activity, file Cloudinary cũ vẫn đọc được. Knowledge cache owner/hash/version tách biệt storage nhị phân; xem [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
 
 4. **Truy cập Local AI qua cổng duy nhất:** Mọi yêu cầu suy luận Local từ `PdfReviewModule` và `ChatModule` gọi qua `AI_SERVICE_BASE_URL` tới `apps/ai-service`, không gọi trực tiếp `llama-server`. Ngoại lệ có kiểm soát là Gemini draft của Hybrid PDF internal trial tại `gemini-provider.ts`, sau allowlist user/hash và security/quota gate; production bị chặn. Xem [ADR-018](./ADR.md#adr-018-hybrid-pdf-nội-bộ-knowledge-và-credits-tách-biệt-chatbot) và [DESIGN.md §5.4](./DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review). Chatbot không gọi Gemini.

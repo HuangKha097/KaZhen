@@ -9,14 +9,14 @@ KaZhen là nền tảng học và luyện tập tiếng Trung tích hợp trí t
 ## Tính năng chính
 
 - **Vòng học & 5 dạng luyện tập tương tác:** Tự do chọn học bài Nghe/Đọc chữ Hán giản thể, Pinyin và bản dịch (không khóa tuần tự); phát audio bản ngữ có điều phối nhạc nền BGM; luyện tập qua **Trắc nghiệm, Ghép từ, Xếp câu, Nghe phản xạ** và **Lật thẻ** kèm phản hồi mascot, sổ cái **XP** và chuỗi ngày học **Streak** (múi giờ Việt Nam, tự động bảo vệ 1 ngày nghỉ/tuần).
-- **Tạo học liệu từ PDF bằng Local AI:** Giáo viên tải 1–3 tệp PDF để mô hình `Qwen3.5-4B` và `PaddleOCR-VL-1.6` trích xuất văn bản/trang scan, sinh bản nháp câu hỏi có dẫn chứng trang nguồn, đối chiếu đáp án 2 lượt, cắt ảnh minh họa và lưu PDF gốc có xác thực cho học sinh ôn lại.
+- **Tạo học liệu từ PDF bằng Local AI:** Giáo viên tải PDF theo giới hạn gói để mô hình `Qwen3.5-4B` và `PaddleOCR-VL-1.6` trích xuất văn bản/trang scan, sinh bản nháp câu hỏi có dẫn chứng trang nguồn, giải đáp án độc lập rồi đối chiếu nguồn, cắt ảnh minh họa và lưu PDF gốc có xác thực cho học sinh ôn lại.
 - **Trợ lý ứng dụng & Context-Aware AI Tutor:** Hỗ trợ giải đáp thao tác hệ thống theo vai trò (không tốn lượt) và gợi ý học thuật bám sát bài đọc hoặc câu hỏi đang mở mà không làm lộ đáp án chưa nộp; tích hợp kho RAG từ PDF đã duyệt và từ điển `CC-CEDICT` cục bộ.
 - **Quản lý lớp & Thi đua Thử thách tuần (V2):** Gia nhập lớp qua mã 6 ký tự có giáo viên phê duyệt; tổ chức 1 kỳ thi trắc nghiệm tính hạng/lớp/tuần Việt Nam với cơ chế tự động khóa đề khi có người bắt đầu, 1 lượt làm bài duy nhất và bảng xếp hạng đồng hạng `1, 1, 3` công bố sau hạn.
 - **Bài Nói/Viết & Chấm điểm Rubric (V3 — *Đang rà soát*):** Học sinh ghi âm trực tiếp trên trình duyệt hoặc tải file audio, gõ chữ Hán IME hoặc đính kèm ảnh viết tay; giáo viên chấm điểm theo tiêu chí trọng số và công bố phản hồi riêng tư.
 - **Đăng ký & Xét duyệt Giảng viên:** Luồng nộp hồ sơ chuyên môn kèm minh chứng PDF/JPG/PNG và bảng điều khiển xét duyệt nguyên tử với hàng đợi thông báo email.
 - **Billing & SePay:** VietQR theo đơn, webhook HMAC, lịch sử trong Hồ sơ, gia hạn thủ công và đối soát Admin; đã kiểm thử cục bộ và probe ký HMAC qua Ngrok, chưa kiểm chứng thanh toán thật. Xem [cấu hình và giới hạn kiểm chứng](docs/DESIGN.md#31-sepay-payment--billing).
 
-*(Xem bảng trạng thái nghiệm thu chi tiết của từng nhóm tính năng tại [docs/PRD.md](docs/PRD.md#7-trạng-thái-tính-năng-thực-tế-feature-status)).*
+*(Xem bảng trạng thái nghiệm thu chi tiết của từng nhóm tính năng tại [docs/PRD.md](docs/prd.md#7-trạng-thái-tính-năng-thực-tế-feature-status)).*
 
 ---
 
@@ -43,6 +43,8 @@ KaZhen là nền tảng học và luyện tập tiếng Trung tích hợp trí t
 - **Node.js:** `>= 24.0.0` (khuyến nghị `24.21.0 LTS`) và **pnpm:** `12.6.0`.
 - **Dịch vụ cấu hình:** Cụm MongoDB Replica Set (Atlas hoặc Docker), khóa Clerk Development, tài khoản Cloudinary (và tùy chọn Resend).
 - **Chạy kèm Local AI:** Docker Desktop + thư mục chứa file mô hình `.gguf` (mặc định `D:\KaZhen-LocalAI`).
+- **Đọc hình PDF:** thư mục model cần `Qwen3.5-4B-Q4_K_M.gguf` và bộ chiếu ảnh tương thích `Qwen3.5-4B-mmproj-F16.gguf`, cùng hai file PaddleOCR đã cấu hình trong `compose.ai.yaml`. Docker nạp Qwen với `--mmproj` và bật `PDF_REVIEW_AI_VISION=1` cho API. Nguồn bộ chiếu ảnh tại [Unsloth Qwen3.5-4B GGUF](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/blob/e87f176479d0855a907a41277aca2f8ee7a09523/mmproj-F16.gguf), SHA-256 `cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864`.
+- **RAM khi đọc nhiều trang:** Qwen local dùng `--cache-ram 0 --ctx-checkpoints 1 -b 512 -ub 128` để giới hạn bộ nhớ inference. [Prompt cache của llama.cpp](https://github.com/ggml-org/llama.cpp/pull/16391) nằm trong RAM; mặc định 8 GiB của runner vượt ngân sách Docker 7,7 GiB trên máy đã kiểm tra. Cache kiến thức/kết quả và chính sách credit của ứng dụng xem [DESIGN.md §5.4](docs/DESIGN.md#54-hybrid-ai-engine-v22--internal-trial-in-review).
 
 ### 2. Khởi tạo biến môi trường & Cài đặt gói
 Sao chép các tệp mẫu và điền thông tin kết nối thực tế (không commit tệp `.env` chứa khóa bí mật):
@@ -97,7 +99,7 @@ pnpm --filter @kazhen/api admin:bootstrap -- --clerk-user-id <clerkUserId> --rea
 
 | Tài liệu | Trách nhiệm quản lý |
 | --- | --- |
-| [docs/PRD.md](docs/PRD.md) | Yêu cầu sản phẩm, user stories, quy tắc nghiệp vụ (`BR-01..08`, `D01..08`), NFR, tiêu chí nghiệm thu và trạng thái tính năng. |
+| [docs/PRD.md](docs/prd.md) | Yêu cầu sản phẩm, user stories, quy tắc nghiệp vụ (`BR-01..08`, `D01..08`), NFR, tiêu chí nghiệm thu và trạng thái tính năng. |
 | [docs/DESIGN.md](docs/DESIGN.md) | Thiết kế kỹ thuật, hợp đồng REST API `/api/v1`, mô hình 42 collections MongoDB, xác thực/phân quyền, media proxy, pipeline AI, xử lý lỗi và kiểm thử. |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc thực tế theo mô hình C4 (Level 1–3), ranh giới module, quy tắc phụ thuộc, hạ tầng triển khai và khôi phục thảm họa. |
 | [docs/ADR.md](docs/ADR.md) | Biên bản quyết định kiến trúc (`ADR-001` → `ADR-015`) và lịch sử các phương án đã thay thế (`Superseded`). |

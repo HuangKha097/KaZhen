@@ -126,9 +126,9 @@ export function createAiServer(environment = process.env) {
   return createServer(async (request, response) => {
     const disconnect = new AbortController();
     response.once('close', () => disconnect.abort());
-    const reply = (status, body) => {
+    const reply = (status, body, headers = {}) => {
       if (response.destroyed) return;
-      response.writeHead(status, { 'Content-Type': 'application/json', ...(status === 413 ? { Connection: 'close' } : {}) });
+      response.writeHead(status, { 'Content-Type': 'application/json', ...(status === 413 ? { Connection: 'close' } : {}), ...headers });
       response.end(JSON.stringify(body));
     };
     try {
@@ -156,7 +156,7 @@ export function createAiServer(environment = process.env) {
         if (!Array.isArray(catalog?.data) || !catalog.data.some(item => item?.id === model.name)) {
           throw new RequestError(503, 'The configured model is missing from the upstream catalog.');
         }
-        return reply(200, { id, object: 'model' });
+        return reply(200, { id, object: 'model' }, { 'X-Kazhen-Upstream-Model': encodeURIComponent(model.name) });
       }
       if (request.method === 'POST' && request.url === '/api/v1/chat/completions') {
         const body = await readCompletion(request);
@@ -189,7 +189,7 @@ export function createAiServer(environment = process.env) {
         if (!tutor) {
           const result = body.model === 'pdf-review-ocr' ? await complete()
             : await schedule(body.model === 'grading' ? 2 : 3, disconnect.signal, 180_000, complete);
-          return reply(200, { ...result, model: body.model });
+          return reply(200, { ...result, model: body.model }, { 'X-Kazhen-Upstream-Model': encodeURIComponent(model.name) });
         }
         const id = body.request_id;
         if (id !== undefined && (typeof id !== 'string' || !tutorRequestId.test(id) || tutorJobs.has(id))) {

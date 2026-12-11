@@ -13,6 +13,7 @@ import { AppIcon } from "./ui/app-icon";
 import { fetchStudentProgress, type StudentProgress } from "./practice-api";
 import { AccountMenu } from "./ui/account-menu";
 import { HeaderNotifications } from "./ui/header-notifications";
+import { canLeaveTeacherPage } from "./teacher/workspace-route";
 import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
 import { SkeletonBlock } from "./ui/loading-state";
 import { CountUp } from "./ui/count-up";
@@ -260,7 +261,7 @@ function HeaderProgress() {
 }
 
 export function ApplicationShell({ children }: { children: ReactNode }) {
-  const { t, profile, restrictions } = useUi();
+  const { t, profile, restrictions, pdfCredits, locale } = useUi();
   const { userId } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -278,8 +279,8 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("scroll", update);
   }, [barePage]);
   const isTeacher = profile?.role === "teacher";
-  const isTeacherSpace = pathname === "/teacher" && isTeacher;
-  const teacherItems = TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher?tab=${item.id}` }));
+  const isTeacherSpace = (pathname === "/teacher" || pathname.startsWith("/teacher/")) && isTeacher;
+  const teacherItems = TEACHER_NAVIGATION.map(item => ({ ...item, href: `/teacher/${item.id}` }));
   const learnerItems = [
     { id: "lessons", icon: "book" as const, vi: "Bài học", en: "Lessons", href: "/" },
     { id: "classes", icon: "classes" as const, vi: "Lớp học", en: "Classes", href: "/classes" },
@@ -288,7 +289,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   ].filter(item => item.id !== "profile" || !!userId);
   const bottomItems = isTeacherSpace ? teacherItems : learnerItems;
 
-  const current = isTeacherSpace ? teacherSection(searchParams.get("tab")) : pathname.startsWith("/about") ? "about" : pathname.startsWith("/teacher") ? "teacher" : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/classes") ? "classes" : pathname === "/" || pathname.startsWith("/lessons/") ? "lessons" : undefined;
+  const current = isTeacherSpace ? teacherSection(pathname.split("/")[2] || searchParams.get("tab")) : pathname.startsWith("/about") ? "about" : pathname.startsWith("/teacher") ? "teacher" : pathname.startsWith("/profile") ? "profile" : pathname.startsWith("/classes") ? "classes" : pathname === "/" || pathname.startsWith("/lessons/") ? "lessons" : undefined;
 
   const renderNav = (
     navItems: Array<{
@@ -315,7 +316,11 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   const navLabel = t("Điều hướng chính", "Main navigation");
   if (barePage) return <>{children}{pathname === "/practice" && userId &&
     <div className="workspace-quick-actions chat-practice-actions"><WorkspaceChat /></div>}</>;
-  return <div className={`workspace${isTeacherSpace ? "" : " workspace--learner"}${scrolled ? " is-scrolled" : ""}`}>
+  return <div onClickCapture={event => {
+    if (!isTeacherSpace || event.metaKey || event.ctrlKey || event.shiftKey || !(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>("a[href]");
+    if (link && link.origin === location.origin && link.pathname !== pathname && !canLeaveTeacherPage()) { event.preventDefault(); event.stopPropagation(); }
+  }} className={`workspace${isTeacherSpace ? " workspace--teacher" : " workspace--learner"}${scrolled ? " is-scrolled" : ""}`}>
     <a className="skip-link" href="#main-content">{t("Đến nội dung chính", "Skip to content")}</a>
     {isTeacherSpace && <aside className="workspace-sidebar">
       <Brand />
@@ -328,9 +333,13 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
       <header className="workspace-header">
         <div className="workspace-header-inner">
           <div className="workspace-mobile-brand"><Brand /></div>
+          {isTeacherSpace && <div id="teacher-breadcrumb" />}
           {!isTeacherSpace && <nav className="workspace-top-nav" aria-label={navLabel}>{renderNav(learnerItems, "top")}</nav>}
           <div className="workspace-header-actions">
             <HeaderProgress />
+            {isTeacherSpace && pdfCredits?.enabled && pdfCredits.configured && <Link className="teacher-credit" href="/profile" title={t("Credit soạn bài PDF", "PDF generation credits")}>
+              <span>PDF</span> <strong>{(pdfCredits.available / 1000).toLocaleString(locale)}</strong><span className="sr-only"> {t("Credit khả dụng", "credits available")}</span>
+            </Link>}
             {userId && <HeaderNotifications key={userId} />}
             <AccountMenu />
           </div>

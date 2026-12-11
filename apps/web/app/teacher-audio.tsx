@@ -1,6 +1,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
+import { TeacherBreadcrumb, useTeacherLeaveGuard, useTeacherRoute } from "./teacher/workspace-route";
 import { useEffect, useState } from "react";
 import { AudioPlayer } from "./audio-player";
 import { fetchTeacherClasses, formatClassError, type TeacherClass } from "./classes-api";
@@ -44,12 +45,15 @@ export function TeacherAudioSection() {
     return () => { active = false; };
   }, [getToken, locale, userId]);
 
+  const route = useTeacherRoute();
+  useTeacherLeaveGuard(false, uploading);
   const audience = scope === "public"
     ? t("Công khai", "Public")
     : classes.find(item => item.id === classId)?.name ?? t("Lớp học riêng", "Private class");
 
   return (
     <div className="space-y-6">
+      {route.section === "audio" && <TeacherBreadcrumb/>}
       <section className="surface space-y-4 p-4 sm:p-6" aria-labelledby="audio-upload-title">
         <div>
           <h2 id="audio-upload-title" className="text-xl font-extrabold">{t("Tải âm thanh", "Upload audio")}</h2>

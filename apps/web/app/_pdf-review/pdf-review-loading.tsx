@@ -4,13 +4,15 @@ import { useEffect, useRef } from "react";
 import type { PdfReviewProgress } from "./pdf-review-api";
 import { KaZhenMascot } from "../mascot/kazhen-mascot";
 import { useUi } from "../ui-provider";
+import { LessonEnergy } from "../ui/credit-balances";
 
 export type QuestionProgress = Extract<PdfReviewProgress, { type: "question" }>;
 export type StageProgress = Exclude<PdfReviewProgress, QuestionProgress>;
 
 function statusMessage(stage: StageProgress | null, t: (vi: string, en: string) => string, fileNames: string[], practice: boolean) {
   if (!stage) return t("Đang tải tài liệu lên.", "Uploading the document.");
-  if (stage.type === "ready") return t("Đang kiểm tra kết nối với AI local.", "Checking the connection to local AI.");
+  if (stage.type === "ready") return t("Đang kiểm tra tài liệu và hạn mức.", "Checking documents and credits.");
+  if (stage.type === "reservation") return t("Đã tạm giữ credit để soạn bài.", "Credits reserved for generation.");
   if (stage.type === "batch") {
     const sources = stage.sources ?? [{ fileIndex: 0, firstPage: stage.firstPage, lastPage: stage.lastPage }];
     const pages = sources.map(({ fileIndex, firstPage, lastPage }) => {
@@ -62,7 +64,7 @@ export function PdfReviewLoading({ stage, events, verified, count, fileNames, on
   onCancel: () => void;
   practice?: boolean;
 }) {
-  const { t } = useUi();
+  const { t, pdfCredits } = useUi();
   const cancel = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const modalBody = cancel.current?.closest(".ui-modal-body");
@@ -83,6 +85,7 @@ export function PdfReviewLoading({ stage, events, verified, count, fileNames, on
             <h3 className="text-xl font-bold text-ink">{t("Chờ chút nhé, KaZhen đang soạn bài cho bạn", "Hang tight, KaZhen is preparing your review")}</h3>
             <p role="status" className="mt-1 text-sm leading-relaxed text-ink-muted">{statusMessage(stage, t, fileNames, practice)}</p>
           </div>
+          {!!pdfCredits?.reserved && <LessonEnergy balance={pdfCredits} />}
           <div className="space-y-1.5">
             <p className="text-sm font-semibold tabular-nums text-ink">{practice ? t(`${verified}/${count} mục có nguồn đối chiếu`, `${verified}/${count} items with a source`) : t(`${verified}/${count} câu đã đối chiếu`, `${verified}/${count} questions checked`)}</p>
             <progress value={verified} max={count} className="pdf-generation-progress" aria-label={t("Số mục đã đối chiếu", "Source-checked item count")} />

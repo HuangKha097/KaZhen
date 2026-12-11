@@ -3,8 +3,10 @@
 import { AppIcon } from "./ui/app-icon";
 
 import { useAuth } from "@clerk/nextjs";
-import { useCallback, useEffect, useState } from "react";
-import { Modal } from "./ui/modal";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { TeacherBreadcrumb, TeacherScreen, useTeacherRoute, useTeacherLeaveGuard } from "./teacher/workspace-route";
+import { LessonList, StatusBadge } from "./_teacher-lessons/lesson-list";
+import { ActivityDetails } from "./_teacher-lessons/activity-details";
 import { LessonPreview } from "./_teacher-lessons/lesson-preview";
 import { LoadingState } from "./ui/loading-state";
 import { useUi } from "./ui-provider";
@@ -28,9 +30,7 @@ import {
   fetchTeacherLessons,
   formatLessonError,
   publishLesson,
-  updateActivity,
   updateLesson,
-  type Activity,
   type ActivityUnit,
   type Lesson,
   type LessonDetail,
@@ -64,46 +64,21 @@ function reviewSettings(schedule: ScheduleInput, passScore: string) {
   return { opensAt, closesAt, passScore: score };
 }
 
-function StatusBadge({ status }: { status: "draft" | "published" | "archived" }) {
-  const { t } = useUi();
-  switch (status) {
-    case "published":
-      return (
-        <span className="badge bg-mint text-forest font-semibold">
-          <span aria-hidden="true"><AppIcon name="check" size={20} /> </span>
-          {t("Đã xuất bản", "Published")}
-        </span>
-      );
-    case "draft":
-      return (
-        <span className="badge bg-[#fef3c7] text-[#92400e] font-semibold">
-          <span aria-hidden="true"><AppIcon name="edit" size={20} /> </span>
-          {t("Bản nháp", "Draft")}
-        </span>
-      );
-    case "archived":
-      return (
-        <span className="badge bg-[#f3f4f6] text-[#4b5563] font-semibold">
-          <span aria-hidden="true"><AppIcon name="archive" size={20} /> </span>
-          {t("Đã lưu trữ", "Archived")}
-        </span>
-      );
-  }
-}
-
 export function TeacherLessonsSection() {
   const { getToken, userId } = useAuth();
   const { t, locale } = useUi();
 
-  // Navigation: "list" | "edit"
-  const [view, setView] = useState<"list" | "edit">("list");
-  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
-
+  const route = useTeacherRoute();
+  const creating = route.record === "new" || route.record === "pdf";
+  const selectedLessonId = !creating && route.record ? route.record : null;
+  const detailId = route.screen === "results" ? null : selectedLessonId;
+  const activityPage = ["practice", "pdf", "add", "edit"].includes(route.screen);
+  const editorPath = (screen: string) => selectedLessonId + "/" + screen;
+  const request = useRef(0);
   // Lesson list state
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState("");
-  const [filter, setFilter] = useState<"all" | "draft" | "published" | "archived">("all");
 
   // Teacher classes
   const [classes, setClasses] = useState<TeacherClass[]>([]);
@@ -113,21 +88,19 @@ export function TeacherLessonsSection() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
 
-  // Create modal state
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [createFromPdf, setCreateFromPdf] = useState(false);
+  // New lesson form
+  const createFromPdf = route.record === "pdf";
   const [newSchedule, setNewSchedule] = useState<ScheduleInput>({ opensAt: "", closesAt: "" });
   const [newPassScore, setNewPassScore] = useState("");
   const [editSchedule, setEditSchedule] = useState<ScheduleInput>({ opensAt: "", closesAt: "" });
   const [editPassScore, setEditPassScore] = useState("");
-  const [quickPublishPdf, setQuickPublishPdf] = useState(false);
+  const [pdfLessonId, setPdfLessonId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newScope, setNewScope] = useState<"public" | "class">("public");
   const [newClassId, setNewClassId] = useState<string>("");
   const [creatingLesson, setCreatingLesson] = useState(false);
   const [createError, setCreateError] = useState("");
-  const [resultsLesson, setResultsLesson] = useState<Lesson | null>(null);
 
   // Edit Lesson Metadata Form State
   const [editTitle, setEditTitle] = useState("");
@@ -143,8 +116,6 @@ export function TeacherLessonsSection() {
   const [metaFeedback, setMetaFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
   // Add Activity State
-  const [showAddActivity, setShowAddActivity] = useState(false);
-  const [showPdfReview, setShowPdfReview] = useState(false);
   const [actType, setActType] = useState<"quiz" | "matching">("quiz");
   const [actTitle, setActTitle] = useState("");
   const [actInstructions, setActInstructions] = useState("");
@@ -168,12 +139,11 @@ export function TeacherLessonsSection() {
     { prompt: "", pinyin: "", translation: "" },
   ]);
 
-  // Preview & Publish Checklist Modal
-  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  // Preview and publication
   const [publishing, setPublishing] = useState(false);
   const [publishFeedback, setPublishFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
-  // Confirmation Modals (replacing window.confirm / alert)
+  // Inline confirmations
   const [confirmDeleteActId, setConfirmDeleteActId] = useState<string | null>(null);
   const [confirmArchiveLessonId, setConfirmArchiveLessonId] = useState<string | null>(null);
   const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
@@ -205,55 +175,65 @@ export function TeacherLessonsSection() {
 
   // Load Single Lesson Detail
   const openLessonEditor = useCallback(
-    async (lessonId: string, importPdf = false) => {
-      setSelectedLessonId(lessonId);
-      setView("edit");
+    async (lessonId: string) => {
+      const sequence = ++request.current;
       setDetailLoading(true);
       setDetailError("");
       setMetaFeedback(null);
       setPublishFeedback(null);
       setActionErrorMsg(null);
-      setShowAddActivity(false);
-      setShowPdfReview(false);
-      setQuickPublishPdf(importPdf);
 
       try {
         const token = await getToken();
-        if (!token) return;
+        if (!token) throw { code: "SESSION_EXPIRED" };
         const detail = await fetchLessonDetail(token, lessonId);
+        if (sequence !== request.current) return;
         setLessonDetail(detail);
 
-        // Populate metadata fields
-        setEditTitle(detail.title || "");
-        setEditDescription(detail.description || "");
-        setEditScope(detail.scope || "public");
-        setEditClassId(detail.classId || "");
-        setEditSchedule({ opensAt: toLocalDateTimeInput(detail.opensAt ?? null), closesAt: toLocalDateTimeInput(detail.closesAt ?? null) });
-        setEditPassScore(detail.passScore == null ? "" : String(detail.passScore));
-
-        const content = detail.version?.content;
-        setReadingText(content?.text || "");
-        setReadingPinyin(content?.pinyin || "");
-        setReadingTranslation(content?.translation || "");
-        setReadingAudioId(content?.audioAssetId || "");
         setQAudioId("");
-        if (importPdf) setShowPdfReview(true);
+
       } catch (err: any) {
+        if (sequence !== request.current) return;
         setDetailError(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
       } finally {
-        setDetailLoading(false);
+        if (sequence === request.current) setDetailLoading(false);
       }
     },
     [getToken, locale]
   );
 
+  const editingDetails = route.screen === "details";
+  useEffect(() => {
+    if (!lessonDetail) return;
+    // Populate metadata fields
+    setEditTitle(lessonDetail.title || "");
+    setEditDescription(lessonDetail.description || "");
+    setEditScope(lessonDetail.scope || "public");
+    setEditClassId(lessonDetail.classId || "");
+    setEditSchedule({ opensAt: toLocalDateTimeInput(lessonDetail.opensAt ?? null), closesAt: toLocalDateTimeInput(lessonDetail.closesAt ?? null) });
+    setEditPassScore(lessonDetail.passScore == null ? "" : String(lessonDetail.passScore));
+
+    const content = lessonDetail.version?.content;
+    setReadingText(content?.text || "");
+    setReadingPinyin(content?.pinyin || "");
+    setReadingTranslation(content?.translation || "");
+    setReadingAudioId(content?.audioAssetId || "");
+  }, [lessonDetail, editingDetails]);
+
+  const ownsLesson = lessons.some(item => item.id === detailId);
+  useEffect(() => {
+    if (detailId && ownsLesson) void openLessonEditor(detailId);
+    return () => { request.current++; };
+  }, [detailId, ownsLesson, openLessonEditor]);
+
   function openCreateLesson(importPdf: boolean) {
-    setCreateFromPdf(importPdf);
+    setNewTitle("");
+    setNewDescription("");
     setNewScope(classes.length ? "class" : "public");
     setNewClassId(classes.length === 1 ? classes[0]!.id : "");
     setNewSchedule({ opensAt: "", closesAt: "" });
     setNewPassScore("");
-    setShowCreateModal(true);
+    route.go(importPdf ? "pdf" : "new");
     setCreateError("");
   }
 
@@ -280,7 +260,7 @@ export function TeacherLessonsSection() {
         classId: result.data.scope === "class" ? result.data.classId : undefined,
       });
 
-      setShowCreateModal(false);
+
       setNewTitle("");
       setNewDescription("");
       setNewScope("public");
@@ -289,7 +269,8 @@ export function TeacherLessonsSection() {
       setNewPassScore("");
 
       await loadLessons();
-      await openLessonEditor(created.id, createFromPdf);
+      setPdfLessonId(createFromPdf ? created.id : null);
+      route.go(created.id + (createFromPdf ? "/pdf" : "/details"), {}, true);
     } catch (err: any) {
       setCreateError(formatLessonError(err?.code || "ERROR", err?.message || "", locale));
     } finally {
@@ -367,6 +348,27 @@ export function TeacherLessonsSection() {
     }
   };
 
+  // A new activity starts with empty fields, including after a cancelled draft.
+  useEffect(() => {
+    if (route.screen !== "add") return;
+    setActTitle("");
+    setActInstructions("");
+    setQPrompt("");
+    setQPinyin("");
+    setQTranslation("");
+    setQAudioId("");
+    setQRequiresAudio(false);
+    setQOptions(["", "", "", ""]);
+    setQCorrectAnswer("");
+    setQExplanation("");
+    setMatchPairs([
+      { prompt: "", pinyin: "", translation: "" },
+      { prompt: "", pinyin: "", translation: "" },
+    ]);
+    setActType("quiz");
+    setActError("");
+  }, [selectedLessonId, route.screen]);
+
   // Add Activity Handler
   const handleAddActivity = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -429,22 +431,8 @@ export function TeacherLessonsSection() {
         units,
       });
 
-      // Reset activity forms
-      setShowAddActivity(false);
-      setActTitle("");
-      setActInstructions("");
-      setQPrompt("");
-      setQPinyin("");
-      setQTranslation("");
-      setQAudioId("");
-      setQRequiresAudio(false);
-      setQOptions(["", "", "", ""]);
-      setQCorrectAnswer("");
-      setQExplanation("");
-      setMatchPairs([
-        { prompt: "", pinyin: "", translation: "" },
-        { prompt: "", pinyin: "", translation: "" },
-      ]);
+      // Return to the saved activity list
+      route.go(editorPath("practice"), {}, true);
 
       await openLessonEditor(selectedLessonId);
     } catch (err: any) {
@@ -521,21 +509,6 @@ export function TeacherLessonsSection() {
     }
   };
 
-  // Filtered lessons
-  const filteredLessons = lessons.filter((l) => (filter === "all" ? true : l.status === filter));
-
-  // Pagination for teacher lessons
-  const PAGE_SIZE = 6;
-  const [currentPage, setCurrentPage] = useState(1);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredLessons.length / PAGE_SIZE));
-  const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const paginatedLessons = filteredLessons.slice(startIndex, startIndex + PAGE_SIZE);
-
   // Current publish checklist
   const checklist: PrePublishChecklist = lessonDetail
     ? evaluatePublishChecklist(
@@ -556,198 +529,27 @@ export function TeacherLessonsSection() {
   // -------------------------------------------------------------
   // Render: List View
   // -------------------------------------------------------------
-  if (view === "list") {
+  const resultsLesson = lessons.find(l => l.id === selectedLessonId && l.scope === "class" && l.publishedVersion != null);
+  const content = lessonDetail?.version?.content;
+  const dirtyDetails = lessonDetail?.id === detailId && route.screen === "details" && (
+    editTitle !== lessonDetail.title || editDescription !== (lessonDetail.description || "") || editScope !== lessonDetail.scope ||
+    editClassId !== (lessonDetail.classId || "") || readingText !== (content?.text || "") || readingPinyin !== (content?.pinyin || "") ||
+    readingTranslation !== (content?.translation || "") || readingAudioId !== (content?.audioAssetId || "") ||
+    editPassScore !== String(lessonDetail.passScore ?? "") || editSchedule.opensAt !== toLocalDateTimeInput(lessonDetail.opensAt ?? null) ||
+    editSchedule.closesAt !== toLocalDateTimeInput(lessonDetail.closesAt ?? null));
+  useTeacherLeaveGuard(Boolean(dirtyDetails || (creating && (newTitle || newDescription || newPassScore || newSchedule.opensAt || newSchedule.closesAt)) ||
+    (route.screen === "add" && (actTitle || actInstructions || qPrompt || qPinyin || qTranslation || qAudioId || qCorrectAnswer || qExplanation || qRequiresAudio || qOptions.some(Boolean) || matchPairs.some(p => p.prompt || p.translation || p.pinyin)))),
+    creatingLesson || savingMeta || addingActivity || uploadingReadingAudio || uploadingQuestionAudio || publishing);
+
+  if (detailId && !ownsLesson) return <><TeacherBreadcrumb/>{listLoading ? <LoadingState label={t("Đang tải bài học…", "Loading lesson…")}/> :
+    <p role="alert">{listError || t("Không tìm thấy bài học trong thư viện của bạn.", "Lesson not found in your library.")}</p>}</>;
+  if (!detailId) {
     return (
       <div className="space-y-8">
-        {/* Header Bar */}
-        <section className="surface p-5 sm:p-6" aria-labelledby="lessons-manager-title">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 id="lessons-manager-title" className="mt-2 text-xl font-bold">
-                {t("Soạn bài Nghe & Đọc", "Create listening & reading assignments")}
-              </h2>
-              <p className="mt-1 text-sm text-ink-muted">
-                {t(
-                  "Thêm audio hoặc bài đọc, soạn câu hỏi trắc nghiệm rồi xuất bản cho lớp.",
-                  "Add an audio recording or passage, write quiz questions, then publish to a class."
-                )}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-              <button type="button" onClick={() => openCreateLesson(true)} className="secondary min-h-11">
-                {t("Tạo bài ôn từ PDF", "Create review from PDF")}
-              </button>
-              <button type="button" onClick={() => openCreateLesson(false)} className="primary inline-flex min-h-11 items-center gap-2">
-                <AppIcon name="plus" size={18} />
-                {t("Tạo bài ôn tập", "Create assignment")}
-              </button>
-            </div>
-          </div>
-
-          {/* Filter Pills */}
-          <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={t("Lọc trạng thái bài học", "Filter by status")}>
-            {(
-              [
-                ["all", "Tất cả", "All"],
-                ["draft", "Bản nháp", "Draft"],
-                ["published", "Đã xuất bản", "Published"],
-                ["archived", "Đã lưu trữ", "Archived"],
-              ] as const
-            ).map(([key, vi, en]) => (
-              <button
-                key={key}
-                type="button"
-                className={filter === key ? "primary" : "secondary"}
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-              >
-                {t(vi, en)}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Lessons List Grid */}
-        {listLoading ? (
-          <LoadingState label={t("Đang tải danh sách bài học…", "Loading lessons…")} />
-        ) : listError ? (
-          <div role="alert" className="rounded-2xl bg-red-50 p-6 text-sm text-red-800 shadow-card">
-            <span className="font-semibold"><AppIcon name="close" size={20} /> {t("Lỗi: ", "Error: ")}</span>
-            {listError}
-          </div>
-        ) : filteredLessons.length === 0 ? (
-          <div className="rounded-2xl bg-white p-12 text-center shadow-card">
-            <span aria-hidden="true" className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-mint/50 text-xl text-forest">
-              <AppIcon name="book" size={40} />
-            </span>
-            <h3 className="font-semibold text-ink">
-              {filter === "all"
-                ? t("Chưa có bài học nào", "No lessons created yet")
-                : t(`Không có bài học ở trạng thái "${filter}"`, `No lessons in "${filter}" status`)}
-            </h3>
-            <p className="mt-1 text-sm text-ink-muted">
-              {t("Bắt đầu bằng việc tạo một bài học mới ở góc trên.", "Start by creating a new lesson above.")}
-            </p>
-          </div>
-        ) : (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {paginatedLessons.map((item) => {
-              const assignedClass = classes.find((c) => c.id === item.classId);
-              return (
-                <div
-                  key={item.id}
-                  className="content-card"
-                >
-                  <div className="content-card-body">
-                    <div className="content-card-header">
-                      <StatusBadge status={item.status} />
-                      <span className="rounded bg-lavender px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                        v{item.currentVersion}
-                      </span>
-                    </div>
-
-                    <h3 className="content-card-title mt-4">{item.title}</h3>
-                    {item.description && (
-                      <p className="content-card-description line-clamp-2">{item.description}</p>
-                    )}
-
-                    <div className="mt-4 flex flex-wrap gap-2 text-xs">
-                      <span className="badge bg-lavender text-ink">
-                        <AppIcon name={item.scope === "public" ? "globe" : "lock"} size={20} />
-                        {item.scope === "public" ? t("Công khai", "Public") : assignedClass?.name || t("Lớp học riêng", "Private class")}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="content-card-footer content-card-actions">
-                    <button
-                      type="button"
-                      onClick={() => openLessonEditor(item.id)}
-                      className="primary inline-flex min-h-[40px] flex-1 items-center justify-center text-xs font-semibold"
-                    >
-                      {item.status === "draft" ? t("Chỉnh sửa", "Edit") : t("Xem & Quản lý", "View & Manage")}
-                    </button>
-                    {item.scope === "class" && item.publishedVersion != null && (
-                      <button type="button" className="secondary text-xs" onClick={() => setResultsLesson(item)}>
-                        <AppIcon name="clipboard" size={16} /> {t("Kết quả lớp", "Class results")}
-                      </button>
-                    )}
-
-                    {item.status === "published" && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmArchiveLessonId(item.id)}
-                        className="secondary inline-flex min-h-[40px] items-center justify-center text-xs"
-                        title={t("Lưu trữ bài học", "Archive lesson")}
-                        aria-label={t("Lưu trữ bài học", "Archive lesson")}
-                      >
-                        <AppIcon name="archive" size={20} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Teacher lesson pagination */}
-          {totalPages > 1 && (
-            <nav
-              aria-label={t("Phân trang bài học", "Lessons pagination")}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-3 shadow-xs"
-            >
-              <div className="text-xs text-ink-muted font-medium">
-                {t(
-                  `Hiển thị ${startIndex + 1}–${Math.min(startIndex + PAGE_SIZE, filteredLessons.length)} trong ${filteredLessons.length} bài học`,
-                  `Showing ${startIndex + 1}–${Math.min(startIndex + PAGE_SIZE, filteredLessons.length)} of ${filteredLessons.length} lessons`
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex min-h-8 items-center justify-center rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
-                  aria-label={t("Trang trước", "Previous page")}
-                >
-                  <AppIcon name="previous" size={16} /> {t("Trước", "Prev")}
-                </button>
-
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setCurrentPage(p)}
-                      aria-current={currentPage === p ? "page" : undefined}
-                      className={`inline-flex size-8 items-center justify-center rounded-lg text-xs font-bold transition-all active:scale-[0.98] ${
-                        currentPage === p
-                          ? "bg-forest text-white shadow-xs"
-                          : "border border-line bg-white text-ink hover:border-forest hover:text-forest"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex min-h-8 items-center justify-center rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-forest hover:text-forest disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.98]"
-                  aria-label={t("Trang tiếp", "Next page")}
-                >
-                  {t("Sau", "Next")} <AppIcon name="forward" size={16} />
-                </button>
-              </div>
-            </nav>
-          )}
-        </div>
-      )}
+        <TeacherBreadcrumb name={resultsLesson?.title}/>
+        {!route.record && <LessonList lessons={lessons} classes={classes} loading={listLoading} error={listError}
+          retry={loadLessons} create={openCreateLesson} archive={setConfirmArchiveLessonId}/>}
+        {route.screen === "results" && !resultsLesson && (listLoading ? <LoadingState label={t("Đang tải bài học…", "Loading lesson…")}/> : <p role="alert">{listError || t("Không có kết quả lớp cho bài này.", "Class results are unavailable for this lesson.")}</p>)}
 
         {actionErrorMsg && (
           <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 flex items-center justify-between gap-3">
@@ -758,10 +560,10 @@ export function TeacherLessonsSection() {
           </div>
         )}
 
-        {resultsLesson && <TeacherReviewResults key={resultsLesson.id} lesson={resultsLesson} onClose={() => setResultsLesson(null)} />}
+        {route.screen === "results" && resultsLesson && <TeacherReviewResults key={resultsLesson.id} lesson={resultsLesson} onClose={() => route.go()} />}
 
-        {/* Create Lesson Modal */}
-        <Modal open={showCreateModal} onOpenChange={open => { if (!creatingLesson) setShowCreateModal(open); }} closeOnly={createFromPdf} wide={createFromPdf}
+        {/* Create Lesson */}
+        <TeacherScreen open={creating} onOpenChange={() => route.go()} closeOnly={createFromPdf} wide={createFromPdf}
           title={createFromPdf ? t("Bài ôn từ PDF", "Review from PDF") : t("Tạo bài học mới", "Create a lesson")} closeLabel={t("Đóng", "Close")}>
           <form noValidate onSubmit={handleCreateLesson} className="mt-4 space-y-4">
             {creatingLesson && <div className="flex items-center gap-3" role="status"><Mascot activity="lesson-writing" size={56} />{t("Đang lưu bài ôn tập…", "Saving the assignment…")}</div>}
@@ -842,7 +644,7 @@ export function TeacherLessonsSection() {
             <div className="authoring-footer">
               {!createFromPdf && <button
                 type="button"
-                onClick={() => setShowCreateModal(false)}
+                onClick={() => route.go()}
                 className="secondary min-h-[44px]"
               >
                 {t("Hủy", "Cancel")}
@@ -856,10 +658,10 @@ export function TeacherLessonsSection() {
               </button>
             </div>
           </form>
-        </Modal>
+        </TeacherScreen>
 
-        {/* Confirm Archive Lesson Modal */}
-        <Modal
+        {/* Confirm Archive Lesson */}
+        <TeacherScreen
           open={!!confirmArchiveLessonId}
           onOpenChange={(open) => {
             if (!open) setConfirmArchiveLessonId(null);
@@ -898,7 +700,7 @@ export function TeacherLessonsSection() {
               </button>
             </div>
           </div>
-        </Modal>
+        </TeacherScreen>
       </div>
     );
   }
@@ -911,17 +713,20 @@ export function TeacherLessonsSection() {
   const hasUnsavedAudio = isDraft && readingAudioId !== (lessonDetail?.version?.content?.audioAssetId ?? "");
   const publishDisabled = publishing || savingMeta || uploadingReadingAudio || uploadingQuestionAudio || hasUnsavedAudio || !checklist.canPublish;
 
+  const editingActivity = lessonDetail?.activities.find(activity => activity.id === route.query.get("activity"));
   return (
     <div className="space-y-6">
-      {/* Top Sticky Editor Bar */}
+      <TeacherBreadcrumb name={lessonDetail?.id === detailId ? lessonDetail.title : undefined}/>
+      <h1 className="teacher-record-title">{lessonDetail?.id === detailId ? lessonDetail.title : t("Bài học", "Lesson")}</h1>
+      {/* Editor toolbar */}
       <div className="ux-sticky-bar ux-editor-toolbar space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             disabled={uploadingReadingAudio || uploadingQuestionAudio}
             onClick={() => {
-              setView("list");
-              loadLessons();
+              route.go();
+              void loadLessons();
             }}
             className="secondary inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold"
           >
@@ -930,12 +735,12 @@ export function TeacherLessonsSection() {
           </button>
 
           <nav aria-label={t("Các phần soạn bài", "Editor sections")} className="ux-segmented-tabs">
-            <a className="ux-segmented-tab" href="#lesson-metadata">
+            <button className="ux-segmented-tab" aria-pressed={!activityPage} onClick={() => route.go(editorPath("details"))}>
               {t("Thông tin và bài đọc", "Details and reading")}
-            </a>
-            <a className="ux-segmented-tab" href="#lesson-activities">
+            </button>
+            <button className="ux-segmented-tab" aria-pressed={activityPage} onClick={() => route.go(editorPath("practice"))}>
               {t("Câu hỏi và luyện tập", "Questions and practice")} ({lessonDetail?.activities?.length || 0})
-            </a>
+            </button>
           </nav>
         </div>
 
@@ -944,7 +749,7 @@ export function TeacherLessonsSection() {
 
           <button
             type="button"
-            onClick={() => setShowPreviewModal(true)}
+            onClick={() => route.go(editorPath("preview"))}
             disabled={!lessonDetail}
             className="secondary inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold"
           >
@@ -995,7 +800,7 @@ export function TeacherLessonsSection() {
         </div>
       )}
 
-      {detailLoading ? (
+      {detailLoading || (!detailError && lessonDetail?.id !== detailId) ? (
         <LoadingState scope="page" label={t("Đang tải dữ liệu bài học…", "Loading lesson data…")} />
       ) : detailError ? (
         <div role="alert" className="rounded-2xl bg-red-50 p-6 text-sm text-red-800 shadow-card">
@@ -1033,7 +838,7 @@ export function TeacherLessonsSection() {
           )}
 
           {/* Section 1: Lesson Metadata & Reading Content */}
-          <section className="lesson-editor-section surface p-5 sm:p-6" id="lesson-metadata" aria-labelledby="lesson-meta-title">
+          <section className="lesson-editor-section surface p-5 sm:p-6" hidden={activityPage} id="lesson-metadata" aria-labelledby="lesson-meta-title">
             <h2 id="lesson-meta-title" className="text-lg font-bold">
               {t("Thông tin cơ bản & Bài đọc giới thiệu", "Basic Info & Introduction Text")}
             </h2>
@@ -1206,7 +1011,7 @@ export function TeacherLessonsSection() {
           </section>
 
           {/* Section 2: Activities & Questions */}
-          <section className="lesson-editor-section surface p-5 sm:p-6" id="lesson-activities" aria-labelledby="lesson-activities-title">
+          <section className="lesson-editor-section surface p-5 sm:p-6" hidden={!activityPage} id="lesson-activities" aria-labelledby="lesson-activities-title">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-lavender pb-4">
               <div>
                 <h2 id="lesson-activities-title" className="text-lg font-bold">
@@ -1223,14 +1028,14 @@ export function TeacherLessonsSection() {
               {isDraft && (
                 <div className="flex flex-wrap gap-2">
                   {lessonDetail.version?.id && (
-                    <button type="button" className="secondary min-h-11" onClick={() => setShowPdfReview(true)}>
+                    <button type="button" className="secondary min-h-11" onClick={() => route.go(editorPath("pdf"))}>
                       {t("Tạo bài ôn từ PDF", "Create review from PDF")}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => {
-                      setShowAddActivity(true);
+                      route.go(editorPath("add"));
                       setActError("");
                     }}
                     className="primary inline-flex min-h-[44px] items-center gap-2"
@@ -1242,18 +1047,18 @@ export function TeacherLessonsSection() {
               )}
             </div>
 
-            {showPdfReview && isDraft && selectedLessonId && lessonDetail.version?.id && (
+            {route.screen === "pdf" && isDraft && selectedLessonId && lessonDetail.version?.id && (
               <TeacherPdfReview
                 key={lessonDetail.version.id}
                 lessonId={selectedLessonId}
                 draftVersionId={lessonDetail.version.id}
                 order={lessonDetail.activities.length + 1}
                 media={{ scope: lessonDetail.scope, classId: lessonDetail.classId ?? undefined, lessonAudio: lessonDetail.version.content?.audioAssetId }}
-                onClose={() => setShowPdfReview(false)}
-                allowPublish={quickPublishPdf && !uploadingReadingAudio && !uploadingQuestionAudio && !hasUnsavedAudio}
+                onClose={() => route.go(editorPath("practice"))}
+                allowPublish={pdfLessonId === selectedLessonId && !uploadingReadingAudio && !uploadingQuestionAudio && !hasUnsavedAudio}
                 onSaved={publish => {
-                  setShowPdfReview(false);
-                  setQuickPublishPdf(false);
+                  route.go(editorPath("practice"), {}, true);
+                  setPdfLessonId(null);
                   void (async () => {
                     if (publish && await handlePublish()) return;
                     await refreshLessonActivities(selectedLessonId);
@@ -1262,6 +1067,10 @@ export function TeacherLessonsSection() {
               />
             )}
 
+            {route.screen === "edit" && isDraft && editingActivity && <ActivityDetails key={editingActivity.id} activity={editingActivity} lessonId={detailId}
+              close={() => route.go(editorPath("practice"), {activity:""})}
+              saved={() => { route.go(editorPath("practice"), {activity:""}, true); void refreshLessonActivities(detailId); }}/>}
+            {route.screen === "edit" && !editingActivity && <p role="alert">{t("Không tìm thấy hoạt động.", "Activity not found.")}</p>}
             {/* Activities List */}
             {lessonDetail.activities && lessonDetail.activities.length > 0 ? (
               <div className="mt-6 space-y-6">
@@ -1281,6 +1090,7 @@ export function TeacherLessonsSection() {
                         <h3 className="font-bold">{act.title}</h3>
                       </div>
 
+                      {isDraft && <button className="secondary" onClick={() => route.go(editorPath("edit"), { activity: act.id })}><AppIcon name="edit" size={15}/>{t("Chỉnh sửa", "Edit")}</button>}
                       {isDraft && (
                         <button
                           type="button"
@@ -1400,10 +1210,10 @@ export function TeacherLessonsSection() {
               </div>
             )}
 
-            {/* Add Activity Modal */}
-            <Modal
-              open={isDraft && showAddActivity}
-              onOpenChange={open => { if (!uploadingQuestionAudio && !addingActivity) setShowAddActivity(open); }}
+            {/* Add Activity */}
+            <TeacherScreen
+              open={isDraft && route.screen === "add"}
+              onOpenChange={() => route.go(editorPath("practice"))}
               title={t("Thêm hoạt động mới", "Add New Activity")}
               subtitle={t(
                 "Tạo câu hỏi trắc nghiệm (có lời giải thích) hoặc trò chơi ghép cặp từ vựng",
@@ -1700,7 +1510,7 @@ export function TeacherLessonsSection() {
                   <button
                     type="button"
                     disabled={uploadingQuestionAudio || addingActivity}
-                    onClick={() => setShowAddActivity(false)}
+                    onClick={() => route.go(editorPath("practice"))}
                     className="secondary min-h-[40px] text-xs"
                   >
                     {t("Hủy", "Cancel")}
@@ -1714,10 +1524,10 @@ export function TeacherLessonsSection() {
                   </button>
                 </div>
               </form>
-            </Modal>
+            </TeacherScreen>
 
-            {/* Confirm Delete Activity Modal */}
-            <Modal
+            {/* Confirm Delete Activity */}
+            <TeacherScreen
               open={!!confirmDeleteActId}
               onOpenChange={(open) => {
                 if (!open) setConfirmDeleteActId(null);
@@ -1749,11 +1559,11 @@ export function TeacherLessonsSection() {
                   "Are you sure you want to delete this practice activity from the lesson? This action cannot be undone."
                 )}
               </p>
-            </Modal>
+            </TeacherScreen>
           </section>
 
           <LessonPreview lessonDetail={lessonDetail} checklist={checklist}
-            open={showPreviewModal} onOpenChange={setShowPreviewModal}
+            open={route.screen === "preview"} onOpenChange={() => route.go(editorPath("details"))}
             onPublish={isDraft ? handlePublish : undefined} publishing={publishing}
             publishDisabled={publishDisabled} />
         </>

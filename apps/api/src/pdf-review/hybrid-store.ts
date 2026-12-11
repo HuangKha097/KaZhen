@@ -5,18 +5,25 @@ import { TransactionService } from "../database/transaction.service.js";
 import { chatEntitlement } from "../chat/chat-store.js";
 import { creditRenewalDate, pdfCreditAllowance } from "../billing/plan-catalog.js";
 import { currentPeriod } from "../billing/refund-policy.js";
-import { pdfReviewError } from "./pdf-review-document.js";
-import { CREDIT_PRICING_VERSION, HYBRID_VERSION, KNOWLEDGE_MODEL, KNOWLEDGE_RETENTION, emptyUsage, hybridAvailableForUser, pdfHash, pdfLimits, type AiUsage } from "./hybrid-policy.js";
+import { PDF_REVIEW_JOB_TIMEOUT_MS, pdfReviewError } from "./pdf-review-document.js";
+import { CREDIT_PRICING_VERSION, HYBRID_VERSION, KNOWLEDGE_MODEL, KNOWLEDGE_RETENTION, emptyUsage, pdfHash, pdfLimits, type AiUsage, type ProviderCall } from "./hybrid-policy.js";
 import { geminiConfiguration } from "./gemini-provider.js";
+import type { LessonCacheStatus } from "./lesson-pricing.js";
+import { estimatePdfOperatingCost } from "./operational-cost.js";
 
 export type KnowledgeChunk = { _id: string; documentId: string; ownerId: string; page: number; text: string; method: "text" | "ocr"; visual?: string; points: { point: string; quote: string }[] };
 type KnowledgeDocument = { _id: string; ownerId: string; hash: string; version: string; model: string; totalPages: number; state: "processing" | "ready" | "error";
   lease?: string; leaseUntil?: Date; lastUsedAt: Date; createdAt: Date; everReferenced: boolean; orphanedAt?: Date; chunkCount?: number; coveredPages?: number[] };
 type CreditAccount = { _id: string; ownerId: string; period: string; plan: string; granted: number; used: number; reserved: number; revision: number; adjusted?: number };
+export type LessonCharge = { cacheStatus: LessonCacheStatus; estimate: number; service: number; processing: number; generation: number; savings: number };
+type JobContext = { requestId?: string; resultKey: string; plan: string; feature: "lesson_pdf" | "challenge_pdf" | "pdf_regenerate" | "pdf_edit_question"; pricing: LessonCharge };
 type HybridJob = { _id: string; ownerId: string; key: string; fingerprint: string; accountId: string; period: string; state: "reserved" | "completed" | "released";
   reserved: number; committed: number; released: number; pricingVersion: string; usage: AiUsage; billableUsage: AiUsage;
   documentIds: string[]; result?: object; createdAt: Date; leaseUntil: Date; finishedAt?: Date; failureCode?: string; entitlementOrderId?: string | null;
-  metrics?: { model: string; retries: number; reusedDocuments: number; processedDocuments: number; extractionMs: number; generationMs: number } };
+  requestId?: string; resultKey?: string; plan?: string; feature?: JobContext["feature"]; pricing?: LessonCharge;
+  operatingCost?: ReturnType<typeof estimatePdfOperatingCost>;
+  metrics?: { model: string; retries: number; reusedDocuments: number; processedDocuments: number; extractionMs: number; generationMs: number;
+    calls?: ProviderCall[]; callsOmitted?: number; fallbackReason?: string; route?: string; sourcePages?: number; requested?: number; verified?: number } };
 export const pdfCreditTransactions = ["GRANT", "RESERVE", "COMMIT", "RELEASE", "ADJUST"] as const;
 type LedgerRow = { _id: string; ownerId: string; jobId?: string; accountId: string; kind: typeof pdfCreditTransactions[number];
   amount: number; balance: number; pricingVersion: string; at: Date; before?: number; actorId?: string; reason?: string };
@@ -38,6 +45,10 @@ function pdfAccess(ownerId: string, account: Parameters<typeof chatEntitlement>[
 
 const options = { strict: "throw", autoIndex: false, versionKey: false } as const;
 const usageSchema = new Schema(Object.fromEntries(Object.keys(emptyUsage()).map(key => [key, { type: Number, required: true, min: 0 }])), { ...options, _id: false });
+const providerCallSchema = new Schema({ provider: String, stage: String, method: String, model: String, latencyMs: Number,
+  result: String, httpStatus: Number, usageSource: String, inputTokens: Number, outputTokens: Number, thinkingTokens: Number, cachedTokens: Number, totalTokens: Number }, { ...options, _id: false });
+const pricingSchema = new Schema({ cacheStatus: String, estimate: Number, service: Number, processing: Number, generation: Number, savings: Number }, { ...options, _id: false });
+const operatingCostSchema = new Schema({ infrastructureEstimateVnd: Number, localInferenceEstimateVnd: Number, externalEstimateVnd: Number }, { ...options, _id: false });
 
 @Injectable()
 export class HybridStore implements OnModuleInit, OnModuleDestroy {
@@ -69,7 +80,11 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       _id: String, ownerId: String, key: String, fingerprint: String, accountId: String, period: String,
       state: { type: String, enum: ["reserved", "completed", "released"] }, reserved: Number, committed: Number, released: Number,
       pricingVersion: String, usage: usageSchema, billableUsage: usageSchema, documentIds: [String], result: Schema.Types.Mixed, createdAt: Date, leaseUntil: Date,
-      finishedAt: Date, failureCode: String, entitlementOrderId: String, metrics: new Schema({ model: String, retries: Number, reusedDocuments: Number, processedDocuments: Number, extractionMs: Number, generationMs: Number }, { ...options, _id: false }),
+      finishedAt: Date, failureCode: String, entitlementOrderId: String, requestId: String, resultKey: String, plan: String, feature: String, pricing: pricingSchema,
+      operatingCost: operatingCostSchema,
+      metrics: new Schema({ model: String, retries: Number, reusedDocuments: Number, processedDocuments: Number, extractionMs: Number, generationMs: Number,
+        calls: { type: [providerCallSchema], default: undefined }, callsOmitted: Number, fallbackReason: String, route: String,
+        sourcePages: Number, requested: Number, verified: Number }, { ...options, _id: false }),
     }, options), "ai_pdf_jobs");
     this.ledger = connection.models.HybridLedger ?? connection.model<LedgerRow>("HybridLedger", new Schema<LedgerRow>({
       _id: String, ownerId: String, jobId: String, accountId: String, kind: { type: String, enum: pdfCreditTransactions },
@@ -85,6 +100,7 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
     await this.jobs.collection.createIndex({ ownerId: 1, key: 1 }, { unique: true });
     await this.jobs.collection.createIndex({ state: 1, leaseUntil: 1 });
     await this.jobs.collection.createIndex({ ownerId: 1, createdAt: -1 });
+    await this.jobs.collection.createIndex({ ownerId: 1, resultKey: 1, finishedAt: -1 }, { partialFilterExpression: { state: "completed", resultKey: { $exists: true } } });
     await this.ledger.collection.createIndex({ ownerId: 1, at: -1, _id: 1 });
     await this.accounts.collection.createIndex({ ownerId: 1, period: 1, plan: 1 }, { unique: true });
     await this.db.collection("ai_provider_quota").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
@@ -128,7 +144,12 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
     throw pdfReviewError("JOB_EXISTS", "This request is already active.", 409);
   }
 
-  async reserve(ownerId: string, key: string, fingerprint: string, maximum: number, documentIds: string[], totalPages?: number) {
+  async cachedResult(ownerId: string, resultKey: string) {
+    return this.jobs.findOne({ ownerId, resultKey, state: "completed", "pricing.cacheStatus": { $ne: "result" }, "result.credits": { $exists: true },
+      finishedAt: { $gte: new Date(Date.now() - KNOWLEDGE_RETENTION.abandonedDays * 86400_000) } }).sort({ finishedAt: -1 }).select("result").lean();
+  }
+
+  async reserve(ownerId: string, key: string, fingerprint: string, maximum: number, documentIds: string[], totalPages?: number, context?: JobContext) {
     if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 100_000_000) throw pdfReviewError("CREDIT_APPROVAL", "A valid credit ceiling is required.", 422);
     const id = `${ownerId}:${key}`;
     return this.transactions.run(async session => {
@@ -140,6 +161,16 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       if (documentIds.length > access.limits.maxFiles || (totalPages ?? 0) > access.limits.maxPages) {
         throw pdfReviewError("PLAN_LIMIT_CHANGED", "The selected PDFs exceed your current plan limit.", 422);
       }
+      if (context?.pricing.cacheStatus === "result") {
+        for (const documentId of documentIds) {
+          const document = await this.documents.findOneAndUpdate({ _id: documentId, ownerId, state: "ready",
+            $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }] },
+          { $set: { lastUsedAt: now }, $unset: { orphanedAt: 1 } }, { session, returnDocument: "after" });
+          if (!document?.chunkCount || document.chunkCount !== await this.chunks.countDocuments({ documentId, ownerId }).session(session)) {
+            throw pdfReviewError("CREDIT_ESTIMATE_EXCEEDED", "Cached material changed. Review a new credit estimate.", 409);
+          }
+        }
+      }
       // Serialize against refund holds and plan activation on their existing projection document.
       await this.db.collection("ai_chat_accounts").updateOne({ _id: ownerId as never }, { $inc: { creditReservationRevision: 1 } }, { upsert: true, session });
       const { accountId, period, entitlementOrderId } = access;
@@ -150,7 +181,8 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       if (!reserved.modifiedCount) throw pdfReviewError("CREDIT_INTEGRITY", "Credit reconciliation is required.", 409);
       const job: HybridJob = { _id: id, ownerId, key, fingerprint, accountId, period, state: "reserved", reserved: maximum,
         committed: 0, released: 0, pricingVersion: CREDIT_PRICING_VERSION, usage: emptyUsage(), billableUsage: emptyUsage(), documentIds,
-        createdAt: now, leaseUntil: new Date(+now + 50 * 60_000), entitlementOrderId };
+        createdAt: now, leaseUntil: new Date(+now + PDF_REVIEW_JOB_TIMEOUT_MS + 5 * 60_000), entitlementOrderId,
+        ...(context ? { ...context, plan: access.plan } : {}) };
       await this.jobs.create([job], { session });
       await this.ledger.create([{ _id: `${id}:reserve`, ownerId, jobId: id, accountId, kind: "RESERVE", amount: maximum,
         balance: balance - maximum, pricingVersion: CREDIT_PRICING_VERSION, at: now }], { session });
@@ -158,7 +190,8 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async settle(id: string, amount: number, usage: AiUsage, billableUsage: AiUsage, result?: object, metrics?: HybridJob["metrics"], failureCode?: string) {
+  async settle(id: string, amount: number, usage: AiUsage, billableUsage: AiUsage, result?: object, metrics?: HybridJob["metrics"], failureCode?: string,
+      pricing?: LessonCharge) {
     if (!Number.isSafeInteger(amount) || amount < 0 || (!result && amount !== 0)) throw pdfReviewError("METERING", "Invalid credit settlement.", 502);
     if (result && Buffer.byteLength(JSON.stringify(result)) > 2_000_000) throw pdfReviewError("RESULT_SIZE", "Generated material exceeds the result limit.", 422);
     return this.transactions.run(async session => {
@@ -169,9 +202,12 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       if (!account || account.reserved < job.reserved) throw pdfReviewError("CREDIT_INTEGRITY", "Credit reconciliation is required.", 409);
       const released = job.reserved - amount;
       const balance = availableCredit(account) + released;
+      const finishedAt = new Date();
+      const operatingCost = metrics?.calls && estimatePdfOperatingCost(metrics.calls, Math.max(0, +finishedAt - +job.createdAt), metrics.callsOmitted ?? 0);
       await this.accounts.updateOne({ _id: job.accountId }, { $inc: { reserved: -job.reserved, used: amount, revision: 1 } }, { session });
       await this.jobs.updateOne({ _id: id, state: "reserved" }, { $set: { state: result ? "completed" : "released", committed: amount, released, usage, billableUsage,
-        finishedAt: new Date(), ...(metrics ? { metrics } : {}), ...(!result ? { failureCode: failureCode ?? "JOB_EXPIRED" } : {}), ...(result ? { result } : {}) } }, { session });
+        finishedAt, ...(metrics ? { metrics } : {}), ...(pricing ? { pricing } : {}), ...(operatingCost ? { operatingCost } : {}),
+        ...(!result ? { failureCode: failureCode ?? "JOB_EXPIRED" } : {}), ...(result ? { result } : {}) } }, { session });
       if (result) await this.documents.updateMany({ _id: { $in: job.documentIds }, ownerId: job.ownerId, state: "ready" },
         { $set: { lastUsedAt: new Date() }, $unset: { orphanedAt: 1 } }, { session });
       if (amount) await this.ledger.create([{ _id: `${id}:commit`, ownerId: job.ownerId, jobId: id, accountId: job.accountId, kind: "COMMIT", amount, balance, pricingVersion: job.pricingVersion, at: new Date() }], { session });
@@ -213,14 +249,18 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
     const configured = pdfCreditAllowance(bucketPlan);
     const granted = Math.max(account?.granted ?? 0, configured ?? 0);
     const { used = 0, reserved = 0, adjusted = 0 } = account ?? {};
-    const balance = Math.max(0, granted + adjusted - used - reserved);
+    const total = Math.max(0, granted + adjusted);
+    const remaining = Math.max(0, total - used);
+    const balance = Math.max(0, remaining - reserved);
     const renewal = creditRenewalDate(now);
-    return { plan, frozen, limits, period, resetsAt: planExpiresAt && planExpiresAt <= renewal ? null : renewal, unit: "milli-credit", pricingVersion: CREDIT_PRICING_VERSION, benchmark: true,
-      configured: configured !== null || account !== null, granted, used, reserved, adjusted, frozenAmount: frozen ? balance : 0, available: frozen ? 0 : balance };
+    return { plan, frozen, limits, period, resetsAt: planExpiresAt && planExpiresAt <= renewal ? null : renewal, expiresAt: planExpiresAt ?? null,
+      unit: "milli-credit", pricingVersion: CREDIT_PRICING_VERSION,
+      configured: configured !== null || account !== null, total, remaining, granted, used, reserved, adjusted, frozenAmount: frozen ? balance : 0, available: frozen ? 0 : balance };
   }
 
   async entitlement(ownerId: string) {
-    return { enabled: hybridAvailableForUser(ownerId), ...await this.balance(ownerId) };
+    const balance = await this.balance(ownerId);
+    return { enabled: balance.configured, ...balance };
   }
 
   async adjust(ownerId: string, operationId: string, actorId: string, reason: string, delta: number, session: ClientSession) {
@@ -342,12 +382,13 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       } },
     ], { maxTimeMS: 5000 }).toArray();
     const tutorCredits = new Map<string, { plan: string; accounts: number; granted: number; used: number; reserved: number; available: number; frozen: number; bonus: number }>();
-    const tutorAccounts = this.db.collection<NonNullable<Parameters<typeof chatEntitlement>[0]>>("ai_chat_accounts").find({ $or: [{ plan: { $exists: true } }, { trial: { $exists: true } }, { bonusCredits: { $exists: true } }] }, {
-      projection: { plan: 1, planUntil: 1, paidWindows: 1, paidPeriod: 1, paidUsed: 1, trial: 1, trialUsed: 1, bonusCredits: 1,
-        active: 1, activeCreditBucket: 1, leaseUntil: 1 }, maxTimeMS: 5000,
-    });
-    for await (const account of tutorAccounts) {
-      const entitlement = chatEntitlement(account, now);
+    const activeUsers = this.db.collection("users").aggregate<{ projection?: NonNullable<Parameters<typeof chatEntitlement>[0]> }>([
+      { $match: { status: "active" } }, { $project: { _id: 0, clerkUserId: 1 } },
+      { $lookup: { from: "ai_chat_accounts", localField: "clerkUserId", foreignField: "_id", as: "projection" } },
+      { $project: { projection: { $first: "$projection" } } },
+    ], { maxTimeMS: 5000 });
+    for await (const { projection: account } of activeUsers) {
+      const entitlement = chatEntitlement(account ?? null, now);
       const plan = entitlement.plan.id;
       const row = tutorCredits.get(plan) ?? { plan, accounts: 0, granted: 0, used: 0, reserved: 0, available: 0, frozen: 0, bonus: 0 };
       row.accounts++;
@@ -361,10 +402,31 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       tutorCredits.set(plan, row);
     }
     const quota = await this.db.collection("ai_provider_quota").find({ expiresAt: { $gt: now } }, { projection: { _id: 1, requests: 1, tokens: 1 } }).limit(100).toArray();
-    return { version: HYBRID_VERSION, model: KNOWLEDGE_MODEL, pricingVersion: CREDIT_PRICING_VERSION, benchmark: true, states, knowledge, quality, credits, tutorUsage,
+    const tracked = await this.jobs.aggregate([{ $match: { "pricing.cacheStatus": { $exists: true } } },
+      { $group: { _id: null, attempts: { $sum: 1 }, completed: { $sum: { $cond: [{ $eq: ["$state", "completed"] }, 1, 0] } },
+        cacheHits: { $sum: { $cond: [{ $and: [{ $eq: ["$state", "completed"] }, { $ne: ["$pricing.cacheStatus", "miss"] }] }, 1, 0] } },
+        savings: { $sum: { $cond: [{ $eq: ["$state", "completed"] }, "$pricing.savings", 0] } },
+        geminiRouted: { $sum: { $cond: [{ $in: ["$metrics.route", ["gemini_then_qwen_validation", "qwen_fallback"]] }, 1, 0] } },
+        fallbacks: { $sum: { $cond: [{ $eq: ["$metrics.route", "qwen_fallback"] }, 1, 0] } },
+        telemetryOmitted: { $sum: "$metrics.callsOmitted" } } }]).option({ maxTimeMS: 5000 });
+    const providerUsage = await this.jobs.aggregate([{ $unwind: "$metrics.calls" }, { $match: { "metrics.calls.stage": { $ne: "catalog" } } },
+      { $group: { _id: "$metrics.calls.provider", requests: { $sum: 1 },
+        withUsage: { $sum: { $cond: [{ $eq: ["$metrics.calls.usageSource", "actual"] }, 1, 0] } },
+        ...Object.fromEntries(["inputTokens", "outputTokens", "thinkingTokens", "cachedTokens", "totalTokens"].flatMap(field => [
+          [field, { $sum: `$metrics.calls.${field}` }],
+          [`${field}Reported`, { $sum: { $cond: [{ $isNumber: `$metrics.calls.${field}` }, 1, 0] } }],
+        ])) } }]).option({ maxTimeMS: 5000 });
+    const cost = await this.jobs.aggregate([{ $match: { state: { $in: ["completed", "released"] } } }, { $group: {
+      _id: null, operations: { $sum: 1 }, infrastructureEstimateVnd: { $sum: "$operatingCost.infrastructureEstimateVnd" },
+      infrastructureEstimated: { $sum: { $cond: [{ $isNumber: "$operatingCost.infrastructureEstimateVnd" }, 1, 0] } },
+      externalEstimateVnd: { $sum: "$operatingCost.externalEstimateVnd" },
+      externalEstimated: { $sum: { $cond: [{ $isNumber: "$operatingCost.externalEstimateVnd" }, 1, 0] } },
+    } }]).option({ maxTimeMS: 5000 });
+    return { version: HYBRID_VERSION, model: KNOWLEDGE_MODEL, pricingVersion: CREDIT_PRICING_VERSION, states, knowledge, quality, credits, tutorUsage,
+      tracked: tracked[0] ?? null, providerUsage,
       tutorCredits: { period, plans: [...tutorCredits.values()], expired: null },
       quota: { source: "KaZhen configured budget reservations", windows: quota, providerVerifiedRemaining: null },
-      reconciliation: reconciliation[0] ?? { accounts: 0, mismatches: 0 }, runtimeResources: null, providerCost: null,
+      reconciliation: reconciliation[0] ?? { accounts: 0, mismatches: 0 }, runtimeResources: null, providerCost: null, costEstimate: cost[0] ?? null,
       limits: { free: { ...pdfLimits("free"), monthlyAllowance: pdfCreditAllowance("free") },
         teacher_pro: { ...pdfLimits("teacher_pro"), monthlyAllowance: pdfCreditAllowance("teacher_pro") } } };
   }
@@ -392,9 +454,13 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
     return { items, page, limit, total: await this.documents.countDocuments(filter) };
   }
 
-  async adminJobs(page: number, limit: number, query: { ownerId?: string; from?: string; to?: string }) {
-    const filter = { ...(query.ownerId ? { ownerId: query.ownerId } : {}), ...((query.from || query.to) ? { createdAt: { ...(query.from ? { $gte: new Date(query.from) } : {}), ...(query.to ? { $lte: new Date(query.to) } : {}) } } : {}) };
-    const items = await this.jobs.find(filter).select("ownerId state period reserved committed released pricingVersion usage billableUsage createdAt finishedAt failureCode metrics")
+  async adminJobs(page: number, limit: number, query: { ownerId?: string; from?: string; to?: string; provider?: ProviderCall["provider"];
+    state?: HybridJob["state"]; feature?: JobContext["feature"]; plan?: string; cacheStatus?: LessonCacheStatus }) {
+    const filter = { ...(query.ownerId ? { ownerId: query.ownerId } : {}), ...(query.provider ? { "metrics.calls.provider": query.provider } : {}),
+      ...(query.state ? { state: query.state } : {}), ...(query.plan ? { plan: query.plan } : {}), ...(query.feature ? { feature: query.feature } : {}),
+      ...(query.cacheStatus ? { "pricing.cacheStatus": query.cacheStatus } : {}),
+      ...((query.from || query.to) ? { createdAt: { ...(query.from ? { $gte: new Date(query.from) } : {}), ...(query.to ? { $lte: new Date(query.to) } : {}) } } : {}) };
+    const items = await this.jobs.find(filter).select("ownerId state period reserved committed released pricingVersion usage billableUsage createdAt finishedAt failureCode metrics requestId plan feature pricing operatingCost")
       .sort({ createdAt: -1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean();
     return { items, page, limit, total: await this.jobs.countDocuments(filter) };
   }

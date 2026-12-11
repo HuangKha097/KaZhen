@@ -24,6 +24,15 @@ export class HybridTransactionsQueryDto extends HybridLedgerQueryDto {
   @IsOptional() @IsIn(pdfCreditTransactions) kind?: typeof pdfCreditTransactions[number];
 }
 
+export class HybridJobQueryDto extends HybridLedgerQueryDto {
+  @IsOptional() @IsIn(["gemini", "qwen", "paddleocr"]) provider?: "gemini" | "qwen" | "paddleocr";
+  @IsOptional() @IsIn(["lesson_pdf", "challenge_pdf", "pdf_regenerate", "pdf_edit_question"])
+  feature?: "lesson_pdf" | "challenge_pdf" | "pdf_regenerate" | "pdf_edit_question";
+  @IsOptional() @IsIn(["free", "student_plus", "teacher_pro"]) plan?: string;
+  @IsOptional() @IsIn(["miss", "partial", "knowledge", "result"]) cacheStatus?: "miss" | "partial" | "knowledge" | "result";
+  @IsOptional() @IsIn(["reserved", "completed", "released"]) state?: "reserved" | "completed" | "released";
+}
+
 class AdjustPdfCreditsDto extends AdminMutationDto {
   @IsInt() @Min(-100_000_000) @Max(100_000_000) delta!: number;
 }
@@ -47,7 +56,7 @@ export class AdminHybridController {
   @Header("Cache-Control", "no-store")
   @ApiData()
   async overview() {
-    return { ...await this.hybrid.adminOverview(), tutorPlanCatalog: chatPlanCatalog(), provider: { enabled: hybridEnabled() && process.env.NODE_ENV !== "production",
+    return { ...await this.hybrid.adminOverview(), tutorPlanCatalog: chatPlanCatalog(), provider: { enabled: hybridEnabled() && process.env.NODE_ENV !== "production" && process.env.PDF_GEMINI_UNPAID_INTERNAL_APPROVED === "1",
       mode: "internal-trial", model: process.env.PDF_GEMINI_MODEL ?? null, configured: !!process.env.GEMINI_API_KEY,
       productionEnabled: false, health: "not-probed" } };
   }
@@ -83,7 +92,7 @@ export class AdminHybridController {
   @Get("jobs")
   @Header("Cache-Control", "no-store")
   @ApiData()
-  jobs(@Query() query: HybridLedgerQueryDto) { return this.hybrid.adminJobs(query.page, query.limit, query); }
+  jobs(@Query() query: HybridJobQueryDto) { return this.hybrid.adminJobs(query.page, query.limit, query); }
 
   @Get("tutor-usage")
   @Header("Cache-Control", "no-store")

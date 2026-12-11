@@ -11,7 +11,7 @@ import { KaZhenMascot } from "../mascot/kazhen-mascot";
 import { PdfImageCrop } from "./pdf-image-crop";
 import { PdfReviewLoading, PdfReviewLog, type StageProgress } from "./pdf-review-loading";
 import { useUi } from "../ui-provider";
-import { Modal } from "../ui/modal";
+import { TeacherScreen, useTeacherLeaveGuard } from "../teacher/workspace-route";
 import { generationError } from "./pdf-review-error";
 import { fieldClass, hasDistinctOptions, labelClass, type ReviewQuestion } from "./review-fields";
 import { ReviewQuestionFields } from "./review-question-fields";
@@ -42,6 +42,7 @@ export function TeacherPdfReview(props: Props) {
   }));
   const { count, requirements, pageMode, startPage, endPage } = options;
   const [review, setReview] = useState<ReviewDraft>();
+  const [revision, setRevision] = useState<{ index?: number; instructions: string }>();
   const [stage, setStage] = useState<StageProgress | null>(null);
   const [events, setEvents] = useState<PdfReviewProgress[]>([]);
   const [verified, setVerified] = useState(0);
@@ -51,6 +52,7 @@ export function TeacherPdfReview(props: Props) {
   const [status, setStatus] = useState<"idle" | "generating" | "saving">("idle");
   const [generationFailed, setGenerationFailed] = useState(false);
   const [error, setError] = useState("");
+  useTeacherLeaveGuard(files.length > 0 || !!review, status !== "idle" || uploadingAudio);
   const pending = useRef<AbortController | null>(null);
   const submitButton = useRef<HTMLButtonElement>(null);
   const sourceUrls = useRef<string[]>([]);
@@ -64,7 +66,7 @@ export function TeacherPdfReview(props: Props) {
     Boolean(quiz?.questions.some(question => question.keep));
   const cropFileIndex = cropIndex === null ? 0 : quiz?.questions[cropIndex]?.sourceFileIndex ?? 0;
 
-  useEffect(() => { setEstimate(undefined); setCreditApproved(false); requestKey.current = undefined; }, [files, options, activityType]);
+  useEffect(() => { setEstimate(undefined); setCreditApproved(false); requestKey.current = undefined; }, [files, options, activityType, revision]);
 
   useEffect(() => () => {
     pending.current?.abort();
@@ -107,7 +109,11 @@ export function TeacherPdfReview(props: Props) {
 
   async function generate(event: FormEvent) {
     event.preventDefault();
-    if (!files.length || pending.current || status !== "idle") return;
+    if (!files.length || pending.current || status !== "idle" || uploadingAudio) return;
+    const questionIndex = revision?.index;
+    const question = questionIndex === undefined ? undefined : quiz?.questions[questionIndex];
+    const fileIndex = question?.sourceFileIndex ?? 0;
+    const inputFiles = question ? [files[fileIndex]!] : files;
     setError("");
     setGenerationFailed(false);
     const request = new AbortController();
@@ -121,29 +127,44 @@ export function TeacherPdfReview(props: Props) {
       const token = await getToken();
       request.signal.throwIfAborted();
       const requestOptions = {
-        language: locale, count, requirements, ...(!isChallenge ? { activityType } : {}),
+        language: locale, count: question ? 1 : count, requirements: revision?.instructions || requirements, ...(!isChallenge ? { activityType } : {}),
         ...(files.length === 1 && pageMode === "range" ? { startPage, endPage } : {}),
+        ...(revision ? { revision: question ? "question" as const : "review" as const } : {}),
+        ...(question ? { startPage: String(question.sourcePage), endPage: String(question.sourcePage),
+          requirements: `Revise this question: ${question.prompt.slice(0, 350)}\n${revision?.instructions ?? ""}`.slice(0, 1000) } : {}),
       };
-      const preview = estimate ?? await estimatePdfReview(token ?? "", props, files, requestOptions, request.signal);
+      const preview = estimate ?? await estimatePdfReview(token ?? "", props, inputFiles, requestOptions, request.signal);
       setEstimate(preview);
       if (!estimate) updatePdfCredits(preview.balance);
-      if (preview.enabled && !creditApproved) return;
-      if (preview.enabled) requestKey.current ??= crypto.randomUUID();
-      started = preview.enabled;
-      const result = await generatePdfReview(token ?? "", props, files, { ...requestOptions,
-        ...(preview.enabled ? { operationKey: requestKey.current, maxCredits: preview.estimate.maximum } : {}),
+      if (!preview.enabled || !creditApproved || (!requestKey.current && !preview.canReserve)) return;
+      requestKey.current ??= crypto.randomUUID();
+      started = true;
+      const result = await generatePdfReview(token ?? "", props, inputFiles, { ...requestOptions,
+        operationKey: requestKey.current, maxCredits: preview.estimate.maximum,
       }, request.signal, progress => {
         if (request.signal.aborted) return;
+        if (progress.type === "reservation") { updatePdfCredits(progress.balance); return; }
         setEvents(current => [...current.slice(-149), progress]);
         if (progress.type === "question") setVerified(progress.index);
         else setStage(progress);
       });
       if (request.signal.aborted) return;
+      if (question && questionIndex !== undefined) {
+        if (!("questions" in result) || result.questions.length !== 1) throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
+        const { correctAnswer, ...updated } = result.questions[0]!;
+        setReview(current => current && "questions" in current ? { ...current, credits: result.credits,
+          questions: current.questions.map((item, index) => index === questionIndex ? { ...updated, sourceFileIndex: fileIndex,
+            answerIndex: updated.options.indexOf(correctAnswer), keep: item.keep,
+            ...(updated.sourcePage === item.sourcePage ? { pdfImage: item.pdfImage } : {}) } : item) } : current);
+        setRevision(undefined);
+        return;
+      }
       if ("activity" in result) {
         if (isChallenge || result.activity.type !== activityType) throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
-        sourceUrls.current = files.map(file => URL.createObjectURL(file.slice(0, file.size, "application/pdf")));
+        if (!sourceUrls.current.length) sourceUrls.current = files.map(file => URL.createObjectURL(file.slice(0, file.size, "application/pdf")));
         setTitle(result.activity.title);
         setReview({ ...result, activity: { ...result.activity, units: result.activity.units.map(unit => ({ ...unit, keep: true })) } });
+        setRevision(undefined);
         return;
       }
       if (activityType !== "quiz") throw { code: "PDF_REVIEW_STREAM_INTERRUPTED", statusCode: 502 };
@@ -152,12 +173,13 @@ export function TeacherPdfReview(props: Props) {
         total !== Math.floor(count / files.length) + Number(index < count % files.length))) {
         throw { code: "PDF_REVIEW_INCOMPLETE", statusCode: 422 };
       }
-      sourceUrls.current = files.map(file => URL.createObjectURL(file.slice(0, file.size, "application/pdf")));
+      if (!sourceUrls.current.length) sourceUrls.current = files.map(file => URL.createObjectURL(file.slice(0, file.size, "application/pdf")));
       const { readingText, questions, ...sourceDetails } = result;
       setReadingText(readingText);
       setReview({ ...sourceDetails, questions: questions.map(({ correctAnswer, ...question }) => ({
         ...question, answerIndex: question.options.indexOf(correctAnswer), keep: true,
       })) });
+      setRevision(undefined);
     } catch (cause) {
       if (!request.signal.aborted) {
         setError(generationError(cause as ApiError, t, locale));
@@ -278,11 +300,11 @@ export function TeacherPdfReview(props: Props) {
   }
 
   return (
-    <Modal open onOpenChange={open => { if (!open && status !== "saving" && !uploadingAudio) onClose(); }}
+    <TeacherScreen open onOpenChange={open => { if (!open && status === "idle" && !uploadingAudio) onClose(); }}
       title={isChallenge ? t("Tạo câu hỏi thử thách từ PDF", "Generate challenge questions from PDF") : t("Tạo bài ôn từ PDF", "Create a review from PDF")} closeLabel={t("Đóng", "Close")} wide closeOnly>
       <div className="grid min-w-0">
         <form onSubmit={event => {
-          if (!review) return void generate(event);
+          if (!review || revision) return void generate(event);
           event.preventDefault();
           void save(false);
         }}
@@ -337,6 +359,9 @@ export function TeacherPdfReview(props: Props) {
                   {!isChallenge && <>
                     {question.pdfImage && <img src={question.pdfImage} className="max-h-64 max-w-full rounded-lg object-contain" alt={t(`Ảnh cắt từ trang ${question.sourcePage}`, `Crop from page ${question.sourcePage}`)} />}
                     <div className="flex flex-wrap gap-2 text-sm">
+                      {!revision && <button type="button" className="secondary" disabled={status !== "idle"} onClick={() => setRevision({ index, instructions: "" })}>
+                        {t("Chỉnh câu bằng AI", "Revise question with AI")}
+                      </button>}
                       <button type="button" className="secondary" onClick={() => setCropIndex(index)}>{t(question.pdfImage ? "Cắt lại ảnh" : "Xem và cắt ảnh từ PDF", question.pdfImage ? "Crop again" : "Preview and crop image from PDF")}</button>
                       {question.pdfImage && <button type="button" className="secondary" onClick={() => updateQuestion(index, { pdfImage: undefined })}>{t("Bỏ ảnh", "Remove image")}</button>}
                     </div>
@@ -354,8 +379,13 @@ export function TeacherPdfReview(props: Props) {
               }}
               options={options} onChange={setOptions} onAddFiles={addFiles} onRemoveFile={removeFile} />
           )}
+          {revision && <label className={labelClass}>
+            {revision.index === undefined ? t("Yêu cầu soạn lại bài", "Instructions for the new review") : t(`Yêu cầu chỉnh câu ${revision.index + 1}`, `Instructions for question ${revision.index + 1}`)}
+            <textarea className={fieldClass} rows={2} maxLength={600} value={revision.instructions}
+              onChange={event => setRevision({ ...revision, instructions: event.target.value })} />
+          </label>}
           {!entitlement && <p role="status" className="text-sm text-ink-muted">{creditError ? <button type="button" className="secondary" onClick={refreshCredits}>{t("Tải lại hạn mức", "Retry loading plan limits")}</button> : t("Đang tải hạn mức gói…", "Loading plan limits…")}</p>}
-          <PdfCreditSummary estimate={!review ? estimate : undefined} balance={entitlement} credits={review?.credits} approved={creditApproved} onApprove={setCreditApproved} />
+          <PdfCreditSummary estimate={!review || revision ? estimate : undefined} balance={entitlement} credits={revision ? undefined : review?.credits} approved={creditApproved} onApprove={setCreditApproved} />
           {status !== "generating" && events.length > 0 && <details className="rounded-lg border border-line bg-canvas/60" open={generationFailed ? true : undefined}>
             <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">{t("Nhật ký tạo đề", "Review activity")}</summary>
             <PdfReviewLog events={events} fileNames={fileNames} practice={activityType !== "quiz"} />
@@ -371,14 +401,23 @@ export function TeacherPdfReview(props: Props) {
           </p>}
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-lavender pt-4">
             {status === "idle" && !review && !generationFailed && <KaZhenMascot size={64} className="mr-auto" />}
-            <button ref={submitButton} type="submit" className={review && !isChallenge && props.allowPublish ? "secondary min-h-11" : "primary min-h-11"} disabled={status !== "idle" || (review ? !canSave : !files.length || !entitlement || !!estimate?.enabled && !creditApproved)}>
-              {status === "saving" ? t("Đang lưu…", "Saving…") : review ? (isChallenge ? t("Thêm vào thử thách", "Add to challenge") : t("Lưu bản nháp", "Save draft")) : entitlement?.enabled && !estimate ? t("Ước tính AI Credits", "Estimate AI Credits") : activityType === "quiz" ? t("AI tạo câu hỏi", "Generate questions") : t("AI tạo bài ôn", "Generate review")}
+            {review && !revision && <button type="button" className="secondary" disabled={status !== "idle" || uploadingAudio} onClick={() => setRevision({ instructions: "" })}>{t("Soạn lại bằng AI", "Regenerate with AI")}</button>}
+            {revision && <button type="button" className="secondary" onClick={() => { setRevision(undefined); setError(""); }}>{t("Hủy chỉnh sửa AI", "Cancel AI revision")}</button>}
+            <button ref={submitButton} type="submit" className={!revision && review && !isChallenge && props.allowPublish ? "secondary min-h-11" : "primary min-h-11"}
+              disabled={status !== "idle" || (review && !revision ? !canSave : !files.length || !entitlement?.enabled ||
+                !!estimate && (!creditApproved || (!requestKey.current && (!estimate.canReserve || entitlement.frozen || entitlement.available < estimate.estimate.maximum))))}>
+              {status === "saving" ? t("Đang lưu…", "Saving…") : review && !revision
+                ? (isChallenge ? t("Thêm vào thử thách", "Add to challenge") : t("Lưu bản nháp", "Save draft"))
+                : !estimate ? t("Ước tính AI Credits", "Estimate AI Credits") : revision ? t("Thực hiện với AI", "Continue with AI")
+                  : activityType === "quiz" ? t("AI tạo câu hỏi", "Generate questions") : t("AI tạo bài ôn", "Generate review")}
             </button>
-            {review && !isChallenge && props.allowPublish && <button type="button" className="primary min-h-11" disabled={status !== "idle" || !canSave} onClick={() => void save(true)}>{t("Lưu và xuất bản", "Save and publish")}</button>}
+            {review && !revision && !isChallenge && props.allowPublish && <button type="button" className="primary min-h-11" disabled={status !== "idle" || !canSave} onClick={() => void save(true)}>{t("Lưu và xuất bản", "Save and publish")}</button>}
           </div>
         </form>
-        {status === "generating" && <PdfReviewLoading stage={stage} events={events} verified={verified} count={count} fileNames={fileNames} onCancel={cancelGeneration} practice={activityType !== "quiz"} />}
+        {status === "generating" && <PdfReviewLoading stage={stage} events={events} verified={verified} count={revision?.index === undefined ? count : 1}
+          fileNames={revision?.index === undefined ? fileNames : [fileNames[quiz?.questions[revision.index]?.sourceFileIndex ?? 0]!]}
+          onCancel={cancelGeneration} practice={activityType !== "quiz"} />}
       </div>
-    </Modal>
+    </TeacherScreen>
   );
 }

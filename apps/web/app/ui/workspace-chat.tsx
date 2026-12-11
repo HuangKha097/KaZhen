@@ -1,5 +1,6 @@
 "use client";
 import { ChatMarkdown } from "./chat-markdown";
+import { TutorEnergy } from "./credit-balances";
 
 import { useSession } from "@clerk/nextjs";
 import { BarChart3, BookOpen, ChevronRight, Copy, FileText, GraduationCap, Info, Send, Sparkles, Square, X } from "lucide-react";
@@ -49,7 +50,7 @@ export function WorkspaceChat() {
 }
 
 function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; authenticated: boolean; authReady: boolean }) {
-  const { t, profile, entitlement, updateTutorCredits } = useUi();
+  const { t, profile, entitlement, updateTutorCredits, creditError, refreshCredits } = useUi();
   const pathname = usePathname();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
@@ -296,11 +297,6 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
     : submitting || pending ? t("Đang kiểm tra tin nhắn…", "Checking the message…") : "";
   const visibleRole = role ?? profile?.role ?? "student";
   const remaining = usage?.credits?.available ?? usage?.remaining;
-  const useText = remaining === undefined ? t("AI Tutor", "AI Tutor")
-    : usage?.paidCreditFrozen ? t(`Credit trả phí tạm khóa · ${remaining} lượt độc lập`, `Paid credits held · ${remaining} independent turns`)
-    : usage?.paid ? t(`AI Tutor · còn ${remaining} lượt`, `AI Tutor · ${remaining} left`)
-      : !usage?.trialGranted && !remaining ? t("AI Tutor · xác minh email", "AI Tutor · verify email")
-        : t(`AI Tutor: còn ${remaining} lượt trải nghiệm`, `AI Tutor: ${remaining} trial turns left`);
 
   return <div className="workspace-chat" onKeyDown={event => {
     if (open && event.key === "Escape" && !composing.current) { event.stopPropagation(); close(); }
@@ -323,9 +319,13 @@ function ChatPanel({ getToken, authenticated, authReady }: { getToken: Token; au
           <h2 id={`${panelId}-title`}>KaZhen AI</h2>
           <p>{t("Trợ lý học tiếng Trung của bạn", "Your Chinese learning assistant")}</p>
         </div>
-        {authenticated && <span className="chat-quota" title={useText}><Sparkles size={16} />{useText}</span>}
         <button ref={closeButton} type="button" className="chat-icon-button" aria-label={t("Đóng khung chat", "Close chat panel")} onClick={close}><X size={22} /></button>
       </header>
+      {authenticated && !sessionExpired && <div className="chat-energy">
+        {usage?.credits ? <TutorEnergy entitlement={usage} />
+          : creditError ? <button type="button" className="text-xs underline" onClick={refreshCredits}>{t("Tải lại hạn mức", "Retry loading allowance")}</button>
+            : <p className="text-xs text-ink-muted" role="status">{t("Đang tải hạn mức…", "Loading allowance…")}</p>}
+      </div>}
       {retention && <p className="chat-retention"><Info size={17} /> <span>{t("Tin nhắn sẽ được xóa sau", "Messages are deleted after")} <strong>{retention} {t("ngày", "days")}</strong>.</span></p>}
       {authenticated && ["lesson", "practice", "assessment"].includes(context.page) && <p className="chat-context">
         {context.page === "lesson" ? t("Ngữ cảnh: bài học đang mở", "Context: current lesson")

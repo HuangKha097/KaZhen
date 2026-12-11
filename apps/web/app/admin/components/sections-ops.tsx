@@ -25,7 +25,7 @@ import {
   Webhook,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { formatCredit } from "../../ui/credit-balances";
+import { formatCredit, RemainingEnergy } from "../../ui/remaining-energy";
 import { CreditMonitor } from "./credit-monitor";
 import {
   adminReads,
@@ -544,12 +544,13 @@ export function AiSection({
                 </dd>
               </div>
             </dl>
-            <p>{locale === "vi" ? "Tạm giữ / đóng băng" : "Reserved / frozen"} · {detail.entitlement.credits.reserved} / {detail.entitlement.credits.frozen}</p>
+            <RemainingEnergy {...detail.entitlement.credits} unit="turn" locale={locale}
+              label={locale === "vi" ? "Lượt Trợ lý AI" : "AI Chatbot Quota"} t={(vi, en) => locale === "vi" ? vi : en} />
             {detail.pdf && <div className="space-y-1 border-t border-line pt-3">
               <h3 className="font-semibold">{locale === "vi" ? "Credit soạn bài PDF" : "PDF generation credits"} · {detail.pdf.period}</h3>
-              {detail.pdf.configured ? <p>{formatCredit(detail.pdf.available, locale, true)} {locale === "vi" ? "khả dụng" : "available"} · {formatCredit(detail.pdf.used, locale, true)} / {formatCredit(detail.pdf.granted, locale, true)} {locale === "vi" ? "đã dùng / được cấp" : "used / granted"}</p>
+              {detail.pdf.configured ? <RemainingEnergy {...detail.pdf} frozen={detail.pdf.frozenAmount} unit="credit" locale={locale}
+                label={locale === "vi" ? "Credit soạn bài AI" : "AI Lesson Credits"} t={(vi, en) => locale === "vi" ? vi : en} />
                 : <p>{locale === "vi" ? "Chưa cấu hình hạn mức" : "Allowance not configured"}</p>}
-              <p>{locale === "vi" ? "Tạm giữ / đóng băng" : "Reserved / frozen"} · {formatCredit(detail.pdf.reserved, locale, true)} / {formatCredit(detail.pdf.frozenAmount, locale, true)}</p>
             </div>}
 
             {hasPerm("admin.ai.manage") && (

@@ -1,11 +1,13 @@
 import { HttpException } from "@nestjs/common";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 
 export const PDF_REVIEW_MAX_BYTES = 25 * 1024 * 1024;
 export const PDF_REVIEW_MAX_FILES = 3;
 export const PDF_UPLOAD_MAX_FILES = 4;
 export const PDF_REVIEW_MAX_QUESTIONS = 50;
 export const PDF_REVIEW_MAX_READING_CHARS = 18_000;
+export const PDF_REVIEW_JOB_TIMEOUT_MS = 4 * 60 * 60_000;
 const OCR_MAX_EDGE = 1_800;
 
 export interface ReviewPage {
@@ -81,13 +83,17 @@ async function withReviewPdf<Result>(
   }
 }
 
-async function rasterPage(doc: PdfDocument, page: PdfPage, maxEdge = OCR_MAX_EDGE) {
+async function rasterPage(doc: PdfDocument, page: PdfPage, maxEdge = OCR_MAX_EDGE, withoutText = false) {
   const original = page.getViewport({ scale: 1 });
   const viewport = page.getViewport({ scale: Math.min(2, maxEdge / Math.max(original.width, original.height)) });
   const factory = doc.canvasFactory as PdfCanvasFactory;
   const target = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
   try {
-    await page.render({ canvas: target.canvas, viewport }).promise;
+    const { OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const textPaint = new Set([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
+    await page.render({ canvas: target.canvas, viewport,
+      ...(withoutText ? { operationsFilter: (index: number, operators: { fnArray: number[] }) => !textPaint.has(operators.fnArray[index]!) } : {}),
+    }).promise;
     return target.canvas.toBuffer("image/jpeg", 86);
   } finally {
     factory.destroy(target);
@@ -148,6 +154,7 @@ export async function extractReviewPages(
     const visualPages: number[] = [];
     const unreadVisualPages: number[] = [];
     const meaningfulVisualPages = new Set<number>();
+    const inspectedVisualPages = new Set<number>();
     let extractedChars = 0;
     let ocrError: HttpException | undefined;
     const report = (page: number, stage: PdfPageProgress["stage"]) => onPage?.({
@@ -175,6 +182,10 @@ export async function extractReviewPages(
       }
     }
 
+    if (requireCoverage && meaningfulVisualPages.size && !inspectImage) {
+      for (const page of meaningfulVisualPages) report(page, "image-skipped");
+      throw pdfReviewError("VISION_REQUIRED", "Complete PDF analysis requires a configured local vision model for the illustrated pages.", 503);
+    }
     const substantialText = sufficientTextPages === undefined ? 0 : new Set(pages.flatMap(page => {
       const text = cleanSource(page.text);
       return text.length >= 48 || (text.match(/\p{Script=Han}/gu)?.length ?? 0) >= 15 ? [text] : [];
@@ -204,6 +215,7 @@ export async function extractReviewPages(
       const preferred = spreadPages(eligible.filter(page => visualCue.test(page.text)), visualLimit);
       const preferredPages = new Set(preferred.map(page => page.page));
       const sampled = spreadPages(eligible.filter(page => !preferredPages.has(page.page)), visualLimit * 3);
+      const decorativeLayers = new Set<string>();
       let attempts = 0;
       for (const source of [...preferred, ...sampled]) {
         if (attempts >= visualLimit) break;
@@ -217,13 +229,25 @@ export async function extractReviewPages(
           if (!hasImage && operators.filter(op => op === OPS.constructPath).length < 6) continue;
           attempts++;
           report(source.page, "image");
-          const description = cleanSource(await inspectImage(await rasterPage(doc, page, 960), signal)).slice(0, 950);
+          // Classify the visual layer separately so native lesson text cannot turn repeated decoration into a figure.
+          const visualLayer = await rasterPage(doc, page, 960, true);
+          const layer = createHash("sha256").update(visualLayer).digest("hex");
+          let description = decorativeLayers.has(layer) ? "NONE"
+            : cleanSource(await inspectImage(requireCoverage ? visualLayer : await rasterPage(doc, page, 960), signal)).slice(0, 950);
+          if (requireCoverage && description && !/^NONE[.!]?$/iu.test(description)) {
+            const labelled = await rasterPage(doc, page, 960);
+            if (!labelled.equals(visualLayer)) description = cleanSource(await inspectImage(labelled, signal)).slice(0, 950);
+          }
+          if (!description) throw pdfReviewError("VISION_OUTPUT", "The local vision model did not return an assessment.", 502);
+          if (/^NONE[.!]?$/iu.test(description)) decorativeLayers.add(layer);
+          inspectedVisualPages.add(source.page);
           if (description && !/^NONE[.!]?$/iu.test(description)) { source.visual = description; visualPages.push(source.page); }
         } catch (error) {
           signal.throwIfAborted();
           if (!(error instanceof HttpException)) throw error;
           unreadVisualPages.push(source.page);
           report(source.page, "image-skipped");
+          if (requireCoverage) throw error;
           if (error.getStatus() === 503 || error.getStatus() === 504) break;
         } finally {
           page.cleanup();
@@ -233,7 +257,7 @@ export async function extractReviewPages(
 
     const skippedPages = pages.filter(page => !page.visual && !hasText(page.text)).map(page => page.page);
     if (requireCoverage) {
-      for (const page of meaningfulVisualPages) if (!inspectImage || skippedPages.includes(page)) {
+      for (const page of meaningfulVisualPages) if (!inspectedVisualPages.has(page)) {
         if (!unreadVisualPages.includes(page)) unreadVisualPages.push(page);
       }
     }

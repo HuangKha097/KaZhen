@@ -9,8 +9,20 @@ export const QUESTIONS_PER_CALL = 5;
 
 type DraftBatch = { pages: SourcePage[]; quotas: number[] };
 
-function sourceExcerpt(text: string, budget: number, terms: string[]) {
+function sourceExcerpt(text: string, budget: number, terms: string[]): string {
   if (text.length <= budget) return text;
+  const imageLabel = "Image observations: ";
+  const nativeLabel = "\nPage text: ";
+  const split = text.indexOf(nativeLabel);
+  const contentBudget = budget - imageLabel.length - nativeLabel.length;
+  if (text.startsWith(imageLabel) && split >= 0 && contentBudget >= 72) {
+    const visual = text.slice(imageLabel.length, split);
+    const native = text.slice(split + nativeLabel.length);
+    let nativeBudget = Math.min(native.length, Math.ceil(contentBudget * 0.6));
+    const visualBudget = Math.min(visual.length, contentBudget - nativeBudget);
+    nativeBudget = Math.min(native.length, contentBudget - visualBudget);
+    return imageLabel + sourceExcerpt(visual, visualBudget, terms) + nativeLabel + sourceExcerpt(native, nativeBudget, terms);
+  }
   const prefixLength = Math.floor(budget * 0.45);
   const separator = "\n[…]\n";
   const restLength = budget - prefixLength - separator.length;
@@ -25,7 +37,7 @@ function sourceExcerpt(text: string, budget: number, terms: string[]) {
 function selectRepresentativePages(pages: SourcePage[], limit: number, terms: string[]) {
   if (pages.length <= limit) return pages;
   const ranked = pages.map(page => {
-    const text = cleanSource(page.text).toLowerCase();
+    const text = cleanSource([page.text, ...(page.knowledge ?? [])].join("\n")).toLowerCase();
     const matches = terms.filter(term => text.includes(term)).length;
     return { page, score: matches * 1_000 + Math.min(text.length, 600) };
   });
@@ -94,18 +106,28 @@ export function planSourceBatches(pages: SourcePage[], quotas: number[], require
     }
   }
   return batches.map(({ pages: group, quotas }) => {
-    const batch = sampleBatchPages(group, quotas, compact ? COMPACT_PAGES_PER_BATCH : PAGES_PER_BATCH, terms);
     const questions = quotas.reduce((total, quota) => total + quota, 0);
+    const hasKnowledge = group.some(page => page.knowledge?.length);
+    const limit = compact ? COMPACT_PAGES_PER_BATCH : PAGES_PER_BATCH;
+    const batch = sampleBatchPages(group, quotas, hasKnowledge ? Math.min(limit, questions * 2) : limit, terms);
     let remainingChars = compact ? Math.min(MODEL_SOURCE_CHARS, 2_400 + 600 * questions) : MODEL_SOURCE_CHARS;
-    const sources = new Map<number, string>();
+    const sources = new Map<number, { text: string; knowledge?: string[] }>();
     // Give every page space in the prompt, and share unused space from short pages.
-    const byLength = [...batch].sort((a, b) => a.text.length - b.text.length);
+    const size = (page: SourcePage) => page.text.length + (page.knowledge?.join("\n").length ?? 0);
+    const byLength = [...batch].sort((a, b) => size(a) - size(b));
     for (const [index, page] of byLength.entries()) {
       const budget = Math.floor(remainingChars / (byLength.length - index));
-      const excerpt = sourceExcerpt(page.text, budget, terms).replace(/[\uD800-\uDBFF]$/u, "").trimEnd();
-      sources.set(page.sourceId, excerpt);
-      remainingChars -= excerpt.length;
+      const knowledge: string[] = [];
+      let knowledgeChars = 0;
+      const score = (point: string) => terms.filter(term => point.toLowerCase().includes(term)).length;
+      for (const point of [...(page.knowledge ?? [])].sort((a, b) => score(b) - score(a))) {
+        if (knowledgeChars + point.length + 1 > Math.floor(budget / 2)) continue;
+        knowledge.push(point); knowledgeChars += point.length + 1;
+      }
+      const excerpt = sourceExcerpt(page.text, budget - knowledgeChars, terms).replace(/[\uD800-\uDBFF]$/u, "").trimEnd();
+      sources.set(page.sourceId, { text: excerpt, ...(page.knowledge ? { knowledge } : {}) });
+      remainingChars -= excerpt.length + knowledgeChars;
     }
-    return { quotas, pages: batch.map(page => ({ ...page, text: sources.get(page.sourceId)! })) };
+    return { quotas, pages: batch.map(page => ({ ...page, ...sources.get(page.sourceId)! })) };
   });
 }

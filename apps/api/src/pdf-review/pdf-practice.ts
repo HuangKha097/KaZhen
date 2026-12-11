@@ -182,7 +182,7 @@ export async function generatePdfPractice(
           const response = JSON.parse(await validate({ max_tokens: 150 + checkedUnits.length * 50,
             chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" },
             messages: [{ role: "system", content: practiceValidationPrompt }, { role: "user", content: JSON.stringify({
-              type, requirements, units: checkedUnits, sources: batch.pages.map(page => ({ page: page.page, fileIndex: page.fileIndex, text: page.text })) }) }] }));
+              type, language, requirements, units: checkedUnits, sources: batch.pages.map(page => ({ page: page.page, fileIndex: page.fileIndex, text: page.text })) }) }] }));
           if (!Array.isArray(response.checks)) throw new Error();
           checks = response.checks;
         } catch { throw pdfReviewError("VALIDATION", "Local validation could not verify the activity.", 422); }

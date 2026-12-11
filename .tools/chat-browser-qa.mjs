@@ -23,9 +23,10 @@ const mock = {
     const listeners=new Set();
     window.setChatQaSession=id=>{session=id?makeSession(id):null;listeners.forEach(notify=>notify());};
     const subscribe=notify=>{listeners.add(notify);return()=>listeners.delete(notify);};
-    export const useSession=()=>({session:useSyncExternalStore(subscribe,()=>session),isLoaded:true});`,
+    export const useSession=()=>({session:useSyncExternalStore(subscribe,()=>session),isLoaded:true});
+    export const useAuth=()=>({getToken:async()=>session?.id,userId:session?.id,isLoaded:true});`,
   "routing.js": "const params=new URLSearchParams(location.search); export const usePathname=()=>params.has('practice')?'/practice':'/'; export const useSearchParams=()=>params;",
-  "ui.js": "import {useState} from 'react';const t=(vi)=>vi;const profile={role:'student'};export const useUi=()=>{const[entitlement,updateTutorCredits]=useState(null);return{t,profile,entitlement,updateTutorCredits};};",
+  "ui.js": "import {useState} from 'react';const t=(vi)=>vi;const profile={role:'student'};export const useUi=()=>{const[entitlement,updateTutorCredits]=useState(null);return{t,locale:'vi',profile,entitlement,updateTutorCredits};};",
   "image.js": "import React from 'react'; export default function Image({unoptimized,...props}) { return React.createElement('img',props); }",
   "link.js": "import React from 'react'; export default function Link(props) { return React.createElement('a',props); }",
   "entry.js": `import React from 'react'; import {createRoot} from 'react-dom/client'; import {WorkspaceChat} from ${JSON.stringify(component.replaceAll("\\", "/"))}; createRoot(document.getElementById('root')).render(React.createElement(WorkspaceChat));`,
@@ -34,7 +35,8 @@ const mock = {
 };
 await Promise.all(Object.entries(mock).map(([name, content]) => writeFile(file(name), content)));
 const state = { history: [], submissions: 0, phase: "THINKING", failure: false, expired: false };
-const entitlement = { paid: false, trialGranted: true, remaining: 5, upgrade: null };
+const entitlement = { paid: false, trialGranted: true, remaining: 5, upgrade: null, plan: { id: "free", expiresAt: null },
+  credits: { available: 5, granted: 5, used: 0, reserved: 0, frozen: 0, bonus: 0, total: 5, remaining: 5, resetsAt: null } };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   const json = (code, value, headers = {}) => {
@@ -148,6 +150,8 @@ try {
   await waitFor(() => js(`!!${open}`));
   await js(`${open}.click()`);
   await waitFor(() => js("document.querySelectorAll('.chat-suggestions button').length===4"));
+  await waitFor(() => js("document.querySelector('.chat-energy [role=progressbar]')?.getAttribute('aria-valuenow') === '100'"));
+  assert.match(await js("document.querySelector('.chat-energy [role=progressbar]').getAttribute('aria-valuetext')"), /5\/5 lượt/);
   for (const width of [1280, 390, 320]) {
     await cdp("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: false });
     assert(await js("(()=>{const r=document.querySelector('.chat-panel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0})()"));

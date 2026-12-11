@@ -4,7 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import { fetchClassReviewResults } from "./practice-api";
 import { useUi } from "./ui-provider";
-import { Modal } from "./ui/modal";
+import { TeacherScreen } from "./teacher/workspace-route";
 import { LoadingState } from "./ui/loading-state";
 import { AppIcon } from "./ui/app-icon";
 
@@ -35,7 +35,7 @@ export function TeacherReviewResults({ lesson, onClose }: { lesson: { id: string
   const score = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const changePage = (value: number) => { setResult(null); setPage(value); };
   return (
-    <Modal open onOpenChange={open => { if (!open) onClose(); }} title={t("Kết quả ôn tập của lớp", "Class assignment results")} subtitle={lesson.title} closeLabel={t("Đóng", "Close")} wide>
+    <TeacherScreen open onOpenChange={open => { if (!open) onClose(); }} title={t("Kết quả ôn tập của lớp", "Class assignment results")} subtitle={lesson.title} closeLabel={t("Đóng", "Close")} wide>
       {!result ? <LoadingState label={t("Đang tải kết quả…", "Loading results…")} /> : result === "error" ? (
         <div role="alert" className="space-y-3">
           <p className="text-sm text-red-800">{t("Không tải được kết quả ôn tập.", "Unable to load the assignment results.")}</p>
@@ -62,6 +62,6 @@ export function TeacherReviewResults({ lesson, onClose }: { lesson: { id: string
           <button type="button" className="secondary" disabled={page >= result.meta.totalPages} onClick={() => changePage(page + 1)}>{t("Sau", "Next")} <AppIcon name="forward" size={16} /></button>
         </nav>
       )}
-    </Modal>
+    </TeacherScreen>
   );
 }

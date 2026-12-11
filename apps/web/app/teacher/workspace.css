@@ -1,0 +1,91 @@
+.workspace--teacher {
+  --teacher-panel: #fffaf5;
+  --teacher-line: #e8cfc1;
+  --teacher-muted: #72594b;
+}
+.workspace--teacher .workspace-main { width: 100%; max-width: 112rem; padding: 1.3rem clamp(1rem, 2.6vw, 3.25rem) 3rem; }
+.workspace--teacher .workspace-header { height: 4.25rem; border-bottom: 1px solid var(--teacher-line); background: rgb(255 249 244 / 96%); }
+.workspace.workspace--teacher:not(.workspace--learner) .workspace-header-inner { max-width: none; width: 100%; margin-inline: 0; padding-inline: clamp(.25rem, 1vw, 1rem); }
+.workspace--teacher .workspace-sidebar { background: rgb(250 235 221 / 88%); border-right: 1px solid var(--teacher-line); padding-top: 1.25rem; }
+.workspace--teacher .workspace-navigation { gap: .3rem; margin-top: 2.3rem; }
+.workspace--teacher .workspace-nav-item { min-height: 3.35rem; border-radius: .8rem; }
+.workspace--teacher .workspace-sidebar .workspace-nav-selection { inset: 0; border-radius: inherit; background: var(--teacher-panel); }
+.workspace--teacher .workspace-nav-selection::before, .workspace--teacher .workspace-nav-selection::after { display: none; }
+#teacher-breadcrumb { min-width: 0; flex: 1; }
+.teacher-crumb ol, .teacher-actions, .teacher-counts, .teacher-filters, .teacher-screen-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.teacher-credit { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; padding: 0 .4rem; color: var(--color-forest); font-size: .82rem; }
+.teacher-credit > span:first-child { font-size: .68rem; font-weight: 750; }
+.teacher-crumb ol { gap: .35rem .8rem; font-size: .84rem; }
+.teacher-crumb li { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teacher-crumb li + li::before { content: "/"; margin-right: .8rem; color: var(--teacher-muted); }
+.teacher-crumb a:hover { text-decoration: underline; }
+.teacher-crumb [aria-current] { font-weight: 750; }
+.workspace--teacher .workspace-content > * + * { margin-top: 1.2rem; }
+.workspace--teacher .teacher-intro h1, .teacher-record-title { font-size: clamp(1.65rem, 2.5vw, 2.25rem); line-height: 1.15; font-weight: 800; letter-spacing: -.035em; }
+.workspace--teacher :is(.teacher-panel, .teacher-screen) { min-width: 0; overflow-wrap: anywhere; }
+.teacher-panel [hidden], .workspace--teacher [hidden] { display: none !important; }
+.teacher-panel :is(.surface,.shadow-card,.content-card), .teacher-compose, .teacher-screen, .teacher-empty {
+  border: 1px solid var(--teacher-line); border-radius: 1rem; background-color: var(--teacher-panel); box-shadow: 0 3px 10px rgb(119 61 23 / 5%);
+}
+.teacher-panel :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select) { max-width: 100%; min-width: 0; }
+.teacher-panel :is(button,a,select):focus-visible, .teacher-crumb a:focus-visible { outline: 2px solid var(--color-forest); outline-offset: 2px; }
+.teacher-panel .ux-sticky-bar { position: static; }
+.teacher-panel :is(.primary,.secondary), .teacher-screen-footer button { min-height: 2.65rem; border-radius: .65rem; }
+.teacher-panel :is(.primary,.secondary) { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+.teacher-panel .secondary { background: #fffaf6; border: 1px solid var(--teacher-line); }
+.teacher-library { display: grid; gap: 1rem; }
+.teacher-counts button, .teacher-status { display: inline-flex; align-items:center; gap: .4rem; padding: .3rem .75rem; border-radius: 2rem; font-size: .8rem; font-weight: 700; }
+.teacher-counts button { min-height: 2.5rem; padding-inline: 1rem; background: #f4e7dc; }
+[data-status="published"]:is(.teacher-status,.teacher-counts button) { color: #265934; background: #e6f1df; }
+[data-status="draft"]:is(.teacher-status,.teacher-counts button) { color: #824711; background: #ffedca; }
+[data-status="archived"]:is(.teacher-status,.teacher-counts button) { color: #514842; background: #eee7e3; }
+.teacher-counts button[data-status][aria-pressed="true"] { background: var(--color-forest); color: white; }
+.teacher-compose { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.15rem 1.4rem; }
+.teacher-compose-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; color: var(--color-forest); background: var(--color-peach); }
+.teacher-compose h2,.teacher-screen-heading h2 { font-size: 1.18rem; font-weight: 800; }
+.teacher-compose p,.teacher-screen-heading p { font-size: .9rem; color: var(--teacher-muted); }
+.teacher-compose .teacher-actions { margin-left: auto; }
+.teacher-section-title { border-inline-start: 4px solid var(--color-forest); padding-left: .75rem; margin-top: .6rem; font-size: 1.45rem; font-weight: 800; line-height: 1.2; }
+.teacher-search,.teacher-filters select,.teacher-pagination select { min-height: 2.65rem; padding: .45rem .75rem; border-radius: .7rem; border: 1px solid var(--teacher-line); background: var(--teacher-panel); font-size: .85rem; }
+.teacher-search { display: flex; gap: .65rem; align-items: center; width: min(100%,25rem); margin-right: auto; }
+.teacher-panel .teacher-search input { width: 100%; min-height: 0; padding: 0; border: 0; background: transparent; }
+.teacher-lesson-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,20rem),1fr)); gap: .85rem; }
+.teacher-lesson-card { display: flex; flex-direction: column; gap: .45rem; min-height: 0; padding: 1rem 1.25rem; }
+.teacher-lesson-card h3 { font-size: 1.04rem; font-weight: 750; line-height: 1.35; }
+.teacher-version { color: var(--teacher-muted); background: #f7ede5; padding: .15rem .5rem; border-radius: .4rem; font-size: .75rem; }
+.teacher-scope,.teacher-date,.teacher-description { color: var(--teacher-muted); font-size: .82rem; line-height: 1.45; }
+.teacher-scope { display: flex; align-items: center; gap: .4rem; }
+.teacher-lesson-card .teacher-actions { margin-top: auto; padding-top: .45rem; gap: .48rem; }
+.teacher-lesson-card .teacher-actions button { min-height: 2.5rem; font-size: .8rem; padding: .45rem .75rem; border-radius: .65rem; }
+.teacher-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.teacher-pagination nav { flex: 1 1 24rem; }
+.teacher-empty { padding: 2.5rem 1rem; display: grid; justify-items: center; gap: .75rem; text-align: center; }
+.teacher-empty h3 { font-weight: 700; }
+.teacher-screen { padding: clamp(1rem, 2vw, 2rem); }
+.teacher-screen-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--teacher-line); }
+.teacher-screen-footer { justify-content: flex-end; margin-top: 1rem; }
+.teacher-panel :is(div,section,article):has(.teacher-screen) > :not(.teacher-screen):not(:has(.teacher-screen)) { display: none; }
+.teacher-panel :is(div,section,article):has(.teacher-screen):not(.teacher-screen) { padding: 0; margin: 0; border: 0; box-shadow: none; background: transparent; }
+@media (max-width: 1023px) {
+  .workspace--teacher .workspace-header { height: auto; }
+  .workspace--teacher .workspace-header-inner { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .15rem; }
+  .workspace--teacher .workspace-mobile-brand { grid-area: 1/1; }
+  .workspace--teacher .workspace-header-actions { grid-area: 1/2; }
+  #teacher-breadcrumb { grid-column: 1/-1; }
+  .teacher-crumb ol { flex-wrap: nowrap; overflow-x: auto; padding-block: .3rem; }
+  .teacher-crumb li { flex-shrink: 0; }
+  .teacher-crumb li:not(:nth-last-child(-n+2)) { display: none; }
+  .workspace--teacher .workspace-main { padding-bottom: 6rem; }
+}
+@media (max-width: 600px) {
+  .workspace--teacher .workspace-mobile-brand .workspace-brand span { display: none; }
+  .teacher-counts { gap: .4rem; }
+  .teacher-counts button { padding-inline: .65rem; }
+  .teacher-compose { gap: .6rem; padding: 1rem; }
+  .teacher-compose-icon { display: none; }
+  .teacher-compose .teacher-actions { margin-left: 0; }
+  .teacher-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .teacher-search { width: 100%; grid-column: 1/-1; }
+  .teacher-panel .flex:has(>button) { flex-wrap: wrap; }
+  .teacher-panel .teacher-screen-heading { flex-wrap: wrap; }
+}

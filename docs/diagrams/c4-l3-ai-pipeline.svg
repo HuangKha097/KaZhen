@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg id="c4-l3-ai-pipeline-root" viewBox="0 0 1040 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-l3-ai-pipeline-title c4-l3-ai-pipeline-desc">
   <title id="c4-l3-ai-pipeline-title">Context-Aware AI Tutor &amp; PDF Lesson Generation Pipeline</title>
-  <desc id="c4-l3-ai-pipeline-desc">Local AI Tutor and Hybrid PDF use separate allowances from Plan Catalog. Hybrid PDF checks source eligibility and cached knowledge before reservation, uses Gemini draft and Local validation in the internal trial, and settles into an append-only ledger. Refund hold uses subscription lineage, and PDF adjustments require an audited Admin transaction.</desc>
+  <desc id="c4-l3-ai-pipeline-desc">Local AI Tutor and PDF authoring use separate allowances from Plan Catalog. PDF authoring estimates and reserves service credits, reuses compatible knowledge or results, drafts with Qwen or internal Gemini with Qwen fallback, validates locally and settles into an append-only ledger. Provider measurements are recorded separately from credits.</desc>
   <defs>
     <marker id="c4-l3-ai-pipeline-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#5C5149"/>
@@ -67,7 +67,7 @@
   <text x="88" y="371" fill="#5C5149" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">AUTHORING</text>
   <text x="176" y="388" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">PdfReviewService</text>
   <text x="176" y="402" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Free 2/50p · Pro 4/150p</text>
-  <text x="176" y="414" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">&lt;=9 OCR · &lt;=6 vision pages</text>
+  <text x="176" y="414" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Full coverage · decoration reuse</text>
   <rect x="392" y="128" width="256" height="128" rx="6" fill="#FFF8F2"/>
   <rect x="392" y="128" width="256" height="128" rx="6" fill="#FBE6D4" stroke="#B75022" stroke-width="1.4"/>
   <rect x="400" y="134" width="56" height="12" rx="2" fill="none" stroke="#B75022" stroke-opacity="0.55" stroke-width="0.8"/>
@@ -87,8 +87,8 @@
   <rect x="752" y="122" width="56" height="12" rx="2" fill="none" stroke="#B75022" stroke-opacity="0.55" stroke-width="0.8"/>
   <text x="780" y="131" fill="#B75022" font-size="7" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PORT 8091</text>
   <text x="864" y="148" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Qwen3.5-4B (CPU/GPU)</text>
-  <text x="864" y="162" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">ctx 8192 · 85s tutor / 420s PDF</text>
-  <text x="864" y="174" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">2-pass quiz ground-truth verify</text>
+  <text x="864" y="162" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">ctx 8192 · mmproj vision · 420s PDF</text>
+  <text x="864" y="174" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Bounded RAM · blind + source checks</text>
   <rect x="744" y="236" width="240" height="92" rx="6" fill="#FFF8F2"/>
   <rect x="744" y="236" width="240" height="92" rx="6" fill="#FFFFFF" stroke="#332D29" stroke-width="1"/>
   <rect x="752" y="242" width="56" height="12" rx="2" fill="none" stroke="#5C5149" stroke-opacity="0.55" stroke-width="0.8"/>
@@ -117,8 +117,8 @@
   <text x="784" y="526" fill="#5C5149" font-size="9" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif">OCR / Embedding</text>
   <g font-family="'Nunito Sans', system-ui, sans-serif" fill="#332D29">
     <line x1="32" y1="552" x2="1008" y2="552" stroke="#DED2C7"/>
-    <text x="32" y="580" font-size="18">Hybrid PDF — internal trial · production blocked</text>
-    <text x="32" y="600" font-size="11" fill="#5C5149">PDF_HYBRID_ENABLED=0 by default · existing Local path above remains available</text>
+    <text x="32" y="580" font-size="18">PDF lesson authoring and credit settlement</text>
+    <text x="32" y="600" font-size="11" fill="#5C5149">Qwen drafts by default · Gemini requires approved internal access · validated result reuse settles the service fee</text>
     <g fill="none" stroke="#5C5149" stroke-width="1.2" marker-end="url(#c4-l3-ai-pipeline-arrow)">
       <path d="M160 660H172"/><path d="M300 660H312"/><path d="M440 660H452"/>
       <path d="M580 660H592"/><path d="M720 660H732"/><path d="M860 660H872"/>
@@ -128,22 +128,22 @@
     <rect x="592" y="616" width="128" height="92" rx="6" fill="#F8F2EC" stroke="#1E5C7A" stroke-dasharray="5 4"/>
     <rect x="872" y="616" width="128" height="92" rx="6" fill="#FBE6D4" stroke="#B75022"/>
     <g text-anchor="middle" font-size="12" font-weight="700">
-      <text x="96" y="640">01 · PDF check</text><text x="236" y="640">02 · Qwen</text><text x="376" y="640">03 · Knowledge</text><text x="516" y="640">04 · Security</text><text x="656" y="640">05 · Gemini</text><text x="796" y="640">06 · Validator</text><text x="936" y="640">07 · Final gate</text>
+      <text x="96" y="640">01 · PDF check</text><text x="236" y="640">02 · Reserve</text><text x="376" y="640">03 · Knowledge</text><text x="516" y="640">04 · Route draft</text><text x="656" y="640">05 · Draft</text><text x="796" y="640">06 · Validator</text><text x="936" y="640">07 · Final gate</text>
     </g>
     <g text-anchor="middle" font-size="10.5" fill="#5C5149">
       <text x="96" y="668">Auth · hash · plan</text><text x="96" y="688">Cache check → quote</text>
-      <text x="236" y="668">Text / OCR / vision</text><text x="236" y="688">Exact source quotes</text>
-      <text x="376" y="668">MongoDB chunks</text><text x="376" y="688">Owner + version</text>
-      <text x="516" y="668">Approved user/hash</text><text x="516" y="688">Allowlist + quota</text>
-      <text x="656" y="668">Structured draft</text><text x="656" y="688">No PDF / System RAG</text>
-      <text x="796" y="668">Code + Local Qwen</text><text x="796" y="688">Evidence / coverage</text>
+      <text x="236" y="668">Approved ceiling</text><text x="236" y="688">Operation key</text>
+      <text x="376" y="668">Local OCR / extract</text><text x="376" y="688">Owner/hash/ver.</text>
+      <text x="516" y="668">Gemini trial gate</text><text x="516" y="688">User + hash + quota</text>
+      <text x="656" y="668">Qwen or Gemini</text><text x="656" y="688">Qwen fallback</text>
+      <text x="796" y="668">Blind solve → source</text><text x="796" y="688">Code + Local Qwen</text>
       <text x="936" y="668">Exact count + refs</text><text x="936" y="688">Save + settle</text>
       <text x="724" y="756">Selective repair · passing items retained · bounded retry</text>
     </g>
     <rect x="32" y="780" width="468" height="76" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
     <rect x="520" y="780" width="480" height="76" rx="6" fill="#FAF1E8" stroke="#DED2C7"/>
     <text x="48" y="802" font-size="12" font-weight="700">PDF Credit estimate, reservation and settlement</text>
-    <text x="48" y="822" font-size="11">Reserve approved ceiling · commit measured usage · release remainder</text>
+    <text x="48" y="822" font-size="11">Settle service + processing + generation · release remainder</text>
     <text x="48" y="842" font-size="11">Failure, cancellation or lease expiry releases the full reservation</text>
     <text x="536" y="802" font-size="12" font-weight="700">Plan Catalog, refund hold and Admin audit</text>
     <text x="536" y="822" font-size="11">Tutor turns and PDF buckets share the subscription projection</text>

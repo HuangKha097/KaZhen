@@ -4,27 +4,22 @@ import { useAuth } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import { requestApiData } from "../api-response";
 import { useUi } from "../ui-provider";
+import type { PdfCreditEntitlement } from "../_pdf-review/pdf-review-api";
+import type { Entitlement } from "./chat-api";
+import { formatCredit, RemainingEnergy } from "./remaining-energy";
 
-export function formatCredit(amount: number, locale: string, milli = false) {
-  return Number.isFinite(amount) ? (milli ? amount / 1000 : amount).toLocaleString(locale, { maximumFractionDigits: 3 }) : "—";
-}
+export { formatCredit } from "./remaining-energy";
 
 export function CreditBalances({ history = false }: { history?: boolean }) {
-  const { t, entitlement, creditError, pdfCredits, locale, refreshCredits } = useUi();
+  const { t, entitlement, creditError, pdfCredits, refreshCredits } = useUi();
   const [showHistory, setShowHistory] = useState(false);
   const tutor = entitlement?.credits;
   const pdf = pdfCredits?.enabled ? pdfCredits : null;
-  const date = (value: string) => new Date(value).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
-  return <section aria-label={t("Hạn mức AI", "AI allowances")} className="my-4 space-y-3 rounded-xl border border-line bg-surface p-4 text-sm">
-    <h2 className="font-bold text-forest">{t("Hạn mức AI", "AI allowances")}</h2>
+  return <section aria-label={t("Hạn mức AI", "AI allowances")} className="my-4 space-y-2 text-sm">
     {!tutor ? <p role="status" className="min-h-6 text-ink-muted">{creditError ? <button type="button" className="underline" onClick={refreshCredits}>{t("Tải lại hạn mức", "Retry loading allowances")}</button> : t("Đang tải hạn mức…", "Loading allowances…")}</p> : <div className={pdf ? "grid gap-4 sm:grid-cols-2" : undefined}>
-      <BalanceRow title={t("Lượt AI Tutor", "AI Tutor turns")} {...tutor} note={tutor.resetsAt
-        ? t(`Làm mới ${date(tutor.resetsAt)}`, `Resets ${date(tutor.resetsAt)}`)
-        : entitlement?.paid ? t("Chu kỳ kết thúc khi gói hết hạn", "Cycle ends when the plan expires") : t("Lượt trải nghiệm cấp một lần", "One-time trial turns")} />
+      <TutorEnergy entitlement={entitlement!} />
       {pdf && <div className="space-y-2">
-        {pdf.configured ? <BalanceRow title={t("Credit soạn bài PDF", "PDF generation credits")} {...pdf} frozen={pdf.frozenAmount} milli note={pdf.resetsAt
-          ? t(`Làm mới ${date(pdf.resetsAt)}`, `Resets ${date(pdf.resetsAt)}`) : t("Hạn mức Pro kết thúc khi gói hết hạn", "Pro allowance ends when the plan expires")} />
-          : <p className="text-ink-muted">{t("Hạn mức Credit soạn bài PDF chưa được cấu hình.", "The PDF generation allowance is not configured.")}</p>}
+        <LessonEnergy balance={pdf} />
         {history && <button type="button" aria-expanded={showHistory} onClick={() => setShowHistory(value => !value)} className="font-semibold text-forest underline underline-offset-2">{showHistory ? t("Ẩn lịch sử PDF", "Hide PDF history") : t("Lịch sử Credit PDF", "PDF credit history")}</button>}
       </div>}
     </div>}
@@ -32,18 +27,29 @@ export function CreditBalances({ history = false }: { history?: boolean }) {
   </section>;
 }
 
-function BalanceRow({ title, granted, used, available, reserved, frozen, bonus, adjusted, milli = false, note }: {
-  title: string; granted: number; used: number; available: number; reserved: number; frozen: number; bonus?: number; adjusted?: number; milli?: boolean; note: string;
-}) {
+function balanceDate(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
+}
+
+export function LessonEnergy({ balance }: { balance: PdfCreditEntitlement }) {
   const { t, locale } = useUi();
-  const amount = (value: number) => formatCredit(value, locale, milli);
-  return <div className="min-w-0 space-y-2">
-    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1"><h3 className="font-semibold">{title}</h3><span className="font-extrabold tabular-nums text-forest">{t(`${amount(available)} khả dụng`, `${amount(available)} available`)}</span></div>
-    {granted > 0 && <progress className="block h-1.5 w-full accent-forest" value={Math.min(used, granted)} max={granted} aria-label={t(`Đã dùng ${amount(used)} ${title}`, `Used ${amount(used)} ${title}`)} />}
-    <p className="text-ink-muted">{t(`Đã dùng ${amount(used)} · Được cấp ${amount(granted)}`, `${amount(used)} used · ${amount(granted)} granted`)}</p>
-    <p className="text-ink-muted">{[reserved > 0 && t(`${amount(reserved)} tạm giữ`, `${amount(reserved)} reserved`), frozen > 0 && t(`${amount(frozen)} đóng băng`, `${amount(frozen)} frozen`),
-      !!bonus && t(`${amount(bonus)} lượt bổ sung`, `${amount(bonus)} bonus turns`), !!adjusted && t(`${amount(adjusted)} điều chỉnh`, `${amount(adjusted)} adjusted`), note].filter(Boolean).join(" · ")}</p>
-  </div>;
+  if (!balance.enabled || !balance.configured) return null;
+  const reset = balance.resetsAt && balanceDate(balance.resetsAt, locale);
+  const expires = balance.expiresAt && balanceDate(balance.expiresAt, locale);
+  return <RemainingEnergy label={t("Credit soạn bài AI", "AI Lesson Credits")} unit="credit" t={t} locale={locale}
+    total={balance.total} remaining={balance.remaining} available={balance.available} frozen={balance.frozenAmount} reserved={balance.reserved}
+    note={reset ? t(`Làm mới ${reset}`, `Resets ${reset}`) : expires ? t(`Hết hạn ${expires}`, `Expires ${expires}`) : undefined} />;
+}
+
+export function TutorEnergy({ entitlement }: { entitlement: Entitlement }) {
+  const { t, locale } = useUi();
+  const { credits } = entitlement;
+  const reset = credits.resetsAt && balanceDate(credits.resetsAt, locale);
+  const expires = entitlement.plan.expiresAt && balanceDate(entitlement.plan.expiresAt, locale);
+  return <RemainingEnergy label={t("Lượt Trợ lý AI", "AI Chatbot Quota")} unit="turn" t={t} locale={locale}
+    {...credits} total={credits.total ?? credits.granted + credits.bonus} remaining={credits.remaining ?? entitlement.remaining}
+    note={reset ? t(`Làm mới ${reset}`, `Resets ${reset}`) : expires ? t(`Hết hạn ${expires}`, `Expires ${expires}`)
+      : entitlement.trialGranted ? t("Lượt trải nghiệm cấp một lần", "One-time trial turns") : t("Xác minh email để nhận lượt trải nghiệm", "Verify email to receive trial turns")} />;
 }
 
 type CreditTransaction = { kind: "GRANT" | "RESERVE" | "COMMIT" | "RELEASE" | "ADJUST"; amount: number; balance: number; at: string };
