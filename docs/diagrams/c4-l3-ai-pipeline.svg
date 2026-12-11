@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg id="c4-l3-ai-pipeline-root" viewBox="0 0 1040 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-l3-ai-pipeline-title c4-l3-ai-pipeline-desc">
   <title id="c4-l3-ai-pipeline-title">Context-Aware AI Tutor &amp; PDF Lesson Generation Pipeline</title>
-  <desc id="c4-l3-ai-pipeline-desc">Local AI Tutor and PDF authoring use separate allowances from Plan Catalog. PDF authoring estimates and reserves service credits, reuses compatible knowledge or results, drafts with Qwen or internal Gemini with Qwen fallback, validates locally and settles into an append-only ledger. Provider measurements are recorded separately from credits.</desc>
+  <desc id="c4-l3-ai-pipeline-desc">AI Tutor and PDF authoring have separate allowances. A browser tracks PDF generation across pages, reconnects by operation key, and can request explicit cancellation to release a pending reservation.</desc>
   <defs>
     <marker id="c4-l3-ai-pipeline-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
       <polygon points="0 0, 8 3, 0 6" fill="#5C5149"/>
@@ -68,6 +68,7 @@
   <text x="176" y="388" fill="#332D29" font-size="12" font-weight="700" font-family="'Nunito Sans', 'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">PdfReviewService</text>
   <text x="176" y="402" fill="#5C5149" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Free 2/50p · Pro 4/150p</text>
   <text x="176" y="414" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Full coverage · decoration reuse</text>
+  <text x="176" y="426" fill="#6E6158" font-size="8.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">Background progress and cancel by key</text>
   <rect x="392" y="128" width="256" height="128" rx="6" fill="#FFF8F2"/>
   <rect x="392" y="128" width="256" height="128" rx="6" fill="#FBE6D4" stroke="#B75022" stroke-width="1.4"/>
   <rect x="400" y="134" width="56" height="12" rx="2" fill="none" stroke="#B75022" stroke-opacity="0.55" stroke-width="0.8"/>
@@ -132,7 +133,7 @@
     </g>
     <g text-anchor="middle" font-size="10.5" fill="#5C5149">
       <text x="96" y="668">Auth · hash · plan</text><text x="96" y="688">Cache check → quote</text>
-      <text x="236" y="668">Approved ceiling</text><text x="236" y="688">Operation key</text>
+      <text x="236" y="668">Approved ceiling</text><text x="236" y="688">Owner, scope, key</text>
       <text x="376" y="668">Local OCR / extract</text><text x="376" y="688">Owner/hash/ver.</text>
       <text x="516" y="668">Gemini trial gate</text><text x="516" y="688">User + hash + quota</text>
       <text x="656" y="668">Qwen or Gemini</text><text x="656" y="688">Qwen fallback</text>

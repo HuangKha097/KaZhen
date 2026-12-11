@@ -133,6 +133,7 @@ export function ProfileView() {
 
       {activeTab === "overview" && (
         <div className="space-y-4">
+          <CreditBalances />
           <ProfileContactCard key={user?.id} />
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <section className="surface space-y-3 p-4">
@@ -186,8 +187,7 @@ export function ProfileView() {
 
       {activeTab === "teacher-application" && <TeacherApplication key={user?.id} />}
 
-      {activeTab === "overview" && <CreditBalances history />}
-      {activeTab === "payments" && <><CreditBalances history /><PaymentHistory key={user?.id} /></>}
+      {activeTab === "payments" && <PaymentHistory key={user?.id} />}
       {activeTab === "security" && (
         <section className="surface min-w-0 overflow-x-auto p-4 sm:p-6">
           <h2 className="mb-4 text-xl font-black">{t("Cài đặt bảo mật", "Security settings")}</h2>

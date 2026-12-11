@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { EventEmitter } from 'node:events';
 import { Writable } from 'node:stream';
 import { test } from 'node:test';
 import { v2 as cloudinary } from 'cloudinary';
@@ -18,6 +19,7 @@ import { ChallengePdfReviewController } from '../dist/challenges/challenge-pdf-r
 import { ChallengesService } from '../dist/challenges/challenges.service.js';
 import { PdfReviewController } from '../dist/lessons/pdf-review.controller.js';
 import { PdfReviewService } from '../dist/pdf-review/pdf-review.service.js';
+import { writePdfReviewStream } from '../dist/pdf-review/pdf-review-stream.js';
 import { PracticeAttemptsController } from '../dist/practice/practice.controller.js';
 import { PracticeService } from '../dist/practice/practice.service.js';
 
@@ -25,6 +27,56 @@ const first = 'Li Ming studies Chinese every Monday.';
 const second = 'Wang Fang reads Chinese books on Saturday.';
 const scanned = 'Zhang Wei writes Chinese characters on Wednesday.';
 const version = '0123456789abcdef01234567';
+
+test('closing the NDJSON viewer leaves an accepted PDF job running', async () => {
+  const response = new EventEmitter();
+  const written = [];
+  response.writeHead = () => {};
+  response.write = line => written.push(JSON.parse(line));
+  response.end = () => assert.fail('a closed viewer must not receive an end frame');
+  const gate = Promise.withResolvers();
+  let finished = false;
+  const stream = writePdfReviewStream(response, async (signal, progress) => {
+    await gate.promise;
+    signal.throwIfAborted();
+    progress({ type: 'check', batch: 1, total: 1, reviewed: 1 });
+    finished = true;
+    return { questions: [] };
+  });
+  assert.deepEqual(written, [{ type: 'ready' }]);
+  response.emit('close');
+  gate.resolve();
+  await stream;
+  assert.equal(finished, true);
+  assert.deepEqual(written, [{ type: 'ready' }]);
+});
+
+test('confirmed PDF cancellation aborts the active model signal for the matching job', async () => {
+  const actor = { userId: 'teacher', scope: 'lesson:example:draft' };
+  const operationKey = crypto.randomUUID();
+  const started = Promise.withResolvers();
+  const status = { state: 'failed', code: 'PDF_REVIEW_CANCELLED' };
+  const service = new PdfReviewService({
+    replay: async () => undefined,
+    isCancelled: async () => false,
+    cancelJob: async () => status,
+    run: async (_files, _options, _actor, signal) => {
+      await new Promise(resolve => {
+        signal.addEventListener('abort', resolve, { once: true });
+        started.resolve(signal);
+      });
+      signal.throwIfAborted();
+    },
+  });
+  const generation = service.generate({ buffer: fixturePdf([first]) }, { count: 1, language: 'vi', operationKey }, new AbortController().signal, undefined, actor);
+  const rejection = assert.rejects(generation, error => error.getResponse().code === status.code);
+  const signal = await started.promise;
+  await service.cancelJob({ ...actor, scope: 'lesson:example:other' }, operationKey);
+  assert.equal(signal.aborted, false);
+  assert.deepEqual(await service.cancelJob(actor, operationKey), status);
+  await rejection;
+  assert.equal(signal.aborted, true);
+});
 
 test('PDF source storage retains legacy Cloudinary access and fails closed on upload or download errors', async t => {
   const { uploadPdfSource, readPdfSource, deletePdfSource } = await import('../dist/pdf-review/pdf-review-sources.js');

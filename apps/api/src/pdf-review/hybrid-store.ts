@@ -16,11 +16,11 @@ type KnowledgeDocument = { _id: string; ownerId: string; hash: string; version: 
   lease?: string; leaseUntil?: Date; lastUsedAt: Date; createdAt: Date; everReferenced: boolean; orphanedAt?: Date; chunkCount?: number; coveredPages?: number[] };
 type CreditAccount = { _id: string; ownerId: string; period: string; plan: string; granted: number; used: number; reserved: number; revision: number; adjusted?: number };
 export type LessonCharge = { cacheStatus: LessonCacheStatus; estimate: number; service: number; processing: number; generation: number; savings: number };
-type JobContext = { requestId?: string; resultKey: string; plan: string; feature: "lesson_pdf" | "challenge_pdf" | "pdf_regenerate" | "pdf_edit_question"; pricing: LessonCharge };
+type JobContext = { requestId?: string; scope?: string; resultKey: string; plan: string; feature: "lesson_pdf" | "challenge_pdf" | "pdf_regenerate" | "pdf_edit_question"; pricing: LessonCharge };
 type HybridJob = { _id: string; ownerId: string; key: string; fingerprint: string; accountId: string; period: string; state: "reserved" | "completed" | "released";
   reserved: number; committed: number; released: number; pricingVersion: string; usage: AiUsage; billableUsage: AiUsage;
   documentIds: string[]; result?: object; createdAt: Date; leaseUntil: Date; finishedAt?: Date; failureCode?: string; entitlementOrderId?: string | null;
-  requestId?: string; resultKey?: string; plan?: string; feature?: JobContext["feature"]; pricing?: LessonCharge;
+  requestId?: string; scope?: string; cancelExpiresAt?: Date; resultKey?: string; plan?: string; feature?: JobContext["feature"]; pricing?: LessonCharge;
   operatingCost?: ReturnType<typeof estimatePdfOperatingCost>;
   metrics?: { model: string; retries: number; reusedDocuments: number; processedDocuments: number; extractionMs: number; generationMs: number;
     calls?: ProviderCall[]; callsOmitted?: number; fallbackReason?: string; route?: string; sourcePages?: number; requested?: number; verified?: number } };
@@ -44,6 +44,8 @@ function pdfAccess(ownerId: string, account: Parameters<typeof chatEntitlement>[
 }
 
 const options = { strict: "throw", autoIndex: false, versionKey: false } as const;
+const cancelledCode = "PDF_REVIEW_CANCELLED";
+const cancelledError = () => pdfReviewError("CANCELLED", "PDF generation was cancelled.", 409);
 const usageSchema = new Schema(Object.fromEntries(Object.keys(emptyUsage()).map(key => [key, { type: Number, required: true, min: 0 }])), { ...options, _id: false });
 const providerCallSchema = new Schema({ provider: String, stage: String, method: String, model: String, latencyMs: Number,
   result: String, httpStatus: Number, usageSource: String, inputTokens: Number, outputTokens: Number, thinkingTokens: Number, cachedTokens: Number, totalTokens: Number }, { ...options, _id: false });
@@ -80,7 +82,7 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       _id: String, ownerId: String, key: String, fingerprint: String, accountId: String, period: String,
       state: { type: String, enum: ["reserved", "completed", "released"] }, reserved: Number, committed: Number, released: Number,
       pricingVersion: String, usage: usageSchema, billableUsage: usageSchema, documentIds: [String], result: Schema.Types.Mixed, createdAt: Date, leaseUntil: Date,
-      finishedAt: Date, failureCode: String, entitlementOrderId: String, requestId: String, resultKey: String, plan: String, feature: String, pricing: pricingSchema,
+      finishedAt: Date, failureCode: String, cancelExpiresAt: Date, entitlementOrderId: String, requestId: String, scope: String, resultKey: String, plan: String, feature: String, pricing: pricingSchema,
       operatingCost: operatingCostSchema,
       metrics: new Schema({ model: String, retries: Number, reusedDocuments: Number, processedDocuments: Number, extractionMs: Number, generationMs: Number,
         calls: { type: [providerCallSchema], default: undefined }, callsOmitted: Number, fallbackReason: String, route: String,
@@ -100,6 +102,7 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
     await this.jobs.collection.createIndex({ ownerId: 1, key: 1 }, { unique: true });
     await this.jobs.collection.createIndex({ state: 1, leaseUntil: 1 });
     await this.jobs.collection.createIndex({ ownerId: 1, createdAt: -1 });
+    await this.jobs.collection.createIndex({ cancelExpiresAt: 1 }, { expireAfterSeconds: 0 });
     await this.jobs.collection.createIndex({ ownerId: 1, resultKey: 1, finishedAt: -1 }, { partialFilterExpression: { state: "completed", resultKey: { $exists: true } } });
     await this.ledger.collection.createIndex({ ownerId: 1, at: -1, _id: 1 });
     await this.accounts.collection.createIndex({ ownerId: 1, period: 1, plan: 1 }, { unique: true });
@@ -137,11 +140,54 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
   async replay(ownerId: string, key: string, fingerprint: string, session?: ClientSession) {
     const previous = await this.jobs.findById(`${ownerId}:${key}`).session(session ?? null).lean<HybridJob>();
     if (!previous) return null;
+    if (previous.failureCode === cancelledCode) throw cancelledError();
     if (previous.fingerprint !== fingerprint) throw pdfReviewError("IDEMPOTENCY_CONFLICT", "Use a new request key for changed generation options.", 409);
     if (previous.state === "completed" && previous.result) return previous;
     if (previous.state === "completed") throw pdfReviewError("RESULT_EXPIRED", "This draft result has expired. Start a new generation request.", 409);
     if (previous.state === "released") throw pdfReviewError("JOB_RELEASED", "This request was released. Estimate again before retrying.", 409);
     throw pdfReviewError("JOB_EXISTS", "This request is already active.", 409);
+  }
+
+  async jobStatus(ownerId: string, scope: string, key: string) {
+    const job = await this.jobs.findOne({ _id: `${ownerId}:${key}`, ownerId, scope })
+      .select("state result failureCode").lean<HybridJob>();
+    return this.describeJob(job);
+  }
+
+  private describeJob(job: Pick<HybridJob, "state" | "result" | "failureCode"> | null) {
+    if (!job) return { state: "missing" as const };
+    if (job.state === "completed" && job.result) return { state: "completed" as const, result: job.result };
+    if (job.state === "reserved") return { state: "running" as const };
+    return { state: "failed" as const, code: job.state === "completed" ? "PDF_REVIEW_RESULT_EXPIRED" : job.failureCode ?? "PDF_REVIEW_JOB_RELEASED" };
+  }
+
+  async isCancelled(ownerId: string, scope: string, key: string) {
+    return !!await this.jobs.exists({ _id: `${ownerId}:${key}`, ownerId, scope, failureCode: cancelledCode });
+  }
+
+  async cancelJob(ownerId: string, scope: string, key: string) {
+    const id = `${ownerId}:${key}`;
+    const cancel = () => this.transactions.run(async session => {
+      const job = await this.jobs.findById(id).session(session).lean<HybridJob>();
+      if (job && job.scope !== scope) throw pdfReviewError("JOB_NOT_FOUND", "PDF generation was not found for this draft.", 404);
+      if (job?.state === "reserved") {
+        await this.settleReserved(session, job, 0, job.usage, job.billableUsage, undefined, undefined, cancelledCode);
+      } else if (job) return this.describeJob(job);
+      else {
+        // Remember cancellation if it reaches the API before the upload reserves credit.
+        const now = new Date();
+        await this.jobs.create([{ _id: id, ownerId, scope, key, state: "released", failureCode: cancelledCode, createdAt: now, finishedAt: now,
+          cancelExpiresAt: new Date(+now + KNOWLEDGE_RETENTION.abandonedDays * 86400_000),
+          reserved: 0, committed: 0, released: 0, usage: emptyUsage(), billableUsage: emptyUsage(),
+        }], { session });
+      }
+      return this.describeJob({ state: "released", failureCode: cancelledCode });
+    });
+    try { return await cancel(); }
+    catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+      return cancel();
+    }
   }
 
   async cachedResult(ownerId: string, resultKey: string) {
@@ -187,6 +233,9 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
       await this.ledger.create([{ _id: `${id}:reserve`, ownerId, jobId: id, accountId, kind: "RESERVE", amount: maximum,
         balance: balance - maximum, pricingVersion: CREDIT_PRICING_VERSION, at: now }], { session });
       return job;
+    }).catch(async error => {
+      if (error?.code === 11000 && context?.scope && await this.isCancelled(ownerId, context.scope, key)) throw cancelledError();
+      throw error;
     });
   }
 
@@ -196,24 +245,37 @@ export class HybridStore implements OnModuleInit, OnModuleDestroy {
     if (result && Buffer.byteLength(JSON.stringify(result)) > 2_000_000) throw pdfReviewError("RESULT_SIZE", "Generated material exceeds the result limit.", 422);
     return this.transactions.run(async session => {
       const job = await this.jobs.findById(id).session(session).lean<HybridJob>();
+      if (result && job?.failureCode === cancelledCode) throw cancelledError();
+      if (job?.failureCode === cancelledCode && metrics) {
+        const operatingCost = metrics.calls && estimatePdfOperatingCost(metrics.calls, Math.max(0, Date.now() - +job.createdAt), metrics.callsOmitted ?? 0);
+        await this.jobs.updateOne({ _id: id, state: "released" },
+          { $set: { usage, billableUsage, metrics, ...(operatingCost ? { operatingCost } : {}) } }, { session });
+        return false;
+      }
       if (!job || job.state !== "reserved") return job?.state === "completed";
-      if (amount > job.reserved || (result && job.leaseUntil <= new Date())) throw pdfReviewError("CREDIT_ESTIMATE_EXCEEDED", "The approved credit ceiling was exceeded. No credits were charged.", 422);
-      const account = await this.accounts.findById(job.accountId).session(session).lean<CreditAccount>();
-      if (!account || account.reserved < job.reserved) throw pdfReviewError("CREDIT_INTEGRITY", "Credit reconciliation is required.", 409);
-      const released = job.reserved - amount;
-      const balance = availableCredit(account) + released;
-      const finishedAt = new Date();
-      const operatingCost = metrics?.calls && estimatePdfOperatingCost(metrics.calls, Math.max(0, +finishedAt - +job.createdAt), metrics.callsOmitted ?? 0);
-      await this.accounts.updateOne({ _id: job.accountId }, { $inc: { reserved: -job.reserved, used: amount, revision: 1 } }, { session });
-      await this.jobs.updateOne({ _id: id, state: "reserved" }, { $set: { state: result ? "completed" : "released", committed: amount, released, usage, billableUsage,
-        finishedAt, ...(metrics ? { metrics } : {}), ...(pricing ? { pricing } : {}), ...(operatingCost ? { operatingCost } : {}),
-        ...(!result ? { failureCode: failureCode ?? "JOB_EXPIRED" } : {}), ...(result ? { result } : {}) } }, { session });
-      if (result) await this.documents.updateMany({ _id: { $in: job.documentIds }, ownerId: job.ownerId, state: "ready" },
-        { $set: { lastUsedAt: new Date() }, $unset: { orphanedAt: 1 } }, { session });
-      if (amount) await this.ledger.create([{ _id: `${id}:commit`, ownerId: job.ownerId, jobId: id, accountId: job.accountId, kind: "COMMIT", amount, balance, pricingVersion: job.pricingVersion, at: new Date() }], { session });
-      if (released) await this.ledger.create([{ _id: `${id}:release`, ownerId: job.ownerId, jobId: id, accountId: job.accountId, kind: "RELEASE", amount: released, balance, pricingVersion: job.pricingVersion, at: new Date() }], { session });
+      await this.settleReserved(session, job, amount, usage, billableUsage, result, metrics, failureCode, pricing);
       return true;
     });
+  }
+
+  private async settleReserved(session: ClientSession, job: HybridJob, amount: number, usage: AiUsage, billableUsage: AiUsage,
+      result?: object, metrics?: HybridJob["metrics"], failureCode?: string, pricing?: LessonCharge) {
+    const id = job._id;
+    if (amount > job.reserved || (result && job.leaseUntil <= new Date())) throw pdfReviewError("CREDIT_ESTIMATE_EXCEEDED", "The approved credit ceiling was exceeded. No credits were charged.", 422);
+    const account = await this.accounts.findById(job.accountId).session(session).lean<CreditAccount>();
+    if (!account || account.reserved < job.reserved) throw pdfReviewError("CREDIT_INTEGRITY", "Credit reconciliation is required.", 409);
+    const released = job.reserved - amount;
+    const balance = availableCredit(account) + released;
+    const finishedAt = new Date();
+    const operatingCost = metrics?.calls && estimatePdfOperatingCost(metrics.calls, Math.max(0, +finishedAt - +job.createdAt), metrics.callsOmitted ?? 0);
+    await this.accounts.updateOne({ _id: job.accountId }, { $inc: { reserved: -job.reserved, used: amount, revision: 1 } }, { session });
+    await this.jobs.updateOne({ _id: id, state: "reserved" }, { $set: { state: result ? "completed" : "released", committed: amount, released, usage, billableUsage,
+      finishedAt, ...(metrics ? { metrics } : {}), ...(pricing ? { pricing } : {}), ...(operatingCost ? { operatingCost } : {}),
+      ...(!result ? { failureCode: failureCode ?? "JOB_EXPIRED" } : {}), ...(result ? { result } : {}) } }, { session });
+    if (result) await this.documents.updateMany({ _id: { $in: job.documentIds }, ownerId: job.ownerId, state: "ready" },
+      { $set: { lastUsedAt: new Date() }, $unset: { orphanedAt: 1 } }, { session });
+    if (amount) await this.ledger.create([{ _id: `${id}:commit`, ownerId: job.ownerId, jobId: id, accountId: job.accountId, kind: "COMMIT", amount, balance, pricingVersion: job.pricingVersion, at: new Date() }], { session });
+    if (released) await this.ledger.create([{ _id: `${id}:release`, ownerId: job.ownerId, jobId: id, accountId: job.accountId, kind: "RELEASE", amount: released, balance, pricingVersion: job.pricingVersion, at: new Date() }], { session });
   }
 
   async reserveQuota(model: string, tokens: number) {

@@ -340,6 +340,22 @@ button.header-progress-item:hover { transform: translateY(-1px); }
   box-shadow: 0 3px 12px rgb(74 49 32 / 16%);
   pointer-events: auto;
 }
+.workspace-quick-actions > .pdf-job-card {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(352px, calc(100dvw - max(16px, env(safe-area-inset-right)) - max(16px, env(safe-area-inset-left))));
+  background: var(--color-surface-raised);
+  pointer-events: auto;
+}
+.pdf-job-card .pdf-generation-progress::-webkit-progress-value { background: #16946b; }
+.pdf-job-card .pdf-generation-progress::-moz-progress-bar { background: #16946b; }
+@media (max-width: 1023px) {
+  .workspace-quick-actions:has(.chat-panel) > .pdf-job-card { visibility: hidden; }
+}
+@media (min-width: 1024px) {
+  .workspace-quick-actions:has(.chat-panel) > .pdf-job-card { right: calc(38.75rem + 12px); }
+}
 .workspace--learner .workspace-body { margin-left: 0; }
 .workspace--learner .workspace-header { height: 70px; }
 .workspace--learner .workspace-mobile-brand { display: block; }

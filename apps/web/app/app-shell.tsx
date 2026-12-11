@@ -18,6 +18,7 @@ import { TEACHER_NAVIGATION, teacherSection } from "./workspace-navigation";
 import { SkeletonBlock } from "./ui/loading-state";
 import { CountUp } from "./ui/count-up";
 import { WorkspaceChat } from "./ui/workspace-chat";
+import { PdfJobCard } from "./_pdf-review/pdf-job-card";
 import {
   RewardCelebrationOverlay,
   getPendingReward,
@@ -261,7 +262,7 @@ function HeaderProgress() {
 }
 
 export function ApplicationShell({ children }: { children: ReactNode }) {
-  const { t, profile, restrictions, pdfCredits, locale } = useUi();
+  const { t, profile, restrictions } = useUi();
   const { userId } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -314,8 +315,8 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     </Link>;
   });
   const navLabel = t("Điều hướng chính", "Main navigation");
-  if (barePage) return <>{children}{pathname === "/practice" && userId &&
-    <div className="workspace-quick-actions chat-practice-actions"><WorkspaceChat /></div>}</>;
+  if (barePage) return <>{children}{userId &&
+    <div className="workspace-quick-actions chat-practice-actions"><PdfJobCard />{pathname === "/practice" && <WorkspaceChat />}</div>}</>;
   return <div onClickCapture={event => {
     if (!isTeacherSpace || event.metaKey || event.ctrlKey || event.shiftKey || !(event.target instanceof Element)) return;
     const link = event.target.closest<HTMLAnchorElement>("a[href]");
@@ -337,9 +338,6 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
           {!isTeacherSpace && <nav className="workspace-top-nav" aria-label={navLabel}>{renderNav(learnerItems, "top")}</nav>}
           <div className="workspace-header-actions">
             <HeaderProgress />
-            {isTeacherSpace && pdfCredits?.enabled && pdfCredits.configured && <Link className="teacher-credit" href="/profile" title={t("Credit soạn bài PDF", "PDF generation credits")}>
-              <span>PDF</span> <strong>{(pdfCredits.available / 1000).toLocaleString(locale)}</strong><span className="sr-only"> {t("Credit khả dụng", "credits available")}</span>
-            </Link>}
             {userId && <HeaderNotifications key={userId} />}
             <AccountMenu />
           </div>
@@ -370,6 +368,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
     </div>
     <nav className={`workspace-bottom-nav${isTeacherSpace ? " workspace-bottom-nav--teacher" : !userId ? " workspace-bottom-nav--guest" : bottomItems.length === 4 ? " workspace-bottom-nav--4-items" : ""}`} aria-label={navLabel}>{renderNav(bottomItems, "bottom")}</nav>
     <div className="workspace-quick-actions" role="group" aria-label={t("Tiện ích trang", "Page tools")}>
+      <PdfJobCard />
       {scrolled && (
         <button
           type="button"

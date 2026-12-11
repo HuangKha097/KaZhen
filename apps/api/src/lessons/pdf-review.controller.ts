@@ -1,4 +1,4 @@
-import { Body, Controller, Header, HttpCode, Param, ParseIntPipe, Post, Req, Res, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Post, Req, Res, UploadedFile, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { ServerResponse } from "node:http";
 import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
@@ -119,6 +119,26 @@ export class PdfReviewController {
     await this.lessonsService.getActivityDraft(req.user!.clerkUserId, lessonId, dto.draftVersionId);
     return whileConnected(response, signal => this.pdfReviewService.estimate(files, dto, AbortSignal.any([signal, AbortSignal.timeout(30_000)]),
       { userId: req.user!.clerkUserId, scope: `lesson:${lessonId}:${dto.draftVersionId}` }));
+  }
+
+  @Get(":lessonId/pdf-review/drafts/:draftVersionId/jobs/:operationKey")
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  async pdfReviewJob(@Req() req: HttpRequest, @Param("lessonId") lessonId: string, @Param("draftVersionId") draftVersionId: string,
+      @Param("operationKey", new ParseUUIDPipe({ version: "4" })) operationKey: string) {
+    const userId = req.user!.clerkUserId;
+    await this.lessonsService.getActivityDraft(userId, lessonId, draftVersionId);
+    return this.pdfReviewService.jobStatus({ userId, scope: `lesson:${lessonId}:${draftVersionId}` }, operationKey);
+  }
+
+  @Delete(":lessonId/pdf-review/drafts/:draftVersionId/jobs/:operationKey")
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  async cancelPdfReviewJob(@Req() req: HttpRequest, @Param("lessonId") lessonId: string, @Param("draftVersionId") draftVersionId: string,
+      @Param("operationKey", new ParseUUIDPipe({ version: "4" })) operationKey: string) {
+    const userId = req.user!.clerkUserId;
+    await this.lessonsService.getActivityDraft(userId, lessonId, draftVersionId);
+    return this.pdfReviewService.cancelJob({ userId, scope: `lesson:${lessonId}:${draftVersionId}` }, operationKey);
   }
 
   @Post(":lessonId/pdf-review/pages/:page")

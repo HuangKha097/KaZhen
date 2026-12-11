@@ -32,7 +32,7 @@ export function LessonList({ lessons, classes, loading, error, retry, create, ar
   const scope = query.get("scope") || "";
   const status = statuses.find(item => item.key === query.get("status"))?.key || "all";
   const sort = query.get("sort") || "recent";
-  const size = [6, 12, 24].includes(Number(query.get("size"))) ? Number(query.get("size")) : 6;
+  const size = 8;
   const filter = (key: string, value: string) => go("", { page: "", [key]: value }, true);
   const normalized = search.trim().toLocaleLowerCase(locale);
   const date = (lesson: Lesson) => Date.parse(lesson.updatedAt || lesson.createdAt || "") || 0;
@@ -81,6 +81,6 @@ export function LessonList({ lessons, classes, loading, error, retry, create, ar
           {item.status === "published" && <button className="secondary teacher-icon-action" aria-label={t("Lưu trữ bài học", "Archive lesson")} title={t("Lưu trữ bài học", "Archive lesson")} onClick={() => archive(item.id)}><Archive size={16}/></button>}
         </div></article>)}</div>
         <div className="teacher-pagination"><ListPagination page={page} totalPages={pages} onPageChange={n => filter("page", String(n))} label={t("Phân trang bài học", "Lesson pages")} summary={t(`Hiển thị ${start + 1}–${Math.min(start + size, filtered.length)} trong ${filtered.length} bài học`, `Showing ${start + 1}–${Math.min(start + size, filtered.length)} of ${filtered.length} lessons`)}/>
-          <select aria-label={t("Số bài mỗi trang", "Lessons per page")} value={size} onChange={e => filter("size", e.target.value)}>{[6,12,24].map(n => <option key={n} value={n}>{n} {t("bài / trang", "per page")}</option>)}</select></div></>}
+        </div></>}
   </div>;
 }

@@ -13,7 +13,7 @@ function loadTs(filename, overrides = {}) {
   return module.exports;
 }
 const apiResponse = loadTs(new URL('../app/api-response.ts', import.meta.url));
-const { estimatePdfReview, generatePdfReview } = loadTs(new URL('../app/_pdf-review/pdf-review-api.ts', import.meta.url), { '../api-response': apiResponse });
+const { cancelPdfJob, estimatePdfReview, generatePdfReview, runRecoverablePdfReview } = loadTs(new URL('../app/_pdf-review/pdf-review-api.ts', import.meta.url), { '../api-response': apiResponse });
 
 test('limited Markdown renders structure and Unicode while escaping HTML, links, images and malformed input', () => {
   const filename = new URL('../app/ui/chat-markdown.tsx', import.meta.url);
@@ -71,4 +71,95 @@ test('remaining energy follows settled balance and labels reservations without m
   assert.match(render(10000), /bg-red-600/);
   assert.match(render(0), /Allowance exhausted/);
   assert.doesNotMatch(render(Infinity, { total: 0 }), /NaN|Infinity|Allowance exhausted/);
+});
+
+test('PDF generation recovers a completed operation after the stream disconnects, without sending the files again', async t => {
+  const previous = process.env.NEXT_PUBLIC_API_BASE_URL;
+  process.env.NEXT_PUBLIC_API_BASE_URL = 'https://fixture.invalid/api/v1';
+  t.after(() => { if (previous === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL; else process.env.NEXT_PUBLIC_API_BASE_URL = previous; });
+  const result = { questions: [{ prompt: 'Recovered' }], credits: { committed: 2000 } };
+  const key = crypto.randomUUID();
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    requests.push({ url, request });
+    if (request.method === 'POST') return new Response('{"type":"ready"}\n', { headers: { 'Content-Type': 'application/x-ndjson' } });
+    return Response.json({ data: { state: 'completed', result } });
+  });
+  const connection = [];
+  const recovered = await runRecoverablePdfReview(async () => 'fixture', { lessonId: 'lesson', draftVersionId: 'draft' },
+    [new File(['%PDF-1.4'], 'lesson.pdf')], { operationKey: key, maxCredits: 4000, count: 1, language: 'vi' },
+    new AbortController().signal, false, () => {}, state => connection.push(state));
+  assert.deepEqual(recovered, result);
+  assert.deepEqual(connection, ['reconnecting']);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].request.body.get('operationKey'), key);
+  assert.equal(requests[1].url, `https://fixture.invalid/api/v1/lessons/lesson/pdf-review/drafts/draft/jobs/${key}`);
+  assert.equal(requests[1].request.body, undefined);
+});
+
+test('PDF recovery retries an interrupted upload using the original approval and operation key', async t => {
+  const previous = process.env.NEXT_PUBLIC_API_BASE_URL;
+  process.env.NEXT_PUBLIC_API_BASE_URL = 'https://fixture.invalid/api/v1';
+  t.after(() => { if (previous === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL; else process.env.NEXT_PUBLIC_API_BASE_URL = previous; });
+  const key = crypto.randomUUID();
+  const result = { questions: [], credits: { committed: 2000 } };
+  let requests = 0;
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    if (++requests === 1) {
+      assert.equal(url, `https://fixture.invalid/api/v1/classes/class/challenges/pdf-review/jobs/${key}`);
+      return Response.json({ data: { state: 'missing' } });
+    }
+    assert.equal(request.body.get('operationKey'), key);
+    assert.equal(request.body.get('maxCredits'), '3000');
+    assert.equal(request.body.get('file').name, 'lesson.pdf');
+    return new Response(JSON.stringify({ type: 'result', result }) + '\n', { headers: { 'Content-Type': 'application/x-ndjson' } });
+  });
+  assert.deepEqual(await runRecoverablePdfReview(async () => 'fixture', { classId: 'class' },
+    [new File(['%PDF-1.4'], 'lesson.pdf')], { operationKey: key, maxCredits: 3000, count: 1, language: 'vi' },
+    new AbortController().signal, true, () => {}, () => {}), result);
+  assert.equal(requests, 2);
+});
+
+test('explicit cancellation uses the approved job scope and reports an already completed result', async t => {
+  const previous = process.env.NEXT_PUBLIC_API_BASE_URL;
+  process.env.NEXT_PUBLIC_API_BASE_URL = 'https://fixture.invalid/api/v1';
+  t.after(() => { if (previous === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL; else process.env.NEXT_PUBLIC_API_BASE_URL = previous; });
+  const key = crypto.randomUUID();
+  const result = { questions: [], credits: { committed: 2000 } };
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(request.method, 'DELETE');
+    assert.equal(request.headers.Authorization, 'Bearer fixture');
+    assert.equal(request.body, undefined);
+    if (url === `https://fixture.invalid/api/v1/classes/class/challenges/pdf-review/jobs/${key}`) {
+      return Response.json({ data: { state: 'failed', code: 'PDF_REVIEW_CANCELLED' } });
+    }
+    assert.equal(url, `https://fixture.invalid/api/v1/lessons/lesson/pdf-review/drafts/draft/jobs/${key}`);
+    return Response.json({ data: { state: 'completed', result } });
+  });
+  assert.deepEqual(await cancelPdfJob('fixture', { classId: 'class' }, key), { state: 'failed', code: 'PDF_REVIEW_CANCELLED' });
+  assert.deepEqual(await cancelPdfJob('fixture', { lessonId: 'lesson', draftVersionId: 'draft' }, key), { state: 'completed', result });
+});
+
+test('the PDF progress card follows the teacher away from the editor and links to the correct class draft', () => {
+  const provider = loadTs(new URL('../app/_pdf-review/pdf-job-provider.tsx', import.meta.url), {
+    '@clerk/nextjs': {}, '../ui-provider': {}, './pdf-review-api': {}, './pdf-review-recovery': {},
+  });
+  let pathname = '/teacher/classes';
+  const { PdfJobCard } = loadTs(new URL('../app/_pdf-review/pdf-job-card.tsx', import.meta.url), {
+    'next/link': props => React.createElement('a', props),
+    'next/navigation': { usePathname: () => pathname, useSearchParams: () => new URLSearchParams('class=class-1') },
+    '../ui-provider': { useUi: () => ({ t: (_vi, en) => en }) },
+    './pdf-review-loading': { pdfStageMessage: () => 'Checking documents.' },
+    './pdf-job-provider': { ...provider, usePdfJobs: () => ({ cancel() {}, job: {
+      pointer: { target: { classId: 'class-1' }, challengeDraft: 'new', operationKey: 'fixture' },
+      phase: 'running', practice: false, count: 8, verified: 3, fileNames: [],
+    } }) },
+  });
+  const render = () => renderToStaticMarkup(React.createElement(PdfJobCard));
+  assert.match(render(), /3\/8 questions checked/);
+  assert.match(render(), /value="3" max="8"/);
+  assert.match(render(), />Cancel<\/button>/);
+  assert.match(render(), /href="\/teacher\/challenges\/new\/pdf\?class=class-1"/);
+  pathname = '/teacher/challenges/new/pdf';
+  assert.equal(render(), '');
 });

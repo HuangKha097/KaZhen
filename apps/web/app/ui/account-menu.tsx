@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LessonEnergy, TutorEnergy } from "./credit-balances";
 import { motion, useReducedMotion } from "motion/react";
 import { SignOutButton, useAuth, useReverification, useUser } from "@clerk/nextjs";
 import { isReverificationCancelledError } from "@clerk/nextjs/errors";
@@ -142,10 +143,14 @@ export function AccountMenu() {
         onKeyDown={onMenuKey} initial={reduced ? false : { opacity: 0, y: -4, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: reduced ? 0 : 0.16, ease: "easeOut" }}>
         {profile && <>
-          <Link href="/profile" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)}><NavigationIcon name="profile" /><span>{t("Trang cá nhân", "Profile")}
-            {entitlement?.credits && <small className="mt-0.5 block text-ink-muted">{t(`AI Tutor · ${entitlement.credits.available} lượt`, `AI Tutor · ${entitlement.credits.available} turns`)}
-              {pdfCredits?.enabled && pdfCredits.configured && <span className="block">{t("Credit soạn bài PDF", "PDF generation credits")} · {(pdfCredits.available / 1000).toLocaleString(locale)}</span>}
-            </small>}</span></Link>
+          <Link href="/profile" role="menuitem" tabIndex={-1} className="account-dropdown-item" onClick={() => setOpen(false)} aria-label={t("Trang cá nhân", "Profile")}>
+            <NavigationIcon name="profile" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <p>{t("Trang cá nhân", "Profile")}</p>
+              {entitlement?.credits && <TutorEnergy entitlement={entitlement} compact />}
+              {pdfCredits && <LessonEnergy balance={pdfCredits} compact />}
+            </div>
+          </Link>
           {(profile.hasAdminAccess || profile.canReviewTeachers) && (
             <button
               type="button"

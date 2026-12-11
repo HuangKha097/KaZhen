@@ -60,6 +60,18 @@ export class HybridEngine {
     return (await this.store.replay(actor.userId, options.operationKey, key))?.result;
   }
 
+  jobStatus(actor: PdfActor, key: string) {
+    return this.store.jobStatus(actor.userId, actor.scope, key);
+  }
+
+  cancelJob(actor: PdfActor, key: string) {
+    return this.store.cancelJob(actor.userId, actor.scope, key);
+  }
+
+  isCancelled(actor: PdfActor, key: string) {
+    return this.store.isCancelled(actor.userId, actor.scope, key);
+  }
+
   async inspect(files: PdfFile[], options: PdfReviewOptions, actor: PdfActor, signal: AbortSignal, hashes = files.map(file => pdfHash(file.buffer))) {
     const access = await this.store.access(actor.userId);
     if (files.length > access.limits.maxFiles) throw pdfReviewError("FILES", "The selected PDFs exceed your plan's file limit.");
@@ -125,7 +137,7 @@ export class HybridEngine {
     const charge = quote.charge;
     if (charge.estimate > options.maxCredits!) throw pdfReviewError("CREDIT_ESTIMATE_EXCEEDED", "The estimate changed. Review the new credit ceiling.", 409);
     const job = await this.store.reserve(actor.userId, options.operationKey, key, charge.estimate, inspection.documents.map(doc => doc.id), inspection.totalPages,
-      { requestId: actor.requestId, resultKey: quote.resultKey, plan: inspection.access.plan,
+      { requestId: actor.requestId, scope: actor.scope, resultKey: quote.resultKey, plan: inspection.access.plan,
         feature: options.revision === "question" ? "pdf_edit_question" : options.revision === "review" ? "pdf_regenerate"
           : actor.scope.startsWith("challenge:") ? "challenge_pdf" : "lesson_pdf", pricing: charge });
     if (job.state === "completed") return job.result! as Result;

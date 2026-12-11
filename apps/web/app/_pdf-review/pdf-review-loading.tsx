@@ -9,7 +9,7 @@ import { LessonEnergy } from "../ui/credit-balances";
 export type QuestionProgress = Extract<PdfReviewProgress, { type: "question" }>;
 export type StageProgress = Exclude<PdfReviewProgress, QuestionProgress>;
 
-function statusMessage(stage: StageProgress | null, t: (vi: string, en: string) => string, fileNames: string[], practice: boolean) {
+export function pdfStageMessage(stage: StageProgress | null, t: (vi: string, en: string) => string, fileNames: string[], practice: boolean) {
   if (!stage) return t("Đang tải tài liệu lên.", "Uploading the document.");
   if (stage.type === "ready") return t("Đang kiểm tra tài liệu và hạn mức.", "Checking documents and credits.");
   if (stage.type === "reservation") return t("Đã tạm giữ credit để soạn bài.", "Credits reserved for generation.");
@@ -50,28 +50,33 @@ export function PdfReviewLog({ events, fileNames, practice = false }: { events: 
         <p className="font-semibold text-ink">{practice ? t(`Mục ${event.index} có nguồn · trang ${event.page}`, `Item ${event.index} has a source · page ${event.page}`) :
           t(`Đã kiểm câu ${event.index} · trang ${event.page}`, `Checked question ${event.index} · page ${event.page}`)}{fileNames.length > 1 && ` · ${fileNames[event.fileIndex ?? 0]}`}</p>
         <p>{event.prompt}</p><p>{event.explanation}</p>
-      </> : statusMessage(event, t, fileNames, practice)}
+      </> : pdfStageMessage(event, t, fileNames, practice)}
     </li>)}
   </ol>;
 }
 
-export function PdfReviewLoading({ stage, events, verified, count, fileNames, onCancel, practice = false }: {
+export function PdfReviewLoading({ stage, events, verified, count, fileNames, onCancel, tracking, cancelling, cancelFailed, practice = false }: {
   stage: StageProgress | null;
   events: PdfReviewProgress[];
   verified: number;
   count: number;
   fileNames: string[];
-  onCancel: () => void;
+  onCancel?: () => void;
+  tracking?: "submitted" | "reconnecting" | "running";
+  cancelling?: boolean;
+  cancelFailed?: boolean;
   practice?: boolean;
 }) {
   const { t, pdfCredits } = useUi();
-  const cancel = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    const modalBody = cancel.current?.closest(".ui-modal-body");
-    if (modalBody) modalBody.scrollTop = 0;
-    cancel.current?.focus({ preventScroll: true });
+    heading.current?.focus({ preventScroll: true });
   }, []);
   verified = Math.min(verified, count);
+  const message = cancelling ? t("Đang gửi yêu cầu hủy…", "Sending cancellation…")
+    : tracking === "reconnecting" ? t("Đang kết nối lại để kiểm tra phiên soạn bài…", "Reconnecting to check your generation session…")
+    : tracking === "running" ? t("Máy chủ vẫn đang soạn bài. KaZhen sẽ tự lấy kết quả khi xong.", "The server is still working. KaZhen will retrieve the result when ready.")
+    : pdfStageMessage(stage, t, fileNames, practice);
 
   return (
     <section aria-label={t("KaZhen đang tạo đề", "KaZhen is creating the review")}
@@ -82,8 +87,8 @@ export function PdfReviewLoading({ stage, events, verified, count, fileNames, on
         </div>
         <div className="min-w-0 space-y-4">
           <div>
-            <h3 className="text-xl font-bold text-ink">{t("Chờ chút nhé, KaZhen đang soạn bài cho bạn", "Hang tight, KaZhen is preparing your review")}</h3>
-            <p role="status" className="mt-1 text-sm leading-relaxed text-ink-muted">{statusMessage(stage, t, fileNames, practice)}</p>
+            <h3 ref={heading} tabIndex={-1} className="text-xl font-bold text-ink">{t("Chờ chút nhé, KaZhen đang soạn bài cho bạn", "Hang tight, KaZhen is preparing your review")}</h3>
+            <p role="status" className="mt-1 text-sm leading-relaxed text-ink-muted">{message}</p>
           </div>
           {!!pdfCredits?.reserved && <LessonEnergy balance={pdfCredits} />}
           <div className="space-y-1.5">
@@ -94,9 +99,13 @@ export function PdfReviewLoading({ stage, events, verified, count, fileNames, on
             <p className="border-b border-line px-3 py-2 text-xs font-bold text-ink">{t("Nhật ký tạo đề", "Review activity")}</p>
             <PdfReviewLog events={events} fileNames={fileNames} practice={practice} />
           </div>
-          <div className="flex justify-end">
-            <button ref={cancel} type="button" className="secondary min-h-11" onClick={onCancel}>{t("Dừng tạo đề", "Stop generation")}</button>
-          </div>
+          {tracking && <p className="text-sm text-ink-muted">{t("Bạn có thể rời trang. Mở lại màn hình soạn PDF trên trình duyệt này để tiếp tục.", "You can leave this page. Reopen the PDF review on this browser to continue.")}</p>}
+          {cancelFailed && <p role="alert" className="text-sm text-rose-700">{t("Chưa xác nhận được yêu cầu hủy. Hãy thử lại khi có kết nối.", "Cancellation could not be confirmed. Try again when connected.")}</p>}
+          {onCancel && <div className="flex justify-end">
+            <button type="button" className="secondary min-h-11" onClick={onCancel} disabled={cancelling}>
+              {tracking ? t("Hủy soạn bài", "Cancel generation") : t("Dừng ước tính", "Stop estimate")}
+            </button>
+          </div>}
         </div>
       </div>
     </section>

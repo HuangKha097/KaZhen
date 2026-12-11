@@ -44,9 +44,11 @@ export type PdfCreditEntitlement = { enabled: boolean; limits: { maxFiles: numbe
 export type PdfEstimate = { enabled: boolean; limits: PdfCreditEntitlement["limits"]; totalPages: number; reusedDocuments: number;
   estimate: { minimum: number; maximum: number }; balance: PdfCreditEntitlement;
   pricingVersion: string; cacheStatus: PdfCacheStatus; savings: number; remainingAfterMaximum: number; canReserve: boolean };
-type PdfTarget = { lessonId: string; draftVersionId: string } | { classId: string };
+export type PdfTarget = { lessonId: string; draftVersionId: string } | { classId: string };
 type PdfOptions = { language: "vi" | "en"; count: number; startPage?: string; endPage?: string; requirements?: string; activityType?: ActivityKind; operationKey?: string; maxCredits?: number;
   revision?: "review" | "question" };
+export type ApprovedPdfOptions = PdfOptions & { operationKey: string; maxCredits: number };
+type PdfJobStatus = { state: "missing" | "running" } | { state: "completed"; result: PdfReview } | { state: "failed"; code: string };
 
 function generationBody(target: PdfTarget, files: File[], options: PdfOptions) {
   const body = new FormData();
@@ -120,6 +122,72 @@ export async function generatePdfReview(
     throw error;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function pdfJobEndpoint(target: PdfTarget, key: string) {
+  const draft = "draftVersionId" in target ? `/drafts/${encodeURIComponent(target.draftVersionId)}` : "";
+  return `${generationEndpoint(target)}${draft}/jobs/${encodeURIComponent(key)}`;
+}
+
+async function getPdfJob(token: string, target: PdfTarget, key: string, signal: AbortSignal): Promise<PdfJobStatus> {
+  const response = await requestApiResponse(pdfJobEndpoint(target, key), token,
+    { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
+  return (await response.json()).data;
+}
+
+export async function cancelPdfJob(token: string | null, target: PdfTarget, key: string): Promise<PdfJobStatus> {
+  const response = await requestApiResponse(pdfJobEndpoint(target, key), token, { method: "DELETE", signal: AbortSignal.timeout(15_000) });
+  return (await response.json()).data;
+}
+
+function waitForPdfJob(signal: AbortSignal, ms: number) {
+  return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted();
+    function finish() { signal.removeEventListener("abort", abort); resolve(); }
+    function abort() { clearTimeout(timer); reject(signal.reason); }
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
+export async function runRecoverablePdfReview(
+  getToken: () => Promise<string | null>, target: PdfTarget, files: File[], options: ApprovedPdfOptions,
+  signal: AbortSignal, resume: boolean, onProgress: (event: PdfReviewProgress) => void,
+  onConnectionChange: (state: "reconnecting" | "running") => void,
+): Promise<PdfReview> {
+  let checkJob = resume;
+  for (;;) {
+    signal.throwIfAborted();
+    let token: string | null;
+    try { token = await getToken(); } catch { token = null; }
+    signal.throwIfAborted();
+    let delay = 3_000;
+    if (token) {
+      try {
+        if (!checkJob) return await generatePdfReview(token, target, files, options, signal, onProgress);
+        const job = await getPdfJob(token, target, options.operationKey, signal);
+        if (job.state === "completed") return job.result;
+        if (job.state === "failed") throw { code: job.code, statusCode: 409 };
+        if (job.state === "running") onConnectionChange("running");
+        else checkJob = false;
+      } catch (cause) {
+        signal.throwIfAborted();
+        const { code, statusCode, type } = cause as Partial<ApiError> & { type?: string };
+        const retry = cause instanceof TypeError || cause instanceof SyntaxError || (cause instanceof DOMException && cause.name === "TimeoutError") ||
+          code === "PDF_REVIEW_STREAM_INTERRUPTED" || code === "PDF_REVIEW_JOB_EXISTS" || statusCode === 401 ||
+          (type !== "error" && (statusCode ?? 0) >= 500);
+        if (!retry) throw cause;
+        checkJob = true;
+        delay = 8_000;
+        onConnectionChange("reconnecting");
+      }
+    } else {
+      checkJob = true;
+      delay = 8_000;
+      onConnectionChange("reconnecting");
+    }
+    await waitForPdfJob(signal, delay);
   }
 }
 

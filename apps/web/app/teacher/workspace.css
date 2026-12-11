@@ -13,8 +13,6 @@
 .workspace--teacher .workspace-nav-selection::before, .workspace--teacher .workspace-nav-selection::after { display: none; }
 #teacher-breadcrumb { min-width: 0; flex: 1; }
 .teacher-crumb ol, .teacher-actions, .teacher-counts, .teacher-filters, .teacher-screen-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.teacher-credit { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.5rem; padding: 0 .4rem; color: var(--color-forest); font-size: .82rem; }
-.teacher-credit > span:first-child { font-size: .68rem; font-weight: 750; }
 .teacher-crumb ol { gap: .35rem .8rem; font-size: .84rem; }
 .teacher-crumb li { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .teacher-crumb li + li::before { content: "/"; margin-right: .8rem; color: var(--teacher-muted); }

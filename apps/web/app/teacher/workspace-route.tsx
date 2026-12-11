@@ -104,13 +104,13 @@ export function TeacherBreadcrumb({ name }: { name?: string }) {
   </ol></nav>, host);
 }
 
-export function TeacherScreen({ open, title, subtitle, closeLabel, onOpenChange, children, footer }: ComponentProps<typeof Modal>) {
+export function TeacherScreen({ open, title, subtitle, closeLabel, onOpenChange, children, footer, hideClose }: ComponentProps<typeof Modal> & { hideClose?: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (open) heading.current?.focus({ preventScroll: true }); }, [open]);
   if (!open) return null;
   return <section className="teacher-screen" aria-label={title}>
     <div className="teacher-screen-heading"><div><h2 tabIndex={-1} ref={heading}>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
-      <button className="secondary" type="button" onClick={() => onOpenChange(false)} aria-label={closeLabel}><AppIcon name="back" size={18}/>{closeLabel}</button>
+      {!hideClose && <button className="secondary" type="button" onClick={() => onOpenChange(false)} aria-label={closeLabel}><AppIcon name="back" size={18}/>{closeLabel}</button>}
     </div>
     {children}{footer && <div className="teacher-screen-footer">{footer}</div>}
   </section>;

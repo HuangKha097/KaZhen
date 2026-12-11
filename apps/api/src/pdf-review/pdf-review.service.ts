@@ -11,8 +11,31 @@ import type { PdfFile, PdfReviewOptions, PdfReviewProgress } from "./pdf-review-
 const MAX_REFILL_ROUNDS = 2;
 @Injectable()
 export class PdfReviewService {
-  private busy = false;
+  private active?: { actor?: PdfActor; key?: string; control: AbortController };
   constructor(@Optional() private readonly hybrid?: HybridEngine) {}
+
+  async jobStatus(actor: PdfActor, key: string) {
+    if (!this.hybrid) throw pdfReviewError("CONFIGURATION", "Credit accounting is unavailable.", 503);
+    const status = await this.hybrid.jobStatus(actor, key);
+    if (status.state === "missing" && this.activeJob(actor, key)) {
+      return { state: "running" as const };
+    }
+    return status;
+  }
+
+  async cancelJob(actor: PdfActor, key: string) {
+    if (!this.hybrid) throw pdfReviewError("CONFIGURATION", "Credit accounting is unavailable.", 503);
+    const status = await this.hybrid.cancelJob(actor, key);
+    if (status.state === "failed" && status.code === "PDF_REVIEW_CANCELLED") {
+      this.activeJob(actor, key)?.control.abort();
+    }
+    return status;
+  }
+
+  private activeJob(actor: PdfActor, key: string) {
+    const job = this.active;
+    return job?.key === key && job.actor?.userId === actor.userId && job.actor.scope === actor.scope ? job : undefined;
+  }
 
   async estimate(files: PdfFile[] | undefined, options: PdfReviewOptions, signal: AbortSignal, actor: PdfActor) {
     if (!this.hybrid || !files?.length) throw pdfReviewError("INVALID", "Attach PDFs to estimate generation.");
@@ -43,11 +66,28 @@ export class PdfReviewService {
       const result = await this.hybrid.replay(files, options, actor);
       if (result) return result;
     }
-    if (this.busy) throw pdfReviewError("BUSY", "The local model is already processing a PDF.", 429);
+    if (this.active) {
+      if (actor && options.operationKey && this.activeJob(actor, options.operationKey)) {
+        throw pdfReviewError("JOB_EXISTS", "This request is already active.", 409);
+      }
+      throw pdfReviewError("BUSY", "The local model is already processing a PDF.", 429);
+    }
 
-    this.busy = true;
+    const control = new AbortController();
+    this.active = { actor, key: options.operationKey, control };
     const deadline = AbortSignal.timeout(PDF_REVIEW_JOB_TIMEOUT_MS);
-    const signal = AbortSignal.any([requestSignal, deadline]);
+    const signal = AbortSignal.any([requestSignal, deadline, control.signal]);
+    const key = options.operationKey;
+    const hybrid = this.hybrid;
+    let checking = false;
+    const poll = actor && key && hybrid ? setInterval(() => {
+      if (checking || signal.aborted) return;
+      checking = true;
+      void hybrid.isCancelled(actor, key).then(cancelled => {
+        if (cancelled) control.abort();
+      }).catch(() => undefined).finally(() => { checking = false; });
+    }, 3_000) : undefined;
+    poll?.unref();
     try {
       if (actor) {
         if (!this.hybrid) throw pdfReviewError("CONFIGURATION", "Credit accounting is unavailable.", 503);
@@ -55,10 +95,12 @@ export class PdfReviewService {
       }
       return await this.generateSources(files, options, signal, onProgress);
     } catch (error) {
+      if (control.signal.aborted) throw pdfReviewError("CANCELLED", "PDF generation was cancelled.", 409);
       if (signal.aborted) throw pdfReviewError("TIMEOUT", "PDF processing did not complete in time.", 504);
       throw error;
     } finally {
-      this.busy = false;
+      clearInterval(poll);
+      this.active = undefined;
     }
   }
 

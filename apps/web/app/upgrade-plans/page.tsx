@@ -26,7 +26,6 @@ import {
   type PaidPlanId,
 } from "../billing-api";
 import { useUi } from "../ui-provider";
-import { CreditBalances } from "../ui/credit-balances";
 import banner from "./banner.webp";
 import "./plans.css";
 
@@ -285,7 +284,6 @@ export default function UpgradePlansPage() {
               <strong>{summary.subscription.planName}</strong>
               {activeIntervalLabel ? ` · ${activeIntervalLabel}` : ""}
             </p>
-            <CreditBalances />
 
             {(summary.subscription.paid || summary.subscription.adminPromotion) && activeExpiryLabel && (
               <p className="billing-membership-meta">

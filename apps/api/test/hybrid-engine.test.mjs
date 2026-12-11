@@ -238,6 +238,36 @@ test('Hybrid replica-set: concurrent credits, reuse, cancellation, cleanup races
     await assert.rejects(store.reserve('concurrent', job.key, 'changed', 1, []));
   });
 
+  await t.test('explicit cancellation wins before reserve or releases held credits exactly once', async () => {
+    const owner = 'cancel_pdf';
+    const scope = 'lesson:example:draft';
+    const context = { scope, resultKey: 'fixture', plan: 'free', feature: 'lesson_pdf',
+      pricing: { cacheStatus: 'miss', estimate: 5000, service: 2000, processing: 0, generation: 3000, savings: 0 } };
+    const cancelled = { state: 'failed', code: 'PDF_REVIEW_CANCELLED' };
+    const isCancelled = error => error.getResponse().code === cancelled.code;
+    const beforeUpload = randomUUID();
+    assert.deepEqual(await store.cancelJob(owner, scope, beforeUpload), cancelled);
+    await assert.rejects(store.reserve(owner, beforeUpload, 'fingerprint', 5000, [], 0, context), isCancelled);
+    assert.equal(await store.ledger.countDocuments({ ownerId: owner }), 0);
+
+    const key = randomUUID();
+    const job = await store.reserve(owner, key, 'fingerprint', 5000, [], 0, context);
+    await assert.rejects(store.cancelJob(owner, 'lesson:example:other', key), error => error.getStatus() === 404);
+    assert.equal((await store.balance(owner)).reserved, 5000);
+    assert.deepEqual(await store.cancelJob(owner, scope, key), cancelled);
+    assert.deepEqual(await store.cancelJob(owner, scope, key), cancelled);
+    assert.equal((await store.balance(owner)).reserved, 0);
+    assert.equal((await store.balance(owner)).used, 0);
+    assert.equal(await store.ledger.countDocuments({ jobId: job._id, kind: 'RELEASE' }), 1);
+    await assert.rejects(store.settle(job._id, 2000, emptyUsage(), emptyUsage(), { questions: [] }), isCancelled);
+
+    const winner = await store.reserve(owner, randomUUID(), 'fingerprint', 5000, [], 0, context);
+    const result = { questions: [], credits: { committed: 2000 } };
+    await store.settle(winner._id, 2000, emptyUsage(), emptyUsage(), result);
+    assert.deepEqual(await store.cancelJob(owner, scope, winner.key), { state: 'completed', result });
+    assert.equal((await store.balance(owner)).used, 2000);
+  });
+
   await t.test('exhaustion and settlement are independent across PDF lesson credits and Tutor turns', async () => {
     const owner = 'separate_pools';
     const chat = new ChatStore(connection, new TransactionService(connection));
@@ -338,6 +368,10 @@ test('Hybrid replica-set: concurrent credits, reuse, cancellation, cleanup races
     assert.equal(result.credits.committed, 5450);
     const replay = await engine.run([file], options, actor, new AbortController().signal, undefined, () => { throw new Error('must not generate on replay'); });
     assert.deepEqual(replay, result);
+    assert.deepEqual(await engine.jobStatus(actor, options.operationKey), { state: 'completed', result });
+    assert.deepEqual(await engine.jobStatus({ ...actor, scope: 'lesson:other:draft' }, options.operationKey), { state: 'missing' });
+    assert.deepEqual(await engine.jobStatus({ ...actor, userId: 'separate' }, options.operationKey), { state: 'missing' });
+    assert.equal(await store.ledger.countDocuments({ jobId: `${actor.userId}:${options.operationKey}`, kind: 'COMMIT' }), 1);
     const reused = await engine.run([file], { ...options, operationKey: randomUUID() }, actor, new AbortController().signal, undefined, generate);
     assert.equal(calls, 1); assert.equal(reused.credits.committed, 2000);
     assert.equal(reused.credits.cacheStatus, 'result'); assert.equal(reused.credits.savings, 3450);
@@ -367,6 +401,7 @@ test('Hybrid replica-set: concurrent credits, reuse, cancellation, cleanup races
     await assert.rejects(engine.run([file], failOptions, actor, new AbortController().signal, undefined, async () => { throw new Error('fixture failure'); }));
     const failed = await store.jobs.findById(`teacher:${failOptions.operationKey}`).lean();
     assert.equal(failed.committed, 0); assert.equal(failed.released, failed.reserved);
+    assert.deepEqual(await engine.jobStatus(actor, failOptions.operationKey), { state: 'failed', code: 'INTERNAL_FAILURE' });
     const cancellation = new AbortController(); const cancelledOptions = { ...options, revision: 'review', operationKey: randomUUID() };
     await assert.rejects(engine.run([file], cancelledOptions, actor, cancellation.signal, undefined, async () => { cancellation.abort(); return { questions: [] }; }));
     assert.equal((await store.jobs.findById(`teacher:${cancelledOptions.operationKey}`).lean()).committed, 0);

@@ -777,8 +777,8 @@ export function TeacherChallengesSection() {
             </div>
           </div>
 
-          {showPdfReview && !isReadOnly && aiCapacity > 0 && selectedClassId && <TeacherPdfReview key={selectedClassId}
-            classId={selectedClassId} capacity={aiCapacity} onClose={() => move(route.record === "new" ? "new" : route.record + "/edit")}
+          {showPdfReview && !isReadOnly && aiCapacity > 0 && selectedClassId && <TeacherPdfReview key={selectedClassId + "/" + route.record}
+            classId={selectedClassId} challengeDraft={route.record} capacity={aiCapacity} onClose={() => move(route.record === "new" ? "new" : route.record + "/edit")}
             onApply={questions => {
               setFormQuestions(current => [...current.filter(isStartedQuestion), ...questions].slice(0, 50));
               move(route.record === "new" ? "new" : route.record + "/edit", true);

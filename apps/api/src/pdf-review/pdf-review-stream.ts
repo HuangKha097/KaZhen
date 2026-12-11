@@ -27,30 +27,34 @@ export async function whileConnected<T>(response: ServerResponse, perform: (sign
 }
 
 export async function writePdfReviewStream(response: ServerResponse, generate: (signal: AbortSignal, send: (progress: PdfReviewProgress) => void) => Promise<unknown>) {
-  await whileConnected(response, async signal => {
+  await whileConnected(response, async connection => {
     response.writeHead(200, {
       "Content-Type": "application/x-ndjson; charset=utf-8",
       "Cache-Control": "no-store, no-transform",
       "X-Accel-Buffering": "no",
     });
     const send = (event: object) => {
-      if (!signal.aborted) response.write(`${JSON.stringify(event)}\n`);
+      if (!connection.aborted) response.write(`${JSON.stringify(event)}\n`);
     };
     send({ type: "ready" });
     const heartbeat = setInterval(() => send({ type: "heartbeat" }), 10_000);
+    const stopHeartbeat = () => clearInterval(heartbeat);
+    connection.addEventListener("abort", stopHeartbeat, { once: true });
     try {
-      const result = await generate(signal, send);
+      // The upload was accepted. The service deadline and credit lease bound the job independently of the viewer.
+      const result = await generate(new AbortController().signal, send);
       send({ type: "result", result });
     } catch (cause) {
-      if (!signal.aborted) {
+      if (!connection.aborted) {
         const detail = cause instanceof HttpException ? cause.getResponse() : undefined;
         const error = detail && typeof detail === "object" ? detail as { code?: string; message?: string } : {};
         send({ type: "error", code: error.code ?? "ERROR", message: error.message ?? "PDF processing failed.",
           statusCode: cause instanceof HttpException ? cause.getStatus() : 500 });
       }
     } finally {
-      clearInterval(heartbeat);
-      if (!signal.aborted) response.end();
+      stopHeartbeat();
+      connection.removeEventListener("abort", stopHeartbeat);
+      if (!connection.aborted) response.end();
     }
   });
 }

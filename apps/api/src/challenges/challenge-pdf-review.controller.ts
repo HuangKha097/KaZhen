@@ -1,4 +1,4 @@
-import { Body, Controller, Header, HttpCode, Param, Post, Req, Res, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Req, Res, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
 import { ApiData } from "../contract/openapi.js";
 import { ApiBearerAuth, ApiConsumes, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { AuthGuard, type HttpRequest } from "../auth/auth.guard.js";
@@ -31,6 +31,26 @@ export class ChallengePdfReviewController {
   ) {
     await this.challengesService.assertTeacherClass(req.user!.clerkUserId, classId);
     await writePdfReviewStream(response, (signal, send) => this.pdfReviewService.generate(files, dto, signal, send, { userId: req.user!.clerkUserId, scope: `challenge:${classId}`, requestId: req.requestId }));
+  }
+
+  @Get("jobs/:operationKey")
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  async pdfReviewJob(@Req() req: HttpRequest, @Param("classId") classId: string,
+      @Param("operationKey", new ParseUUIDPipe({ version: "4" })) operationKey: string) {
+    const userId = req.user!.clerkUserId;
+    await this.challengesService.assertTeacherClass(userId, classId);
+    return this.pdfReviewService.jobStatus({ userId, scope: `challenge:${classId}` }, operationKey);
+  }
+
+  @Delete("jobs/:operationKey")
+  @Header("Cache-Control", "no-store")
+  @ApiData()
+  async cancelPdfReviewJob(@Req() req: HttpRequest, @Param("classId") classId: string,
+      @Param("operationKey", new ParseUUIDPipe({ version: "4" })) operationKey: string) {
+    const userId = req.user!.clerkUserId;
+    await this.challengesService.assertTeacherClass(userId, classId);
+    return this.pdfReviewService.cancelJob({ userId, scope: `challenge:${classId}` }, operationKey);
   }
 
   @Post("estimate")

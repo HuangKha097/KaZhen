@@ -2,6 +2,9 @@ import { formatLessonError, type ApiError } from "../lessons-api";
 
 export function generationError(error: Partial<ApiError>, t: (vi: string, en: string) => string, locale: "vi" | "en") {
   switch (error.code) {
+    case "PDF_REVIEW_RECOVERY_STORAGE": return t("Trình duyệt chưa lưu được phiên soạn bài. Kiểm tra dung lượng và thử lại.", "The browser could not save this session. Check storage and try again.");
+    case "PDF_REVIEW_RECOVERY_CONFLICT": return t("Phiên soạn đã được cập nhật ở tab khác. Tải lại trang để tiếp tục.", "Another tab updated the generation session. Reload this page to continue.");
+    case "PDF_REVIEW_RESULT_EXPIRED": return t("Kết quả soạn PDF đã hết thời gian lưu. Hãy ước tính lại nếu cần soạn bài mới.", "The generated PDF review has expired. Request a new estimate to generate again.");
     case "PDF_REVIEW_INVALID": return t("Không đọc được tệp. Hãy chọn một PDF hợp lệ.", "Choose a readable PDF file.");
     case "PDF_REVIEW_PASSWORD": return t("Hãy tải lên bản PDF đã gỡ mật khẩu.", "Upload a copy without password protection.");
     case "PDF_REVIEW_FILES": return t("Số PDF vượt giới hạn gói đang hiển thị.", "The PDF count exceeds your displayed plan limit.");

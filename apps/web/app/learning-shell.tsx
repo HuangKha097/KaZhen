@@ -7,7 +7,7 @@ import { useUi } from "./ui-provider";
 import { StudentLessonsSection } from "./student-lessons";
 import { PracticeHistory } from "./practice-history";
 import { LoadingState } from "./ui/loading-state";
-import { CreditBalances } from "./ui/credit-balances";
+import { LessonEnergy } from "./ui/credit-balances";
 import { useTeacherRoute } from "./teacher/workspace-route";
 import { TEACHER_NAVIGATION } from "./workspace-navigation";
 
@@ -41,8 +41,8 @@ export function LearningHome() {
 }
 
 export function TeacherHome() {
-  const { t, state, profile } = useUi();
-  const { section, record } = useTeacherRoute();
+  const { t, state, profile, pdfCredits } = useUi();
+  const { section, record, screen } = useTeacherRoute();
   const [visited, setVisited] = useState<string[]>([section]);
   useEffect(() => { setVisited(previous => previous.includes(section) ? previous : [...previous, section]); }, [section]);
   const selected = TEACHER_SECTIONS.find(item => item.id === section)!;
@@ -53,8 +53,10 @@ export function TeacherHome() {
       <div className="learning-intro teacher-intro" hidden={!!record}>
         <h1>{t(selected.vi, selected.en)}</h1>
         <p>{t("Một nơi gọn gàng để chuẩn bị những bài học thật hay.", "A calm place to create meaningful lessons.")}</p>
-        {!record && profile?.role === "teacher" && <CreditBalances />}
       </div>
+      {profile?.role === "teacher" && screen !== "pdf" && pdfCredits?.enabled && pdfCredits.configured && (
+        <div className="surface mb-4 max-w-xl px-4 py-3"><LessonEnergy balance={pdfCredits} /></div>
+      )}
       {state === "loading" ? <LoadingState scope="page" label={t("Đang tải khu vực quản lý…", "Loading workspace…")} /> : (
         TEACHER_SECTIONS.map(({ id, vi, en, Component }) => (id === section || (id === "audio" && visited.includes(id))) && (
           <section key={id} hidden={section !== id} className="teacher-panel" aria-label={t(vi, en)}>
