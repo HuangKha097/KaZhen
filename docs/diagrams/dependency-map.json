@@ -10,14 +10,14 @@
     "Route decorators retain source order; global prefix, controller scope and guards must be verified in source.",
     "Test-only and script imports are excluded from the runtime graph."
   ],
-  "fingerprint": "3dbb22417523f8d1b8d6bde44c8361bc5427f328b82be00d7cac99a770e9a425",
+  "fingerprint": "f35ec0caefdc548ce475f529143360d91104b4dc901b486bf6fb4e1427c413ba",
   "fingerprints": {
     ".tools/architecture.mjs": "4fdea238c6a900da71c3b0436393514c818e0c6ee5aded633c67815d217490de",
     "AGENTS.md": "211a73e4d42f00cd95cf565eb1abb36347be3e6ba392fc50b00ee3e35127be96",
     "apps/ai-service/package.json": "4f7501a31006fa6e0eab044fef988bd767cc146643469ed1f0d29a64617fab08",
     "apps/ai-service/server.mjs": "fe77b8d6128b471628e752c3ed835d1d3a00871e3e1f520abf16b7142f29e13a",
     "apps/api/.shrink/state.json": "f2167f66a10704872980aab49f83f8a6cfc3fa514e15c0884af3f428ae4713f6",
-    "apps/api/package.json": "b2a3f5757f71b26043b7754f6367bf854c0822201e355a2e605bac591edfc1d6",
+    "apps/api/package.json": "5d5cb468f500cc03ae551c0c62c57d80e13957f717c2080a9202577604e517fa",
     "apps/api/scripts/admin-bootstrap.mjs": "dc564e54512445485d870ea45c565948b63bdfd54a94fb966ac763db5f6e44d0",
     "apps/api/scripts/assign-role.mjs": "b440e00603a76b994b2acecdc40c338cc16101f4b7ca44768051d7531a19ba30",
     "apps/api/scripts/ingest-chat-knowledge.mjs": "456e398cc3b104be71e3b74945ce28f4e14a9b3eafd28c6fc2a5bdcfdd0275df",
@@ -26,10 +26,11 @@
     "apps/api/src/admin/admin-audit.service.ts": "5038e2dccd475381c8bdbf7d2cb54cdffca188a25745f97d4ea2c41e60af90bf",
     "apps/api/src/admin/admin-crypto.ts": "e28ad188cb92a5a6cb756deca6153aa620d18524d902ff4da7671673ec900271",
     "apps/api/src/admin/admin-hybrid.controller.ts": "a30bcef3b25694a0fdc0643a2de576d3e02f0515ac4fa8185ef8d787d0f791f3",
+    "apps/api/src/admin/admin-identity.ts": "38ecb1d05f185b12cf97951ef1b526803682609958598abbecdc91a216712059",
     "apps/api/src/admin/admin-intents.service.ts": "e0a721bb639ec3df0e82c3f74b401fd6b00419859b062828da46708eb4f8d8b0",
-    "apps/api/src/admin/admin-notifications.controller.ts": "0f38cf1cd1a453e3be9b1d81a0460c9ae76fab9319999eff0a49a00c38900f10",
-    "apps/api/src/admin/admin-ops.service.ts": "90a8c412a0b2dd2e420480c822a8770757d260dd521e5aeb3301b8b42fcdbce8",
-    "apps/api/src/admin/admin-outbox.service.ts": "c3b22cfa23c8666b0a7d74fe8832fc716876b3df6f7d6021f33cc1c1762282ae",
+    "apps/api/src/admin/admin-notifications.controller.ts": "07bb8873734e8e9b0bfbef813ab78486e55a026279b038fd657ce934ac14e210",
+    "apps/api/src/admin/admin-ops.service.ts": "49de1e74d741d40e707be54cf95694a3796912652ece72b5c1fe301ac62c28ed",
+    "apps/api/src/admin/admin-outbox.service.ts": "0c1be118e778cb8ac45e815eefcc05017b74987142e6e366ec05ed483f7aa279",
     "apps/api/src/admin/admin-permissions.ts": "a9536c88f2d284c92a91e0e5a7099c09493e83b99b7fcb018487f75f63912f2c",
     "apps/api/src/admin/admin-security.service.ts": "0a3e1bbd2b8c8d543cd0e1b3a68fc26cdd9b18a13177835415bb6bfb0958e59b",
     "apps/api/src/admin/admin.controller.ts": "04cd67724436b58f39682e25d1688e6db4c723225851f01eaa082df48ea95e24",
@@ -57,7 +58,7 @@
     "apps/api/src/billing/refund-policy.ts": "a2bc901a79e2aa9db85bbc5d521a244c13927490b92feb028ad32135dab343d0",
     "apps/api/src/billing/refund.controller.ts": "0f85b1f7decd39c1f2f7f7fdc04e7d48e8fa1672f7f97631a9ce11c993a35eab",
     "apps/api/src/billing/refund.dto.ts": "553dd6c23c9995d6d03937cf43a70a659bb828a409607e8b25936e8bba958a77",
-    "apps/api/src/billing/refund.service.ts": "8c0a07e0493b67d2f74546f61228b67133ee0d50054d8787df4619423e503a9f",
+    "apps/api/src/billing/refund.service.ts": "cd27dce1d28254a719fd400a672b2393bf06a23bd9f8ea6ae8cef645132292d8",
     "apps/api/src/billing/sepay-webhook.controller.ts": "f06332f62d93ff0bfb7fce9cc25944fd076ddb9f0a184de47a89e1ba1f95179d",
     "apps/api/src/billing/sepay.utils.ts": "57409f9c0988186bc16efaee410bf25d54e948ac9ca6200921a929025a2719e3",
     "apps/api/src/billing/verification.utils.ts": "c7999e2291f9893344bf97ebd57495728caa15fbc2465bf7d7c0d061656e4d24",
@@ -126,7 +127,7 @@
     "apps/api/src/notifications/notification.dto.ts": "03b2af133da3758f09dae546ab03b4a6416035f962779b52380d8c3ca1e0674b",
     "apps/api/src/notifications/notification.module.ts": "f7d7768044f027b742c5164bf871f814df066c4a1357b3e4169737e5c9b5add2",
     "apps/api/src/notifications/notification.schemas.ts": "69bfc62f1ae7e922e55b3273a76bc52542c9e0a0fe319d4f0a89a21de6400111",
-    "apps/api/src/notifications/notification.service.ts": "fe4bc90c511c5e993cf4942f0d6fa6234f6f70fc596031ea36eac47cb3d9b66f",
+    "apps/api/src/notifications/notification.service.ts": "1c99d2fda10b3cbebbf1cd32dd0bdd22ccd9e7ba64269874a0a9ca62ae389937",
     "apps/api/src/open-work/audio-metadata.ts": "88bdb3269b240b42490d809211729e99101078f1a0bd1fad8961cc0aafc0a30a",
     "apps/api/src/open-work/auth.service.ts": "549813c134fa63b4f2ed87ccb9ab76e969b0c37db6159313fd788702a245d62e",
     "apps/api/src/open-work/dto.ts": "ec213c04c2c64e2c1edb0d5c3dfd07ef9519860ec91c188ff5d1b1f520947c9a",
@@ -142,21 +143,21 @@
     "apps/api/src/open-work/scoring.ts": "e526821352d4054af9624fa9806b03436f771d2d85a8dad8df0c99bbce210512",
     "apps/api/src/open-work/writing-marks.ts": "85bbef48399b967611b7ceb6679689c993c4817dc659dc0849e703fede843bcb",
     "apps/api/src/pdf-review/.shrink/state.json": "1d65ee61d54dd70ed2724cad8e9a23040b38d3b5c1c6cbbe097b6cb6a757365e",
-    "apps/api/src/pdf-review/ai-service-client.ts": "6b2449ba55bea033b980ba5c26c638cbd5db2ed0a4f59b54310f0a41fd945d58",
+    "apps/api/src/pdf-review/ai-service-client.ts": "42d85558f7c21800c27afb25dc361e4828e4533b9248225c059b19a54ee656af",
     "apps/api/src/pdf-review/gemini-provider.ts": "db53b38f3d5a8ffed45007952ac161a8393c33fa7bac0554a7e641ec5cd5b130",
-    "apps/api/src/pdf-review/hybrid-engine.ts": "07d2f9ba999e478d757928d90445b8a27328b67c896c4bfb1586126dce703e55",
+    "apps/api/src/pdf-review/hybrid-engine.ts": "6fa5e866b8e2bb341c8e10880b24c5b459c4f0ed6570ff945619cae17836f7af",
     "apps/api/src/pdf-review/hybrid-policy.ts": "625ec6d4a95687f4d6aa260d99cdb1753b2df8ee41c5280fb6d4ba2e5071417c",
-    "apps/api/src/pdf-review/hybrid-prompts.ts": "eccf00dc2e482121ba119f402035466319d99fc37f27c6f427f4aec799fbefae",
+    "apps/api/src/pdf-review/hybrid-prompts.ts": "39a286b1653a1ef69976353beff3aec604fe8a41a2e8346c55fc69abc5f10191",
     "apps/api/src/pdf-review/hybrid-store.ts": "104e5c1f21abe070fb54b10264f5fee890f82c1496a882d0468d59df128e2291",
     "apps/api/src/pdf-review/lesson-pricing.ts": "80ea5be13f21c84a1d6b715bf897311aa1a35529af0214e031cfec468131cd25",
     "apps/api/src/pdf-review/operational-cost.ts": "fda0f1012ceefea0646b89d2722460d5d119a9f9045fcd8cba5c3940563bd00a",
     "apps/api/src/pdf-review/pdf-entitlement.controller.ts": "6729ede13313059fb72e3bdaea1e820c60379506c574f42c63d0334ebc0bf555",
     "apps/api/src/pdf-review/pdf-practice.ts": "8345a1b149f6f1566302188b67dfe797c2c413d5d7f62237f1d699d44e92e9c5",
-    "apps/api/src/pdf-review/pdf-review-document.ts": "2018aab4329067bbd1531ca778fe68c96bc04b14669c61216f8cd7f80e47d8bd",
+    "apps/api/src/pdf-review/pdf-review-document.ts": "b10f848f451e8400d73a5e3796918934f60e766778a5ef229eadb52a47016c88",
     "apps/api/src/pdf-review/pdf-review-images.ts": "2b2e4a3b4a4ca3f66ff6f7410b303237babfae69a4d61588dcd6b64df347c83f",
     "apps/api/src/pdf-review/pdf-review-sources.ts": "cb0e9dfd7135ae5cdaf1dd55e3338872a8119ecc14356d66f427b4673e015699",
     "apps/api/src/pdf-review/pdf-review-stream.ts": "a6df893f9d92ebe38b830c9f68211b91e67dd89d3aa25b48a5b8125d20c9c478",
-    "apps/api/src/pdf-review/pdf-review-types.ts": "6aa4f83addd3726c4a1479a0531b5944a161a166117cdf8063ca9c8e0846f204",
+    "apps/api/src/pdf-review/pdf-review-types.ts": "45159746f030e614db35da1c007bf7c4a21489ecd0a807aa9b040895a6ac2792",
     "apps/api/src/pdf-review/pdf-review.dto.ts": "e7b99f9c2a2f08decd9814f63d1095857fead4ba9824cbd09aa41a6174c963b4",
     "apps/api/src/pdf-review/pdf-review.module.ts": "7439e05727234e1a2838ea8f0b5e6e94c301fd16302a640c83032a9b6a60ac2e",
     "apps/api/src/pdf-review/pdf-review.service.ts": "8032074bad2bed4fab9ce837b33dd4bc045218b91bee004eb3224d79dd411251",
@@ -200,8 +201,10 @@
     "apps/api/src/webhooks/webhooks.controller.ts": "b1fe158d87b71a16475c09088ee22da811db29ad23b907acc3da24cc49ad39e3",
     "apps/api/src/webhooks/webhooks.module.ts": "ba8d6aa2e383e6100e761f454cebdc5e2f6ba8f37394bf9bc210b6183b3a6fea",
     "apps/api/src/webhooks/webhooks.service.ts": "9b83bc8a9771d7b88a9991b98ba2637d4f520ed34376ed56f3fdb8a83130981c",
-    "apps/api/test/admin-console.test.mjs": "1542574a8578497015ffcdcb93b272753a64e554bd31d8443375a66a8b1a0a57",
-    "apps/api/test/admin-db.test.mjs": "7687dd5cd710459938cde5ff0d371eca1290131ff4d76292b6de4f90117643da",
+    "apps/api/test/admin-console.test.mjs": "2f8f0f1ec18ec19b010e711d35294360e826c965fb57ae175b584519c85dd67a",
+    "apps/api/test/admin-db.test.mjs": "877db21584759a1b51a0858d6fc9bbd897eb736cc656d0628a463b35176000cd",
+    "apps/api/test/admin-identity.test.mjs": "2c9828d3c0d83dcb76885200218907bfc77fbef3218eb6484319ac3582b8c2cf",
+    "apps/api/test/admin-stabilization.test.mjs": "4fda21ba8e0a567d443eb38023dc686e44507d7fdaa64f9b7da7b6e77c39f3c8",
     "apps/api/test/attempts-contract.test.mjs": "933c72f97b21bb7e4d493b642ff2de718a5dfd197ca0f398d7bf78c60e39f1ef",
     "apps/api/test/attempts-db.test.mjs": "cb5d61b164836179c0b0e792c00e57102b927b7fbb8da21a843d8f0725957c5e",
     "apps/api/test/billing-contract.test.mjs": "99edbc319abead8d7bcebea57962eba9022aed5ce71208fb3904a80f5aaaa48d",
@@ -221,7 +224,7 @@
     "apps/api/test/generate-openapi.mjs": "3400c0f5f4242e457b71a25fba00de001fbc3b85a85e35b1b5046b3cbd6a05c2",
     "apps/api/test/guards-db.test.mjs": "e83ad6bc090f24fc15ad6335a5669d095988b917d34a26d3114a9d7f1d3a1a1f",
     "apps/api/test/guards.test.mjs": "17718e8a385d2035649522fe068312c1b0f3f2e72f7f0d89bdccba1b693e9ca9",
-    "apps/api/test/hybrid-engine.test.mjs": "e31ccf4c2f923c2e6aebbb7ff30932ebab2165d77a9cc2d2b05657cb931326e7",
+    "apps/api/test/hybrid-engine.test.mjs": "0d3635ef2c5fd9b1bf4a79eb84658d73dcba444cf713d3ec650fa69ba817f7b9",
     "apps/api/test/leaderboard-contract.test.mjs": "c1a81427f278672db31381ccb142ed5cce5882e74a7af791f7f41a084c632ffd",
     "apps/api/test/leaderboard-db.test.mjs": "7dfe256a774e511597e7664692329fcd6b26db2c006feec84a14a43b2a204f49",
     "apps/api/test/lessons-contract.test.mjs": "2cf51f87e3db24507c4507a3feb8550e97bdc1bd3efa3d1845351a403f24b867",
@@ -233,7 +236,7 @@
     "apps/api/test/notifications-db.test.mjs": "6c0bf6b69cb0f45da68467791400e6a1375a19f4068cf7445168b46e723e3f1b",
     "apps/api/test/open-submission-history.test.mjs": "1819ba64dd64c530b135dce39d515576f5aca23d511d9eaeced0ae39ba30bd0d",
     "apps/api/test/p4-04-integration.test.mjs": "cecf039a635f0c6a494f383b64426561d52f903b7b82bcf284fe863197824f7c",
-    "apps/api/test/pdf-review.test.mjs": "46c095e5b9005bfa7c9664ab0dc0a9b5ae4910c04bcb0f4fe3dc60dcde364858",
+    "apps/api/test/pdf-review.test.mjs": "f49f9eb18e4e7a9c052f93b315bfefcaf18f050717d996e15d7a7209a33eaf0d",
     "apps/api/test/practice-contract.test.mjs": "c62681effc823333a3909ce3e7e1c2fdff4635f9d2d14943e30d34165b510ad4",
     "apps/api/test/practice-db.test.mjs": "18688e6b63554a41bc536e20dc0b2394b7ca98f43f6906c8bfda1a14ebdf2802",
     "apps/api/test/profile-db.test.mjs": "58179c4920225dc81967b6a35d84e162c0decf9c01534c2fffc9fc9f1e3f9e2f",
@@ -275,16 +278,16 @@
     "apps/api/tsconfig.json": "4dcbaecbfd7619bf4ae0bbf1b6231e399178512078046c9e8663ac746ef30acd",
     "apps/web/app/_pdf-review/pdf-image-crop.tsx": "3b284463223f6b8a57eb597951bca6a5c6b8025b9cd3daea60c700f568478b8a",
     "apps/web/app/_pdf-review/pdf-job-card.tsx": "7d5976d3ad8b8041ff5896a9621262bb79b68eba0faf817cc5833178fccd95a1",
-    "apps/web/app/_pdf-review/pdf-job-provider.tsx": "2f6792f90d9c30445f67be0105bd66ce5d8f3741fb95f848e92efa88b105dc70",
-    "apps/web/app/_pdf-review/pdf-review-api.ts": "4624d29eca0ae082103650d38474beec7a4f0889677e7edd19530ee0a777532f",
-    "apps/web/app/_pdf-review/pdf-review-error.ts": "7f9864415611c51e426d828bef07ba5c0e25d6db816ba009bb30dc8675386031",
-    "apps/web/app/_pdf-review/pdf-review-loading.tsx": "e322a8b57b890bd867eee92fd8ea616db04bb0f55b5e171095308a89ac919f6c",
+    "apps/web/app/_pdf-review/pdf-job-provider.tsx": "08138e581d9425ad7e085a73aa6b660e850b091b42a50e4bbf7f6c83295f9238",
+    "apps/web/app/_pdf-review/pdf-review-api.ts": "e9f1aa88051d63e2f8a58964a6256bc884d42bfd3e5d86731ba4548bc2667671",
+    "apps/web/app/_pdf-review/pdf-review-error.ts": "ee86e3b1376d16040e8712fb3300f32915748018c09f2d88edfe77c9503e29af",
+    "apps/web/app/_pdf-review/pdf-review-loading.tsx": "3b4ffa3cd2291960a410bf293a613ad1f181530be47bdfc9f8b7f2bef09168be",
     "apps/web/app/_pdf-review/pdf-review-recovery.ts": "59a30541998afc5abb01837926a21013e4dbc966497798a7260bb29cbd21e907",
     "apps/web/app/_pdf-review/practice-review-fields.tsx": "17d5c630ec816963be27ac6eb8d0547d31ed4557d431e56c784669f8a327361f",
     "apps/web/app/_pdf-review/review-fields.ts": "f1e3cce80da2ec22b7f5c69912cccf15f5ae80e19dc13936b9c483996fe61f70",
     "apps/web/app/_pdf-review/review-question-fields.tsx": "90d19917693c84a55f18c451e4b19a07aaefbba2e1234dc757cec4da144c29cc",
     "apps/web/app/_pdf-review/review-upload-fields.tsx": "01a433502bd61b2032114eb02c752f3e63ef6e5be96e006e508b64966293a774",
-    "apps/web/app/_pdf-review/teacher-pdf-review.tsx": "41333bc444bfb46338b57b849dcd010f0398c2f588ec65fb6d40e4c61537f2f2",
+    "apps/web/app/_pdf-review/teacher-pdf-review.tsx": "c5201e2f222718f0abc62e8374bde8d8a0049b7b2e8698dc539a349345fbcc7f",
     "apps/web/app/_teacher-challenges/challenge-question-preview.tsx": "35fbf0c57e49323a7589f5a74f6f5605617198fcd3d4158c29b776d570cf95b3",
     "apps/web/app/_teacher-lessons/activity-details.tsx": "f2c51814ffe072f90b3221d98e347d8c1df467270177175593b2c7d3cf9defba",
     "apps/web/app/_teacher-lessons/lesson-list.tsx": "8cddaa19a33b169ce8a8ed8fb4793b862a3634a3fb4fdd188bb59c88fc2cf5f8",
@@ -292,19 +295,22 @@
     "apps/web/app/about/about-content.tsx": "ab1e5794c206fbc229037fb03171db916cd5a572cb89acc8480f34ee7de9a825",
     "apps/web/app/about/page.tsx": "0df85733dfd2a0cadeab400fc5c7620ba8147c18acbca55eaf69ec01bad61a24",
     "apps/web/app/activity-kinds.ts": "a7632ed5f67f1d6bfe1472383135feb6f56d588527beeec00d033b595845c1b3",
-    "apps/web/app/admin/admin-api.ts": "7c841498de1b43301c00e0220d364ee481f41998bb7c0353ff85a28f85537757",
-    "apps/web/app/admin/admin-console.tsx": "5166e3926805f060bc830bcc20cb7499120801a94efa08e71cd87eeea8ff058b",
-    "apps/web/app/admin/admin-metrics.ts": "aacde42d7d7140cf1f335522d5eb3ef009bfbefedb296e5a42728f02c46bf52b",
-    "apps/web/app/admin/admin-types.ts": "c9e9d4ddc8f87401e2ce44eeb40847faebeb58fdc21a36bb78dbfa541b013cee",
-    "apps/web/app/admin/components/admin-modals.tsx": "4f8e225caae615ddb7cb7e47690e8df37120b6f672859ba96162469a6e0efc5c",
-    "apps/web/app/admin/components/admin-primitives.tsx": "b6299f3fddb4b99524658fd0d7f00251661f394af68aa472875939d88b8d097e",
-    "apps/web/app/admin/components/credit-monitor.tsx": "618cd604342aec9ab332482dd7837c67aca985f84cac26724cf22da3be70774a",
-    "apps/web/app/admin/components/notifications-section.tsx": "b8718c532adfff22379711d7881d5a03ea63d6a1b47fca4ffe29e45aab501835",
-    "apps/web/app/admin/components/refunds-section.tsx": "77b20f19750d04f0fad54316430575cae706c649e2c36ecc217b4e544b7d5e4a",
-    "apps/web/app/admin/components/sections-core.tsx": "7ac34456ff8703e7415a71772f088ab3ab7bbe5453d351e26576879bd98c85b7",
-    "apps/web/app/admin/components/sections-ops.tsx": "3410e0cc8d459a8a49f09cd888fafa732b60a22f4bcd0bbc478812b3f8438673",
+    "apps/web/app/admin/admin-api.ts": "a5d1d99f040a06804f955c11dd30b524e04657b984866afb0846fae9d13601de",
+    "apps/web/app/admin/admin-console.tsx": "f1d7ce8cc55e9b4cfe7c445a3bce995cb974cd1a34f2eacc21444c1f3fb3c8bf",
+    "apps/web/app/admin/admin-metrics.ts": "5bd8ce39478761d6e8e2c0229a89098cc5bc762b42345d2479e52bda3f961ae3",
+    "apps/web/app/admin/admin-request.ts": "0bdbe8c5250047c023f4cb52941960cae192029438e6613a9fd689a266ba3970",
+    "apps/web/app/admin/admin-response.ts": "69cf5117c77fed67ea9fa697219f6e3fc4531e1fff56c9b79a1ca43715cf8870",
+    "apps/web/app/admin/admin-types.ts": "ae778b2dcb9bd1edabd6c0d67ff4c8ce94fb8ecee95178e1199df9f76d20d27e",
+    "apps/web/app/admin/components/admin-modals.tsx": "46aee9e6f0e15c5fa58e451262f0dc754b7b4976dd75c3c001267d29da923f6a",
+    "apps/web/app/admin/components/admin-primitives.tsx": "3fa783f0402415324f7a77df6096bb559199490a105838db5bd40de719d5d587",
+    "apps/web/app/admin/components/credit-monitor.tsx": "257a30337cce65166fa30347e47e2f9d2749708a041dd8c3581209cb7a76f55e",
+    "apps/web/app/admin/components/notifications-section.tsx": "18e29c7a6e7a4c530fcc7a2903c5f4e3d6424a773a1b0a362c9425fb24d7a36b",
+    "apps/web/app/admin/components/refunds-section.tsx": "53311d0a202882a64641d7a75579fad2f9affad3a67ddd8d8538ef3f550b4d5c",
+    "apps/web/app/admin/components/sections-core.tsx": "5b0305805079e61d3ce5c8b621801c11067b62bc19bf07dd146fdd5bc887bf56",
+    "apps/web/app/admin/components/sections-ops.tsx": "7628e5fdbfb35c65ed5b0b024b9c9c4ed37c70b7a6561ca2e0161b3f1764ad29",
     "apps/web/app/admin/components/user-promotions.tsx": "937f1a55186d7d86a4903817648acb8d4016fa616494db46b955ce6676afebe8",
     "apps/web/app/admin/page.tsx": "1dbe70736bfc0203b7f8b8698bedd80ad5da7e23bc681dacef316d3090a79755",
+    "apps/web/app/admin/use-admin-request.ts": "6386f9dfedd74c4550628ec66dc979aa4dc6e3486f3053a5b7242becffbb1ee1",
     "apps/web/app/api-response.ts": "a725a23c76a8401446cc7f0860dc1d85dcc1191643bbbc9639e67a79fbdf0f00",
     "apps/web/app/app-shell.tsx": "d09abf3fe928ac6ede761a660f6ff4419fccb493c7ae72a5485954945056dddc",
     "apps/web/app/audio-player.tsx": "b44724c2d7058482419294562032570622b7020d0c06bebd014255746b57c200",
@@ -316,7 +322,7 @@
     "apps/web/app/classes-api.ts": "9eaf9c719c0dae6f36aeb2ee538f2ec8449911c1ca5b64e327a3211c5e7e1d32",
     "apps/web/app/classes/page.tsx": "3200bec0fdc26691401029636332ad9edced63d8a00f26c6da3eec6dfcafa68f",
     "apps/web/app/classroom-navigation.ts": "8b113cbdcf70858c6cceaa811d873173b881c6782674ae81956af953783e9fcb",
-    "apps/web/app/error.tsx": "ad9accdacb2f5d7412e3be595d129f0f41dbf48a50500f9cced95d4d854c582f",
+    "apps/web/app/error.tsx": "2d4c41b4110500cd420ca74c3b4f0d59b5b74f3780aeebb0d4a3a480ef62fbc7",
     "apps/web/app/featured-lesson-banner.tsx": "25812bfe39d8585200a2dcc3d6a264e11fccc153d24096b0a5afd44cd762ed5b",
     "apps/web/app/form-validation.ts": "08c70bd64e13ed0142ff64e9e2f6745e3424728a92dc0ba9db8979b69e535adb",
     "apps/web/app/latest-request.ts": "e18df730d922ff0374cccddefcb45bab4aee91c8305cdcc62616326a99281ce0",
@@ -423,11 +429,13 @@
     "apps/web/public/images/icons/manifest.json": "e7e69bd7809dc0f3279ee61af9e3dcbd63af3e5f9b437f67847dd393460be535",
     "apps/web/public/images/mo-kem/manifest.json": "ffcad87ac389f1b95ac650a974954ba92d6f31354383cf1bf238b96b93d9cf80",
     "apps/web/scripts/sync-app-icons.mjs": "0222b7a154c7daa9f2c11bdd99263b5b56a42167dc83186e628eb755bcb84707",
-    "apps/web/test/admin-dashboard.test.mjs": "33089834398a55e9b3f80d7f13701112aafa6ce2f702b8ababaa1465ed8980e0",
+    "apps/web/test/admin-dashboard.test.mjs": "50cbf0342aad5d9de51d9ebb024849b624ea57dc421987fa56e4596ffb27af89",
+    "apps/web/test/admin-request.test.mjs": "c60a6a2cf0c686262601f05f571237b3feb8108b075c543ad802bb9f0f426c76",
+    "apps/web/test/admin-response.test.mjs": "fb9c61a261367e6c9555d8503f17a38dd7e619ef7e4a199290bda11f666e216c",
     "apps/web/test/challenge-autosave.test.mjs": "5448910b4ff3d3461781945e95012d9bbf41c573e6fbe48d6f848f1cf4b94426",
     "apps/web/test/challenge-submission.test.mjs": "5c54417b7433b1b1a1654a16d2f2b80894bde28bb50073768bd8793d8a08e223",
     "apps/web/test/challenges-api.test.mjs": "280119b9645a01431c292586d6c974fa62dd267ce6ce14feaf84f11bb5326ee0",
-    "apps/web/test/hybrid-ui.test.mjs": "4dc4744e456a5561a51db8720a332bf92694718ace6e9013c31235fa74d655f9",
+    "apps/web/test/hybrid-ui.test.mjs": "365a9560d62b6ce0da1f13c1687d5e7115cb8e770cb7ba9a7dd49e71337ea67f",
     "apps/web/test/open-work-state.test.mjs": "9a1438d43faad0e9cbf17e06005f6986727dc021db25258b84d385615e6767a4",
     "apps/web/test/practice-api.test.mjs": "9cadec22ee2aab01988896f6354700e89345da9d86953e1bb8386245a5a50b07",
     "apps/web/test/teacher-navigation.test.mjs": "0c6e2c8c97812edd29db9eef06f8df9f7678337a721b59b0a96751a28ee7d813",
@@ -437,7 +445,7 @@
     "compose.yaml": "2991e7477ae39643dd40cb989141b49db6e6cda97d7b34da1c26db53b0bbb132",
     "docs/ADR.md": "d234e309b3c9af030b7a710dad547fdc962b64751597f6cf7816e0bb4d0ffc0c",
     "docs/ARCHITECTURE.md": "befd9a3a0934bc133e2291536c871aa24ac89e7eef462e9f58f1b1177c341ff9",
-    "docs/DESIGN.md": "3deabf8301d5124fb3cc5d54b03c2f19af94c61ce721b8855e4ce5cf2671033f",
+    "docs/DESIGN.md": "f443591d845aa360e2726c09713b00557d6c76f9b9525478ee63110e2ad22aa9",
     "docs/PRD.md": "47f3f2b9353391fa8a0b470d74ef12dffb5d3ab68afeae3c608f5aa2b164d126",
     "docs/api/openapi.json": "a9774e68f63aecd3544b1fbf86069be585657339414bc4599e5593ffe24dcb46",
     "package.json": "a736c6a28285658ea40da09069e37875e0b9620a7e5323eacfc5f7da0af2f596",
@@ -469,6 +477,7 @@
         "apps/api/src/admin/admin-audit.service.ts",
         "apps/api/src/admin/admin-crypto.ts",
         "apps/api/src/admin/admin-hybrid.controller.ts",
+        "apps/api/src/admin/admin-identity.ts",
         "apps/api/src/admin/admin-intents.service.ts",
         "apps/api/src/admin/admin-notifications.controller.ts",
         "apps/api/src/admin/admin-ops.service.ts",
@@ -509,6 +518,8 @@
       "tests": [
         "apps/api/test/admin-console.test.mjs",
         "apps/api/test/admin-db.test.mjs",
+        "apps/api/test/admin-identity.test.mjs",
+        "apps/api/test/admin-stabilization.test.mjs",
         "apps/api/test/refund-db.test.mjs",
         "apps/api/test/sepay-db.test.mjs"
       ],
@@ -1282,6 +1293,7 @@
       ],
       "tests": [
         "apps/api/test/admin-console.test.mjs",
+        "apps/api/test/admin-stabilization.test.mjs",
         "apps/api/test/notifications-db.test.mjs",
         "apps/api/test/refund-db.test.mjs",
         "apps/api/test/sepay-db.test.mjs"
@@ -1950,6 +1962,8 @@
         "apps/web/app/admin/admin-api.ts",
         "apps/web/app/admin/admin-console.tsx",
         "apps/web/app/admin/admin-metrics.ts",
+        "apps/web/app/admin/admin-request.ts",
+        "apps/web/app/admin/admin-response.ts",
         "apps/web/app/admin/admin-types.ts",
         "apps/web/app/admin/components/admin-modals.tsx",
         "apps/web/app/admin/components/admin-primitives.tsx",
@@ -1959,7 +1973,8 @@
         "apps/web/app/admin/components/sections-core.tsx",
         "apps/web/app/admin/components/sections-ops.tsx",
         "apps/web/app/admin/components/user-promotions.tsx",
-        "apps/web/app/admin/page.tsx"
+        "apps/web/app/admin/page.tsx",
+        "apps/web/app/admin/use-admin-request.ts"
       ],
       "entryPoints": [
         "apps/web/app/admin/page.tsx"
@@ -1972,7 +1987,9 @@
         "web:ui"
       ],
       "tests": [
-        "apps/web/test/admin-dashboard.test.mjs"
+        "apps/web/test/admin-dashboard.test.mjs",
+        "apps/web/test/admin-request.test.mjs",
+        "apps/web/test/admin-response.test.mjs"
       ],
       "contracts": [],
       "security": []
@@ -2397,6 +2414,23 @@
         }
       ]
     },
+    "apps/api/src/admin/admin-identity.ts": {
+      "owner": "api:admin",
+      "imports": [
+        "apps/api/src/admin/admin-crypto.ts"
+      ],
+      "packages": [
+        "@clerk/backend",
+        "@nestjs/common"
+      ],
+      "declarations": [
+        {
+          "name": "AdminIdentityResolver",
+          "line": 28,
+          "kind": "class"
+        }
+      ]
+    },
     "apps/api/src/admin/admin-intents.service.ts": {
       "owner": "api:admin",
       "imports": [
@@ -2422,6 +2456,7 @@
       "owner": "api:admin",
       "imports": [
         "apps/api/src/admin/admin-audit.service.ts",
+        "apps/api/src/admin/admin-ops.service.ts",
         "apps/api/src/admin/admin-permissions.ts",
         "apps/api/src/admin/admin.dto.ts",
         "apps/api/src/admin/admin.guards.ts",
@@ -2437,7 +2472,7 @@
       "declarations": [
         {
           "name": "AdminNotificationsController",
-          "line": 17,
+          "line": 18,
           "kind": "controller"
         }
       ],
@@ -2445,58 +2480,58 @@
         {
           "kind": "Controller",
           "path": "admin/notifications",
-          "line": 14
+          "line": 15
         },
         {
           "kind": "Get",
           "path": "",
-          "line": 20
+          "line": 22
         },
         {
           "kind": "Get",
           "path": "stats",
-          "line": 28
+          "line": 30
         },
         {
           "kind": "Get",
           "path": ":id",
-          "line": 36
+          "line": 38
         },
         {
           "kind": "Post",
           "path": "preview-recipients",
-          "line": 44
+          "line": 48
         },
         {
           "kind": "Post",
           "path": "",
-          "line": 51
+          "line": 55
         },
         {
           "kind": "Patch",
           "path": ":id",
-          "line": 66
+          "line": 70
         },
         {
           "kind": "Delete",
           "path": ":id",
-          "line": 73
+          "line": 85
         },
         {
           "kind": "Post",
           "path": ":id/publish",
-          "line": 82
+          "line": 94
         },
         {
           "kind": "Post",
           "path": ":id/revoke",
-          "line": 91
+          "line": 103
         }
       ],
       "guards": [
         {
           "name": "...ADMIN_CONTROLLER_GUARDS",
-          "line": 16
+          "line": 17
         }
       ]
     },
@@ -2505,10 +2540,12 @@
       "imports": [
         "apps/api/src/admin/admin-audit.service.ts",
         "apps/api/src/admin/admin-crypto.ts",
+        "apps/api/src/admin/admin-identity.ts",
         "apps/api/src/admin/admin-intents.service.ts",
         "apps/api/src/admin/admin-outbox.service.ts",
         "apps/api/src/admin/admin-permissions.ts",
         "apps/api/src/admin/admin.dto.ts",
+        "apps/api/src/admin/admin.guards.ts",
         "apps/api/src/auth/clerk-account.ts",
         "apps/api/src/billing/billing.service.ts",
         "apps/api/src/billing/plan-catalog.ts",
@@ -2521,7 +2558,6 @@
         "apps/api/src/teacher-applications/teacher-applications.service.ts"
       ],
       "packages": [
-        "@clerk/backend",
         "@nestjs/common",
         "@nestjs/mongoose",
         "mongoose",
@@ -2530,14 +2566,14 @@
       "declarations": [
         {
           "name": "AdminOpsService",
-          "line": 56,
+          "line": 60,
           "kind": "service"
         }
       ],
       "http": [
         {
           "call": "fetch",
-          "line": 1026
+          "line": 1058
         }
       ]
     },
@@ -3748,6 +3784,7 @@
       "owner": "api:billing",
       "imports": [
         "apps/api/src/admin/admin-audit.service.ts",
+        "apps/api/src/admin/admin-identity.ts",
         "apps/api/src/billing/billing.service.ts",
         "apps/api/src/billing/plan-catalog.ts",
         "apps/api/src/billing/refund-policy.ts",
@@ -3766,7 +3803,7 @@
       "declarations": [
         {
           "name": "RefundService",
-          "line": 23,
+          "line": 24,
           "kind": "service"
         }
       ]
@@ -6591,7 +6628,7 @@
       "declarations": [
         {
           "name": "HybridEngine",
-          "line": 50,
+          "line": 74,
           "kind": "class"
         }
       ]
@@ -8125,21 +8162,23 @@
       "owner": "web:admin",
       "imports": [
         "apps/web/app/admin/admin-metrics.ts",
+        "apps/web/app/admin/admin-request.ts",
+        "apps/web/app/admin/admin-response.ts",
         "apps/web/app/admin/admin-types.ts",
         "apps/web/app/api-response.ts"
       ],
       "http": [
         {
           "call": "fetch",
-          "line": 100
+          "line": 103
         },
         {
           "call": "fetch",
-          "line": 161
+          "line": 164
         },
         {
           "call": "fetch",
-          "line": 194
+          "line": 197
         }
       ]
     },
@@ -8175,6 +8214,16 @@
         "apps/web/app/admin/admin-types.ts"
       ]
     },
+    "apps/web/app/admin/admin-request.ts": {
+      "owner": "web:admin",
+      "imports": []
+    },
+    "apps/web/app/admin/admin-response.ts": {
+      "owner": "web:admin",
+      "imports": [
+        "apps/web/app/admin/admin-types.ts"
+      ]
+    },
     "apps/web/app/admin/admin-types.ts": {
       "owner": "web:admin",
       "imports": []
@@ -8188,6 +8237,7 @@
         "apps/web/app/admin/components/admin-primitives.tsx"
       ],
       "packages": [
+        "@radix-ui/react-dialog",
         "lucide-react",
         "react"
       ]
@@ -8198,6 +8248,7 @@
         "apps/web/app/admin/admin-metrics.ts"
       ],
       "packages": [
+        "@radix-ui/react-dialog",
         "lucide-react",
         "react"
       ]
@@ -8252,7 +8303,8 @@
         "apps/web/app/admin/admin-types.ts",
         "apps/web/app/admin/components/admin-modals.tsx",
         "apps/web/app/admin/components/admin-primitives.tsx",
-        "apps/web/app/admin/components/user-promotions.tsx"
+        "apps/web/app/admin/components/user-promotions.tsx",
+        "apps/web/app/admin/use-admin-request.ts"
       ],
       "packages": [
         "lucide-react",
@@ -8268,6 +8320,7 @@
         "apps/web/app/admin/components/admin-primitives.tsx",
         "apps/web/app/admin/components/credit-monitor.tsx",
         "apps/web/app/admin/components/sections-core.tsx",
+        "apps/web/app/admin/use-admin-request.ts",
         "apps/web/app/ui/remaining-energy.tsx"
       ],
       "packages": [
@@ -8295,6 +8348,15 @@
       ],
       "packages": [
         "@clerk/nextjs",
+        "react"
+      ]
+    },
+    "apps/web/app/admin/use-admin-request.ts": {
+      "owner": "web:admin",
+      "imports": [
+        "apps/web/app/admin/admin-request.ts"
+      ],
+      "packages": [
         "react"
       ]
     },

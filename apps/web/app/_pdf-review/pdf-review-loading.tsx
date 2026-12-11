@@ -13,6 +13,7 @@ export function pdfStageMessage(stage: StageProgress | null, t: (vi: string, en:
   if (!stage) return t("Đang tải tài liệu lên.", "Uploading the document.");
   if (stage.type === "ready") return t("Đang kiểm tra tài liệu và hạn mức.", "Checking documents and credits.");
   if (stage.type === "reservation") return t("Đã tạm giữ credit để soạn bài.", "Credits reserved for generation.");
+  if (stage.type === "balance") return t("Đã cập nhật số dư credit.", "Credit balance updated.");
   if (stage.type === "batch") {
     const sources = stage.sources ?? [{ fileIndex: 0, firstPage: stage.firstPage, lastPage: stage.lastPage }];
     const pages = sources.map(({ fileIndex, firstPage, lastPage }) => {

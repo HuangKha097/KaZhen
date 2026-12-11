@@ -141,6 +141,8 @@ export function AdminConsole() {
   const { getToken, isLoaded, userId } = useAuth();
   const { user } = useUser();
   const { locale, setLocale } = useUi();
+  const localeRef = useRef(locale);
+  useEffect(() => { localeRef.current = locale; }, [locale]);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -203,10 +205,10 @@ export function AdminConsole() {
         setGateState("session_expired");
       } else {
         setGateState("error");
-        setPageError(err?.message || (locale === "vi" ? "Không kết nối được Admin API." : "Could not reach Admin API."));
+        setPageError(err?.message || (localeRef.current === "vi" ? "Không kết nối được Admin API." : "Could not reach Admin API."));
       }
     }
-  }, [getToken, locale]);
+  }, [getToken]);
 
   const verifyEntryCode = useReverification(
     useCallback(async () => {
@@ -733,10 +735,8 @@ export function AdminConsole() {
                         <button
                           key={item.id}
                           type="button"
-                          onMouseDown={e => {
-                            e.preventDefault();
-                            navigateSection(item.id);
-                          }}
+                          onMouseDown={e => e.preventDefault()}
+                          onClick={() => navigateSection(item.id)}
                           className="adm-nav-item"
                           style={{ minHeight: 34, padding: "5px 10px" }}
                         >

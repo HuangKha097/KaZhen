@@ -73,7 +73,7 @@ export function CreditMonitor({ getToken, locale }: { getToken: TokenGetter; loc
   return <section className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="adm-segmented flex-wrap">{tabs.map(([id, label]) => <button key={id} type="button" className="adm-segmented-item" aria-pressed={tab === id} onClick={() => { if (id !== tab) { setData(undefined); setTab(id); setPage(1); } }}>{label}</button>)}</div>
-      <button type="button" className="adm-btn-secondary" onClick={() => setRetry(value => value + 1)}>{t("Làm mới dữ liệu", "Refresh data")}</button>
+      <button type="button" className="adm-btn-ghost" onClick={() => setRetry(value => value + 1)}>{t("Làm mới dữ liệu", "Refresh data")}</button>
     </div>
     {tab !== "overview" && <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
       <label className="space-y-1 text-xs">{t("Tìm theo mã tài khoản", "Search by account ID")}<input type="search" maxLength={200} className="adm-input" value={owner} onChange={event => { setPage(1); setOwner(event.target.value); }} /></label>

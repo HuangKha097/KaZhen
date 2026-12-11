@@ -1,5 +1,4 @@
 import { createHash, randomUUID } from "node:crypto";
-import { createClerkClient } from "@clerk/backend";
 import {
   BadRequestException,
   ConflictException,
@@ -8,7 +7,6 @@ import {
   NotFoundException,
   OnModuleInit,
   Optional,
-  ServiceUnavailableException,
 } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Types, type ClientSession, type Connection, type Model } from "mongoose";
@@ -16,7 +14,7 @@ import { clerkAccount } from "../auth/clerk-account.js";
 import { BillingService } from "../billing/billing.service.js";
 import { PLAN_CATALOG, type PaidPlanId } from "../billing/plan-catalog.js";
 import { chatEntitlement } from "../chat/chat-store.js";
-import { pageResult, paginationWindow } from "../contract/pagination.js";
+import { PageResult, pageResult, paginationWindow } from "../contract/pagination.js";
 import { NotificationService } from "../notifications/notification.service.js";
 import { OpenWorkReconciliationService } from "../open-work/reconciliation.service.js";
 import { HybridStore } from "../pdf-review/hybrid-store.js";
@@ -45,6 +43,8 @@ import type {
   ReconcilePaymentTransactionDto,
 } from "./admin.dto.js";
 import { AdminIntentsService } from "./admin-intents.service.js";
+import { AdminConsoleSessionGuard } from "./admin.guards.js";
+import { AdminIdentityResolver } from "./admin-identity.js";
 import { AdminOutboxService } from "./admin-outbox.service.js";
 import { Permission, permissionsForRoles, type AdminRole } from "./admin-permissions.js";
 
@@ -52,11 +52,29 @@ function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+function adminUserStatus(status: unknown): string {
+  return status === "active" || status === "suspended" || status === "deleted" ? status : "unknown";
+}
+
 @Injectable()
 export class AdminOpsService implements OnModuleInit {
   private readonly db;
   private overviewCache: { expiresAt: number; data: Record<string, unknown> } | null = null;
   private customPiiLookup?: (userId: string) => Promise<{ email: string; emailVerified: boolean; fullName: string }>;
+  private readonly identityResolver = new AdminIdentityResolver();
+
+  protected resolveIdentities(profiles: Parameters<AdminIdentityResolver["resolve"]>[0]) {
+    return this.identityResolver.resolve(profiles);
+  }
+
+  async notificationRecipientIdentities(ids: string[]) {
+    const objectIds = ids.filter(id => /^[a-f0-9]{24}$/i.test(id)).map(id => new Types.ObjectId(id));
+    if (!objectIds.length) return [];
+    const users = await this.db.collection("users").find({ _id: { $in: objectIds } },
+      { projection: { clerkUserId: 1, displayName: 1, status: 1 } }).toArray();
+    const identities = await this.resolveIdentities(users.map(user => ({ clerkUserId: String(user.clerkUserId), displayName: user.displayName, status: user.status })));
+    return users.map(user => ({ id: String(user._id), displayName: identities.get(String(user.clerkUserId))?.displayName ?? "" }));
+  }
 
   constructor(
     @InjectConnection() connection: Connection,
@@ -160,12 +178,16 @@ export class AdminOpsService implements OnModuleInit {
       const rx = new RegExp(escapeRegex(search), "i");
       filter.$or = [{ clerkUserId: rx }, { displayName: rx }];
       if (/^[a-f0-9]{24}$/i.test(search)) filter.$or.push({ _id: new Types.ObjectId(search) });
-      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(search) && process.env.CLERK_SECRET_KEY) {
-        const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
-        const matches = await clerk.users.getUserList({ emailAddress: [search], limit: 20 }).catch(() => {
-          throw new ServiceUnavailableException({ code: "EMAIL_SEARCH_UNAVAILABLE" });
-        });
-        filter.$or.push({ clerkUserId: { $in: matches.data.map(user => user.id) } });
+      if (!/^[a-f0-9]{24}$/i.test(search) && !/^user_[a-zA-Z0-9_]+$/.test(search)) {
+        const [identityIds, applicationMatches] = await Promise.all([
+          this.identityResolver.matchingIds(search),
+          this.db.collection("teacher_applications").find({ $or: [
+            { "profile.fullName": rx },
+            ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(search) ? [{ "profile.email": new RegExp(`^${escapeRegex(search)}$`, "i") }] : []),
+          ] }, { projection: { _id: 1 } }).limit(101).toArray(),
+        ]);
+        if (applicationMatches.length > 100) throw new BadRequestException({ code: "ADMIN_USER_SEARCH_TOO_BROAD", message: "Use a more specific name, full email or account ID." });
+        filter.$or.push({ clerkUserId: { $in: [...identityIds, ...applicationMatches.map(row => String(row._id))] } });
       }
     }
     const usersCol = this.db.collection("users");
@@ -179,18 +201,22 @@ export class AdminOpsService implements OnModuleInit {
     const appRows = userIds.length
       ? await this.db
           .collection("teacher_applications")
-          .find({ _id: { $in: userIds as any } }, { projection: { "profile.email": 1 } })
+          .find({ _id: { $in: userIds as any } }, { projection: { "profile.email": 1, "profile.fullName": 1 } })
           .toArray()
       : [];
     const knownEmails = new Map<string, string>(appRows.map(a => [String(a._id), String(a.profile?.email ?? "")]));
+    const knownNames = new Map<string, string>(appRows.map(a => [String(a._id), String(a.profile?.fullName ?? "")]));
+    const identities = await this.resolveIdentities(rows.map(u => ({ clerkUserId: String(u.clerkUserId), status: u.status,
+      displayName: String(u.displayName ?? "").trim() || knownNames.get(String(u.clerkUserId)),
+      email: knownEmails.get(String(u.clerkUserId)) || u.email })));
 
     const items = rows.map(u => ({
       id: String(u._id),
       clerkUserId: String(u.clerkUserId),
-      displayName: String(u.displayName ?? ""),
-      emailMasked: maskEmail(knownEmails.get(String(u.clerkUserId)) || (u as any).email || null),
+      displayName: identities.get(String(u.clerkUserId))?.displayName ?? "",
+      emailMasked: identities.get(String(u.clerkUserId))?.emailMasked ?? null,
       role: String(u.role),
-      status: String(u.status),
+      status: adminUserStatus(u.status),
       locale: String(u.locale ?? "vi"),
       revision: Number(u.revision ?? 1),
       createdAt: u.createdAt ?? null,
@@ -207,16 +233,19 @@ export class AdminOpsService implements OnModuleInit {
       this.xpEvents.getUserTotalXp(userId),
       this.db.collection("classes").countDocuments({ teacherId: userId }),
       this.db.collection("classmemberships").countDocuments({ userId, status: "approved" }),
-      this.db.collection("teacher_applications").findOne({ _id: userId as any }, { projection: { status: 1, "profile.email": 1 } }),
+      this.db.collection("teacher_applications").findOne({ _id: userId as any }, { projection: { status: 1, "profile.email": 1, "profile.fullName": 1 } }),
       this.principalModel.findById(userId).lean<any>(),
     ]);
 
+    const identity = (await this.resolveIdentities([{ clerkUserId: userId, status: user.status,
+      displayName: String(user.displayName ?? "").trim() || appDoc?.profile?.fullName,
+      email: appDoc?.profile?.email || user.email }])).get(userId);
     return {
       clerkUserId: String(user.clerkUserId),
-      displayName: String(user.displayName ?? ""),
-      emailMasked: maskEmail(appDoc?.profile?.email ?? (user as any).email ?? null),
+      displayName: identity?.displayName ?? "",
+      emailMasked: identity?.emailMasked ?? null,
       role: String(user.role),
-      status: String(user.status),
+      status: adminUserStatus(user.status),
       locale: String(user.locale ?? "vi"),
       revision: Number(user.revision ?? 1),
       totalXp,
@@ -532,7 +561,7 @@ export class AdminOpsService implements OnModuleInit {
       teacherIds.length
         ? this.db
             .collection("users")
-            .find({ clerkUserId: { $in: teacherIds } }, { projection: { clerkUserId: 1, displayName: 1 } })
+            .find({ clerkUserId: { $in: teacherIds } }, { projection: { clerkUserId: 1, displayName: 1, status: 1 } })
             .toArray()
         : [],
       classIds.length
@@ -564,7 +593,7 @@ export class AdminOpsService implements OnModuleInit {
         : [],
     ]);
 
-    const teacherMap = new Map(teachers.map(t => [String(t.clerkUserId), String(t.displayName ?? "")]));
+    const teacherMap = await this.resolveIdentities(teachers.map(t => ({ clerkUserId: String(t.clerkUserId), displayName: t.displayName, status: t.status })));
     const memberMap = new Map<string, Record<string, number>>();
     for (const m of memberCounts) {
       const cid = String(m._id.classId);
@@ -584,7 +613,7 @@ export class AdminOpsService implements OnModuleInit {
         code: String(c.code),
         status: String(c.status),
         teacherId: String(c.teacherId),
-        teacherDisplayName: teacherMap.get(String(c.teacherId)) ?? "",
+        teacherDisplayName: teacherMap.get(String(c.teacherId))?.displayName ?? "",
         memberCounts: memberMap.get(id) ?? { approved: 0, pending: 0, rejected: 0, revoked: 0, left: 0 },
         lessonCount: lessonMap.get(id) ?? 0,
         openActivityCount: openMap.get(id) ?? 0,
@@ -602,7 +631,7 @@ export class AdminOpsService implements OnModuleInit {
     if (!cls) throw new NotFoundException();
 
     const [teacher, memberAgg, lessonCount, challengeCount, openActivityCount] = await Promise.all([
-      this.db.collection("users").findOne({ clerkUserId: cls.teacherId }, { projection: { displayName: 1 } }),
+      this.db.collection("users").findOne({ clerkUserId: cls.teacherId }, { projection: { displayName: 1, status: 1 } }),
       this.db
         .collection("classmemberships")
         .aggregate([
@@ -617,6 +646,7 @@ export class AdminOpsService implements OnModuleInit {
 
     const memberCounts: Record<string, number> = { approved: 0, pending: 0, rejected: 0, revoked: 0, left: 0 };
     for (const row of memberAgg) memberCounts[String(row._id)] = Number(row.count);
+    const identity = (await this.resolveIdentities([{ clerkUserId: String(cls.teacherId), displayName: teacher?.displayName, status: teacher?.status }])).get(String(cls.teacherId));
 
     return {
       id: classId,
@@ -624,7 +654,7 @@ export class AdminOpsService implements OnModuleInit {
       code: String(cls.code),
       status: String(cls.status),
       teacherId: String(cls.teacherId),
-      teacherDisplayName: String(teacher?.displayName ?? ""),
+      teacherDisplayName: identity?.displayName ?? "",
       memberCounts,
       activitiesCount: {
         lessons: lessonCount,
@@ -881,6 +911,7 @@ export class AdminOpsService implements OnModuleInit {
     const users = await this.db.collection("users").find({ clerkUserId: { $in: rows.map(row => row._id) } },
       { projection: { clerkUserId: 1, status: 1, displayName: 1, role: 1 } }).toArray();
     const profiles = new Map(users.map(user => [user.clerkUserId, user]));
+    const identities = await this.resolveIdentities(users.map(user => ({ clerkUserId: String(user.clerkUserId), displayName: user.displayName, status: user.status })));
     const teacherRows = rows.filter(row => profiles.get(row._id)?.role === "teacher");
     const pdf = teacherRows.length ? await this.pdfCredits?.balances(teacherRows) : undefined;
     const items = rows.map(acc => {
@@ -890,7 +921,7 @@ export class AdminOpsService implements OnModuleInit {
         userId: String(acc._id),
         status: profile?.status ?? null,
         role: profile?.role ?? null,
-        displayName: profile?.displayName ?? null,
+        displayName: identities.get(String(acc._id))?.displayName ?? null,
         credits: entitlement.credits,
         pdf: pdf?.get(acc._id) ?? null,
         plan: entitlement.plan,
@@ -911,10 +942,11 @@ export class AdminOpsService implements OnModuleInit {
     const acc = await this.db.collection<any>("ai_chat_accounts").findOne({ _id: userId });
     const profile = await this.db.collection("users").findOne({ clerkUserId: userId }, { projection: { role: 1, status: 1, displayName: 1 } });
     const entitlement = chatEntitlement(acc);
+    const identity = (await this.resolveIdentities([{ clerkUserId: userId, displayName: profile?.displayName, status: profile?.status }])).get(userId);
     return {
       userId,
       exists: Boolean(acc),
-      profile: profile ? { role: profile.role, status: profile.status, displayName: profile.displayName } : null,
+      profile: profile ? { role: profile.role, status: adminUserStatus(profile.status), displayName: identity?.displayName ?? "" } : null,
       pdf: profile?.role === "teacher" && this.pdfCredits ? await this.pdfCredits.balance(userId) : null,
       entitlement,
       trial: Number(acc?.trial ?? 0),
@@ -1101,8 +1133,8 @@ export class AdminOpsService implements OnModuleInit {
     ]);
     const items = rows.map(r => ({
       id: String(r._id),
-      provider: String(r.provider),
-      eventId: String(r.eventId),
+      provider: r.provider ?? null,
+      eventId: r.eventId ?? null,
       status: String(r.status),
       createdAt: r.createdAt ?? null,
       updatedAt: r.updatedAt ?? null,
@@ -1123,7 +1155,9 @@ export class AdminOpsService implements OnModuleInit {
     if (!this.billingService) {
       throw new NotFoundException({ code: "BILLING_UNAVAILABLE", message: "Billing service unavailable." });
     }
-    return this.billingService.adminListPaymentOrders(query);
+    const result = await this.billingService.adminListPaymentOrders(query);
+    const identities = await this.resolveIdentities(result.data.map(row => ({ clerkUserId: row.userId, displayName: row.userDisplayName })));
+    return new PageResult(result.data.map(row => ({ ...row, userDisplayName: identities.get(row.userId)?.displayName ?? row.userDisplayName })), result.meta);
   }
 
   async listPaymentTransactions(query: AdminPaymentTransactionsQueryDto) {
@@ -1221,11 +1255,11 @@ export class AdminOpsService implements OnModuleInit {
       this.auditService.countExpiringWithinDays(30, new Date(now)),
     ]);
 
-    const userStatusMap: Record<string, number> = { active: 0, suspended: 0, deleted: 0 };
+    const userStatusMap: Record<string, number> = { active: 0, suspended: 0, deleted: 0, unknown: 0 };
     let totalUsers = 0;
     for (const u of usersByStatus) {
       const c = Number(u.count);
-      userStatusMap[String(u._id)] = c;
+      userStatusMap[adminUserStatus(u._id)] += c;
       totalUsers += c;
     }
 
@@ -1243,6 +1277,8 @@ export class AdminOpsService implements OnModuleInit {
         total: totalUsers,
         active: userStatusMap.active ?? 0,
         suspended: userStatusMap.suspended ?? 0,
+        deleted: userStatusMap.deleted,
+        unknown: userStatusMap.unknown,
         active7d: Number(activeUsers7dAgg[0]?.active7d ?? 0),
       },
       classes: {
@@ -1283,8 +1319,10 @@ export class AdminOpsService implements OnModuleInit {
       this.principalModel.find(filter).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(limit).lean<any[]>(),
       this.principalModel.countDocuments(filter),
     ]);
+    const identities = await this.resolveIdentities(rows.map(p => ({ clerkUserId: String(p._id) })));
     const items = rows.map(p => ({
       adminId: String(p._id),
+      displayName: identities.get(String(p._id))?.displayName ?? "",
       roles: p.roles ?? [],
       permissions: [...permissionsForRoles(p.roles ?? [])],
       status: p.status,
@@ -1472,15 +1510,18 @@ export class AdminOpsService implements OnModuleInit {
     if (query.activeOnly !== false) {
       filter.revokedAt = null;
       filter.expiresAt = { $gt: now };
+      filter.lastSeenAt = { $gte: new Date(now.getTime() - AdminConsoleSessionGuard.idleTimeoutMs()) };
     }
     const { skip, limit } = paginationWindow(query);
     const [rows, total] = await Promise.all([
       this.sessionModel.find(filter).sort({ lastSeenAt: -1 }).skip(skip).limit(limit).lean<any[]>(),
       this.sessionModel.countDocuments(filter),
     ]);
+    const identities = await this.resolveIdentities(rows.map(s => ({ clerkUserId: String(s.adminId) })));
     const items = rows.map(s => ({
       sid: s.sid,
       adminId: s.adminId,
+      displayName: identities.get(String(s.adminId))?.displayName ?? "",
       createdAt: s.createdAt,
       lastSeenAt: s.lastSeenAt,
       expiresAt: s.expiresAt,

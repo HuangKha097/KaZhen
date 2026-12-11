@@ -134,9 +134,10 @@ export interface AttentionItem {
 }
 
 export interface SystemHealthSummary {
-  state: "operational" | "attention" | "degraded";
+  state: "operational" | "attention" | "degraded" | "unknown";
   totalSubmissions: number;
   deletedUsers: number;
+  unknownUsers: number;
   totalAlerts: number;
   attentionItems: AttentionItem[];
 }
@@ -149,12 +150,14 @@ export function computeSystemHealth(
   overview: AdminOverview | null,
   aiHealth: AdminAiHealth | null,
   security: AdminSecurityOverview | null,
+  expected = { ai: true, security: true },
 ): SystemHealthSummary {
   if (!overview) {
     return {
-      state: "operational",
+      state: "unknown",
       totalSubmissions: 0,
       deletedUsers: 0,
+      unknownUsers: 0,
       totalAlerts: 0,
       attentionItems: [],
     };
@@ -164,7 +167,9 @@ export function computeSystemHealth(
     overview.submissions.practiceCompleted +
     overview.submissions.challengeSubmitted +
     overview.submissions.openSubmissions;
-  const deletedUsers = Math.max(0, overview.users.total - overview.users.active - overview.users.suspended);
+  const deletedUsers = overview.users.deleted ?? 0;
+  const unknownUsers = overview.users.unknown ?? Math.max(0,
+    overview.users.total - overview.users.active - overview.users.suspended - deletedUsers);
   const openHighCases = security?.openCases.bySeverity?.high ?? 0;
   const openTotalCases = security?.openCases.total ?? 0;
 
@@ -248,6 +253,8 @@ export function computeSystemHealth(
   const hasDown = attentionItems.some(item => item.severity === "down");
   const state: SystemHealthSummary["state"] = hasDown
     ? "degraded"
+    : (expected.ai && !aiHealth) || (expected.security && !security)
+      ? "unknown"
     : attentionItems.length > 0
       ? "attention"
       : "operational";
@@ -258,6 +265,7 @@ export function computeSystemHealth(
     state,
     totalSubmissions,
     deletedUsers,
+    unknownUsers,
     totalAlerts,
     attentionItems,
   };

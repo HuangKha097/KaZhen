@@ -19,6 +19,7 @@ export type SourcePage = ReviewPage & { fileIndex: number; sourceId: number; kno
 
 export type PdfReviewProgress =
   | { type: "reservation"; balance: Awaited<ReturnType<HybridStore["entitlement"]>> }
+  | { type: "balance"; balance: Awaited<ReturnType<HybridStore["entitlement"]>> }
   | ({ type: "page"; fileIndex: number } & PdfPageProgress)
   | { type: "batch"; batch: number; total: number; firstPage: number; lastPage: number; questions: number; sources: { fileIndex: number; firstPage: number; lastPage: number }[] }
   | { type: "check"; batch: number; total: number; reviewed: number; accepted?: number }

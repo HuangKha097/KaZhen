@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, Optional, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { ObjectIdDto } from "../contract/dto.js";
 import { ApiData } from "../contract/openapi.js";
 import { AdminNotificationQueryDto, CreateNotificationDto, NotificationAudienceDto, UpdateNotificationDto } from "../notifications/notification.dto.js";
 import { NotificationService } from "../notifications/notification.service.js";
 import { AdminAuditService, extractAdminRequestContext } from "./admin-audit.service.js";
+import { AdminOpsService } from "./admin-ops.service.js";
 import { AdminOccMutationDto } from "./admin.dto.js";
 import { ADMIN_CONTROLLER_GUARDS, type AdminHttpRequest } from "./admin.guards.js";
 import { AdminAudit, Permission, RateLimitPolicy, RequirePermission, RequireStepUp } from "./admin-permissions.js";
@@ -15,7 +16,8 @@ import { AdminAudit, Permission, RateLimitPolicy, RequirePermission, RequireStep
 @RateLimitPolicy("skip")
 @UseGuards(...ADMIN_CONTROLLER_GUARDS)
 export class AdminNotificationsController {
-  constructor(private readonly notifications: NotificationService, private readonly audit: AdminAuditService) {}
+  constructor(private readonly notifications: NotificationService, private readonly audit: AdminAuditService,
+    @Optional() private readonly ops?: AdminOpsService) {}
 
   @Get()
   @Header("Cache-Control", "no-store")
@@ -37,8 +39,10 @@ export class AdminNotificationsController {
   @Header("Cache-Control", "no-store")
   @RequirePermission(Permission.OPS_READ)
   @ApiData()
-  detail(@Param() params: ObjectIdDto) {
-    return this.notifications.adminDetail(params.id);
+  async detail(@Param() params: ObjectIdDto) {
+    const detail = await this.notifications.adminDetail(params.id);
+    if (!this.ops || !detail.userIds?.length) return detail;
+    return { ...detail, selectedUsers: await this.ops.notificationRecipientIdentities(detail.userIds) };
   }
 
   @Post("preview-recipients")
@@ -66,8 +70,16 @@ export class AdminNotificationsController {
   @Patch(":id")
   @RequirePermission(Permission.OPS_MANAGE)
   @ApiData()
-  update(@Param() params: ObjectIdDto, @Body() dto: UpdateNotificationDto) {
-    return this.notifications.updateDraft(params.id, dto.expectedRevision, dto);
+  update(@Param() params: ObjectIdDto, @Body() dto: UpdateNotificationDto, @Req() req: AdminHttpRequest) {
+    const ctx = extractAdminRequestContext(req);
+    return this.audit.mutate({
+      ctx, operation: "admin.notifications.update", resourceId: params.id, targetType: "notification",
+      operationKey: `draft_revision_${dto.expectedRevision}`, reason: "Update notification draft", fingerprintPayload: dto,
+      work: async session => {
+        const result = await this.notifications.updateDraft(params.id, dto.expectedRevision, dto, session);
+        return { result, changes: { revision: result.revision, type: dto.type, audience: dto.audience } };
+      },
+    });
   }
 
   @Delete(":id")

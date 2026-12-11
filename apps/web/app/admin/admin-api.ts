@@ -1,4 +1,6 @@
 import type { ApiError } from "../api-response";
+import { adminRequestSignal } from "./admin-request";
+import { parseAdminPage } from "./admin-response";
 import { toClerkReverificationHint, type ClerkReverificationConfigHint } from "./admin-metrics";
 import type {
   ActionIntentType,
@@ -43,6 +45,7 @@ export interface AdminApiError extends ApiError {
 }
 
 export type TokenGetter = (opts?: { skipCache?: boolean }) => Promise<string | null>;
+
 
 function apiBase(): string {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL;
@@ -101,7 +104,7 @@ export async function adminFetchEnvelope<T>(
     ...options,
     headers,
     cache: "no-store",
-    signal: options.signal ?? AbortSignal.timeout(20_000),
+    signal: adminRequestSignal(options.signal),
   });
 
   if (!response.ok) {
@@ -137,7 +140,7 @@ export async function adminGetPaged<T>(
   if (envelope && typeof envelope === "object" && "clerk_error" in envelope) {
     throw { statusCode: 403, code: "STEP_UP_REQUIRED", message: "Step-up verification required." } as AdminApiError;
   }
-  return envelope as PagedResponse<T>;
+  return parseAdminPage<T>(envelope);
 }
 
 /** Downloads binary .xlsx audit stream; returns Clerk reverification hint on 403 STEP_UP_REQUIRED. */

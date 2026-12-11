@@ -35,7 +35,7 @@
     "test:leaderboard": "node --test test/leaderboard-contract.test.mjs",
     "test:leaderboard-db": "node --test test/leaderboard-db.test.mjs",
     "test:class-permissions": "node --test test/v2-p2-04-class-permissions-flow.test.mjs",
-    "test:admin": "node --test test/admin-console.test.mjs",
+    "test:admin": "node --test test/admin-console.test.mjs test/admin-stabilization.test.mjs test/admin-identity.test.mjs",
     "test:admin-db": "node --test test/admin-db.test.mjs",
     "test:billing": "node --test test/billing-contract.test.mjs",
     "test:billing-db": "node --test test/billing-db.test.mjs",

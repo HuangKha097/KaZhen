@@ -101,7 +101,7 @@ export interface AdminMe {
 
 export interface AdminOverview {
   generatedAt: string;
-  users: { total: number; active: number; suspended: number; active7d: number };
+  users: { total: number; active: number; suspended: number; deleted?: number; unknown?: number; active7d: number };
   classes: { total: number; active: number; archived: number };
   submissions: { practiceCompleted: number; challengeSubmitted: number; openSubmissions: number };
   aiQueue: { inFlightRequests: number };
@@ -123,7 +123,7 @@ export interface AdminUserRow {
   displayName: string;
   emailMasked: string | null;
   role: "student" | "teacher";
-  status: "active" | "suspended" | "deleted";
+  status: "active" | "suspended" | "deleted" | "unknown";
   locale: string;
   revision: number;
   createdAt: string | null;
@@ -317,8 +317,8 @@ export interface AdminMailOutboxRow {
 
 export interface AdminWebhookReceiptRow {
   id: string;
-  provider: string;
-  eventId: string;
+  provider: string | null;
+  eventId: string | null;
   status: string;
   createdAt: string | null;
   updatedAt: string | null;
@@ -421,6 +421,7 @@ export interface AdminAuditVerifyResult {
 
 export interface AdminPrincipalRow {
   adminId: string;
+  displayName?: string;
   roles: AdminRole[];
   permissions: AdminPermission[];
   status: "active" | "revoked";
@@ -434,6 +435,7 @@ export interface AdminPrincipalRow {
 export interface AdminConsoleSessionRow {
   sid: string;
   adminId: string;
+  displayName?: string;
   createdAt: string;
   lastSeenAt: string;
   expiresAt: string;

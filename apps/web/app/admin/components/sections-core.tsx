@@ -1,5 +1,8 @@
 "use client";
 
+import { useAdminRequestScope } from "../use-admin-request";
+import { AdminIdentityCell, AdminLoadError } from "./admin-primitives";
+
 import {
   Activity,
   AlertTriangle,
@@ -97,6 +100,8 @@ export function OverviewSection({
   const [recentEvents, setRecentEvents] = useState<AdminAuditEventRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [overviewFailed, setOverviewFailed] = useState(false);
+  const [auditUnavailable, setAuditUnavailable] = useState(false);
   const seqRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -117,9 +122,12 @@ export function OverviewSection({
       setAiHealth(ai);
       setSecurity(sec);
       setRecentEvents(auditPage?.data ?? []);
+      setOverviewFailed(false);
+      setAuditUnavailable(hasPerm("admin.audit.read") && !auditPage);
       onError("");
     } catch (cause) {
       if (seq !== seqRef.current) return;
+      setOverviewFailed(true);
       onError(
         (cause as AdminApiError)?.message ||
           (locale === "vi" ? "Chưa tải được dữ liệu tổng quan." : "Could not refresh overview."),
@@ -134,16 +142,22 @@ export function OverviewSection({
 
   useEffect(() => {
     void load();
+    return () => { seqRef.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const health = computeSystemHealth(overview, aiHealth, security);
+  const health = computeSystemHealth(overview, aiHealth, security, {
+    ai: hasPerm("admin.ai.read"), security: hasPerm("admin.security.read"),
+  });
+  if (overviewFailed) health.state = "unknown";
   const stateTone =
-    health.state === "degraded" ? "down" : health.state === "attention" ? "warn" : "ok";
+    health.state === "degraded" ? "down" : health.state === "operational" ? "ok" : "warn";
   const stateColor =
     stateTone === "down" ? "var(--adm-down)" : stateTone === "warn" ? "var(--adm-warn)" : "var(--adm-up)";
   const stateLabel =
-    health.state === "degraded"
+    health.state === "unknown"
+      ? locale === "vi" ? (loading ? "Đang tải trạng thái" : "Chưa đủ dữ liệu xác nhận") : (loading ? "Loading status" : "Status not fully verified")
+      : health.state === "degraded"
       ? locale === "vi"
         ? "Cần xử lý ngay"
         : "Degraded · Action needed"
@@ -304,6 +318,7 @@ export function OverviewSection({
         </div>
       </div>
 
+      {overviewFailed && <AdminLoadError locale={locale} onRetry={() => void load()} />}
       {/* KPI Cards Row — 5 separate reporting cards */}
       <KpiStrip items={kpiItems} loading={loading} />
 
@@ -337,6 +352,10 @@ export function OverviewSection({
             <div className="mt-3.5 space-y-2.5">
               <div className="adm-skeleton h-11 w-full" />
               <div className="adm-skeleton h-11 w-full" />
+            </div>
+          ) : health.state === "unknown" ? (
+            <div className="mt-3.5 rounded-xl p-4 text-[13px]" style={{ background: "var(--adm-soft)", color: "var(--adm-muted)" }}>
+              {locale === "vi" ? "Chưa đủ dữ liệu để xác nhận tình trạng vận hành. Hãy làm mới để thử lại." : "Monitoring data is incomplete. Refresh to retry."}
             </div>
           ) : health.attentionItems.length === 0 ? (
             <div className="mt-3.5 flex flex-1 flex-col justify-between gap-2.5">
@@ -486,6 +505,7 @@ export function OverviewSection({
               { key: "active", label: locale === "vi" ? "Hoạt động" : "Active", value: overview?.users.active ?? 0, color: "var(--adm-accent)" },
               { key: "suspended", label: locale === "vi" ? "Tạm khóa" : "Suspended", value: overview?.users.suspended ?? 0, color: "var(--adm-accent-soft)" },
               { key: "deleted", label: locale === "vi" ? "Đã xóa" : "Deleted", value: health.deletedUsers, color: "color-mix(in srgb, var(--adm-muted) 42%, var(--adm-card))" },
+              { key: "unknown", label: locale === "vi" ? "Chưa xác định" : "Unknown", value: health.unknownUsers, color: "var(--adm-warn)" },
             ]}
           />
         </section>
@@ -550,7 +570,7 @@ export function OverviewSection({
               className="mt-3 rounded-xl px-3.5 py-5 text-center text-[13px]"
               style={{ background: "var(--adm-soft)", color: "var(--adm-muted)" }}
             >
-              {hasPerm("admin.audit.read")
+              {auditUnavailable ? (locale === "vi" ? "Không tải được hoạt động gần đây. Hãy thử làm mới." : "Could not load recent activity. Refresh to retry.") : hasPerm("admin.audit.read")
                 ? locale === "vi"
                   ? "Chưa có hoạt động kiểm toán gần đây."
                   : "No recent audit events recorded."
@@ -625,6 +645,11 @@ export function UsersSection({
   onToast,
   hasPerm,
 }: SectionSharedProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+  const detailRequest = useAdminRequestScope();
+  const [detailError, setDetailError] = useState(false);
+
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
@@ -638,40 +663,53 @@ export function UsersSection({
   const seqRef = useRef(0);
 
   const loadList = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     const seq = ++seqRef.current;
     if (list) setStale(true);
     else setLoading(true);
     try {
-      const res = await adminReads.users(getToken, { query: query.trim() || undefined, role: role || undefined, status: status || undefined, page, limit: 20 });
+      const res = await adminReads.users(getToken, { query: query.trim() || undefined, role: role || undefined, status: status || undefined, page, limit: 20 }, request.signal);
+      if (!request.current()) return;
       if (seq !== seqRef.current) return;
       setList(res);
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       if (seq !== seqRef.current) return;
-      onError((cause as AdminApiError)?.message || "Could not load users.");
+      const error = cause as AdminApiError;
+      onError(locale === "vi" && error.code === "ADMIN_USER_SEARCH_TOO_BROAD" ? "Kết quả quá rộng. Nhập tên cụ thể hơn, email đầy đủ hoặc mã tài khoản."
+        : locale === "vi" && error.code === "ADMIN_IDENTITY_SEARCH_UNAVAILABLE" ? "Nguồn thông tin tài khoản chưa phản hồi. Thử lại hoặc tìm bằng mã tài khoản."
+        : error.message || "Could not load users.");
     } finally {
       if (seq === seqRef.current) {
-        setLoading(false);
-        setStale(false);
+        if (request.current()) { setLoading(false); }
+        if (request.current()) { setStale(false); }
       }
     }
-  }, [getToken, list, onError, page, query, role, status]);
+  }, [getToken, list, locale, onError, page, query, role, status]);
 
   useEffect(() => {
     const timer = setTimeout(() => void loadList(), 150);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(timer); listRequest.cancel(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, role, status, page]);
 
   const loadDetail = useCallback(
     async (userId: string) => {
+      const request = detailRequest.start();
+      setDetailError(false);
       setSelectedId(userId);
       setDetail(null);
       setRevealedPii(null);
       try {
-        const d = await adminReads.userDetail(getToken, userId);
+        const d = await adminReads.userDetail(getToken, userId, request.signal);
+      if (!request.current()) return;
         setDetail(d);
       } catch (cause) {
+      if (!request.current()) return;
+      setDetailError(true);
         onError((cause as AdminApiError)?.message || "Could not load user detail.");
       }
     },
@@ -701,8 +739,8 @@ export function UsersSection({
         <div className="adm-segmented" role="group" aria-label="Role filter">
           {[
             { v: "", l: locale === "vi" ? "Tất cả" : "All" },
-            { v: "student", l: "Student" },
-            { v: "teacher", l: "Teacher" },
+            { v: "student", l: locale === "vi" ? "Học viên" : "Student" },
+            { v: "teacher", l: locale === "vi" ? "Giáo viên" : "Teacher" },
           ].map(opt => (
             <button
               key={opt.v}
@@ -721,9 +759,9 @@ export function UsersSection({
         <div className="adm-segmented" role="group" aria-label="Status filter">
           {[
             { v: "", l: locale === "vi" ? "Mọi trạng thái" : "Any status" },
-            { v: "active", l: "Active" },
-            { v: "suspended", l: "Suspended" },
-            { v: "deleted", l: "Deleted" },
+            { v: "active", l: locale === "vi" ? "Hoạt động" : "Active" },
+            { v: "suspended", l: locale === "vi" ? "Tạm khóa" : "Suspended" },
+            { v: "deleted", l: locale === "vi" ? "Đã xóa" : "Deleted" },
           ].map(opt => (
             <button
               key={opt.v}
@@ -742,7 +780,7 @@ export function UsersSection({
       </div>
 
       <div className={`adm-card overflow-hidden ${stale ? "adm-stale" : ""}`}>
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void loadList()} />) : loading ? (
           <SkeletonRows rows={6} cols={5} />
         ) : !list || list.data.length === 0 ? (
           <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -754,15 +792,15 @@ export function UsersSection({
               <thead>
                 <tr>
                   <th>{locale === "vi" ? "Tài khoản" : "User"}</th>
-                  <th className="hidden sm:table-cell">Email</th>
-                  <th>Role</th>
+                  <th className="hidden sm:table-cell">{locale === "vi" ? "Email đã che" : "Masked email"}</th>
+                  <th>{locale === "vi" ? "Vai trò" : "Role"}</th>
                   <th>{locale === "vi" ? "Trạng thái" : "Status"}</th>
                   <th className="hidden md:table-cell text-right">{locale === "vi" ? "Ngày tạo" : "Created"}</th>
                 </tr>
               </thead>
               <tbody>
                 {list.data.map(row => {
-                  const initials = (row.displayName || row.clerkUserId).slice(0, 2).toUpperCase();
+                  const initials = row.displayName?.trim() ? row.displayName.trim().split(/\s+/).map(word => Array.from(word)[0]).slice(0, 2).join("").toUpperCase() : "?";
                   return (
                     <tr
                       key={row.clerkUserId}
@@ -783,23 +821,21 @@ export function UsersSection({
                             {initials}
                           </span>
                           <div className="min-w-0">
-                            <div className="truncate font-medium">{row.displayName || "—"}</div>
-                            <div className="adm-tnum truncate text-[12px]" style={{ color: "var(--adm-muted)" }}>
-                              {row.clerkUserId}
-                            </div>
+                            <AdminIdentityCell name={row.displayName} id={row.clerkUserId} locale={locale} onOpen={() => void loadDetail(row.clerkUserId)} />
+                            <div className="text-[12px] sm:hidden" style={{ color: "var(--adm-muted)" }}>{row.emailMasked || (locale === "vi" ? "Chưa có dữ liệu email" : "Email unavailable")}</div>
                           </div>
                         </div>
                       </td>
                       <td className="hidden sm:table-cell adm-tnum" style={{ color: "var(--adm-ink-2)" }}>
-                        {row.emailMasked ?? "—"}
+                        {row.emailMasked || (locale === "vi" ? "Chưa có dữ liệu email" : "Email unavailable")}
                       </td>
                       <td>
-                        <StatusChip tone={row.role === "teacher" ? "accent" : "muted"} label={row.role} />
+                        <StatusChip tone="muted" label={locale === "vi" ? (row.role === "teacher" ? "Giáo viên" : "Học viên") : row.role} />
                       </td>
                       <td>
                         <StatusChip
-                          tone={row.status === "active" ? "ok" : row.status === "suspended" ? "warn" : "down"}
-                          label={row.status}
+                          tone={row.status === "active" ? "ok" : row.status === "deleted" ? "down" : "warn"}
+                          label={locale === "vi" ? ({ active: "Hoạt động", suspended: "Tạm khóa", deleted: "Đã xóa", unknown: "Chưa xác định" }[row.status] ?? "Chưa xác định") : (["active", "suspended", "deleted"].includes(row.status) ? row.status : "Unknown")}
                         />
                       </td>
                       <td className="hidden md:table-cell text-right adm-tnum" style={{ color: "var(--adm-muted)" }}>
@@ -813,7 +849,7 @@ export function UsersSection({
           </div>
         )}
         {list && (
-          <PaginationBar
+          <PaginationBar busy={loading}
             page={list.meta.page}
             totalPages={list.meta.totalPages}
             total={list.meta.total}
@@ -828,18 +864,19 @@ export function UsersSection({
         title={detail?.displayName || selectedId || ""}
         subtitle={detail ? `${detail.clerkUserId} · rev ${detail.revision}` : undefined}
         onClose={() => {
+          detailRequest.cancel();
           setSelectedId(null);
           setRevealedPii(null);
         }}
       >
-        {!detail ? (
+        {detailError ? (<AdminLoadError locale={locale} onRetry={() => { if (selectedId) void loadDetail(selectedId); }} />) : !detail ? (
           <SkeletonRows rows={4} cols={2} />
         ) : (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2">
               <StatusChip
-                tone={detail.status === "active" ? "ok" : detail.status === "suspended" ? "warn" : "down"}
-                label={detail.status}
+                tone={detail.status === "active" ? "ok" : detail.status === "deleted" ? "down" : "warn"}
+                label={locale === "vi" ? ({ active: "Hoạt động", suspended: "Tạm khóa", deleted: "Đã xóa", unknown: "Chưa xác định" }[detail.status] ?? "Chưa xác định") : detail.status}
               />
               <StatusChip tone={detail.role === "teacher" ? "accent" : "muted"} label={detail.role} />
               {detail.isAdminPrincipal && <StatusChip tone="warn" label="Admin Principal" />}
@@ -867,14 +904,14 @@ export function UsersSection({
               <div>
                 <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>Email</dt>
                 <dd className="adm-tnum truncate font-medium">
-                  {revealedPii ? revealedPii.email : (detail.emailMasked ?? "—")}
+                  {revealedPii ? revealedPii.email : (detail.emailMasked || (locale === "vi" ? "Chưa có dữ liệu email" : "Email unavailable"))}
                 </dd>
               </div>
               <div>
                 <dt className="text-[11px]" style={{ color: "var(--adm-muted)" }}>
                   {locale === "vi" ? "Hồ sơ GV" : "Teacher App"}
                 </dt>
-                <dd className="font-medium">{detail.teacherApplicationStatus}</dd>
+                <dd className="font-medium">{detail.teacherApplicationStatus === "NOT_APPLIED" ? (locale === "vi" ? "Chưa đăng ký" : "Not applied") : detail.teacherApplicationStatus}</dd>
               </div>
             </dl>
 
@@ -890,12 +927,13 @@ export function UsersSection({
                       stepUpLabel: "L2",
                       summaryPairs: [{ label: "User", value: detail.clerkUserId }],
                       onSubmit: async (reason, operationKey) => {
+                        const isCurrent = detailRequest.capture();
                         const res = await mutate<{ email: string; fullName: string; emailVerified: boolean }>(
                           `/admin/users/${encodeURIComponent(detail.clerkUserId)}/pii/reveal`,
                           "POST",
                           { reason, operationKey },
                         );
-                        setRevealedPii(res);
+                        if (isCurrent()) setRevealedPii(res);
                         onToast(locale === "vi" ? "Đã ghi kiểm toán lượt xem PII." : "PII access audited.");
                       },
                     })
@@ -1038,6 +1076,11 @@ export function TeacherAppsSection({
   onToast,
   hasPerm,
 }: SectionSharedProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+  const detailRequest = useAdminRequestScope();
+  const [detailError, setDetailError] = useState(false);
+
   const [status, setStatus] = useState("PENDING");
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [rows, setRows] = useState<AdminTeacherAppRow[] | null>(null);
@@ -1047,30 +1090,41 @@ export function TeacherAppsSection({
   const [loading, setLoading] = useState(true);
 
   const loadList = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
-      const res = await adminReads.teacherApps(getToken, { status: status || undefined, after: cursor });
+      const res = await adminReads.teacherApps(getToken, { status: status || undefined, after: cursor }, request.signal);
+      if (!request.current()) return;
       setRows(res.items);
       setNextCursor(res.next);
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load teacher applications.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [cursor, getToken, onError, status]);
 
   useEffect(() => {
     void loadList();
+
+    return () => listRequest.cancel();
   }, [loadList]);
 
   const loadDetail = useCallback(
     async (userId: string) => {
+      const request = detailRequest.start();
+      setDetailError(false);
       setSelectedId(userId);
       setDetail(null);
       try {
-        setDetail(await adminReads.teacherAppDetail(getToken, userId));
+        { const result = await adminReads.teacherAppDetail(getToken, userId, request.signal); if (!request.current()) return; setDetail(result); }
       } catch (cause) {
+      if (!request.current()) return;
+      setDetailError(true);
         onError((cause as AdminApiError)?.message || "Could not load application detail.");
       }
     },
@@ -1123,7 +1177,7 @@ export function TeacherAppsSection({
       </div>
 
       <div className="adm-card overflow-hidden">
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void loadList()} />) : loading ? (
           <SkeletonRows rows={5} cols={4} />
         ) : !rows || rows.length === 0 ? (
           <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -1149,7 +1203,7 @@ export function TeacherAppsSection({
                     onClick={() => void loadDetail(row.id)}
                   >
                     <td>
-                      <div className="font-medium">{row.fullName || row.id}</div>
+                      <button type="button" className="text-left font-medium hover:underline" onClick={event => { event.stopPropagation(); void loadDetail(row.id); }}>{row.fullName || (locale === "vi" ? "Chưa cập nhật tên" : "Name unavailable")}</button>
                       <div className="adm-tnum text-[12px]" style={{ color: "var(--adm-muted)" }}>{row.id}</div>
                     </td>
                     <td>
@@ -1188,9 +1242,9 @@ export function TeacherAppsSection({
         open={Boolean(selectedId)}
         title={detail?.profile?.fullName || selectedId || ""}
         subtitle={detail ? `${detail.id} · #${detail.revision}` : undefined}
-        onClose={() => setSelectedId(null)}
+        onClose={() => { detailRequest.cancel(); setSelectedId(null); }}
       >
-        {!detail ? (
+        {detailError ? (<AdminLoadError locale={locale} onRetry={() => { if (selectedId) void loadDetail(selectedId); }} />) : !detail ? (
           <SkeletonRows rows={4} cols={2} />
         ) : (
           <div className="space-y-4 text-[13px]">
@@ -1281,6 +1335,11 @@ export function ClassesSection({
   onToast,
   hasPerm,
 }: SectionSharedProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+  const detailRequest = useAdminRequestScope();
+  const [detailError, setDetailError] = useState(false);
+
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -1290,29 +1349,37 @@ export function ClassesSection({
   const [detail, setDetail] = useState<AdminClassDetail | null>(null);
 
   const loadList = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
-      setList(await adminReads.classes(getToken, { query: query.trim() || undefined, status: status || undefined, page, limit: 20 }));
+      { const result = await adminReads.classes(getToken, { query: query.trim() || undefined, status: status || undefined, page, limit: 20 }, request.signal); if (!request.current()) return; setList(result); }
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load classes.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [getToken, onError, page, query, status]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadList(), 150);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); listRequest.cancel(); };
   }, [loadList]);
 
   const loadDetail = useCallback(
     async (classId: string) => {
+      const request = detailRequest.start();
+      setDetailError(false);
       setSelectedId(classId);
       setDetail(null);
       try {
-        setDetail(await adminReads.classDetail(getToken, classId));
+        { const result = await adminReads.classDetail(getToken, classId, request.signal); if (!request.current()) return; setDetail(result); }
       } catch (cause) {
+      if (!request.current()) return;
+      setDetailError(true);
         onError((cause as AdminApiError)?.message || "Could not load class detail.");
       }
     },
@@ -1359,7 +1426,7 @@ export function ClassesSection({
       </div>
 
       <div className="adm-card overflow-hidden">
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void loadList()} />) : loading ? (
           <SkeletonRows rows={5} cols={5} />
         ) : !list || list.data.length === 0 ? (
           <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -1386,10 +1453,10 @@ export function ClassesSection({
                     onClick={() => void loadDetail(row.id)}
                   >
                     <td>
-                      <div className="font-medium">{row.name}</div>
+                      <button type="button" className="text-left font-medium hover:underline" onClick={event => { event.stopPropagation(); void loadDetail(row.id); }}>{row.name}</button>
                       <div className="adm-tnum text-[12px]" style={{ color: "var(--adm-muted)" }}>{row.code}</div>
                     </td>
-                    <td className="hidden sm:table-cell">{row.teacherDisplayName || row.teacherId}</td>
+                    <td className="hidden sm:table-cell"><AdminIdentityCell name={row.teacherDisplayName} id={row.teacherId} locale={locale} /></td>
                     <td className="adm-tnum text-right">{intFmt(row.memberCounts.approved ?? 0)}</td>
                     <td className="hidden md:table-cell adm-tnum text-right">
                       {intFmt(row.lessonCount + row.openActivityCount)}
@@ -1403,16 +1470,16 @@ export function ClassesSection({
             </table>
           </div>
         )}
-        {list && <PaginationBar page={list.meta.page} totalPages={list.meta.totalPages} total={list.meta.total} onPage={setPage} locale={locale} />}
+        {list && <PaginationBar busy={loading} page={list.meta.page} totalPages={list.meta.totalPages} total={list.meta.total} onPage={setPage} locale={locale} />}
       </div>
 
       <SlideOverDrawer
         open={Boolean(selectedId)}
         title={detail?.name || ""}
         subtitle={detail ? `${detail.code} · ${detail.teacherDisplayName || detail.teacherId}` : undefined}
-        onClose={() => setSelectedId(null)}
+        onClose={() => { detailRequest.cancel(); setSelectedId(null); }}
       >
-        {!detail ? (
+        {detailError ? (<AdminLoadError locale={locale} onRetry={() => { if (selectedId) void loadDetail(selectedId); }} />) : !detail ? (
           <SkeletonRows rows={4} cols={2} />
         ) : (
           <div className="space-y-5 text-[13px]">
@@ -1511,6 +1578,9 @@ export function LessonsSection({
   onToast,
   hasPerm,
 }: SectionSharedProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("published");
   const [page, setPage] = useState(1);
@@ -1518,20 +1588,24 @@ export function LessonsSection({
   const [loading, setLoading] = useState(true);
 
   const loadList = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
-      setList(await adminReads.lessons(getToken, { query: query.trim() || undefined, status: status || undefined, page, limit: 20 }));
+      { const result = await adminReads.lessons(getToken, { query: query.trim() || undefined, status: status || undefined, page, limit: 20 }, request.signal); if (!request.current()) return; setList(result); }
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load public lessons.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [getToken, onError, page, query, status]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadList(), 150);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); listRequest.cancel(); };
   }, [loadList]);
 
   return (
@@ -1575,7 +1649,7 @@ export function LessonsSection({
       </div>
 
       <div className="adm-card overflow-hidden">
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void loadList()} />) : loading ? (
           <SkeletonRows rows={5} cols={4} />
         ) : !list || list.data.length === 0 ? (
           <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -1654,7 +1728,7 @@ export function LessonsSection({
             </table>
           </div>
         )}
-        {list && <PaginationBar page={list.meta.page} totalPages={list.meta.totalPages} total={list.meta.total} onPage={setPage} locale={locale} />}
+        {list && <PaginationBar busy={loading} page={list.meta.page} totalPages={list.meta.totalPages} total={list.meta.total} onPage={setPage} locale={locale} />}
       </div>
     </div>
   );

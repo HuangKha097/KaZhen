@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Types, type ClientSession, type Connection, type Model } from "mongoose";
 import { AdminAuditService, type AdminRequestContext } from "../admin/admin-audit.service.js";
+import { AdminIdentityResolver } from "../admin/admin-identity.js";
 import { chatEntitlement, chatPlanCatalog } from "../chat/chat-store.js";
 import { paginationWindow, pageResult } from "../contract/pagination.js";
 import { TransactionService } from "../database/transaction.service.js";
@@ -22,6 +23,7 @@ const objectId = (id: string) => {
 @Injectable()
 export class RefundService {
   private readonly db;
+  private readonly identities = new AdminIdentityResolver();
   constructor(@InjectConnection() connection: Connection,
     @InjectModel("RefundRequest") private readonly refunds: Model<any>,
     @InjectModel("Subscription") private readonly subscriptions: Model<any>,
@@ -215,8 +217,9 @@ export class RefundService {
       ...(search ? { $or: [{ userId: search }, { orderId: search }, ...(paymentOrder ? [{ orderId: String(paymentOrder._id) }] : []), ...(Types.ObjectId.isValid(search) ? [{ _id: objectId(search) }] : [])] } : {}) };
     const items = await this.refunds.find(filter).sort({ createdAt: query.sort === "asc" ? 1 : -1, _id: query.sort === "asc" ? 1 : -1 }).skip(skip).limit(limit).lean<any[]>();
     const total = await this.refunds.countDocuments(filter);
-    const users = await this.db.collection("users").find({ clerkUserId: { $in: items.map(r => r.userId) } }, { projection: { clerkUserId: 1, displayName: 1 } }).toArray();
-    return pageResult(items.map(r => ({ ...this.publicRequest(r), userId: r.userId, userName: users.find(u => u.clerkUserId === r.userId)?.displayName ?? null,
+    const users = await this.db.collection("users").find({ clerkUserId: { $in: items.map(r => r.userId) } }, { projection: { clerkUserId: 1, displayName: 1, status: 1 } }).toArray();
+    const identities = await this.identities.resolve(users.map(user => ({ clerkUserId: String(user.clerkUserId), displayName: user.displayName, status: user.status })));
+    return pageResult(items.map(r => ({ ...this.publicRequest(r), userId: r.userId, userName: identities.get(r.userId)?.displayName ?? null,
       paymentCode: r.initialSnapshot.payment.paymentCode, paymentType: r.initialSnapshot.payment.type,
       billingInterval: r.billingInterval, planId: r.planId, revision: r.revision, reviewedBy: r.reviewedBy })), total, query);
   }

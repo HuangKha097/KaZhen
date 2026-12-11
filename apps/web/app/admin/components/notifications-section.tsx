@@ -5,7 +5,7 @@ import { NotificationItem, type NotificationPriority, type NotificationType } fr
 import { adminGetData, adminGetPaged, adminReads } from "../admin-api";
 import { formatShortDateTime, makeOperationKey } from "../admin-metrics";
 import type { PagedResponse } from "../admin-types";
-import { PaginationBar, SlideOverDrawer, StatusChip } from "./admin-primitives";
+import { PaginationBar, SkeletonRows, SlideOverDrawer, StatusChip } from "./admin-primitives";
 import type { SectionSharedProps } from "./sections-core";
 
 const base = "/admin/notifications";
@@ -47,6 +47,7 @@ export function NotificationsSection({ locale, getToken, mutate, openMutation, o
   const [stats, setStats] = useState<Stats | null>(null);
   const [reload, setReload] = useState(0);
   const [listError, setListError] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [editor, setEditor] = useState<Draft | null>(null);
   const [editing, setEditing] = useState<Row | null>(null);
@@ -61,6 +62,8 @@ export function NotificationsSection({ locale, getToken, mutate, openMutation, o
 
   useEffect(() => {
     const controller = new AbortController();
+    setListLoading(true);
+    setListError(false);
     const timer = setTimeout(() => {
       setListError(false);
       const params = new URLSearchParams({ page: String(page), limit: "20" });
@@ -70,7 +73,8 @@ export function NotificationsSection({ locale, getToken, mutate, openMutation, o
         adminGetData<Stats>(getToken, `${base}/stats`, controller.signal),
       ]).then(([result, totals]) => {
         if (!controller.signal.aborted) { setRows(result); setStats(totals); }
-      }).catch(() => { if (!controller.signal.aborted) setListError(true); });
+      }).catch(() => { if (!controller.signal.aborted) setListError(true); })
+        .finally(() => { if (!controller.signal.aborted) setListLoading(false); });
     }, 180);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [getToken, page, status, type, source, query, reload]);
@@ -169,7 +173,7 @@ export function NotificationsSection({ locale, getToken, mutate, openMutation, o
     </div>
     {error && !detail && !editor && <p role="alert" className="text-sm text-rose-800">{error}</p>}
     {listError ? <p role="alert">{t("Không tải được thông báo.", "Could not load notifications.")} <button className="adm-btn-ghost" onClick={() => setReload(value => value + 1)}>{t("Thử lại", "Retry")}</button></p>
-      : !rows ? <p role="status">{t("Đang tải…", "Loading…")}</p> : !rows.data.length ? <p>{t("Chưa có thông báo phù hợp.", "No matching notifications.")}</p> : <>
+      : listLoading || !rows ? <SkeletonRows rows={5} /> : !rows.data.length ? <p>{t("Chưa có thông báo phù hợp.", "No matching notifications.")}</p> : <>
         <div className="overflow-x-auto"><table className="adm-table w-full text-left text-sm">
           <thead><tr>{[t("Tiêu đề", "Title"), t("Loại", "Type"), t("Đối tượng", "Audience"), t("Nguồn", "Source"), t("Trạng thái", "Status"), t("Nhận", "Delivered"), t("Đọc", "Read"), t("Người tạo", "Creator"), t("Ngày gửi", "Sent at"), t("Thao tác", "Action")].map(text => <th key={text}>{text}</th>)}</tr></thead>
           <tbody>{rows.data.map(row => <tr key={row.id}><td className="min-w-40 font-semibold">{row.title}</td><td>{label(types[row.type])}</td><td>{label(audiences[row.audience])}</td><td>{row.source === "ADMIN" ? "Admin" : t("Hệ thống", "System")}</td><td><StatusChip label={label(states[row.status])} tone={row.status === "PUBLISHED" ? "ok" : "muted"} /></td><td>{row.recipientCount}</td><td>{row.readCount}</td><td>{row.createdBy ?? "—"}</td><td>{formatShortDateTime(row.publishedAt, locale)}</td><td><button className="adm-btn-ghost" onClick={() => void show(row.id)}>{t("Chi tiết", "Details")}</button></td></tr>)}</tbody>

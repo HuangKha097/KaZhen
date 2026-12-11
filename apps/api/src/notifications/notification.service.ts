@@ -183,11 +183,11 @@ export class NotificationService implements OnApplicationBootstrap {
     return note;
   }
 
-  async updateDraft(id: string, revision: number, input: NotificationDraft) {
-    const note = await this.editable(id, revision, "DRAFT");
+  async updateDraft(id: string, revision: number, input: NotificationDraft, session?: ClientSession) {
+    const note = await this.editable(id, revision, "DRAFT", session);
     const updated = await this.notifications.updateOne({ _id: note._id, status: "DRAFT", revision }, {
       $set: this.draftFields(input), $inc: { revision: 1 },
-    }, { runValidators: true });
+    }, { runValidators: true, session });
     if (!updated.modifiedCount) throw new ConflictException({ code: "NOTIFICATION_CHANGED" });
     return { id, revision: revision + 1 };
   }

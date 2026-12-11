@@ -137,7 +137,7 @@ export async function extractReviewPages(
   { recognize, onPage, inspectImage, ocrLimit, visualLimit, sufficientTextPages, requireCoverage }: {
     recognize?: (image: Buffer) => Promise<string>;
     onPage?: (progress: PdfPageProgress) => void;
-    inspectImage?: (image: Buffer, signal: AbortSignal) => Promise<string>;
+    inspectImage?: (image: Buffer, signal: AbortSignal, mode?: "visual" | "labels") => Promise<string>;
     ocrLimit: number;
     visualLimit: number;
     sufficientTextPages?: number;
@@ -236,7 +236,14 @@ export async function extractReviewPages(
             : cleanSource(await inspectImage(requireCoverage ? visualLayer : await rasterPage(doc, page, 960), signal)).slice(0, 950);
           if (requireCoverage && description && !/^NONE[.!]?$/iu.test(description)) {
             const labelled = await rasterPage(doc, page, 960);
-            if (!labelled.equals(visualLayer)) description = cleanSource(await inspectImage(labelled, signal)).slice(0, 950);
+            if (!labelled.equals(visualLayer)) {
+              const labels = cleanSource(await inspectImage(labelled, signal, "labels"));
+              if (!labels) throw pdfReviewError("VISION_OUTPUT", "The local vision model did not return a label assessment.", 502);
+              // A page with useful visual evidence may have no additional native labels.
+              if (!/^NONE[.!]?$/iu.test(labels) && !description.includes(labels)) {
+                description = `${description.slice(0, 550)} ${labels}`.slice(0, 950);
+              }
+            }
           }
           if (!description) throw pdfReviewError("VISION_OUTPUT", "The local vision model did not return an assessment.", 502);
           if (/^NONE[.!]?$/iu.test(description)) decorativeLayers.add(layer);

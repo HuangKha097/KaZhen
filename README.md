@@ -66,6 +66,8 @@ pnpm install --frozen-lockfile
 .\start-local.ps1 -Logs
 ```
 
+Nếu Docker Compose báo khởi động thất bại, xem log build và healthcheck trong `tmp/kazhen-local/startup.log`.
+
 **Cách B — Chạy trực tiếp trên máy phát triển (Local Node.js):**
 ```powershell
 # Biên dịch và kiểm tra kiểu toàn bộ monorepo

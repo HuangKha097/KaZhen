@@ -31,6 +31,7 @@ body:has(.admin-console-root) {
   --adm-shadow-pop: 0 12px 32px -8px rgb(28 22 18 / 0.16), 0 0 0 1px rgb(28 22 18 / 0.06);
 
   min-height: 100dvh;
+  min-width: 0;
   background-color: var(--adm-page);
   color: var(--adm-ink);
   font-size: 14px;
@@ -203,6 +204,8 @@ body:has(.admin-console-root) {
 
 .adm-segmented {
   display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   padding: 3px;
@@ -250,6 +253,7 @@ body:has(.admin-console-root) {
   border-bottom: 1px solid var(--adm-line);
   color: var(--adm-ink);
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 .adm-table tbody tr {
   transition: background-color 120ms ease-out;

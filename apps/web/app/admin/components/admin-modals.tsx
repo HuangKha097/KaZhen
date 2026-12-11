@@ -1,5 +1,7 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
+
 import { CheckCircle2, Copy, KeyRound, ShieldAlert, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -48,14 +50,7 @@ export function MutationDialog({
     setBusy(false);
   }, [request]);
 
-  useEffect(() => {
-    if (!request) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [request, busy, onClose]);
+
 
   if (!request) return null;
   const trimmed = reason.trim();
@@ -77,15 +72,16 @@ export function MutationDialog({
   }
 
   return (
-    <div className="adm-modal-backdrop" role="dialog" aria-modal="true" aria-label={request.title}>
-      <div className="adm-modal-card">
+    <Dialog.Root open={Boolean(request)} onOpenChange={next => { if (!next && !busy) onClose(); }}>
+      <Dialog.Overlay className="adm-modal-backdrop">
+      <Dialog.Content className="adm-modal-card" aria-describedby={undefined} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => event.preventDefault()}>
         <header
           className="flex items-center justify-between gap-3 border-b px-5 py-4"
           style={{ borderColor: "var(--adm-line)" }}
         >
           <div className="flex items-center gap-2 min-w-0">
             <KeyRound size={16} strokeWidth={1.5} style={{ color: "var(--adm-accent)" }} aria-hidden="true" />
-            <h2 className="truncate text-[15px] font-semibold">{request.title}</h2>
+            <Dialog.Title className="break-words text-[15px] font-semibold">{request.title}</Dialog.Title>
             {request.stepUpLabel && <StatusChip tone="accent" label={request.stepUpLabel} />}
           </div>
           <button type="button" className="adm-btn-ghost" disabled={busy} onClick={onClose} aria-label="Close">
@@ -172,8 +168,9 @@ export function MutationDialog({
             {busy ? (locale === "vi" ? "Đang xác thực…" : "Verifying…") : request.actionLabel}
           </button>
         </footer>
-      </div>
-    </div>
+      </Dialog.Content>
+      </Dialog.Overlay>
+    </Dialog.Root>
   );
 }
 
@@ -336,15 +333,16 @@ export function ActionIntentDialog({
   }
 
   return (
-    <div className="adm-modal-backdrop" role="dialog" aria-modal="true" aria-label={draft.title}>
-      <div className="adm-modal-card">
+    <Dialog.Root open={Boolean(draft)} onOpenChange={next => { if (!next && !busy) onClose(); }}>
+      <Dialog.Overlay className="adm-modal-backdrop">
+      <Dialog.Content className="adm-modal-card" aria-describedby={undefined} onEscapeKeyDown={event => { if (busy) event.preventDefault(); }} onPointerDownOutside={event => event.preventDefault()}>
         <header
           className="flex items-center justify-between gap-3 border-b px-5 py-4"
           style={{ borderColor: "var(--adm-line)" }}
         >
           <div className="flex items-center gap-2 min-w-0">
             <ShieldAlert size={16} strokeWidth={1.5} style={{ color: "var(--adm-warn)" }} aria-hidden="true" />
-            <h2 className="truncate text-[15px] font-semibold">{draft.title}</h2>
+            <Dialog.Title className="break-words text-[15px] font-semibold">{draft.title}</Dialog.Title>
             <StatusChip tone="warn" label="L3 Intent" />
           </div>
           <button type="button" className="adm-btn-ghost" disabled={busy} onClick={onClose} aria-label="Close">
@@ -549,7 +547,8 @@ export function ActionIntentDialog({
             )}
           </div>
         </footer>
-      </div>
-    </div>
+      </Dialog.Content>
+      </Dialog.Overlay>
+    </Dialog.Root>
   );
 }

@@ -141,7 +141,6 @@ export function TeacherPdfReview(props: Props) {
     const fileIndex = task.fileIndex;
     const inputFiles = fileIndex === undefined ? draft.files : [draft.files[fileIndex]!];
     const next: RecoveryDraft = { ...draft, task: undefined };
-    let keepInput = false;
     let preserveTask = false;
     try {
       const target = "classId" in props ? { classId: props.classId } : { lessonId: props.lessonId, draftVersionId: props.draftVersionId };
@@ -179,9 +178,8 @@ export function TeacherPdfReview(props: Props) {
     } catch (cause) {
       if (request.signal.aborted) return;
       const code = (cause as ApiError).code;
-      keepInput = code === "PDF_REVIEW_CANCELLED";
       preserveTask = resume && code === "PDF_REVIEW_BUSY";
-      if (keepInput) setGenerationCancelled(true);
+      if (code === "PDF_REVIEW_CANCELLED") setGenerationCancelled(true);
       else {
         setError(generationError(cause as ApiError, t, locale));
         setGenerationFailed(true);
@@ -190,8 +188,7 @@ export function TeacherPdfReview(props: Props) {
       if (!request.signal.aborted) {
         if (!preserveTask) {
           try {
-            const snapshot = next.review || keepInput ? { version, draft: next } : undefined;
-            if (await replacePdfDraft(key, version, snapshot)) savedVersion.current = snapshot?.version ?? null;
+            await replacePdfDraft(key, version, { version, draft: next });
           } catch {
             // The original operation remains recoverable from the API with the stored key.
           }

@@ -1,5 +1,8 @@
 "use client";
 
+import { useAdminRequestScope } from "../use-admin-request";
+import { AdminIdentityCell, AdminLoadError } from "./admin-primitives";
+
 import {
   AlertTriangle,
   CheckCircle2,
@@ -91,6 +94,9 @@ export function MediaSection({
   onError,
   hasPerm,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+
   const [stats, setStats] = useState<AdminMediaStats | null>(null);
   const [orphans, setOrphans] = useState<PagedResponse<AdminMediaOrphanRow> | null>(null);
   const [graceHours, setGraceHours] = useState(24);
@@ -98,24 +104,31 @@ export function MediaSection({
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
       const [s, o] = await Promise.all([
-        adminReads.mediaStats(getToken),
-        adminReads.mediaOrphans(getToken, { graceHours, page, limit: 20 }),
+        adminReads.mediaStats(getToken, request.signal),
+        adminReads.mediaOrphans(getToken, { graceHours, page, limit: 20 }, request.signal),
       ]);
+      if (!request.current()) return;
       setStats(s);
       setOrphans(o);
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load media stats.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [getToken, graceHours, onError, page]);
 
   useEffect(() => {
     void load();
+
+    return () => listRequest.cancel();
   }, [load]);
 
   const sum = summarizeMediaStorage(stats);
@@ -234,7 +247,7 @@ export function MediaSection({
             ))}
           </div>
         </div>
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
           <SkeletonRows rows={4} cols={5} />
         ) : !orphans || orphans.data.length === 0 ? (
           <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -271,7 +284,7 @@ export function MediaSection({
             </table>
           </div>
         )}
-        {orphans && <PaginationBar page={orphans.meta.page} totalPages={orphans.meta.totalPages} total={orphans.meta.total} onPage={setPage} locale={locale} />}
+        {orphans && <PaginationBar busy={loading} page={orphans.meta.page} totalPages={orphans.meta.totalPages} total={orphans.meta.total} onPage={setPage} locale={locale} />}
       </div>
     </div>
   );
@@ -288,6 +301,11 @@ export function AiSection({
   onToast,
   hasPerm,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+  const detailRequest = useAdminRequestScope();
+  const [detailError, setDetailError] = useState(false);
+
   const [tab, setTab] = useState<"accounts" | "feedback" | "credits">("accounts");
   const [health, setHealth] = useState<AdminAiHealth | null>(null);
   const [query, setQuery] = useState("");
@@ -305,39 +323,48 @@ export function AiSection({
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     if (tab === "credits") return;
     setLoading(true);
     try {
       const [h, data] = await Promise.all([
-        adminReads.aiHealth(getToken),
+        adminReads.aiHealth(getToken, request.signal),
         tab === "accounts"
-          ? adminReads.aiAccounts(getToken, { query: query.trim() || undefined, plan: plan || undefined, page, limit: 20 })
-          : adminReads.aiFeedback(getToken, { page, limit: 20 }),
+          ? adminReads.aiAccounts(getToken, { query: query.trim() || undefined, plan: plan || undefined, page, limit: 20 }, request.signal)
+          : adminReads.aiFeedback(getToken, { page, limit: 20 }, request.signal),
       ]);
+      if (!request.current()) return;
       setHealth(h);
       if (tab === "accounts") setAccounts(data as PagedResponse<AdminAiAccountRow>);
       else setFeedback(data as PagedResponse<AdminAiFeedbackRow>);
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load AI Tutor data.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [getToken, onError, page, plan, query, tab]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 150);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); listRequest.cancel(); };
   }, [load]);
 
   const loadDetail = useCallback(
     async (uid: string, reset = false) => {
+      const request = detailRequest.start();
+      setDetailError(false);
       setSelectedUserId(uid);
       setDetail(null);
       if (reset) { setDeltaInput(""); setCreditType("tutor"); }
       try {
-        setDetail(await adminReads.aiAccountDetail(getToken, uid));
+        { const result = await adminReads.aiAccountDetail(getToken, uid, request.signal); if (!request.current()) return; setDetail(result); }
       } catch (cause) {
+      if (!request.current()) return;
+      setDetailError(true);
         onError((cause as AdminApiError)?.message || "Could not load AI account.");
       }
     },
@@ -435,7 +462,7 @@ export function AiSection({
           </div>
 
           <div className="adm-card overflow-hidden">
-            {loading ? (
+            {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
               <SkeletonRows rows={5} cols={5} />
             ) : !accounts || accounts.data.length === 0 ? (
               <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -459,7 +486,7 @@ export function AiSection({
                         key={row.userId}
                         data-selected={selectedUserId === row.userId}
                       >
-                        <td><button type="button" className="text-left underline" onClick={() => void loadDetail(row.userId, true)}>{row.displayName || row.userId}</button>
+                        <td><AdminIdentityCell name={row.displayName} id={row.userId} locale={locale} onOpen={() => void loadDetail(row.userId, true)} />
                           {row.status && <span className="block text-xs">{row.status}</span>}</td>
                         <td>
                           <StatusChip tone={row.paid ? "accent" : "muted"} label={row.plan.name} />
@@ -476,12 +503,12 @@ export function AiSection({
                 </table>
               </div>
             )}
-            {accounts && <PaginationBar page={accounts.meta.page} totalPages={accounts.meta.totalPages} total={accounts.meta.total} onPage={setPage} locale={locale} />}
+            {accounts && <PaginationBar busy={loading} page={accounts.meta.page} totalPages={accounts.meta.totalPages} total={accounts.meta.total} onPage={setPage} locale={locale} />}
           </div>
         </>
       ) : (
         <div className="adm-card overflow-hidden">
-          {loading ? (
+          {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
             <SkeletonRows rows={5} cols={4} />
           ) : !feedback || feedback.data.length === 0 ? (
             <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -513,7 +540,7 @@ export function AiSection({
               </table>
             </div>
           )}
-          {feedback && <PaginationBar page={feedback.meta.page} totalPages={feedback.meta.totalPages} total={feedback.meta.total} onPage={setPage} locale={locale} />}
+          {feedback && <PaginationBar busy={loading} page={feedback.meta.page} totalPages={feedback.meta.totalPages} total={feedback.meta.total} onPage={setPage} locale={locale} />}
         </div>
       )}
 
@@ -521,9 +548,9 @@ export function AiSection({
         open={Boolean(selectedUserId)}
         title={selectedUserId || ""}
         subtitle={detail ? [detail.profile?.displayName, detail.entitlement.plan.name, detail.profile?.status].filter(Boolean).join(" · ") : undefined}
-        onClose={() => setSelectedUserId(null)}
+        onClose={() => { detailRequest.cancel(); setSelectedUserId(null); }}
       >
-        {!detail ? (
+        {detailError ? (<AdminLoadError locale={locale} onRetry={() => { if (selectedUserId) void loadDetail(selectedUserId); }} />) : !detail ? (
           <SkeletonRows rows={4} cols={2} />
         ) : (
           <div className="space-y-5 text-[13px]">
@@ -645,6 +672,9 @@ export function OpsSection({
   onToast,
   hasPerm,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+
   const [tab, setTab] = useState<"mail" | "webhooks">("mail");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -653,23 +683,29 @@ export function OpsSection({
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
       if (tab === "mail") {
-        setMailList(await adminReads.mailOutbox(getToken, { status: status || undefined, page, limit: 20 }));
+        { const result = await adminReads.mailOutbox(getToken, { status: status || undefined, page, limit: 20 }, request.signal); if (!request.current()) return; setMailList(result); }
       } else {
-        setWebhooks(await adminReads.webhookReceipts(getToken, { status: status || undefined, page, limit: 20 }));
+        { const result = await adminReads.webhookReceipts(getToken, { status: status || undefined, page, limit: 20 }, request.signal); if (!request.current()) return; setWebhooks(result); }
       }
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load ops queue.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [getToken, onError, page, status, tab]);
 
   useEffect(() => {
     void load();
+
+    return () => listRequest.cancel();
   }, [load]);
 
   return (
@@ -721,7 +757,7 @@ export function OpsSection({
       </div>
 
       <div className="adm-card overflow-hidden">
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
           <SkeletonRows rows={5} cols={5} />
         ) : tab === "mail" ? (
           !mailList || mailList.data.length === 0 ? (
@@ -811,8 +847,8 @@ export function OpsSection({
               <tbody>
                 {webhooks.data.map(row => (
                   <tr key={row.id}>
-                    <td className="font-medium">{row.provider}</td>
-                    <td className="adm-tnum font-mono text-[12px]">{row.eventId}</td>
+                    <td className="font-medium">{row.provider || (locale === "vi" ? "Thiếu dữ liệu" : "Unavailable")}</td>
+                    <td className="adm-tnum font-mono text-[12px]">{row.eventId || (locale === "vi" ? "Chưa ghi nhận" : "Not recorded")}</td>
                     <td>
                       <StatusChip tone={row.status === "processed" ? "ok" : row.status === "failed" ? "down" : "warn"} label={row.status} />
                     </td>
@@ -826,10 +862,10 @@ export function OpsSection({
           </div>
         )}
         {tab === "mail" && mailList && (
-          <PaginationBar page={mailList.meta.page} totalPages={mailList.meta.totalPages} total={mailList.meta.total} onPage={setPage} locale={locale} />
+          <PaginationBar busy={loading} page={mailList.meta.page} totalPages={mailList.meta.totalPages} total={mailList.meta.total} onPage={setPage} locale={locale} />
         )}
         {tab === "webhooks" && webhooks && (
-          <PaginationBar page={webhooks.meta.page} totalPages={webhooks.meta.totalPages} total={webhooks.meta.total} onPage={setPage} locale={locale} />
+          <PaginationBar busy={loading} page={webhooks.meta.page} totalPages={webhooks.meta.totalPages} total={webhooks.meta.total} onPage={setPage} locale={locale} />
         )}
       </div>
     </div>
@@ -848,6 +884,11 @@ export function SecuritySection({
   onToast,
   hasPerm,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+  const detailRequest = useAdminRequestScope();
+  const [detailError, setDetailError] = useState(false);
+
   const [tab, setTab] = useState<"cases" | "risk" | "rules">("cases");
   const [overview, setOverview] = useState<AdminSecurityOverview | null>(null);
   const [caseStatus, setCaseStatus] = useState("open");
@@ -859,6 +900,8 @@ export function SecuritySection({
 
   const [riskLookupId, setRiskLookupId] = useState("");
   const [userRisk, setUserRisk] = useState<AdminUserRisk | null>(null);
+  const riskRequest = useAdminRequestScope();
+  const [riskLoading, setRiskLoading] = useState(false);
   const [newRestrType, setNewRestrType] = useState<RestrictionType>("chat_cooldown");
   const [newRestrHours, setNewRestrHours] = useState("2");
 
@@ -868,38 +911,49 @@ export function SecuritySection({
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
       const [ov, cs] = await Promise.all([
-        adminReads.securityOverview(getToken),
+        adminReads.securityOverview(getToken, request.signal),
         adminReads.securityCases(getToken, {
           status: caseStatus || undefined,
           severity: severity || undefined,
           page,
           limit: 20,
-        }),
+        }, request.signal),
       ]);
+      if (!request.current()) return;
       setOverview(ov);
       setCases(cs);
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load security data.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [caseStatus, getToken, onError, page, severity]);
 
   useEffect(() => {
     void load();
+
+    return () => listRequest.cancel();
   }, [load]);
 
   const loadCase = useCallback(
     async (id: string) => {
+      const request = detailRequest.start();
+      setDetailError(false);
       setSelectedCaseId(id);
       setCaseDetail(null);
       try {
-        setCaseDetail(await adminReads.securityCaseDetail(getToken, id));
+        { const result = await adminReads.securityCaseDetail(getToken, id, request.signal); if (!request.current()) return; setCaseDetail(result); }
       } catch (cause) {
+      if (!request.current()) return;
+      setDetailError(true);
         onError((cause as AdminApiError)?.message || "Could not load case detail.");
       }
     },
@@ -909,11 +963,19 @@ export function SecuritySection({
   const lookupRisk = useCallback(
     async (uid: string) => {
       if (!uid.trim()) return;
+      const request = riskRequest.start();
+      setRiskLoading(true);
+      setUserRisk(null);
       try {
-        setUserRisk(await adminReads.userRisk(getToken, uid.trim()));
+        const result = await adminReads.userRisk(getToken, uid.trim(), request.signal);
+        if (!request.current()) return;
+        setUserRisk(result);
         onError("");
       } catch (cause) {
+        if (!request.current()) return;
         onError((cause as AdminApiError)?.message || "Could not load user risk.");
+      } finally {
+        if (request.current()) setRiskLoading(false);
       }
     },
     [getToken, onError],
@@ -1061,7 +1123,7 @@ export function SecuritySection({
 
       {tab === "cases" && (
         <div className="adm-card overflow-hidden">
-          {loading ? (
+          {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
             <SkeletonRows rows={5} cols={5} />
           ) : !cases || cases.data.length === 0 ? (
             <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -1087,7 +1149,7 @@ export function SecuritySection({
                       className="cursor-pointer"
                       onClick={() => void loadCase(row.id)}
                     >
-                      <td className="adm-tnum font-mono text-[12px]">{row.userId}</td>
+                      <td className="adm-tnum font-mono text-[12px]"><button type="button" className="text-left hover:underline" onClick={event => { event.stopPropagation(); void loadCase(row.id); }}>{row.userId}</button></td>
                       <td>
                         <StatusChip tone={row.severity === "high" ? "down" : row.severity === "medium" ? "warn" : "muted"} label={row.severity} />
                       </td>
@@ -1107,7 +1169,7 @@ export function SecuritySection({
               </table>
             </div>
           )}
-          {cases && <PaginationBar page={cases.meta.page} totalPages={cases.meta.totalPages} total={cases.meta.total} onPage={setPage} locale={locale} />}
+          {cases && <PaginationBar busy={loading} page={cases.meta.page} totalPages={cases.meta.totalPages} total={cases.meta.total} onPage={setPage} locale={locale} />}
         </div>
       )}
 
@@ -1124,11 +1186,11 @@ export function SecuritySection({
               type="text"
               className="adm-input max-w-sm"
               value={riskLookupId}
-              onChange={e => setRiskLookupId(e.target.value)}
+              onChange={e => { riskRequest.cancel(); setRiskLoading(false); setUserRisk(null); setRiskLookupId(e.target.value); }}
               placeholder="Clerk User ID…"
             />
-            <button type="submit" className="adm-btn-primary">
-              {locale === "vi" ? "Tra cứu rủi ro" : "Lookup risk"}
+            <button type="submit" className="adm-btn-primary" disabled={riskLoading || !riskLookupId.trim()}>
+              {riskLoading ? (locale === "vi" ? "Đang tra cứu…" : "Loading…") : locale === "vi" ? "Tra cứu rủi ro" : "Lookup risk"}
             </button>
           </form>
 
@@ -1313,9 +1375,9 @@ export function SecuritySection({
         open={Boolean(selectedCaseId)}
         title={caseDetail ? `Case · ${caseDetail.userId}` : ""}
         subtitle={caseDetail ? `rev ${caseDetail.revision} · risk ${caseDetail.riskScore}` : undefined}
-        onClose={() => setSelectedCaseId(null)}
+        onClose={() => { detailRequest.cancel(); setSelectedCaseId(null); }}
       >
-        {!caseDetail ? (
+        {detailError ? (<AdminLoadError locale={locale} onRetry={() => { if (selectedCaseId) void loadCase(selectedCaseId); }} />) : !caseDetail ? (
           <SkeletonRows rows={4} cols={2} />
         ) : (
           <div className="space-y-4 text-[13px]">
@@ -1487,6 +1549,9 @@ export function AuditSection({
   onError,
   hasPerm,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+
   const [actorId, setActorId] = useState("");
   const [action, setAction] = useState("");
   const [outcome, setOutcome] = useState("");
@@ -1500,12 +1565,13 @@ export function AuditSection({
   const [loading, setLoading] = useState(true);
 
   const loadList = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
       const fromIso = fromDay ? `${fromDay}T00:00:00.000Z` : undefined;
       const toIso = toDay ? `${toDay}T23:59:59.999Z` : undefined;
-      setList(
-        await adminReads.auditEvents(getToken, {
+      { const result = await adminReads.auditEvents(getToken, {
           actorId: actorId.trim() || undefined,
           action: action.trim() || undefined,
           outcome: outcome || undefined,
@@ -1513,19 +1579,20 @@ export function AuditSection({
           to: toIso,
           page,
           limit: 25,
-        }),
-      );
+        }, request.signal); if (!request.current()) return; setList(result); }
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load audit events.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [action, actorId, fromDay, getToken, onError, outcome, page, toDay]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadList(), 150);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); listRequest.cancel(); };
   }, [loadList]);
 
   async function runVerify() {
@@ -1651,7 +1718,7 @@ export function AuditSection({
       )}
 
       <div className="adm-card overflow-hidden">
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void loadList()} />) : loading ? (
           <SkeletonRows rows={6} cols={5} />
         ) : !list || list.data.length === 0 ? (
           <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>
@@ -1672,7 +1739,7 @@ export function AuditSection({
               <tbody>
                 {list.data.map(row => (
                   <tr key={row.seq} className="cursor-pointer" onClick={() => setSelected(row)}>
-                    <td className="adm-tnum font-mono text-[12px]">#{row.seq}</td>
+                    <td className="adm-tnum font-mono text-[12px]"><button type="button" className="hover:underline" onClick={event => { event.stopPropagation(); setSelected(row); }}>#{row.seq}</button></td>
                     <td>
                       <div className="font-medium">{row.action}</div>
                       <div className="truncate max-w-xs text-[12px]" style={{ color: "var(--adm-muted)" }}>
@@ -1692,7 +1759,7 @@ export function AuditSection({
             </table>
           </div>
         )}
-        {list && <PaginationBar page={list.meta.page} totalPages={list.meta.totalPages} total={list.meta.total} onPage={setPage} locale={locale} />}
+        {list && <PaginationBar busy={loading} page={list.meta.page} totalPages={list.meta.totalPages} total={list.meta.total} onPage={setPage} locale={locale} />}
       </div>
 
       <SlideOverDrawer
@@ -1746,6 +1813,9 @@ export function AdminsSection({
   onToast,
   hasPerm,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+
   const [tab, setTab] = useState<"principals" | "sessions" | "approve">("principals");
   const [principals, setPrincipals] = useState<PagedResponse<AdminPrincipalRow> | null>(null);
   const [sessions, setSessions] = useState<PagedResponse<AdminConsoleSessionRow> | null>(null);
@@ -1757,25 +1827,33 @@ export function AdminsSection({
 
   const [lookupIntentId, setLookupIntentId] = useState("");
   const [lookedIntent, setLookedIntent] = useState<AdminActionIntent | null>(null);
+  const intentRequest = useAdminRequestScope();
+  const [intentLoading, setIntentLoading] = useState(false);
 
   const load = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
       if (tab === "principals") {
-        setPrincipals(await adminReads.admins(getToken, { page, limit: 20 }));
+        { const result = await adminReads.admins(getToken, { page, limit: 20 }, request.signal); if (!request.current()) return; setPrincipals(result); }
       } else if (tab === "sessions" && hasPerm("admin.admins.manage")) {
-        setSessions(await adminReads.sessions(getToken, { activeOnly: true, page, limit: 20 }));
+        { const result = await adminReads.sessions(getToken, { activeOnly: true, page, limit: 20 }, request.signal); if (!request.current()) return; setSessions(result); }
       }
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load admins.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [getToken, hasPerm, onError, page, tab]);
 
   useEffect(() => {
     if (tab !== "approve") void load();
+
+    return () => listRequest.cancel();
   }, [load, tab]);
 
   return (
@@ -1841,7 +1919,7 @@ export function AdminsSection({
           )}
 
           <div className="adm-card overflow-hidden">
-            {loading ? (
+            {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
               <SkeletonRows rows={4} cols={4} />
             ) : !principals || principals.data.length === 0 ? (
               <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>—</div>
@@ -1860,7 +1938,7 @@ export function AdminsSection({
                     {principals.data.map(row => (
                       <tr key={row.adminId}>
                         <td>
-                          <div className="adm-tnum font-mono text-[12px] font-medium">{row.adminId}</div>
+                          <AdminIdentityCell name={row.displayName} id={row.adminId} locale={locale} />
                           <div className="text-[11px]" style={{ color: "var(--adm-muted)" }}>rev {row.revision} · by {row.grantedBy}</div>
                         </td>
                         <td>
@@ -1903,14 +1981,14 @@ export function AdminsSection({
                 </table>
               </div>
             )}
-            {principals && <PaginationBar page={principals.meta.page} totalPages={principals.meta.totalPages} total={principals.meta.total} onPage={setPage} locale={locale} />}
+            {principals && <PaginationBar busy={loading} page={principals.meta.page} totalPages={principals.meta.totalPages} total={principals.meta.total} onPage={setPage} locale={locale} />}
           </div>
         </>
       )}
 
       {tab === "sessions" && (
         <div className="adm-card overflow-hidden">
-          {loading ? (
+          {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
             <SkeletonRows rows={4} cols={4} />
           ) : !sessions || sessions.data.length === 0 ? (
             <div className="p-8 text-center text-[13px]" style={{ color: "var(--adm-muted)" }}>—</div>
@@ -1929,7 +2007,7 @@ export function AdminsSection({
                   {sessions.data.map(row => (
                     <tr key={row.sid}>
                       <td className="adm-tnum font-mono text-[12px]">{row.sid}</td>
-                      <td className="adm-tnum font-mono text-[12px]">{row.adminId}</td>
+                      <td><AdminIdentityCell name={row.displayName} id={row.adminId} locale={locale} /></td>
                       <td className="adm-tnum text-right" style={{ color: "var(--adm-muted)" }}>{formatShortDateTime(row.lastSeenAt, locale)}</td>
                       <td className="text-right">
                         <button
@@ -1960,7 +2038,7 @@ export function AdminsSection({
               </table>
             </div>
           )}
-          {sessions && <PaginationBar page={sessions.meta.page} totalPages={sessions.meta.totalPages} total={sessions.meta.total} onPage={setPage} locale={locale} />}
+          {sessions && <PaginationBar busy={loading} page={sessions.meta.page} totalPages={sessions.meta.totalPages} total={sessions.meta.total} onPage={setPage} locale={locale} />}
         </div>
       )}
 
@@ -1971,12 +2049,20 @@ export function AdminsSection({
             onSubmit={async e => {
               e.preventDefault();
               if (!lookupIntentId.trim()) return;
+              const request = intentRequest.start();
+              setLookedIntent(null);
+              setIntentLoading(true);
               try {
-                setLookedIntent(await adminReads.intent(getToken, lookupIntentId.trim()));
+                const result = await adminReads.intent(getToken, lookupIntentId.trim(), request.signal);
+                if (!request.current()) return;
+                setLookedIntent(result);
                 onError("");
               } catch (cause) {
+                if (!request.current()) return;
                 setLookedIntent(null);
                 onError((cause as AdminApiError)?.message || "Intent not found.");
+              } finally {
+                if (request.current()) setIntentLoading(false);
               }
             }}
           >
@@ -1984,11 +2070,11 @@ export function AdminsSection({
               type="text"
               className="adm-input max-w-sm font-mono"
               value={lookupIntentId}
-              onChange={e => setLookupIntentId(e.target.value)}
+              onChange={e => { intentRequest.cancel(); setIntentLoading(false); setLookedIntent(null); setLookupIntentId(e.target.value); }}
               placeholder="24-char Intent ID…"
             />
-            <button type="submit" className="adm-btn-primary">
-              {locale === "vi" ? "Tra cứu Intent" : "Lookup Intent"}
+            <button type="submit" className="adm-btn-primary" disabled={intentLoading || !lookupIntentId.trim()}>
+              {intentLoading ? (locale === "vi" ? "Đang tra cứu…" : "Loading…") : locale === "vi" ? "Tra cứu Intent" : "Lookup Intent"}
             </button>
           </form>
 
@@ -2049,6 +2135,9 @@ export function SettingsSection({
   openIntent,
   onError,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+
   const [settings, setSettings] = useState<AdminSystemSettings | null>(null);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [maintenanceMessage, setMaintenanceMessage] = useState("");
@@ -2057,24 +2146,33 @@ export function SettingsSection({
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
-      const s = await adminReads.systemSettings(getToken);
+      const s = await adminReads.systemSettings(getToken, request.signal);
+      if (!request.current()) return;
       setSettings(s);
       setMaintenanceMode(s.maintenanceMode);
       setMaintenanceMessage(s.maintenanceMessage);
       setFlags(Object.entries(s.featureFlags ?? {}).map(([key, value]) => ({ key, value: Boolean(value) })));
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load system settings.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [getToken, onError]);
 
   useEffect(() => {
     void load();
+
+    return () => listRequest.cancel();
   }, [load]);
+
+  if (loadError) return <div className="adm-card"><AdminLoadError locale={locale} onRetry={() => void load()} /></div>;
 
   if (loading && !settings) {
     return (
@@ -2209,6 +2307,9 @@ export function PaymentsSection({
   onToast,
   hasPerm,
 }: OpsSectionProps) {
+  const listRequest = useAdminRequestScope();
+  const [loadError, setLoadError] = useState(false);
+
   const [tab, setTab] = useState<"orders" | "reconciliation">("orders");
   const [overview, setOverview] = useState<AdminPaymentsOverview | null>(null);
   const [orders, setOrders] = useState<PagedResponse<AdminPaymentOrderRow> | null>(null);
@@ -2227,6 +2328,8 @@ export function PaymentsSection({
   const [targetOrderIdInput, setTargetOrderIdInput] = useState("");
 
   const load = useCallback(async () => {
+    const request = listRequest.start();
+    setLoadError(false);
     setLoading(true);
     try {
       const fromIso = fromDate ? `${fromDate}T00:00:00.000Z` : undefined;
@@ -2242,7 +2345,7 @@ export function PaymentsSection({
               to: toIso,
               page,
               limit: 20,
-            })
+            }, request.signal)
           : adminReads.paymentTransactions(getToken, {
               query: query.trim() || undefined,
               processingStatus: txStatus || undefined,
@@ -2250,22 +2353,25 @@ export function PaymentsSection({
               to: toIso,
               page,
               limit: 20,
-            }),
+            }, request.signal),
       ]);
+      if (!request.current()) return;
       setOverview(ov);
       if (tab === "orders") setOrders(listRes as PagedResponse<AdminPaymentOrderRow>);
       else setTxList(listRes as PagedResponse<AdminPaymentTransactionRow>);
       onError("");
     } catch (cause) {
+      if (!request.current()) return;
+      setLoadError(true);
       onError((cause as AdminApiError)?.message || "Could not load payment records.");
     } finally {
-      setLoading(false);
+      if (request.current()) { setLoading(false); }
     }
   }, [fromDate, getToken, onError, orderStatus, page, planFilter, query, tab, toDate, txStatus]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 150);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); listRequest.cancel(); };
   }, [load]);
 
   const vnd = (val: number) => `${intFmt(val)} ₫`;
@@ -2482,7 +2588,7 @@ export function PaymentsSection({
 
       {/* Data Table */}
       <div className="adm-card overflow-hidden">
-        {loading ? (
+        {loadError ? (<AdminLoadError locale={locale} onRetry={() => void load()} />) : loading ? (
           <SkeletonRows rows={6} cols={6} />
         ) : tab === "orders" ? (
           !orders || orders.data.length === 0 ? (
@@ -2511,12 +2617,9 @@ export function PaymentsSection({
                       className="cursor-pointer"
                       onClick={() => setSelectedOrder(row)}
                     >
-                      <td className="adm-tnum font-mono font-semibold text-[12px]">{row.paymentCode}</td>
+                      <td className="adm-tnum font-mono font-semibold text-[12px]"><button type="button" className="hover:underline" onClick={event => { event.stopPropagation(); setSelectedOrder(row); }}>{row.paymentCode}</button></td>
                       <td>
-                        <div className="truncate max-w-[160px] font-medium">{row.userDisplayName || row.userId}</div>
-                        <div className="adm-tnum truncate max-w-[160px] font-mono text-[11px]" style={{ color: "var(--adm-muted)" }}>
-                          {row.userId}
-                        </div>
+                        <AdminIdentityCell name={row.userDisplayName} id={row.userId} locale={locale} />
                       </td>
                       <td>
                         <div>{row.planName}</div>
@@ -2595,10 +2698,10 @@ export function PaymentsSection({
         )}
 
         {tab === "orders" && orders && (
-          <PaginationBar page={orders.meta.page} totalPages={orders.meta.totalPages} total={orders.meta.total} onPage={setPage} locale={locale} />
+          <PaginationBar busy={loading} page={orders.meta.page} totalPages={orders.meta.totalPages} total={orders.meta.total} onPage={setPage} locale={locale} />
         )}
         {tab === "reconciliation" && txList && (
-          <PaginationBar page={txList.meta.page} totalPages={txList.meta.totalPages} total={txList.meta.total} onPage={setPage} locale={locale} />
+          <PaginationBar busy={loading} page={txList.meta.page} totalPages={txList.meta.totalPages} total={txList.meta.total} onPage={setPage} locale={locale} />
         )}
       </div>
 

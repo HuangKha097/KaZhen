@@ -90,6 +90,10 @@ export function PdfJobProvider({ children }: { children: ReactNode }) {
     });
     void runRecoverablePdfReview(getToken, pointer.target, files, options, run.control.signal, resume, progress => {
       if (run.control.signal.aborted) return;
+      if (progress.type === "balance") {
+        updatePdfCredits(progress.balance);
+        return;
+      }
       if (progress.type === "reservation") updatePdfCredits(progress.balance);
       update(run, { events: [...run.view.events.slice(-149), progress],
         ...(progress.type === "question" ? { verified: progress.index } : { stage: progress }) });

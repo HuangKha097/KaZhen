@@ -33,6 +33,7 @@ export type PdfReview = PdfReviewSources & ({ questions: PdfReviewQuestion[]; re
 export type PdfReviewProgress =
   | { type: "ready" }
   | { type: "reservation"; balance: PdfCreditEntitlement }
+  | { type: "balance"; balance: PdfCreditEntitlement }
   | { type: "page"; page: number; processed: number; total: number; fileIndex?: number; stage: "read" | "ocr" | "image" | "image-skipped" | "skipped" }
   | { type: "batch"; batch: number; total: number; firstPage: number; lastPage: number; questions: number; sources?: { fileIndex: number; firstPage: number; lastPage: number }[] }
   | { type: "check"; batch: number; total: number; reviewed: number; accepted?: number }

@@ -14,14 +14,14 @@ export type PdfActor = { userId: string; scope: string; requestId?: string };
 export type PreparedSources = Awaited<ReturnType<typeof import("./read-sources.js").readSources>>;
 export type HybridExecution = { prepared: PreparedSources; complete: (body: object) => Promise<string>; draft: (body: object) => Promise<string>; retry: () => void };
 
-const knowledgeExcerpts = (source: string) => (source.match(/[\s\S]{1,600}/gu) ?? []).map(cleanSource).filter(Boolean);
+const knowledgeExcerpts = (source: string) => (cleanSource(source).match(/.{1,600}/gsu) ?? []).map(excerpt => excerpt.trim());
 
 export function knowledgeRequest(source: string) {
   const excerpts = knowledgeExcerpts(source).map((text, index) => ({ index, text }));
-  return { max_tokens: 2500, chat_template_kwargs: { enable_thinking: false },
+  return { max_tokens: 2500, thinking_budget_tokens: 0, chat_template_kwargs: { enable_thinking: false },
     response_format: { type: "json_schema", json_schema: { name: "pdf_knowledge", schema: {
       type: "object", additionalProperties: false, required: ["complete", "items"],
-      properties: { complete: { type: "boolean" }, items: { type: "array", maxItems: 40, items: {
+      properties: { complete: { type: "boolean" }, noLearningContent: { type: "boolean" }, items: { type: "array", maxItems: 40, items: {
         type: "object", additionalProperties: false, required: ["point", "evidenceIndex"],
         properties: { point: { type: "string" }, evidenceIndex: { type: "integer", enum: excerpts.map(excerpt => excerpt.index) } },
       } } },
@@ -33,17 +33,41 @@ export function knowledgeRequest(source: string) {
 export function parseKnowledge(content: string, source: string) {
   try {
     const value = JSON.parse(content);
-    if (value.complete !== true || !Array.isArray(value.items) || !value.items.length || value.items.length > 40) throw new Error();
-    const excerpts = knowledgeExcerpts(source);
+    if (value.complete !== true || !Array.isArray(value.items) || value.items.length > 40 ||
+        (value.items.length === 0) !== (value.noLearningContent === true)) throw new Error();
+    const normalizedSource = cleanSource(source);
+    const excerpts = knowledgeExcerpts(normalizedSource);
     const points: KnowledgeChunk["points"] = value.items.map((item: { point?: unknown; quote?: unknown; evidenceIndex?: unknown }) => {
       const quote = item.evidenceIndex === undefined ? item.quote
         : typeof item.evidenceIndex === "number" && Number.isSafeInteger(item.evidenceIndex) ? excerpts[item.evidenceIndex] : undefined;
+      const evidence = typeof quote === "string" ? cleanSource(quote) : "";
       if (typeof item.point !== "string" || !item.point.trim() || item.point.length > 700 || typeof quote !== "string" ||
-          cleanSource(quote).length < 2 || quote.length > 1200 || !cleanSource(source).includes(cleanSource(quote))) throw new Error();
+          (evidence.length < 2 && !/^\p{Script=Han}$/u.test(evidence)) || quote.length > 1200 || !normalizedSource.includes(evidence)) throw new Error();
       return { point: item.point.trim(), quote: quote.trim() };
     });
     return points;
   } catch { throw pdfReviewError("KNOWLEDGE_QUALITY", "Language knowledge could not be grounded completely in the source.", 422); }
+}
+
+export async function extractKnowledge(source: string, complete: (body: object) => Promise<string>, signal: AbortSignal) {
+  const read = async (text: string) => {
+    signal.throwIfAborted();
+    const content = await complete(knowledgeRequest(text));
+    signal.throwIfAborted();
+    return parseKnowledge(content, text);
+  };
+  try {
+    return await read(source);
+  } catch (error) {
+    signal.throwIfAborted();
+    if (!["PDF_REVIEW_KNOWLEDGE_QUALITY", "PDF_REVIEW_MODEL_LENGTH", "PDF_REVIEW_MODEL_EMPTY"].includes(pdfFailureCode(error))) throw error;
+  }
+
+  // Retry every part of the failed region so no unread source is silently discarded.
+  const parts = cleanSource(source).match(/.{1,1800}/gsu) ?? [];
+  const points: KnowledgeChunk["points"] = [];
+  for (const part of parts) points.push(...await read(part));
+  return points;
 }
 
 @Injectable()
@@ -152,6 +176,11 @@ export class HybridEngine {
     const meter = (delta: Partial<AiUsage>) => { for (const name of Object.keys(delta) as (keyof AiUsage)[]) {
       usage[name] += delta[name]!; if (chargeable) billable[name] += delta[name]!;
     } };
+    const sendSettledBalance = async () => {
+      if (!progress) return;
+      try { progress({ type: "balance", balance: await this.store.entitlement(actor.userId) }); }
+      catch { /* Entitlement refresh must not change an already settled outcome. */ }
+    };
     try {
       if (progress) progress({ type: "reservation", balance: await this.store.entitlement(actor.userId) });
       if (quote.result) {
@@ -160,6 +189,7 @@ export class HybridEngine {
           uncached: charge.service + charge.savings, unit: "milli-credit", pricingVersion: CREDIT_PRICING_VERSION } };
         signal.throwIfAborted();
         if (!await this.store.settle(job._id, charge.service, usage, billable, output, metrics, undefined, charge)) throw pdfReviewError("JOB_EXPIRED", "This generation reservation has expired.", 409);
+        await sendSettledBalance();
         return output as unknown as Result;
       }
       const { model, ocr } = await loadPdfReviewModels(signal, record);
@@ -209,7 +239,7 @@ export class HybridEngine {
                 if (cached && cached.visual === page.visual) { extracted.push(cached); reusedChunks++; continue; }
                 const evidence = [text, page.visual].filter(Boolean).join("\n");
                 newChars += Math.max(1, text.length);
-                const points = parseKnowledge(await local(knowledgeRequest(evidence), "knowledge"), evidence);
+                const points = await extractKnowledge(evidence, body => local(body, "knowledge"), signal);
                 const chunk: KnowledgeChunk = { _id: id, documentId: document.id, ownerId: actor.userId, page: page.page, text,
                   method: page.method, ...(page.visual ? { visual: page.visual } : {}), points };
                 await this.store.chunks.replaceOne({ _id: id, ownerId: actor.userId }, chunk, { upsert: true, runValidators: true });
@@ -230,17 +260,19 @@ export class HybridEngine {
         if (!saved.length) throw pdfReviewError("KNOWLEDGE_MISSING", "Cached language knowledge is unavailable.", 422);
         await this.store.documents.updateOne({ _id: document.id, state: "ready" }, { $set: { lastUsedAt: new Date() }, $unset: { orphanedAt: 1 } });
         const measuredPages = new Map<number, { ocr: boolean; newChars: number; analyzed: true }>();
+        const firstSource = prepared.pages.length;
         for (const chunk of saved) {
           const measured = measuredPages.get(chunk.page) ?? { ocr: false, newChars: 0, analyzed: true };
           measured.ocr ||= chunk.method === "ocr";
           measured.newChars += Math.max(1, chunk.text.length);
           measuredPages.set(chunk.page, measured);
-          if (chunk.page < (options.startPage ?? 1) || chunk.page > (options.endPage ?? document.pages)) continue;
+          if (!chunk.points.length || chunk.page < (options.startPage ?? 1) || chunk.page > (options.endPage ?? document.pages)) continue;
           prepared.pages.push({ page: chunk.page, text: chunk.visual ? `Image observations: ${chunk.visual}\nPage text: ${chunk.text}` : chunk.text,
             knowledge: chunk.points.map(point => point.point),
             fileIndex, sourceId: ++offset, method: chunk.method, ...(chunk.visual ? { visual: chunk.visual } : {}) });
           chunks.push(chunk);
         }
+        if (prepared.pages.length === firstSource) throw pdfReviewError("NO_ACTIVITY_SOURCE", "Each PDF needs language learning content in the selected page range.", 422);
         for (const page of measuredPages.values()) uncachedProcessing += processingPrice(quote.pricing, page);
         prepared.documents.push({ fileIndex, skippedPages: [], ocrPages: saved.filter(chunk => chunk.method === "ocr").map(chunk => chunk.page),
           visualPages: saved.filter(chunk => chunk.visual).map(chunk => chunk.page), unreadVisualPages: [] });
@@ -284,9 +316,11 @@ export class HybridEngine {
       const output = { ...result, credits: { committed, released: job.reserved - committed, ...pricing,
         uncached: committed + pricing.savings, unit: "milli-credit", pricingVersion: CREDIT_PRICING_VERSION } };
       if (!await this.store.settle(job._id, committed, usage, billable, output, metrics, undefined, pricing)) throw pdfReviewError("JOB_EXPIRED", "This generation reservation has expired.", 409);
+      await sendSettledBalance();
       return output;
     } catch (error) {
       await this.store.settle(job._id, 0, usage, billable, undefined, metrics, signal.aborted ? "CANCELLED" : pdfFailureCode(error));
+      await sendSettledBalance();
       throw error;
     }
   }

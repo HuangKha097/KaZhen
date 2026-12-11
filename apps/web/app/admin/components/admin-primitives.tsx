@@ -11,7 +11,8 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { compactTrunc, intFmt, niceTicks, sharePct } from "../admin-metrics";
 
 /** Single dark tooltip for the entire Admin Console via [data-tip] (hover + keyboard focus). */
@@ -72,6 +73,32 @@ export function AdminTooltipHost() {
 }
 
 export type StatusTone = "ok" | "warn" | "down" | "muted" | "accent";
+
+export function AdminLoadError({ locale, onRetry }: { locale: "vi" | "en"; onRetry: () => void }) {
+  return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4" style={{ color: "var(--adm-down)" }}>
+    <span>{locale === "vi" ? "Không tải được dữ liệu. Thử lại để tiếp tục." : "Could not load data. Retry to continue."}</span>
+    <button type="button" className="adm-btn-ghost" onClick={onRetry}>{locale === "vi" ? "Thử lại" : "Retry"}</button>
+  </div>;
+}
+
+export function AdminIdentityCell({ name, id, locale, onOpen }: {
+  name?: string | null; id: string; locale: "vi" | "en"; onOpen?: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const label = name?.trim() || (locale === "vi" ? "Chưa cập nhật tên" : "Name unavailable");
+  return <div className="min-w-0 max-w-sm">
+    {onOpen ? <button type="button" className="max-w-full text-left font-medium hover:underline" onClick={event => { event.stopPropagation(); onOpen(); }}>{label}</button>
+      : <div className="break-words font-medium">{label}</div>}
+    <div className="flex min-w-0 items-center gap-2 text-[12px]" style={{ color: "var(--adm-muted)" }}>
+      <span className="truncate font-mono" title={id}>{id || (locale === "vi" ? "Chưa có mã tài khoản" : "Account ID unavailable")}</span>
+      {id && <button type="button" className="shrink-0 text-[11px] hover:underline" aria-label={locale === "vi" ? `Sao chép mã ${id}` : `Copy ID ${id}`}
+        onClick={async event => { event.stopPropagation(); try { await navigator.clipboard.writeText(id); setCopied(true); setCopyFailed(false); } catch { setCopied(false); setCopyFailed(true); } }}>
+        {copied ? (locale === "vi" ? "Đã chép" : "Copied") : copyFailed ? (locale === "vi" ? "Thử lại" : "Retry") : (locale === "vi" ? "Sao chép" : "Copy")}
+      </button>}
+    </div>
+  </div>;
+}
 
 /** Status chip with distinct geometric icon + tone so colour never carries meaning alone. */
 export function StatusChip({ tone, label, tip }: { tone: StatusTone; label: string; tip?: string }) {
@@ -863,49 +890,42 @@ export function SlideOverDrawer({
   onClose: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  const descriptionId = useId();
   return (
-    <>
-      <div className="adm-drawer-backdrop" onClick={onClose} aria-hidden="true" />
-      <aside className="adm-drawer-panel" role="dialog" aria-modal="true" aria-label={title}>
+    <Dialog.Root open={open} onOpenChange={next => { if (!next) onClose(); }}>
+      <Dialog.Overlay className="adm-drawer-backdrop" />
+      <Dialog.Content className="adm-drawer-panel" aria-describedby={subtitle ? descriptionId : undefined}>
         <header
           className="flex items-start justify-between gap-3 border-b px-5 py-4"
           style={{ borderColor: "var(--adm-line)" }}
         >
           <div className="min-w-0">
-            <h2 className="truncate text-[16px] font-semibold">{title}</h2>
+            <Dialog.Title className="break-words text-[16px] font-semibold">{title || "Chi tiết"}</Dialog.Title>
             {subtitle && (
-              <p className="adm-tnum truncate text-[12px]" style={{ color: "var(--adm-muted)" }}>
+              <Dialog.Description id={descriptionId} className="adm-tnum break-all text-[12px]" style={{ color: "var(--adm-muted)" }}>
                 {subtitle}
-              </p>
+              </Dialog.Description>
             )}
           </div>
-          <button type="button" className="adm-btn-ghost" aria-label="Close" onClick={onClose}>
+          <Dialog.Close asChild><button type="button" className="adm-btn-ghost" aria-label="Close">
             <X size={16} strokeWidth={1.5} />
-          </button>
+          </button></Dialog.Close>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-      </aside>
-    </>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 
 export function PaginationBar({
+  busy = false,
   page,
   totalPages,
   total,
   onPage,
   locale,
 }: {
+  busy?: boolean;
   page: number;
   totalPages: number;
   total: number;
@@ -926,7 +946,7 @@ export function PaginationBar({
           type="button"
           className="adm-btn-ghost"
           style={{ height: 30, padding: "0 10px", fontSize: 12 }}
-          disabled={page <= 1}
+            disabled={busy || page <= 1}
           onClick={() => onPage(page - 1)}
         >
           <ChevronLeft size={14} /> {locale === "vi" ? "Trước" : "Prev"}
@@ -935,7 +955,7 @@ export function PaginationBar({
           type="button"
           className="adm-btn-ghost"
           style={{ height: 30, padding: "0 10px", fontSize: 12 }}
-          disabled={page >= totalPages}
+            disabled={busy || page >= totalPages}
           onClick={() => onPage(page + 1)}
         >
           {locale === "vi" ? "Tiếp" : "Next"} <ChevronRight size={14} />

@@ -1,5 +1,5 @@
 import { createClerkClient } from "@clerk/backend";
-import { Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
+import { ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import { Types, type ClientSession, type Connection, type Model } from "mongoose";
 import { clerkAccount } from "../auth/clerk-account.js";
@@ -407,9 +407,16 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
 
   async listMailOutbox(query: AdminOpsStatusQueryDto) {
     const statusFilter = query.status ? { status: query.status } : {};
+    const { skip, limit } = paginationWindow(query);
+    const [teacherTotal, adminTotal] = await Promise.all([
+      this.teacherMailCollection.countDocuments(statusFilter),
+      this.adminMailModel.countDocuments(statusFilter),
+    ]);
+    const total = teacherTotal + adminTotal;
+    if (skip >= total) return pageResult([], total, query);
     const [teacherRows, adminRows] = await Promise.all([
-      this.teacherMailCollection.find(statusFilter).sort({ nextAt: -1 }).limit(200).toArray(),
-      this.adminMailModel.find(statusFilter).sort({ nextAt: -1 }).limit(200).lean<any[]>(),
+      this.teacherMailCollection.find(statusFilter).sort({ nextAt: -1, _id: -1 }).limit(skip + limit).toArray(),
+      this.adminMailModel.find(statusFilter).sort({ nextAt: -1, _id: -1 }).limit(skip + limit).lean<any[]>(),
     ]);
 
     const combined = [
@@ -435,10 +442,9 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
         expiresAt: row.expiresAt,
         lastError: row.lastError ?? null,
       })),
-    ].sort((a, b) => new Date(b.nextAt).getTime() - new Date(a.nextAt).getTime());
+    ].sort((a, b) => new Date(b.nextAt).getTime() - new Date(a.nextAt).getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
 
-    const { skip, limit } = paginationWindow(query);
-    return pageResult(combined.slice(skip, skip + limit), combined.length, query);
+    return pageResult(combined.slice(skip, skip + limit), total, query);
   }
 
   async retryMailOutbox(prefixedId: string, ctx: AdminRequestContext, dto: AdminMutationDto) {
@@ -452,12 +458,16 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
       fingerprintPayload: { id: prefixedId, reason: dto.reason },
       work: async session => {
         const now = new Date();
+        const retryable = {
+          status: { $in: ["queued", "failed"] },
+          $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
+        };
         if (prefixedId.startsWith("admin:")) {
           const rawId = prefixedId.slice("admin:".length);
           if (!Types.ObjectId.isValid(rawId)) throw new NotFoundException();
           const updated = await this.adminMailModel
             .findOneAndUpdate(
-              { _id: new Types.ObjectId(rawId) },
+              { _id: new Types.ObjectId(rawId), ...retryable },
               {
                 $set: {
                   status: "queued",
@@ -471,7 +481,11 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
               { returnDocument: "after", session },
             )
             .lean<any>();
-          if (!updated) throw new NotFoundException();
+          if (!updated) {
+            const exists = await this.adminMailModel.findOne({ _id: new Types.ObjectId(rawId) }).session(session).lean();
+            if (!exists) throw new NotFoundException();
+            throw new ConflictException({ code: "ADMIN_MAIL_OUTBOX_NOT_RETRYABLE", message: "Mail was sent or is being delivered." });
+          }
           return {
             result: { id: prefixedId, status: "queued", nextAt: now },
             changes: { source: "admin_mail_outbox", status: "queued" },
@@ -480,7 +494,7 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
 
         const rawTeacherId = prefixedId.startsWith("teacher:") ? prefixedId.slice("teacher:".length) : prefixedId;
         const updated = await this.teacherMailCollection.findOneAndUpdate(
-          { _id: rawTeacherId },
+          { _id: rawTeacherId, ...retryable },
           {
             $set: {
               status: "queued",
@@ -492,7 +506,11 @@ export class AdminOutboxService implements OnModuleInit, OnModuleDestroy {
           },
           { returnDocument: "after", session },
         );
-        if (!updated) throw new NotFoundException();
+        if (!updated) {
+          const exists = await this.teacherMailCollection.findOne({ _id: rawTeacherId }, { session });
+          if (!exists) throw new NotFoundException();
+          throw new ConflictException({ code: "ADMIN_MAIL_OUTBOX_NOT_RETRYABLE", message: "Mail was sent or is being delivered." });
+        }
         return {
           result: { id: `teacher:${rawTeacherId}`, status: "queued", nextAt: now },
           changes: { source: "teacher_application_mail", status: "queued" },

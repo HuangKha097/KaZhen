@@ -37,10 +37,22 @@ try {
     }
 
     Write-Host 'Starting KaZhen (Web, API, AI Service, Qwen, PaddleOCR)...'
-    docker compose @composeArgs --progress plain up --detach --build --wait --wait-timeout 240 > $startupLog 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        docker compose @composeArgs ps --all
-        throw "KaZhen is not ready. Check $startupLog or run .\start-local.ps1 -Logs."
+    $docker = (Get-Command docker -CommandType Application | Select-Object -First 1).Source
+    $composeExitCode = & {
+        # Compose sends build progress to stderr, which Windows PowerShell 5.1 treats as errors when redirected.
+        if ($PSVersionTable.PSVersion -lt [version]'7.2') { $ErrorActionPreference = 'Continue' }
+        $PSNativeCommandUseErrorActionPreference = $false
+        & $docker compose @composeArgs --progress plain up --detach --build --wait --wait-timeout 240 2>&1 |
+            ForEach-Object { $_.ToString() } |
+            Out-File -LiteralPath $startupLog -Encoding utf8 -ErrorAction Stop
+        $LASTEXITCODE
+    }
+    if ($composeExitCode -ne 0) {
+        try {
+            & $docker compose @composeArgs ps --all
+        } finally {
+            throw "KaZhen is not ready. Check $startupLog or run .\start-local.ps1 -Logs."
+        }
     }
     Write-Host 'KaZhen is ready at http://localhost:3000'
 } finally {

@@ -6,7 +6,7 @@ import { adminGetData, adminGetPaged, type AdminApiError } from "../admin-api";
 import { refundReasons, refundStatus, type RefundDetail, type RefundRow, type RefundSnapshot, type RefundStatus } from "../../refunds-api";
 import type { PagedResponse } from "../admin-types";
 import type { SectionSharedProps } from "./sections-core";
-import { KpiStrip, PaginationBar, SkeletonRows, SlideOverDrawer } from "./admin-primitives";
+import { AdminIdentityCell, KpiStrip, PaginationBar, SkeletonRows, SlideOverDrawer } from "./admin-primitives";
 
 const statuses: RefundStatus[] = ["PENDING", "APPROVED", "REJECTED", "REFUNDED"];
 interface Overview { total: number; refundedAmountVnd: number; statuses: { _id: RefundStatus; count: number }[] }
@@ -115,7 +115,7 @@ export function RefundsSection({ locale, getToken, mutate, openMutation, onError
     </div>
     {failed ? <p role="alert">{t("Không tải được yêu cầu. Nhấn Làm mới để thử lại.", "Could not load requests. Select Refresh to retry.")}</p> : loading ? <SkeletonRows rows={5} /> : !rows?.data.length ? <p className="py-12 text-center">{t("Chưa có yêu cầu hoàn tiền phù hợp.", "No matching refund requests.")}</p> : <>
       <div className="overflow-x-auto"><table className="adm-table w-full"><thead><tr>{[t("Yêu cầu / Người dùng", "Request / User"), t("Gói / Giao dịch", "Plan / Payment"), t("Số tiền", "Amount"), t("Ngày gửi", "Requested"), t("Trạng thái", "Status"), t("Người xử lý", "Reviewer"), ""].map((h,i) => <th key={i}>{h}</th>)}</tr></thead>
-        <tbody>{rows.data.map(r => <tr key={r.id}><td><button className="adm-btn-ghost text-left" onClick={() => setSelected(r.id)}>{r.userName || r.userId}<span className="block text-xs">{r.id}</span></button></td>
+        <tbody>{rows.data.map(r => <tr key={r.id}><td><AdminIdentityCell name={r.userName} id={r.userId || ""} locale={locale} onOpen={() => setSelected(r.id)} /><span className="block text-xs">{r.id}</span></td>
           <td>{r.planId === "teacher_pro" ? "Teacher Pro" : "Student Plus"}<span className="block text-xs">{r.paymentCode || r.orderId} · {r.paymentType === "RENEWAL" ? t("Gia hạn", "Renewal") : t("Mua mới", "Purchase")}</span></td><td className="tabular-nums">{money(r.amountVnd)}</td><td>{date(r.createdAt)}</td><td>{refundStatus(r.status, locale)}</td><td>{r.reviewedBy ?? "—"}</td><td><button className="adm-btn-ghost" onClick={() => setSelected(r.id)}>{t("Chi tiết", "Details")}</button></td></tr>)}</tbody></table></div>
       <PaginationBar page={page} totalPages={rows.meta.totalPages} total={rows.meta.total} onPage={setPage} locale={locale} />
     </>}
